@@ -9,7 +9,10 @@ import { safeNextPath, siteUrl } from "@/lib/site-url";
 export type LinkState =
   | { status: "idle" }
   | { status: "sent"; email: string }
-  | { status: "error"; error: "invalidEmail" | "notOnTeamList" | "tooManyEmails" | "generic" };
+  | {
+      status: "error";
+      error: "invalidEmail" | "notOnTeamList" | "tooManyEmails" | "serverSetup" | "generic";
+    };
 
 function callbackUrl(base: string, next: string) {
   const url = new URL("/auth/callback", base);
@@ -43,12 +46,21 @@ export async function sendSignInLink(_prev: LinkState, formData: FormData): Prom
   const email = parsed.data;
   const next = safeNextPath(String(formData.get("next") ?? ""));
 
-  const { data: employee } = await createServiceClient(null)
-    .from("employees")
-    .select("id")
-    .eq("email", email)
-    .eq("active", true)
-    .maybeSingle();
+  let employee: { id: string } | null = null;
+  try {
+    const result = await createServiceClient(null)
+      .from("employees")
+      .select("id")
+      .eq("email", email)
+      .eq("active", true)
+      .maybeSingle<{ id: string }>();
+    if (result.error) throw new Error(result.error.message);
+    employee = result.data;
+  } catch (error) {
+    // Usually a missing or wrong SUPABASE_SECRET_KEY on the server — not the person's fault.
+    console.error("Team list lookup failed:", error instanceof Error ? error.message : error);
+    return { status: "error", error: "serverSetup" };
+  }
   if (!employee) return { status: "error", error: "notOnTeamList" };
 
   const supabase = await createSessionClient();
