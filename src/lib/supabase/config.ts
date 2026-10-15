@@ -1,7 +1,11 @@
+/** Public Supabase settings (safe in the browser). Values come from .env.local / Vercel. */
 export const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-export const supabaseKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-  "";
+export const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
+export function assertSupabaseConfigured() {
+  if (!supabaseUrl || !supabasePublishableKey) {
+    throw new Error(
+      "Supabase is not configured. Fill NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local.",
+    );
+  }
+}

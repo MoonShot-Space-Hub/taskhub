@@ -1,0 +1,343 @@
+"use client";
+
+import { Plus, Search } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useMemo, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox, ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Sheet } from "@/components/ui/sheet";
+import { effectiveLevel, type AccessLevel } from "@/lib/permissions";
+import type { DirectoryPerson, Team } from "@/server/directory";
+import { savePersonAction } from "./actions";
+
+type Person = DirectoryPerson & { editable: boolean };
+
+export function PeopleManager({
+  meId,
+  teams,
+  people,
+  grantable,
+}: {
+  meId: string;
+  teams: Team[];
+  people: Person[];
+  grantable: AccessLevel[];
+}) {
+  const t = useTranslations("people");
+  const tl = useTranslations("levels");
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<Person | "new" | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q
+      ? people.filter((p) => p.name.toLowerCase().includes(q) || p.email.includes(q))
+      : people;
+  }, [people, query]);
+
+  return (
+    <>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
+          <p className="text-muted">{t("count", { count: people.length })}</p>
+        </div>
+        <Button onClick={() => setEditing("new")}>
+          <Plus /> {t("add")}
+        </Button>
+      </div>
+
+      <label className="relative mb-4 block">
+        <span className="sr-only">{t("searchPlaceholder")}</span>
+        <Search className="absolute top-3.5 left-3 size-5 text-muted" aria-hidden />
+        <Input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("searchPlaceholder")}
+          className="pl-10"
+        />
+      </label>
+
+      <div className="flex flex-col gap-4">
+        {teams.map((team) => {
+          const members = filtered.filter((p) => p.mainTeamId === team.id);
+          if (members.length === 0) return null;
+          return (
+            <Card key={team.id} className="p-0">
+              <h2 className="border-b border-line px-4 py-3 text-lg font-semibold">{team.name}</h2>
+              <ul className="divide-y divide-line">
+                {members.map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      onClick={() => setEditing(p)}
+                      className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-sunken"
+                    >
+                      <span className="flex-1">
+                        <span
+                          className={
+                            p.active
+                              ? "block font-medium"
+                              : "block font-medium text-muted line-through"
+                          }
+                        >
+                          {p.name}
+                        </span>
+                        <span className="block text-sm text-muted">{p.email}</span>
+                        <span className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                          <Badge>{tl(effectiveLevel(p))}</Badge>
+                          {!p.active && <Badge tone="red">{t("switchedOff")}</Badge>}
+                          {p.active && !p.signedUp && (
+                            <Badge tone="haldi">{t("neverSignedIn")}</Badge>
+                          )}
+                          {p.isHidden && <Badge>{t("hidden")}</Badge>}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          );
+        })}
+      </div>
+
+      {editing && (
+        <PersonSheet
+          key={editing === "new" ? "new" : editing.id}
+          meId={meId}
+          person={editing === "new" ? null : editing}
+          teams={teams}
+          people={people}
+          grantable={grantable}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function Badge({ children, tone }: { children: React.ReactNode; tone?: "red" | "haldi" }) {
+  const cls =
+    tone === "red"
+      ? "border-red/50 text-red"
+      : tone === "haldi"
+        ? "border-haldi/50 text-haldi"
+        : "border-line text-muted";
+  return <span className={`rounded-full border px-2 py-0.5 font-semibold ${cls}`}>{children}</span>;
+}
+
+function PersonSheet({
+  meId,
+  person,
+  teams,
+  people,
+  grantable,
+  onClose,
+}: {
+  meId: string;
+  person: Person | null;
+  teams: Team[];
+  people: Person[];
+  grantable: AccessLevel[];
+  onClose: () => void;
+}) {
+  const t = useTranslations("people");
+  const tl = useTranslations("levels");
+  const tc = useTranslations("common");
+  const te = useTranslations("errors");
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  const visibleTeams = teams.filter((x) => !x.isHidden);
+  const [form, setForm] = useState({
+    name: person?.name ?? "",
+    email: person?.email ?? "",
+    employeeCode: person?.employeeCode ?? "",
+    mainTeamId: person?.mainTeamId ?? "",
+    extraTeamIds: person?.extraTeamIds ?? [],
+    leadTeamIds: person?.leadTeamIds ?? [],
+    accessLevel: person?.accessLevel ?? ("MEMBER" as AccessLevel),
+    reportsTo: person?.reportsTo ?? "",
+    active: person?.active ?? true,
+    notes: person?.notes ?? "",
+  });
+  const readOnly = person !== null && !person.editable;
+  const isMe = person?.id === meId;
+  const levels = Array.from(new Set([...grantable, form.accessLevel]));
+
+  const toggle = (key: "extraTeamIds" | "leadTeamIds", id: string) =>
+    setForm((f) => ({
+      ...f,
+      [key]: f[key].includes(id) ? f[key].filter((x) => x !== id) : [...f[key], id],
+    }));
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const result = await savePersonAction({
+        id: person?.id ?? null,
+        ...form,
+        reportsTo: form.reportsTo || null,
+      });
+      if (result.ok) {
+        toast.success(
+          person ? t("updated", { name: result.name }) : t("added", { name: result.name }),
+        );
+        onClose();
+      } else {
+        setError(te(result.error));
+      }
+    });
+  }
+
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={person ? t("editTitle", { name: person.name }) : t("addTitle")}
+      description={readOnly ? t("cannotEdit") : undefined}
+    >
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <fieldset disabled={readOnly || pending} className="flex flex-col gap-4">
+          <Field label={t("name")}>
+            <Input
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label={t("email")}>
+            <Input
+              required
+              type="email"
+              inputMode="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label={t("mainTeam")}>
+            <Select
+              required
+              value={form.mainTeamId}
+              onChange={(e) => setForm({ ...form, mainTeamId: e.target.value })}
+            >
+              <option value="" disabled>
+                —
+              </option>
+              {(form.accessLevel === "SYSTEM" ? teams : visibleTeams).map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t("accessLevel")}>
+            <Select
+              value={form.accessLevel}
+              disabled={isMe}
+              onChange={(e) => setForm({ ...form, accessLevel: e.target.value as AccessLevel })}
+            >
+              {levels.map((level) => (
+                <option key={level} value={level}>
+                  {tl(level)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <fieldset>
+            <legend className="mb-1 font-medium">{t("leadOf")}</legend>
+            <p className="mb-2 text-sm text-muted">{t("leadHint")}</p>
+            <div className="grid grid-cols-2 gap-x-3">
+              {visibleTeams.map((team) => (
+                <Checkbox
+                  key={team.id}
+                  label={team.name}
+                  checked={form.leadTeamIds.includes(team.id)}
+                  onChange={() => toggle("leadTeamIds", team.id)}
+                />
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="mb-2 font-medium">{t("extraTeams")}</legend>
+            <div className="grid grid-cols-2 gap-x-3">
+              {visibleTeams
+                .filter((team) => team.id !== form.mainTeamId)
+                .map((team) => (
+                  <Checkbox
+                    key={team.id}
+                    label={team.name}
+                    checked={form.extraTeamIds.includes(team.id)}
+                    onChange={() => toggle("extraTeamIds", team.id)}
+                  />
+                ))}
+            </div>
+          </fieldset>
+
+          <Field label={t("reportsTo")}>
+            <Select
+              value={form.reportsTo}
+              onChange={(e) => setForm({ ...form, reportsTo: e.target.value })}
+            >
+              <option value="">{t("nobody")}</option>
+              {people
+                .filter((p) => p.active && !p.isHidden && p.id !== person?.id)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+
+          <Field label={t("employeeCode")}>
+            <Input
+              value={form.employeeCode}
+              onChange={(e) => setForm({ ...form, employeeCode: e.target.value })}
+              autoComplete="off"
+            />
+          </Field>
+
+          {person && (
+            <Checkbox
+              label={t("active")}
+              hint={t("activeHint")}
+              checked={form.active}
+              disabled={isMe}
+              onChange={(e) => setForm({ ...form, active: e.target.checked })}
+            />
+          )}
+
+          <Field label={t("notes")}>
+            <Textarea
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </Field>
+        </fieldset>
+
+        {error && <ErrorText>{error}</ErrorText>}
+
+        <div className="sticky bottom-0 flex gap-3 bg-surface pt-2">
+          <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
+            {tc("cancel")}
+          </Button>
+          {!readOnly && (
+            <Button type="submit" className="flex-1" disabled={pending}>
+              {pending ? tc("saving") : tc("save")}
+            </Button>
+          )}
+        </div>
+      </form>
+    </Sheet>
+  );
+}
