@@ -1,78 +1,67 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { LOCALE_COOKIE, isLocale } from "@/i18n/config";
 import { createSessionClient } from "@/lib/supabase/server";
-import { safeNextPath, siteUrl } from "@/lib/site-url";
+import { safeNextPath } from "@/lib/site-url";
 
-export type LinkState =
+export type SignInState =
   | { status: "idle" }
-  | { status: "sent"; email: string }
   | {
       status: "error";
-      error:
-        | "invalidEmail"
-        | "notOnTeamList"
-        | "tooManyEmails"
-        | "serverSetup"
-        | "emailNotSent"
-        | "generic";
+      error: "invalidEmail" | "wrongPassword" | "notOnTeamList" | "tooManyTries" | "generic";
     };
 
-function callbackUrl(base: string, next: string) {
-  const url = new URL("/auth/callback", base);
-  if (next !== "/") url.searchParams.set("next", next);
-  return url.toString();
-}
-
-/** Button 1: "Continue with Google". */
-export async function signInWithGoogle(formData: FormData) {
-  const next = safeNextPath(String(formData.get("next") ?? ""));
-  const supabase = await createSessionClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: callbackUrl(await siteUrl(), next),
-      queryParams: { prompt: "select_account" },
-    },
-  });
-  if (error || !data.url) redirect("/sign-in?error=link");
-  redirect(data.url);
-}
-
-/** Button 2: "Email me a sign-in link". Only people on the team list get a link. */
-export async function sendSignInLink(_prev: LinkState, formData: FormData): Promise<LinkState> {
-  const parsed = z.email().safeParse(
+/**
+ * Sign in with the email and password an admin gave the person (owner's decision,
+ * 2026-10-15). Only active people on the team list get in.
+ */
+export async function signInWithPassword(
+  _prev: SignInState,
+  formData: FormData,
+): Promise<SignInState> {
+  const email = z.email().safeParse(
     String(formData.get("email") ?? "")
       .trim()
       .toLowerCase(),
   );
-  if (!parsed.success) return { status: "error", error: "invalidEmail" };
-  const email = parsed.data;
+  const password = String(formData.get("password") ?? "");
+  if (!email.success) return { status: "error", error: "invalidEmail" };
+  if (!password) return { status: "error", error: "wrongPassword" };
   const next = safeNextPath(String(formData.get("next") ?? ""));
 
-  // The team-list check uses only the public key (database function), so sign-in keeps
-  // working even if the server's secret key is missing.
   const supabase = await createSessionClient();
-  const { data: allowed, error: lookupError } = await supabase.rpc("is_active_employee_email", {
-    p_email: email,
-  });
-  if (lookupError) {
-    console.error("Team list lookup failed:", lookupError.message);
-    return { status: "error", error: "serverSetup" };
-  }
-  if (!allowed) return { status: "error", error: "notOnTeamList" };
-
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: callbackUrl(await siteUrl(), next), shouldCreateUser: true },
-  });
+  const { error } = await supabase.auth.signInWithPassword({ email: email.data, password });
   if (error) {
-    console.error("Sign-in email failed:", error.status, error.code, error.message);
-    if (error.status === 429) return { status: "error", error: "tooManyEmails" };
-    return { status: "error", error: "emailNotSent" };
+    console.error("Sign-in failed:", error.status, error.code);
+    if (error.status === 429) return { status: "error", error: "tooManyTries" };
+    if (error.status === 400) return { status: "error", error: "wrongPassword" };
+    return { status: "error", error: "generic" };
   }
-  return { status: "sent", email };
+
+  // Links the account to the team list on first sign-in; null = not (or no longer) allowed.
+  const { data: employeeId } = await supabase.rpc("link_me_to_employee");
+  if (!employeeId) {
+    await supabase.auth.signOut();
+    return { status: "error", error: "notOnTeamList" };
+  }
+
+  const { data: me } = await supabase
+    .from("employees")
+    .select("language")
+    .eq("id", employeeId as string)
+    .maybeSingle<{ language: string }>();
+  if (isLocale(me?.language)) {
+    (await cookies()).set(LOCALE_COOKIE, me.language, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+  }
+
+  redirect(next);
 }
 
 export async function signOut() {

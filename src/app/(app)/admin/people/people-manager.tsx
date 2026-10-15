@@ -120,6 +120,16 @@ export function PeopleManager({
   );
 }
 
+/** Easy-to-read password to give to someone, e.g. "Mk7-tiger-4821". */
+function makePassword() {
+  const words = ["tiger", "mango", "river", "lotus", "cloud", "pearl", "eagle", "spice", "maple"];
+  const random = new Uint32Array(3);
+  crypto.getRandomValues(random);
+  const word = words[random[0]! % words.length];
+  const digits = String(1000 + (random[1]! % 9000));
+  return `Mk${random[2]! % 10}-${word}-${digits}`;
+}
+
 function Badge({ children, tone }: { children: React.ReactNode; tone?: "red" | "haldi" }) {
   const cls =
     tone === "red"
@@ -164,6 +174,7 @@ function PersonSheet({
     reportsTo: person?.reportsTo ?? "",
     active: person?.active ?? true,
     notes: person?.notes ?? "",
+    password: "",
   });
   const readOnly = person !== null && !person.editable;
   const isMe = person?.id === meId;
@@ -221,6 +232,28 @@ function PersonSheet({
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               autoComplete="off"
             />
+          </Field>
+          <Field label={t("password")} hint={person ? t("passwordHintEdit") : t("passwordHintNew")}>
+            <div className="flex gap-2">
+              <Input
+                type="text"
+                required={!person}
+                minLength={8}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                autoComplete="new-password"
+                spellCheck={false}
+                className="font-mono"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                className="shrink-0"
+                onClick={() => setForm({ ...form, password: makePassword() })}
+              >
+                {t("generate")}
+              </Button>
+            </div>
           </Field>
           <Field label={t("mainTeam")}>
             <Select

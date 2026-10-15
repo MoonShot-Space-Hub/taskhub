@@ -9,6 +9,7 @@ import {
 } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
+import { MIN_PASSWORD_LENGTH, setLoginPassword } from "./login-accounts";
 
 /** What the People form sends. Validated here, never trusted. */
 export const personInput = z.object({
@@ -27,6 +28,8 @@ export const personInput = z.object({
   reportsTo: z.uuid().nullable(),
   active: z.boolean(),
   notes: z.string().trim().max(1000),
+  /** New sign-in password; empty = keep the current one. Required for new people. */
+  password: z.string().max(72).default(""),
 });
 export type PersonInput = z.input<typeof personInput>;
 
@@ -35,8 +38,20 @@ export type PersonResult =
   | {
       ok: false;
       error:
-        "notAllowed" | "invalidEmail" | "nameRequired" | "teamRequired" | "emailTaken" | "generic";
+        | "notAllowed"
+        | "invalidEmail"
+        | "nameRequired"
+        | "teamRequired"
+        | "emailTaken"
+        | "passwordTooShort"
+        | "serverSetup"
+        | "generic";
     };
+
+/** A wrong or missing SUPABASE_SECRET_KEY shows up as an API-key / JWT error. */
+function isKeyProblem(message: string | undefined) {
+  return /api key|jwt|secret_key|unauthori[sz]ed|invalid.*key/i.test(message ?? "");
+}
 
 /**
  * Add or edit a person: zod → permissions.ts → service-role write with the actor's id
@@ -51,16 +66,32 @@ export async function savePerson(actor: CurrentEmployee, raw: PersonInput): Prom
   }
   const input = parsed.data;
   if (!canManagePeople(actor)) return { ok: false, error: "notAllowed" };
+  const needsPassword = input.id === null || input.password !== "";
+  if (needsPassword && input.password.length < MIN_PASSWORD_LENGTH) {
+    return { ok: false, error: "passwordTooShort" };
+  }
 
-  const db = createServiceClient(actor.id);
+  let db: ReturnType<typeof createServiceClient>;
+  try {
+    db = createServiceClient(actor.id);
+  } catch {
+    return { ok: false, error: "serverSetup" };
+  }
 
+  let authUserId: string | null = null;
   if (input.id) {
-    const { data: target } = await db
+    const { data: target, error: readError } = await db
       .from("employees")
-      .select("id, access_level")
+      .select("id, access_level, auth_user_id")
       .eq("id", input.id)
-      .maybeSingle<{ id: string; access_level: (typeof ACCESS_LEVELS)[number] }>();
+      .maybeSingle<{
+        id: string;
+        access_level: (typeof ACCESS_LEVELS)[number];
+        auth_user_id: string | null;
+      }>();
+    if (readError && isKeyProblem(readError.message)) return { ok: false, error: "serverSetup" };
     if (!target) return { ok: false, error: "generic" };
+    authUserId = target.auth_user_id;
     const targetFacts = { accessLevel: target.access_level };
     if (!canEditPerson(actor, targetFacts)) return { ok: false, error: "notAllowed" };
     if (
@@ -96,7 +127,24 @@ export async function savePerson(actor: CurrentEmployee, raw: PersonInput): Prom
   if (error || !data) {
     if (error?.code === "23505") return { ok: false, error: "emailTaken" };
     if (error?.code === "42501") return { ok: false, error: "notAllowed" };
+    if (isKeyProblem(error?.message)) return { ok: false, error: "serverSetup" };
+    console.error("Saving person failed:", error?.message);
     return { ok: false, error: "generic" };
+  }
+
+  if (needsPassword) {
+    const result = await setLoginPassword(
+      db,
+      { id: data.id, email: input.email, authUserId },
+      input.password,
+    );
+    if (!result.ok) {
+      console.error("Setting the password failed:", result.error);
+      return { ok: false, error: isKeyProblem(result.error) ? "serverSetup" : "generic" };
+    }
+  } else if (authUserId) {
+    // Keep the sign-in email in step when an admin changes someone's email.
+    await db.auth.admin.updateUserById(authUserId, { email: input.email, email_confirm: true });
   }
 
   const extras = input.extraTeamIds.filter((id) => id !== input.mainTeamId);
