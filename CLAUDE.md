@@ -7,18 +7,37 @@
 
 ## Current status
 
-- **Current phase:** Step 1 done (brief captured). Waiting for the owner's OK on the Phase 0 plan.
-- **Branch:** `phase-0-setup`
-- `main` still contains an earlier prototype ("team project tracker", password login, its own
-  `supabase/migrations/0001_init.sql`). It does **not** follow this brief and will be replaced in
-  Phase 0. Its SQL was **never run** on the Supabase project "taskhub" (checked 2026-10-15).
+- **Current phase:** Phases 0 + 1 built together (owner's choice) on branch `phase-0-setup`,
+  pull request open. Waiting for review.
+- **Blocked on the owner:** create the `taskhub-dev` Supabase project and fill `.env.local`
+  (docs/supabase-setup.md), so migrations + `npm run test:db` can run. Then Google sign-in
+  (docs/google-setup.md). Production migrations only after the owner's explicit OK.
+- **Next:** Phase 2 (tasks, approvals, five dashboards) — plan first, wait for OK.
+- The earlier prototype on `main` was removed in this branch. Its SQL never ran on "taskhub".
+
+## How to work in this repo
+
+- Node 24. `npm run check` = lint + typecheck + format check + unit tests. `npm run test:e2e` =
+  Playwright (builds the app). `npm run test:db` = pgTAP tests on the DEV project.
+- `npm run db:push:dev` applies migrations + fake seed to the dev project (refuses production).
+- Reads: `createSessionClient()` (RLS). Writes: `src/server/*` services → zod → `permissions.ts`
+  → `createServiceClient(actorId)` (sends `x-actor-employee-id`).
+- On Windows, do NOT edit UTF-8 files with PowerShell `Get-Content`/`Set-Content` (it garbles
+  Marathi/Hindi). Use the editor tools.
 
 ## Decision log
 
-| Date | Decision |
-|---|---|
-| 2026-10-15 | Brief captured in CLAUDE.md. Earlier prototype on `main` to be replaced, not extended. |
-| 2026-10-15 | Next.js 16 uses `src/proxy.ts` (the old `middleware` file is renamed). Read `node_modules/next/dist/docs/` before writing Next.js code. |
+Full list with reasons: [docs/decisions.md](docs/decisions.md). Key ones:
+
+| Date       | Decision                                                                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-15 | Phases 0 + 1 in one PR. Dev database = second free Supabase project `taskhub-dev` (no Docker).                                                |
+| 2026-10-15 | AI defaults `claude-sonnet-5` / `claude-haiku-4-5`. `OPENAI_MODEL` still open.                                                                |
+| 2026-10-15 | Language saved per person, not in URLs. No admin "hide message" for now. GitHub Actions checks on every PR.                                   |
+| 2026-10-15 | "Team lead" = MEMBER with active `team_leads` rows (not a stored level). People are managed by FOUNDER/ADMIN/SYSTEM; MANAGER does not.        |
+| 2026-10-15 | Membership removals use `removed_at` / `left_at`, never DELETE. Only `knowledge_chunks` and `push_subscriptions` may lose rows (server only). |
+| 2026-10-15 | Priority: Low / Medium / High. `job_runs` unique per (job, run_key). Founders' Monday report cron `30 4 * * 1`.                               |
+| 2026-10-15 | Next.js 16 uses `src/proxy.ts` (old `middleware`). Read `node_modules/next/dist/docs/` before writing Next.js code.                           |
 
 ## What we are building
 
@@ -151,8 +170,8 @@ All numbers come from SQL; tapping any tile opens the filtered task list.
 
 1. Task Assistant chat (text + voice) in English/Marathi/Hindi/Hinglish, acting only through
    permission-checked tools: `list_tasks, get_task, update_task, create_task, reassign_task,
-   ask_more_time, ask_another_team, find_person, send_message, team_summary, schedule_followup,
-   get_report, search_knowledge`. **No delete tool.**
+ask_more_time, ask_another_team, find_person, send_message, team_summary, schedule_followup,
+get_report, search_knowledge`. **No delete tool.**
 2. Smart task creation: "Sneha reel script Friday high" → filled 3-field form to confirm.
 3. Voice notes → text → tasks/updates.
 4. Photo → tasks (handwritten notes, whiteboard, shoot lists) → suggestions to confirm.
@@ -177,8 +196,8 @@ Rules: numbers always from SQL; AI answers name the task/document used; per-user
   defaults. Defaults: assistant and text reasoning → Claude (`ANTHROPIC_MODEL`, cheaper model for
   cheap tasks); transcription, embeddings (`text-embedding-3-small`, 1536 dims) and photo reading →
   OpenAI (`OPENAI_MODEL` from env). Switch providers without redeploying.
-  - Open question: the brief names `claude-sonnet-5-5` / `claude-haiku-5-5`, which are not real
-    model IDs. Confirm with the owner (see "Open questions").
+  - Decided: `ANTHROPIC_MODEL=claude-sonnet-5`, cheap tasks `claude-haiku-4-5` (the brief's
+    `claude-sonnet-5-5` / `claude-haiku-5-5` are not real model IDs).
 - `ai_runs` logs every call (feature, user, provider, model, tokens, duration, status, tools) —
   append-only; usage page with monthly totals per feature and person.
 - `ai_suggestions(kind, created_by, source, proposed tasks JSON, status pending/accepted/dismissed)`
@@ -194,8 +213,8 @@ Rules: numbers always from SQL; AI answers name the task/document used; per-user
   support a Shared Drive with a service account via a setting.
 - Fallback: private Supabase Storage bucket when Drive isn't connected (setting).
 - Table `files(provider, drive_file_id, drive_folder_id, storage_path, name, mime, size,
-  uploaded_by, team, visibility, task_id, conversation_id, archived_at, ai_summary, ai_extracted,
-  ai_processed_at)`.
+uploaded_by, team, visibility, task_id, conversation_id, archived_at, ai_summary, ai_extracted,
+ai_processed_at)`.
 - People never get direct Drive links: the app checks permissions, then streams/previews the file.
   Images and PDFs up to 15 MB; thumbnails; archive instead of delete. Show storage used vs the
   account's quota on the admin Storage page (free Gmail = 15 GB shared with Gmail/Photos).
@@ -233,7 +252,8 @@ Rules: numbers always from SQL; AI answers name the task/document used; per-user
   (read-only); members can't assign to others; leads only within their teams; admins can't grant
   FOUNDER; DELETE rejected; history written automatically; notifications allow only read_at
   changes; non-members can't read a chat.
-- Workflow: develop on local Supabase (`npx supabase start`). When migrations are ready and tested,
+- Workflow (changed by owner 2026-10-15): develop on a second Supabase project `taskhub-dev`
+  (`npm run db:push:dev`, `npm run test:db`) instead of local Docker. When migrations are ready and tested,
   show the owner a summary and **WAIT for OK**; then `npx supabase link --project-ref <ref>` and
   `npx supabase db push`. **Never run SQL on production without the owner's approval.**
 
@@ -257,16 +277,16 @@ ready, morning list, evening check-in, escalation, Monday report, follow-ups, da
 
 ## Scheduled jobs (Vercel Cron, UTC, `CRON_SECRET`, idempotent via `job_runs`)
 
-| Job | IST | Cron (UTC) |
-|---|---|---|
-| Morning list + daily briefing | 09:30 Mon–Sat | `0 4 * * 1-6` |
-| Evening check-in | 18:00 Mon–Sat | `30 12 * * 1-6` |
-| Escalation to approver after 2 working days without update | 20:30 Mon–Sat | `0 15 * * 1-6` |
-| Early-warning check | 11:30 Mon–Sat | `0 6 * * 1-6` |
-| Monday report to leads/manager | 09:45 Mon | `15 4 * * 1` |
-| Monday report to founders (15 min later) | 10:00 Mon | `30 4 * * 1` |
-| Follow-ups | every 15 min | `*/15 * * * *` |
-| Knowledge indexer | every 30 min | `*/30 * * * *` |
+| Job                                                        | IST           | Cron (UTC)      |
+| ---------------------------------------------------------- | ------------- | --------------- |
+| Morning list + daily briefing                              | 09:30 Mon–Sat | `0 4 * * 1-6`   |
+| Evening check-in                                           | 18:00 Mon–Sat | `30 12 * * 1-6` |
+| Escalation to approver after 2 working days without update | 20:30 Mon–Sat | `0 15 * * 1-6`  |
+| Early-warning check                                        | 11:30 Mon–Sat | `0 6 * * 1-6`   |
+| Monday report to leads/manager                             | 09:45 Mon     | `15 4 * * 1`    |
+| Monday report to founders (15 min later)                   | 10:00 Mon     | `30 4 * * 1`    |
+| Follow-ups                                                 | every 15 min  | `*/15 * * * *`  |
+| Knowledge indexer                                          | every 30 min  | `*/30 * * * *`  |
 
 ## Design
 
@@ -330,4 +350,5 @@ ESLint, Prettier, strict types, zod everywhere, friendly errors in the user's la
 
 ## Open questions (waiting for the owner)
 
-See the Step 1 reply in chat; record answers in the decision log above.
+- `OPENAI_MODEL` for photo reading (needed in Phase 6/7).
+- Email sending service for production sign-in links (Resend, Brevo, …) — needed before go-live.

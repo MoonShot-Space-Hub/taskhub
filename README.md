@@ -1,51 +1,77 @@
-# TaskHub
+# MK TaskHub
 
-A team project tracker: create projects, plan tasks on a drag-and-drop board, assign them to teammates with due dates and priorities, and see where everything stands on the dashboard.
+Malkansview's work app: simple tasks, team messages and AI help, in English, मराठी and हिन्दी.
+It works on phones and computers and can be installed like an app.
 
-Built with Next.js 16, Tailwind CSS 4 and Supabase (Postgres + Auth).
+> Building it happens in phases. See [CLAUDE.md](CLAUDE.md) for the full plan and the current
+> phase. Decisions are listed in [docs/decisions.md](docs/decisions.md).
 
-## Features
+## What is ready
 
-- **Projects + task board**: To do / In progress / Done columns with drag and drop
-- **Assignments**: assignee, due date, priority, overdue highlighting, filter by person
-- **Teams**: sign up with email + password, create a team, invite teammates by email, switch between teams
-- **Dashboard**: open / in-progress / overdue counts, your tasks, project progress and workload per person
+| Phase | What                                                                                                                                                    | Status      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 0     | App setup, design (colours, rubber-stamp status), three languages, tests                                                                                | Done        |
+| 1     | Database with all tables and safety rules, sign-in (Google + email link), people, teams, access levels, team CSV import, admin People screen, 4-tab app | Done        |
+| 2–10  | Tasks, dashboards, messages, files, notifications, AI, reports, launch                                                                                  | Coming next |
 
-Every table is protected by Postgres row-level security, so people only see data from their own teams.
+## Run it on your computer
 
-## Setup
+You need **Node.js 24** and **Git**. Then, in a terminal inside this folder:
 
-1. **Create a Supabase project** (free) at [supabase.com](https://supabase.com).
-2. **Create the database**: in the Supabase dashboard open **SQL Editor → New query**, paste the contents of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and click **Run**.
-3. **Add your keys**: copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Project Settings → API).
-4. **Set the redirect URL**: in **Authentication → URL Configuration**, set the Site URL to `http://localhost:3000` (and later your live URL), and add `http://localhost:3000/auth/confirm` to the redirect URLs.
-5. **Run it**:
-
+1. Install the parts the app needs:
    ```bash
    npm install
+   ```
+2. Create your settings file: copy `.env.example` to `.env.local` and fill in the values for the
+   **development** Supabase project. [docs/supabase-setup.md](docs/supabase-setup.md) explains
+   where to find each one. Never put keys anywhere else.
+3. Put the database in place (development project only):
+   ```bash
+   npm run db:push:dev
+   ```
+4. Start the app and open http://localhost:3000:
+   ```bash
    npm run dev
    ```
 
-   Open http://localhost:3000, sign up, and create your team.
+The fake sample people (all `@example.com`) come from `supabase/seed.sql` and exist only in the
+development project.
 
-## Inviting teammates
+## Adding the real team
 
-On the **Team** page, enter a teammate's email. When they sign up (or log in) with that email, they join your team automatically.
+The real team list stays on your computer in `data/private/team_access.csv`. That folder is never
+uploaded to GitHub.
 
-## Project structure
+- **In the app:** Me → Admin → _Import team from CSV_. You see every change before anything is saved.
+- **From the terminal:** `npm run import:team` (uses the project in `.env.local`, shows a preview
+  and asks you to type `yes`).
 
-```
-src/
-  app/
-    (auth)/          login and sign-up pages
-    (app)/           signed-in pages: dashboard, projects, board, team
-    actions/         server actions (all writes go through these)
-    auth/confirm/    email confirmation link handler
-    onboarding/      create your first team
-  components/        shared UI
-  lib/
-    data.ts          server-side reads (data access layer)
-    supabase/        Supabase clients
-  proxy.ts           session refresh + login redirect
-supabase/migrations/ database schema and security policies
-```
+Columns: `employee_id, name, email, department, extra_departments, access_level, reports_to, notes`.
+`extra_departments` can list several teams (`Ads + Sales`). `access_level` is one of Founder,
+Manager, Admin, Team lead, Member, System. Nobody is ever removed by an import.
+
+## Checks
+
+| Command             | What it checks                                                  |
+| ------------------- | --------------------------------------------------------------- |
+| `npm run lint`      | Code style mistakes                                             |
+| `npm run typecheck` | Type errors                                                     |
+| `npm test`          | Unit tests (permissions, India dates, CSV import, translations) |
+| `npm run test:e2e`  | Real-browser tests on phone and desktop sizes                   |
+| `npm run test:db`   | Database rule tests on the development project                  |
+
+GitHub runs lint, typecheck, unit and browser tests on every pull request.
+
+## Golden rules (short)
+
+Four bottom buttons · a task needs only What, Who and By when · nothing is ever deleted ·
+permissions are checked by the server **and** the database · every task change is recorded ·
+English, मराठी, हिन्दी · India time · no keys in code or chat · plain words · big, accessible
+buttons · AI suggests, people confirm.
+
+## More documentation
+
+- [docs/supabase-setup.md](docs/supabase-setup.md): database projects, sign-in settings, email
+- [docs/google-setup.md](docs/google-setup.md): Google sign-in (and later Google Drive)
+- [docs/power-bi.md](docs/power-bi.md): read-only reports for Power BI
+- [docs/decisions.md](docs/decisions.md): decision log
