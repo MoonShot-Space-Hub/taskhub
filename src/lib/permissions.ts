@@ -1,0 +1,219 @@
+/**
+ * MK TaskHub permission rules — the ONE place they live in TypeScript.
+ * Mirrored in the database (supabase/migrations: can_assign_to_for, can_see_task_for,
+ * can_manage_task_for, employees_guard_access_level). Every server action checks these
+ * before writing; Row Level Security checks again. Never trust the client or the AI.
+ *
+ * Pure functions on plain data so they are easy to test for every access level.
+ */
+
+export const ACCESS_LEVELS = ["FOUNDER", "MANAGER", "ADMIN", "MEMBER", "SYSTEM"] as const;
+export type AccessLevel = (typeof ACCESS_LEVELS)[number];
+
+/** Stored level plus "LEAD" for a MEMBER who leads at least one team. */
+export type EffectiveLevel = AccessLevel | "LEAD";
+
+export type Person = {
+  id: string;
+  accessLevel: AccessLevel;
+  active: boolean;
+  isHidden: boolean;
+  /** Main team + extra teams. */
+  teamIds: readonly string[];
+  /** Teams this person leads. */
+  leadTeamIds: readonly string[];
+};
+
+export type TaskFacts = {
+  ownerId: string;
+  createdById: string;
+  teamId: string;
+  ownerLevel: AccessLevel;
+};
+
+export type Settings = {
+  membersSeeTeamTasks: boolean;
+};
+
+export function effectiveLevel(
+  person: Pick<Person, "accessLevel" | "leadTeamIds">,
+): EffectiveLevel {
+  if (person.accessLevel === "MEMBER" && person.leadTeamIds.length > 0) return "LEAD";
+  return person.accessLevel;
+}
+
+/** FOUNDER, MANAGER, ADMIN and SYSTEM see everything company-wide. */
+export function hasCompanyView(person: Pick<Person, "accessLevel" | "active">): boolean {
+  return person.active && ["FOUNDER", "MANAGER", "ADMIN", "SYSTEM"].includes(person.accessLevel);
+}
+
+const overlaps = (a: readonly string[], b: readonly string[]) => a.some((x) => b.includes(x));
+
+// ---------------------------------------------------------------------------
+// Tasks
+// ---------------------------------------------------------------------------
+
+/** See task: company view all · own + given · LEAD their teams · MEMBER their teams if setting on. */
+export function canSeeTask(actor: Person, task: TaskFacts, settings: Settings): boolean {
+  if (!actor.active) return false;
+  if (hasCompanyView(actor)) return true;
+  if (task.ownerId === actor.id || task.createdById === actor.id) return true;
+  if (actor.leadTeamIds.includes(task.teamId)) return true;
+  return settings.membersSeeTeamTasks && actor.teamIds.includes(task.teamId);
+}
+
+/**
+ * Create / assign to:
+ * FOUNDER anyone · MANAGER anyone except founders · ADMIN members, leads, admins ·
+ * LEAD self + members of their teams · MEMBER self only. Never hidden or switched-off people.
+ */
+export function canAssignTo(actor: Person, target: Person): boolean {
+  if (!actor.active || !target.active) return false;
+  if (actor.id === target.id) return true;
+  if (target.isHidden) return false;
+
+  switch (effectiveLevel(actor)) {
+    case "FOUNDER":
+      return true;
+    case "MANAGER":
+      return target.accessLevel !== "FOUNDER";
+    case "ADMIN":
+    case "SYSTEM":
+      return target.accessLevel === "MEMBER" || target.accessLevel === "ADMIN";
+    case "LEAD":
+      return target.accessLevel === "MEMBER" && overlaps(target.teamIds, actor.leadTeamIds);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Change due date, priority, reassign, hold, cancel:
+ * FOUNDER all · MANAGER all except founders' tasks · ADMIN tasks of members/leads ·
+ * LEAD tasks in their teams · everyone: tasks they created for themselves.
+ */
+export function canManageTask(actor: Person, task: TaskFacts): boolean {
+  if (!actor.active) return false;
+  if (task.ownerId === actor.id && task.createdById === actor.id) return true;
+
+  switch (effectiveLevel(actor)) {
+    case "FOUNDER":
+      return true;
+    case "MANAGER":
+      return task.ownerLevel !== "FOUNDER";
+    case "ADMIN":
+    case "SYSTEM":
+      return task.ownerLevel === "MEMBER";
+    case "LEAD":
+      return actor.leadTeamIds.includes(task.teamId);
+    default:
+      return false;
+  }
+}
+
+/** Update status / progress / blocker: the owner, plus anyone who can manage the task. */
+export function canUpdateTask(actor: Person, task: TaskFacts): boolean {
+  if (!actor.active) return false;
+  return task.ownerId === actor.id || canManageTask(actor, task);
+}
+
+/** Comment: anyone who can see the task (members comment on their team's read-only board). */
+export function canComment(actor: Person, task: TaskFacts, settings: Settings): boolean {
+  return canSeeTask(actor, task, settings);
+}
+
+/** "Need more time" is asked by the owner of the task. */
+export function canAskMoreTime(actor: Person, task: TaskFacts): boolean {
+  return actor.active && task.ownerId === actor.id;
+}
+
+// ---------------------------------------------------------------------------
+// People and access
+// ---------------------------------------------------------------------------
+
+/** Who may open Admin → People: founders and admins (and the system account). */
+export function canManagePeople(actor: Pick<Person, "accessLevel" | "active">): boolean {
+  return actor.active && ["FOUNDER", "ADMIN", "SYSTEM"].includes(actor.accessLevel);
+}
+
+/** Which access levels this actor may give. ADMIN may grant up to ADMIN, never MANAGER/FOUNDER. */
+export function grantableLevels(actor: Pick<Person, "accessLevel" | "active">): AccessLevel[] {
+  if (!canManagePeople(actor)) return [];
+  if (actor.accessLevel === "FOUNDER") return ["FOUNDER", "MANAGER", "ADMIN", "MEMBER", "SYSTEM"];
+  return ["ADMIN", "MEMBER"];
+}
+
+/** May the actor edit this person at all? Admins cannot touch founders or the manager. */
+export function canEditPerson(
+  actor: Pick<Person, "id" | "accessLevel" | "active">,
+  target: Pick<Person, "accessLevel">,
+): boolean {
+  if (!canManagePeople(actor)) return false;
+  if (actor.accessLevel === "FOUNDER") return true;
+  return target.accessLevel === "MEMBER" || target.accessLevel === "ADMIN";
+}
+
+/** May the actor change `target` from its current level to `newLevel`? */
+export function canSetLevel(
+  actor: Pick<Person, "id" | "accessLevel" | "active">,
+  target: Pick<Person, "accessLevel">,
+  newLevel: AccessLevel,
+): boolean {
+  return canEditPerson(actor, target) && grantableLevels(actor).includes(newLevel);
+}
+
+/** App settings (AI, storage, "members see team tasks"). */
+export function canChangeAppSettings(actor: Pick<Person, "accessLevel" | "active">): boolean {
+  return canManagePeople(actor);
+}
+
+// ---------------------------------------------------------------------------
+// Messaging
+// ---------------------------------------------------------------------------
+
+/** Only ADMIN / MANAGER / FOUNDER (and the system account) post in "All staff – announcements". */
+export function canPostAnnouncement(actor: Pick<Person, "accessLevel" | "active">): boolean {
+  return actor.active && ["FOUNDER", "MANAGER", "ADMIN", "SYSTEM"].includes(actor.accessLevel);
+}
+
+// ---------------------------------------------------------------------------
+// Reporting line
+// ---------------------------------------------------------------------------
+
+export type Directory = {
+  people: ReadonlyArray<
+    Person & { mainTeamId: string; reportsTo: string | null; createdAt: string }
+  >;
+};
+
+/**
+ * Approver for "need more time" and escalations:
+ * member → lead of their main team, else reports_to, else manager · lead/admin → manager ·
+ * manager → founder · founder → nobody.
+ */
+export function approverFor(personId: string, directory: Directory): string | null {
+  const byAge = [...directory.people].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const person = byAge.find((p) => p.id === personId);
+  if (!person) return null;
+
+  const level = effectiveLevel(person);
+  const firstActive = (level: AccessLevel) =>
+    byAge.find((p) => p.active && p.accessLevel === level)?.id ?? null;
+
+  if (level === "FOUNDER") return null;
+
+  if (level === "MEMBER") {
+    const lead = byAge.find(
+      (p) => p.active && p.id !== person.id && p.leadTeamIds.includes(person.mainTeamId),
+    );
+    if (lead) return lead.id;
+    const boss = byAge.find((p) => p.active && p.id === person.reportsTo);
+    if (boss) return boss.id;
+  }
+
+  if (level !== "MANAGER") {
+    const manager = firstActive("MANAGER");
+    if (manager) return manager;
+  }
+  return firstActive("FOUNDER");
+}

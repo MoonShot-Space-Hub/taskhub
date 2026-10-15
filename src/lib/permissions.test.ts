@@ -1,0 +1,240 @@
+import { describe, expect, it } from "vitest";
+import {
+  approverFor,
+  canAssignTo,
+  canComment,
+  canEditPerson,
+  canManagePeople,
+  canManageTask,
+  canPostAnnouncement,
+  canSeeTask,
+  canSetLevel,
+  canUpdateTask,
+  effectiveLevel,
+  grantableLevels,
+  type AccessLevel,
+  type Directory,
+  type Person,
+  type TaskFacts,
+} from "./permissions";
+
+// Fake people only.
+function person(
+  id: string,
+  accessLevel: AccessLevel,
+  teams: string[],
+  lead: string[] = [],
+): Person {
+  return { id, accessLevel, active: true, isHidden: false, teamIds: teams, leadTeamIds: lead };
+}
+
+const founder = person("founder", "FOUNDER", ["management"]);
+const manager = person("manager", "MANAGER", ["management"]);
+const admin = person("admin", "ADMIN", ["admin"]);
+const system = { ...person("system", "SYSTEM", ["system"]), isHidden: true };
+const lead = person("lead", "MEMBER", ["content"], ["content"]);
+const member = person("member", "MEMBER", ["content"]);
+const peer = person("peer", "MEMBER", ["content"]);
+const salesMember = person("sales", "MEMBER", ["sales"]);
+const adsAndSales = person("mitali", "MEMBER", ["ads", "sales"]);
+const switchedOff = { ...person("off", "MEMBER", ["content"]), active: false };
+
+const settingsOn = { membersSeeTeamTasks: true };
+const settingsOff = { membersSeeTeamTasks: false };
+
+function task(owner: Person, createdBy: Person, teamId = owner.teamIds[0]!): TaskFacts {
+  return { ownerId: owner.id, createdById: createdBy.id, teamId, ownerLevel: owner.accessLevel };
+}
+
+describe("effectiveLevel", () => {
+  it("treats a member who leads a team as LEAD", () => {
+    expect(effectiveLevel(lead)).toBe("LEAD");
+    expect(effectiveLevel(member)).toBe("MEMBER");
+    expect(effectiveLevel(admin)).toBe("ADMIN");
+  });
+});
+
+describe("canSeeTask", () => {
+  const contentTask = task(peer, lead);
+  const salesTask = task(salesMember, salesMember);
+
+  it.each([founder, manager, admin, system])("company-wide viewers see every task (%s)", (p) => {
+    expect(canSeeTask(p, salesTask, settingsOff)).toBe(true);
+  });
+
+  it("member sees own and given tasks", () => {
+    expect(canSeeTask(member, task(member, lead), settingsOff)).toBe(true);
+    expect(canSeeTask(member, task(salesMember, member), settingsOff)).toBe(true);
+  });
+
+  it("member sees team tasks only when the setting is on", () => {
+    expect(canSeeTask(member, contentTask, settingsOn)).toBe(true);
+    expect(canSeeTask(member, contentTask, settingsOff)).toBe(false);
+  });
+
+  it("member never sees another team's tasks", () => {
+    expect(canSeeTask(member, salesTask, settingsOn)).toBe(false);
+  });
+
+  it("member with an extra team sees that team's tasks", () => {
+    expect(canSeeTask(adsAndSales, salesTask, settingsOn)).toBe(true);
+  });
+
+  it("lead sees their team's tasks even when the setting is off", () => {
+    expect(canSeeTask(lead, contentTask, settingsOff)).toBe(true);
+    expect(canSeeTask(lead, salesTask, settingsOff)).toBe(false);
+  });
+
+  it("switched-off people see nothing", () => {
+    expect(canSeeTask(switchedOff, task(switchedOff, switchedOff), settingsOn)).toBe(false);
+  });
+});
+
+describe("canAssignTo", () => {
+  it("founder can assign to anyone visible", () => {
+    expect(canAssignTo(founder, manager)).toBe(true);
+    expect(canAssignTo(founder, salesMember)).toBe(true);
+  });
+
+  it("manager can assign to anyone except founders", () => {
+    expect(canAssignTo(manager, admin)).toBe(true);
+    expect(canAssignTo(manager, founder)).toBe(false);
+  });
+
+  it("admin can assign to members, leads and admins only", () => {
+    expect(canAssignTo(admin, member)).toBe(true);
+    expect(canAssignTo(admin, lead)).toBe(true);
+    expect(canAssignTo(admin, person("admin2", "ADMIN", ["admin"]))).toBe(true);
+    expect(canAssignTo(admin, manager)).toBe(false);
+    expect(canAssignTo(admin, founder)).toBe(false);
+  });
+
+  it("lead can assign to self and members of their teams only", () => {
+    expect(canAssignTo(lead, lead)).toBe(true);
+    expect(canAssignTo(lead, member)).toBe(true);
+    expect(canAssignTo(lead, salesMember)).toBe(false);
+    expect(canAssignTo(lead, admin)).toBe(false);
+  });
+
+  it("member can assign to self only", () => {
+    expect(canAssignTo(member, member)).toBe(true);
+    expect(canAssignTo(member, peer)).toBe(false);
+    expect(canAssignTo(member, lead)).toBe(false);
+  });
+
+  it("nobody can assign to hidden or switched-off people", () => {
+    expect(canAssignTo(founder, system)).toBe(false);
+    expect(canAssignTo(founder, switchedOff)).toBe(false);
+  });
+});
+
+describe("canManageTask / canUpdateTask", () => {
+  it("founder manages everything", () => {
+    expect(canManageTask(founder, task(manager, manager))).toBe(true);
+  });
+
+  it("manager manages everything except founders' tasks", () => {
+    expect(canManageTask(manager, task(member, lead))).toBe(true);
+    expect(canManageTask(manager, task(founder, founder))).toBe(false);
+  });
+
+  it("admin manages tasks of members and leads only", () => {
+    expect(canManageTask(admin, task(lead, lead))).toBe(true);
+    expect(canManageTask(admin, task(manager, founder))).toBe(false);
+  });
+
+  it("lead manages tasks in their teams", () => {
+    expect(canManageTask(lead, task(member, admin))).toBe(true);
+    expect(canManageTask(lead, task(salesMember, salesMember))).toBe(false);
+  });
+
+  it("member manages only tasks they created for themselves", () => {
+    expect(canManageTask(member, task(member, member))).toBe(true);
+    expect(canManageTask(member, task(member, lead))).toBe(false);
+  });
+
+  it("owner can always update status and progress", () => {
+    expect(canUpdateTask(member, task(member, lead))).toBe(true);
+    expect(canUpdateTask(peer, task(member, lead))).toBe(false);
+  });
+
+  it("members can comment on their team's read-only tasks", () => {
+    expect(canComment(peer, task(member, lead), settingsOn)).toBe(true);
+    expect(canUpdateTask(peer, task(member, lead))).toBe(false);
+  });
+});
+
+describe("people and access", () => {
+  it("only founders, admins and the system account manage people", () => {
+    expect(canManagePeople(founder)).toBe(true);
+    expect(canManagePeople(admin)).toBe(true);
+    expect(canManagePeople(system)).toBe(true);
+    expect(canManagePeople(manager)).toBe(false);
+    expect(canManagePeople(lead)).toBe(false);
+    expect(canManagePeople(member)).toBe(false);
+  });
+
+  it("admins may grant up to ADMIN, never MANAGER or FOUNDER", () => {
+    expect(grantableLevels(admin)).toEqual(["ADMIN", "MEMBER"]);
+    expect(canSetLevel(admin, member, "ADMIN")).toBe(true);
+    expect(canSetLevel(admin, member, "FOUNDER")).toBe(false);
+    expect(canSetLevel(admin, member, "MANAGER")).toBe(false);
+  });
+
+  it("admins cannot edit founders or the manager", () => {
+    expect(canEditPerson(admin, founder)).toBe(false);
+    expect(canEditPerson(admin, manager)).toBe(false);
+    expect(canSetLevel(admin, manager, "MEMBER")).toBe(false);
+  });
+
+  it("founders may grant any level", () => {
+    expect(canSetLevel(founder, member, "MANAGER")).toBe(true);
+    expect(canSetLevel(founder, member, "FOUNDER")).toBe(true);
+  });
+
+  it("only admin, manager and founders post announcements", () => {
+    expect(canPostAnnouncement(admin)).toBe(true);
+    expect(canPostAnnouncement(manager)).toBe(true);
+    expect(canPostAnnouncement(lead)).toBe(false);
+    expect(canPostAnnouncement(member)).toBe(false);
+  });
+});
+
+describe("approverFor", () => {
+  const at = (n: number) => `2026-01-0${n}T00:00:00Z`;
+  const entry = (p: Person, mainTeamId: string, reportsTo: string | null, n: number) => ({
+    ...p,
+    mainTeamId,
+    reportsTo,
+    createdAt: at(n),
+  });
+
+  const directory: Directory = {
+    people: [
+      entry(founder, "management", null, 1),
+      entry(manager, "management", "founder", 2),
+      entry(admin, "admin", "manager", 3),
+      entry(lead, "content", "manager", 4),
+      entry(member, "content", "manager", 5),
+      entry(salesMember, "sales", "admin", 6),
+    ],
+  };
+
+  it("member goes to their team lead", () => {
+    expect(approverFor("member", directory)).toBe("lead");
+  });
+
+  it("member without a lead goes to reports_to", () => {
+    expect(approverFor("sales", directory)).toBe("admin");
+  });
+
+  it("lead and admin go to the manager", () => {
+    expect(approverFor("lead", directory)).toBe("manager");
+    expect(approverFor("admin", directory)).toBe("manager");
+  });
+
+  it("manager goes to a founder, founders to nobody", () => {
+    expect(approverFor("manager", directory)).toBe("founder");
+    expect(approverFor("founder", directory)).toBeNull();
+  });
+});
