@@ -9,11 +9,10 @@
  * (`npx supabase login` + `npx supabase link` must have been done). It is never shown.
  * The password is typed in hidden and never stored anywhere except Supabase.
  */
-import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { createClient } from "@supabase/supabase-js";
 import { MIN_PASSWORD_LENGTH, setLoginPassword } from "../src/server/login-accounts.ts";
+import { secretKey } from "./lib/secret-key.mts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 if (!url) {
@@ -21,36 +20,12 @@ if (!url) {
   process.exit(1);
 }
 
-function secretKey(): string {
-  const fromEnv = process.env.SUPABASE_SECRET_KEY?.trim();
-  if (fromEnv) return fromEnv;
-  try {
-    const ref = readFileSync("supabase/.temp/project-ref", "utf8").trim();
-    if (!/^[a-z0-9]{20}$/.test(ref)) throw new Error("bad project ref");
-    // --reveal: without it the CLI returns the secret key masked. Never printed.
-    const json = execSync(`npx supabase projects api-keys --project-ref ${ref} --reveal -o json`, {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-    const keys = JSON.parse(json) as { type?: string; api_key?: string }[];
-    const key = keys.find((k) => k.type === "secret")?.api_key;
-    if (key) return key;
-  } catch {
-    // fall through
-  }
-  console.error(
-    "Could not get the secret key. Run `npx supabase login` and `npx supabase link` first,\n" +
-      "or fill SUPABASE_SECRET_KEY in .env.local.",
-  );
-  process.exit(1);
-}
-
 function ask(question: string, hidden = false): Promise<string> {
   return new Promise((resolve) => {
     const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
     if (hidden) {
-      // Print the question, then hide what is typed.
-      process.stdout.write(question);
+      // Question on its own line (the terminal redraws the typing line), typing hidden.
+      process.stdout.write(`${question}\n> `);
       (rl as unknown as { _writeToOutput: (s: string) => void })._writeToOutput = () => {};
       rl.question("", (answer) => {
         process.stdout.write("\n");
@@ -110,6 +85,7 @@ const result = await setLoginPassword(
   db,
   { id: employee.id, email: employee.email, authUserId: employee.auth_user_id },
   password,
+  false, // the person (or owner) typed it themselves
 );
 if (!result.ok) {
   console.error(`Failed: ${result.error}`);

@@ -11,6 +11,7 @@ export type CurrentEmployee = Person & {
   mainTeamId: string;
   language: Locale;
   reportsTo: string | null;
+  mustChangePassword: boolean;
 };
 
 type EmployeeRow = {
@@ -23,6 +24,7 @@ type EmployeeRow = {
   main_team_id: string;
   language: Locale;
   reports_to: string | null;
+  must_change_password: boolean;
 };
 
 /**
@@ -37,7 +39,9 @@ export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
 
   const { data: row } = await supabase
     .from("employees")
-    .select("id, name, email, access_level, active, is_hidden, main_team_id, language, reports_to")
+    .select(
+      "id, name, email, access_level, active, is_hidden, main_team_id, language, reports_to, must_change_password",
+    )
     .eq("auth_user_id", auth.user.id)
     .eq("active", true)
     .maybeSingle<EmployeeRow>();
@@ -65,5 +69,6 @@ export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
     leadTeamIds: (leads.data ?? []).map((r) => r.team_id as string),
     language: row.language,
     reportsTo: row.reports_to,
+    mustChangePassword: row.must_change_password,
   };
 });

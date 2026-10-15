@@ -1,4 +1,4 @@
-import { ChevronRight, LogOut, Shield, Users } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, Shield, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -42,39 +42,57 @@ export default async function MePage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">{t("title")}</h1>
+      <h1 className="mb-4 text-2xl font-bold lg:text-3xl">{t("title")}</h1>
 
-      <Card>
-        <p className="text-xl font-semibold">{me.name}</p>
-        <p className="text-muted">{me.email}</p>
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          {rows.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted">{label}</dt>
-              <dd className="font-medium">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
+      {/* One column on phones, two side by side on computers. */}
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="flex flex-col gap-4">
+          <Card>
+            <p className="text-xl font-semibold">{me.name}</p>
+            <p className="text-muted">{me.email}</p>
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+              {rows.map(([label, value]) => (
+                <div key={label} className="contents">
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
 
-      <nav className="mt-4 flex flex-col gap-3">
-        <MenuLink href="/me/people" icon={<Users />} title={t("people")} hint={t("peopleHint")} />
-        {canManagePeople(me) && (
-          <MenuLink href="/admin" icon={<Shield />} title={t("admin")} hint={t("adminHint")} />
-        )}
-      </nav>
+          <nav className="flex flex-col gap-3">
+            <MenuLink
+              href="/me/people"
+              icon={<Users />}
+              title={t("people")}
+              hint={t("peopleHint")}
+            />
+            <MenuLink
+              href="/change-password"
+              icon={<KeyRound />}
+              title={t("changePassword")}
+              hint={t("changePasswordHint")}
+            />
+            {canManagePeople(me) && (
+              <MenuLink href="/admin" icon={<Shield />} title={t("admin")} hint={t("adminHint")} />
+            )}
+          </nav>
+        </div>
 
-      <Card className="mt-4 flex flex-col gap-6">
-        <LanguagePicker />
-        <ThemePicker current={isTheme(savedTheme) ? savedTheme : "auto"} />
-      </Card>
+        <div className="flex flex-col gap-4">
+          <Card className="flex flex-col gap-6">
+            <LanguagePicker />
+            <ThemePicker current={isTheme(savedTheme) ? savedTheme : "auto"} />
+          </Card>
 
-      <form action={signOut} className="mt-6">
-        <Button type="submit" variant="secondary" size="lg" block>
-          <LogOut />
-          {t("signOut")}
-        </Button>
-      </form>
+          <form action={signOut}>
+            <Button type="submit" variant="secondary" size="lg" block>
+              <LogOut />
+              {t("signOut")}
+            </Button>
+          </form>
+        </div>
+      </div>
     </>
   );
 }

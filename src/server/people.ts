@@ -137,6 +137,8 @@ export async function savePerson(actor: CurrentEmployee, raw: PersonInput): Prom
       db,
       { id: data.id, email: input.email, authUserId },
       input.password,
+      // Someone setting their own password via People keeps it; anyone else must change it.
+      data.id !== actor.id,
     );
     if (!result.ok) {
       console.error("Setting the password failed:", result.error);

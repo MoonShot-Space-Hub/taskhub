@@ -5,22 +5,23 @@
  * in the Supabase project named in .env.local. Shows a preview first and asks for
  * "yes" before writing. Never removes or switches anyone off.
  *
- * Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env.local.
+ * Needs NEXT_PUBLIC_SUPABASE_URL in .env.local; the secret key comes from .env.local or
+ * the linked Supabase project (see scripts/lib/secret-key.mts).
  */
 import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { createClient } from "@supabase/supabase-js";
 import { applyImport, loadImportContext } from "../src/lib/team-import/apply.ts";
 import { planImport, summarise } from "../src/lib/team-import/plan.ts";
+import { secretKey } from "./lib/secret-key.mts";
 
 const args = process.argv.slice(2);
 const skipQuestion = args.includes("--yes");
 const file = args.find((a) => !a.startsWith("--")) ?? "data/private/team_access.csv";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const secretKey = process.env.SUPABASE_SECRET_KEY;
-if (!url || !secretKey) {
-  console.error("Fill NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env.local first.");
+if (!url) {
+  console.error("Fill NEXT_PUBLIC_SUPABASE_URL in .env.local first.");
   process.exit(1);
 }
 
@@ -32,7 +33,7 @@ try {
   process.exit(1);
 }
 
-const db = createClient(url, secretKey, { auth: { persistSession: false } });
+const db = createClient(url, secretKey(), { auth: { persistSession: false } });
 const context = await loadImportContext(db);
 const plan = planImport(csv, context);
 const counts = summarise(plan);
