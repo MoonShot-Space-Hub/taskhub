@@ -38,6 +38,7 @@ Full list with reasons: [docs/decisions.md](docs/decisions.md). Key ones:
 | 2026-10-15 | Membership removals use `removed_at` / `left_at`, never DELETE. Only `knowledge_chunks` and `push_subscriptions` may lose rows (server only). |
 | 2026-10-15 | Priority: Low / Medium / High. `job_runs` unique per (job, run_key). Founders' Monday report cron `30 4 * * 1`.                               |
 | 2026-10-15 | Next.js 16 uses `src/proxy.ts` (old `middleware`). Read `node_modules/next/dist/docs/` before writing Next.js code.                           |
+| 2026-10-15 | Owner: sign-in = email + password set by admins (replaces Google + email link). Live on Vercel: taskhub-six-eta.vercel.app.                   |
 
 ## What we are building
 
@@ -102,14 +103,18 @@ One place: `src/lib/permissions.ts`, mirrored by Row Level Security.
   in "All staff – announcements".
 - **Nobody can delete anything.**
 
-## Sign-in (simplest possible)
+## Sign-in (CHANGED by the owner on 2026-10-15)
 
-- Button 1: **"Continue with Google"** (Supabase Auth, Google provider) — most of the team uses Gmail.
-- Button 2: **"Email me a sign-in link"** (Supabase magic link) — for non-Google emails (founders use
-  Yahoo) and anyone who prefers it. Configure custom SMTP for production and document it.
-- Only emails present in `employees` (active = true) can get in; on first sign-in, link the auth
-  user to the employee by email (case-insensitive). Anyone else sees "Ask your admin to add you".
-- No passwords to manage.
+- **Email + password, given by an admin.** Admins set (or "Make a password") a person's password
+  in Admin → People when adding/editing them and hand it over. Forgot password → ask the admin to
+  set a new one. No Google button, no email links (Google/magic-link code paths were removed from
+  the UI; `/auth/callback` stays for a possible later return).
+- First admin / emergencies: `npm run set-password` (reads the secret key via the Supabase CLI,
+  password typed hidden).
+- Only emails present in `employees` (active = true) can get in; the account is linked to the
+  employee on first sign-in (`link_me_to_employee()`). Anyone else sees "not on the team list".
+- Sign-in itself needs only the public key; adding people / setting passwords needs
+  `SUPABASE_SECRET_KEY` on Vercel. `/api/health` says whether it works (never shows keys).
 
 ## Golden rules (never break)
 
