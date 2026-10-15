@@ -1,6 +1,7 @@
 import { createBrowserClient } from "@supabase/ssr";
-import { supabaseKey, supabaseUrl } from "./config";
+import { supabasePublishableKey, supabaseUrl } from "./config";
 
-export function createClient() {
-  return createBrowserClient(supabaseUrl, supabaseKey);
+/** Browser Supabase client (signed-in person). Used for real-time updates and reads only. */
+export function createBrowserSupabase() {
+  return createBrowserClient(supabaseUrl, supabasePublishableKey);
 }

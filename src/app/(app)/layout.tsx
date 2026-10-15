@@ -1,22 +1,16 @@
-import { Sidebar } from "@/components/sidebar";
-import { displayName } from "@/components/ui";
-import { getCurrentTeam, getCurrentUser, getMyTeams, getProjects } from "@/lib/data";
+import { BottomNav } from "@/components/bottom-nav";
+import { getCurrentEmployee } from "@/lib/session";
+import { createSessionClient } from "@/lib/supabase/server";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
-  const [teams, team] = await Promise.all([getMyTeams(), getCurrentTeam()]);
-  const projects = await getProjects(team.id);
+/** Signed-in app: 560px column on desktop, four big bottom buttons. */
+export default async function AppLayout({ children }: LayoutProps<"/">) {
+  await getCurrentEmployee(); // sends strangers to /sign-in or /not-allowed
+  await (await createSessionClient()).rpc("touch_last_seen");
 
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
-      <Sidebar
-        userName={displayName(user)}
-        userEmail={user.email}
-        teams={teams}
-        currentTeamId={team.id}
-        projects={projects.map(({ id, name, color }) => ({ id, name, color }))}
-      />
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
+    <div className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
+      <main className="flex-1 px-4 pt-6 pb-28">{children}</main>
+      <BottomNav />
     </div>
   );
 }

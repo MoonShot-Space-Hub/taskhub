@@ -1,25 +1,67 @@
-/** Today's date as YYYY-MM-DD (UTC), for comparing with task due dates. */
-export function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+/**
+ * India time (Asia/Kolkata) helpers. Business dates — due dates, "today", "this week" —
+ * are always India dates, whatever the server's or phone's own time zone is.
+ * Dates are plain "YYYY-MM-DD" strings, which compare correctly as text.
+ */
+
+export const IST_TIME_ZONE = "Asia/Kolkata";
+
+const isoDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: IST_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** The India date ("YYYY-MM-DD") at the given instant. */
+export function istDate(instant: Date = new Date()): string {
+  return isoDateFormatter.format(instant);
 }
 
-export function completedWithinDays(task: { completed_at: string | null }, days: number) {
-  return task.completed_at !== null && Date.now() - new Date(task.completed_at).getTime() <= days * 86_400_000;
+/** Adds whole days to a "YYYY-MM-DD" date. */
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }
 
-export function isOverdue(task: { due_date: string | null; status: string }) {
-  return task.status !== "done" && task.due_date !== null && task.due_date < todayISO();
+/** 0 = Sunday … 6 = Saturday, for a "YYYY-MM-DD" date. */
+export function weekday(date: string): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
 
-export function formatDue(date: string | null) {
-  if (!date) return "";
-  const today = todayISO();
-  if (date === today) return "Today";
-  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-  if (date === tomorrow) return "Tomorrow";
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+/** Monday of the week containing `date` (weeks start on Monday in India offices). */
+export function startOfWeek(date: string): string {
+  return addDays(date, -((weekday(date) + 6) % 7));
+}
+
+/** The three quick choices on the "By when" field. */
+export function dueDateChips(now: Date = new Date()) {
+  const today = istDate(now);
+  return { today, tomorrow: addDays(today, 1), inAWeek: addDays(today, 7) };
+}
+
+export function isOverdue(dueDate: string, now: Date = new Date()): boolean {
+  return dueDate < istDate(now);
+}
+
+/**
+ * Working days (Mon–Sat) after `from` up to and including `to`. Used for
+ * "2 working days without an update" escalations.
+ */
+export function workingDaysBetween(from: string, to: string): number {
+  let count = 0;
+  for (let d = addDays(from, 1); d <= to; d = addDays(d, 1)) {
+    if (weekday(d) !== 0) count += 1;
+  }
+  return count;
+}
+
+/** Hour and minute in India at the given instant, e.g. for "Good morning". */
+export function istHour(instant: Date = new Date()): number {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: IST_TIME_ZONE, hour: "2-digit", hour12: false })
+      .format(instant)
+      .slice(0, 2),
+  );
 }

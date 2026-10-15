@@ -1,0 +1,38 @@
+import { Slot } from "radix-ui";
+import { cva, type VariantProps } from "class-variance-authority";
+import type { ComponentProps } from "react";
+import { cn } from "@/lib/utils";
+
+// Every button is at least 44px tall (golden rule 10).
+const buttonVariants = cva(
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        primary: "bg-ink text-ink-foreground hover:opacity-90",
+        secondary: "border border-line bg-surface text-text hover:bg-sunken",
+        ghost: "text-text hover:bg-sunken",
+        danger: "border border-line bg-surface text-red hover:bg-sunken",
+      },
+      size: {
+        default: "",
+        lg: "min-h-14 rounded-2xl px-6 text-lg",
+        icon: "size-11 px-0",
+      },
+      block: { true: "w-full" },
+    },
+    defaultVariants: { variant: "primary", size: "default" },
+  },
+);
+
+type ButtonProps = ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & { asChild?: boolean };
+
+export function Button({ className, variant, size, block, asChild, ...props }: ButtonProps) {
+  const Component = asChild ? Slot.Root : "button";
+  return (
+    <Component className={cn(buttonVariants({ variant, size, block }), className)} {...props} />
+  );
+}
+
+export { buttonVariants };

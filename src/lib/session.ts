@@ -1,0 +1,69 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { createSessionClient } from "@/lib/supabase/server";
+import type { AccessLevel, Person } from "@/lib/permissions";
+import type { Locale } from "@/i18n/config";
+
+export type CurrentEmployee = Person & {
+  name: string;
+  email: string;
+  mainTeamId: string;
+  language: Locale;
+  reportsTo: string | null;
+};
+
+type EmployeeRow = {
+  id: string;
+  name: string;
+  email: string;
+  access_level: AccessLevel;
+  active: boolean;
+  is_hidden: boolean;
+  main_team_id: string;
+  language: Locale;
+  reports_to: string | null;
+};
+
+/**
+ * The signed-in employee, read through Row Level Security. Sends people who are not
+ * signed in to /sign-in and people who are not (or no longer) on the team list to
+ * /not-allowed. Cached for the duration of one request.
+ */
+export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
+  const supabase = await createSessionClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/sign-in");
+
+  const { data: row } = await supabase
+    .from("employees")
+    .select("id, name, email, access_level, active, is_hidden, main_team_id, language, reports_to")
+    .eq("auth_user_id", auth.user.id)
+    .eq("active", true)
+    .maybeSingle<EmployeeRow>();
+  if (!row) redirect("/not-allowed");
+
+  const [extras, leads] = await Promise.all([
+    supabase
+      .from("employee_teams")
+      .select("team_id")
+      .eq("employee_id", row.id)
+      .is("removed_at", null),
+    supabase.from("team_leads").select("team_id").eq("employee_id", row.id).is("removed_at", null),
+  ]);
+
+  const extraIds = (extras.data ?? []).map((r) => r.team_id as string);
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    accessLevel: row.access_level,
+    active: row.active,
+    isHidden: row.is_hidden,
+    mainTeamId: row.main_team_id,
+    teamIds: [row.main_team_id, ...extraIds.filter((id) => id !== row.main_team_id)],
+    leadTeamIds: (leads.data ?? []).map((r) => r.team_id as string),
+    language: row.language,
+    reportsTo: row.reports_to,
+  };
+});

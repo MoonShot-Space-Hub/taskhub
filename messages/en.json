@@ -1,0 +1,191 @@
+{
+  "app": {
+    "name": "MK TaskHub",
+    "shortName": "TaskHub",
+    "description": "Tasks and team messages for Malkansview."
+  },
+  "common": {
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "search": "Search",
+    "loading": "Loading…",
+    "yes": "Yes",
+    "no": "No",
+    "edit": "Edit",
+    "add": "Add",
+    "you": "you",
+    "none": "None",
+    "comingSoon": "Coming soon",
+    "comingSoonBody": "This part of the app is being built. It will appear here soon.",
+    "aiLabel": "AI",
+    "aiLabelTitle": "Written by AI"
+  },
+  "nav": {
+    "home": "Home",
+    "tasks": "Tasks",
+    "messages": "Messages",
+    "me": "Me",
+    "main": "Main menu"
+  },
+  "status": {
+    "not_started": "Not started",
+    "in_progress": "In progress",
+    "blocked": "Blocked",
+    "on_hold": "On hold",
+    "done": "Done",
+    "cancelled": "Cancelled"
+  },
+  "levels": {
+    "FOUNDER": "Founder",
+    "MANAGER": "Manager",
+    "ADMIN": "Admin",
+    "LEAD": "Team lead",
+    "MEMBER": "Member",
+    "SYSTEM": "System account"
+  },
+  "signIn": {
+    "title": "Sign in to MK TaskHub",
+    "subtitle": "Use your work email. No password needed.",
+    "google": "Continue with Google",
+    "or": "or",
+    "emailLabel": "Your email",
+    "emailPlaceholder": "name@example.com",
+    "emailButton": "Email me a sign-in link",
+    "sending": "Sending…",
+    "sent": "Check your email. We sent a sign-in link to {email}. Open it on this phone or computer.",
+    "linkFailed": "That sign-in link did not work. It may be old or already used. Please try again."
+  },
+  "notAllowed": {
+    "title": "Ask your admin to add you",
+    "body": "{email} is not on the MK TaskHub team list yet, or has been switched off. Ask your admin to add you, then sign in again.",
+    "bodyNoEmail": "Your email is not on the MK TaskHub team list yet, or has been switched off. Ask your admin to add you, then sign in again.",
+    "tryAgain": "Sign in with another email"
+  },
+  "home": {
+    "morning": "Good morning, {name}",
+    "afternoon": "Good afternoon, {name}",
+    "evening": "Good evening, {name}",
+    "today": "Today is {date}",
+    "dueToday": "Due today",
+    "overdue": "Overdue",
+    "doneThisWeek": "Done this week",
+    "nextUp": "Tasks, approvals and your dashboard arrive in the next update."
+  },
+  "tasks": {
+    "title": "Tasks"
+  },
+  "messages": {
+    "title": "Messages"
+  },
+  "me": {
+    "title": "Me",
+    "profile": "Profile",
+    "accessLevel": "Access",
+    "mainTeam": "Main team",
+    "extraTeams": "Also works with",
+    "approver": "Asks for approval from",
+    "noApprover": "Nobody (you approve your own work)",
+    "language": "Language",
+    "theme": "Look",
+    "themeAuto": "Auto",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "people": "People",
+    "peopleHint": "Everyone in the company, by team.",
+    "lead": "Lead",
+    "admin": "Admin",
+    "adminHint": "People, access and settings",
+    "signOut": "Sign out",
+    "saved": "Saved"
+  },
+  "admin": {
+    "title": "Admin",
+    "people": "People",
+    "peopleHint": "Add people, switch them off, set access and team leads",
+    "import": "Import team from CSV",
+    "importHint": "Add or update many people from a file",
+    "laterHint": "AI settings, storage and usage come in later updates."
+  },
+  "people": {
+    "title": "People",
+    "count": "{count, plural, one {# person} other {# people}}",
+    "add": "Add person",
+    "searchPlaceholder": "Search by name or email",
+    "switchedOff": "Switched off",
+    "neverSignedIn": "Never signed in",
+    "hidden": "Hidden",
+    "editTitle": "Edit {name}",
+    "addTitle": "Add a person",
+    "name": "Full name",
+    "email": "Email",
+    "employeeCode": "Employee ID (optional)",
+    "mainTeam": "Main team",
+    "extraTeams": "Extra teams (optional)",
+    "accessLevel": "Access level",
+    "reportsTo": "Reports to (optional)",
+    "nobody": "Nobody",
+    "leadOf": "Team lead of",
+    "leadHint": "Team leads see and assign their team's tasks and approve “need more time”.",
+    "active": "Can sign in",
+    "activeHint": "Switch off when someone leaves. Their tasks and messages are kept.",
+    "notes": "Notes (optional)",
+    "added": "{name} was added. They can sign in now.",
+    "updated": "Saved changes for {name}.",
+    "cannotEdit": "Only founders can change founders and the manager."
+  },
+  "importTeam": {
+    "title": "Import team from CSV",
+    "intro": "Pick the team file (CSV). You will see what changes before anything is saved. Nobody is removed.",
+    "columns": "Columns: employee_id, name, email, department, extra_departments, access_level, reports_to, notes",
+    "chooseFile": "Choose CSV file",
+    "check": "Check the file",
+    "checking": "Checking…",
+    "summary": "{add} new, {update} to update, {unchanged} unchanged",
+    "errorsTitle": "Fix these lines first",
+    "warningsTitle": "Please note",
+    "line": "Line {line}",
+    "new": "New",
+    "update": "Update",
+    "confirm": "Import {count, plural, one {# person} other {# people}}",
+    "importing": "Importing…",
+    "done": "Done: {added} added, {updated} updated.",
+    "nothingToDo": "Everyone is already up to date.",
+    "notAllowedLevel": "You may not give the {level} access level.",
+    "notAllowedPerson": "You may not change {name}."
+  },
+  "language": {
+    "en": "English",
+    "mr": "मराठी",
+    "hi": "हिन्दी"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notAllowed": "You are not allowed to do this.",
+    "invalidEmail": "Please enter a valid email address.",
+    "notOnTeamList": "This email is not on the team list. Ask your admin to add you.",
+    "tooManyEmails": "Too many sign-in emails. Please wait a minute and try again.",
+    "emailTaken": "Someone else already uses this email.",
+    "nameRequired": "Please enter a name.",
+    "teamRequired": "Please choose a main team.",
+    "fileTooBig": "The file is too big. Use a CSV under 1 MB.",
+    "notSignedIn": "Please sign in again."
+  },
+  "devUi": {
+    "title": "Design preview",
+    "intro": "Colours, buttons and the rubber-stamp task status. For the team building the app.",
+    "colours": "Colours",
+    "stamp": "Task status stamp",
+    "stampHint": "Tap a stamp to see it change.",
+    "buttons": "Buttons",
+    "aiContent": "AI content",
+    "aiExample": "You have 3 tasks due today. The reel script for Diwali is the most urgent.",
+    "toast": "Show a message",
+    "toastText": "Saved!",
+    "sheet": "Open bottom sheet",
+    "sheetTitle": "A bottom sheet",
+    "sheetBody": "Actions for a task will appear in sheets like this."
+  }
+}

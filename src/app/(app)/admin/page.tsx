@@ -1,0 +1,44 @@
+import { ArrowLeft, ChevronRight, FileUp, Users } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Card } from "@/components/ui/card";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("admin"))("title") };
+}
+
+export default async function AdminPage() {
+  const t = await getTranslations("admin");
+  const tc = await getTranslations("common");
+  const items = [
+    { href: "/admin/people", icon: <Users />, title: t("people"), hint: t("peopleHint") },
+    { href: "/admin/import", icon: <FileUp />, title: t("import"), hint: t("importHint") },
+  ];
+
+  return (
+    <>
+      <Link href="/me" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
+        <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
+      </Link>
+      <h1 className="mb-4 text-2xl font-bold">{t("title")}</h1>
+      <nav className="flex flex-col gap-3">
+        {items.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3 hover:bg-sunken [&>svg]:size-6"
+          >
+            {item.icon}
+            <span className="flex flex-1 flex-col">
+              <span className="font-semibold">{item.title}</span>
+              <span className="text-sm text-muted">{item.hint}</span>
+            </span>
+            <ChevronRight className="text-muted" aria-hidden />
+          </Link>
+        ))}
+      </nav>
+      <Card className="mt-4 text-muted">{t("laterHint")}</Card>
+    </>
+  );
+}

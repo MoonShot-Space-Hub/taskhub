@@ -1,0 +1,106 @@
+import { ChevronRight, LogOut, Shield, Users } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
+import { signOut } from "@/app/actions/auth";
+import { LanguagePicker } from "@/components/language-picker";
+import { ThemePicker } from "@/components/theme-picker";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { canManagePeople, effectiveLevel } from "@/lib/permissions";
+import { getCurrentEmployee } from "@/lib/session";
+import { createSessionClient } from "@/lib/supabase/server";
+import { THEME_COOKIE, isTheme } from "@/lib/theme";
+import { loadDirectory } from "@/server/directory";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("me"))("title") };
+}
+
+export default async function MePage() {
+  const me = await getCurrentEmployee();
+  const t = await getTranslations("me");
+  const tl = await getTranslations("levels");
+  const { teams, people } = await loadDirectory();
+  const supabase = await createSessionClient();
+  const { data: approverId } = await supabase.rpc("approver_for", { p_employee: me.id });
+  const approver = people.find((p) => p.id === approverId);
+  const savedTheme = (await cookies()).get(THEME_COOKIE)?.value;
+
+  const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "";
+  const extraTeams = me.teamIds.filter((id) => id !== me.mainTeamId).map(teamName);
+
+  const rows: [string, string][] = [
+    [t("accessLevel"), tl(effectiveLevel(me))],
+    [t("mainTeam"), teamName(me.mainTeamId)],
+    ...(extraTeams.length > 0
+      ? [[t("extraTeams"), extraTeams.join(", ")] as [string, string]]
+      : []),
+    [t("approver"), approver?.name ?? t("noApprover")],
+  ];
+
+  return (
+    <>
+      <h1 className="mb-4 text-2xl font-bold">{t("title")}</h1>
+
+      <Card>
+        <p className="text-xl font-semibold">{me.name}</p>
+        <p className="text-muted">{me.email}</p>
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+          {rows.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-muted">{label}</dt>
+              <dd className="font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      <nav className="mt-4 flex flex-col gap-3">
+        <MenuLink href="/me/people" icon={<Users />} title={t("people")} hint={t("peopleHint")} />
+        {canManagePeople(me) && (
+          <MenuLink href="/admin" icon={<Shield />} title={t("admin")} hint={t("adminHint")} />
+        )}
+      </nav>
+
+      <Card className="mt-4 flex flex-col gap-6">
+        <LanguagePicker />
+        <ThemePicker current={isTheme(savedTheme) ? savedTheme : "auto"} />
+      </Card>
+
+      <form action={signOut} className="mt-6">
+        <Button type="submit" variant="secondary" size="lg" block>
+          <LogOut />
+          {t("signOut")}
+        </Button>
+      </form>
+    </>
+  );
+}
+
+function MenuLink({
+  href,
+  icon,
+  title,
+  hint,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3 hover:bg-sunken [&>svg]:size-6"
+    >
+      {icon}
+      <span className="flex flex-1 flex-col">
+        <span className="font-semibold">{title}</span>
+        <span className="text-sm text-muted">{hint}</span>
+      </span>
+      <ChevronRight className="text-muted" aria-hidden />
+    </Link>
+  );
+}
