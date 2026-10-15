@@ -13,6 +13,8 @@ export async function setLoginPassword(
   db: SupabaseClient,
   employee: { id: string; email: string; authUserId: string | null },
   password: string,
+  /** True when an admin hands out the password: the person must pick their own at sign-in. */
+  mustChange: boolean,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   let userId = employee.authUserId;
 
@@ -46,7 +48,7 @@ export async function setLoginPassword(
 
   const { error } = await db
     .from("employees")
-    .update({ auth_user_id: userId })
+    .update({ auth_user_id: userId, must_change_password: mustChange })
     .eq("id", employee.id);
   return error ? { ok: false, error: error.message } : { ok: true };
 }

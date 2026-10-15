@@ -63,6 +63,15 @@
     "bodyNoEmail": "Your email is not on the MK TaskHub team list yet, or has been switched off. Ask your admin to add you, then sign in again.",
     "tryAgain": "Sign in with another email"
   },
+  "changePassword": {
+    "title": "Choose your own password",
+    "introFirst": "Welcome, {name}! You signed in with a starting password. Please choose your own password now.",
+    "intro": "Type a new password twice.",
+    "newLabel": "New password",
+    "hint": "At least 8 characters. Don't use the starting password.",
+    "againLabel": "Type it again",
+    "button": "Save my password"
+  },
   "home": {
     "morning": "Good morning, {name}",
     "afternoon": "Good afternoon, {name}",
@@ -98,6 +107,8 @@
     "admin": "Admin",
     "adminHint": "People, access and settings",
     "signOut": "Sign out",
+    "changePassword": "Change my password",
+    "changePasswordHint": "Pick a new password for signing in",
     "saved": "Saved"
   },
   "admin": {
@@ -172,6 +183,8 @@
     "wrongPassword": "Wrong email or password. Please check and try again.",
     "tooManyTries": "Too many tries. Please wait a few minutes and try again.",
     "passwordTooShort": "The password must have at least 8 characters.",
+    "passwordsDiffer": "The two passwords are different. Please type them again.",
+    "samePassword": "Please choose a different password from the one you have now.",
     "serverSetup": "The server is not set up correctly (secret key). Please tell your admin.",
     "emailTaken": "Someone else already uses this email.",
     "nameRequired": "Please enter a name.",

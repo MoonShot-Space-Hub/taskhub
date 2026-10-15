@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-// Golden rule 1: exactly four big bottom buttons.
+// Golden rule 1: exactly four main places — Home · Tasks · Messages · Me.
+// Phones: four big bottom buttons. Computers (lg and up): the same four in a side menu.
 const TABS = [
   { href: "/", key: "home", Icon: House },
   { href: "/tasks", key: "tasks", Icon: CheckSquare },
@@ -14,20 +15,28 @@ const TABS = [
   { href: "/me", key: "me", Icon: UserRound },
 ] as const;
 
+function useActiveTab() {
+  const pathname = usePathname();
+  return (href: string, key: string) =>
+    href === "/"
+      ? pathname === "/"
+      : pathname === href ||
+        pathname.startsWith(`${href}/`) ||
+        (key === "me" && pathname.startsWith("/admin"));
+}
+
 export function BottomNav() {
   const t = useTranslations("nav");
-  const pathname = usePathname();
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = useActiveTab();
 
   return (
     <nav
       aria-label={t("main")}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <ul className="mx-auto grid max-w-[560px] grid-cols-4">
         {TABS.map(({ href, key, Icon }) => {
-          const active = isActive(href) || (key === "me" && pathname.startsWith("/admin"));
+          const active = isActive(href, key);
           return (
             <li key={href}>
               <Link
@@ -51,5 +60,49 @@ export function BottomNav() {
         })}
       </ul>
     </nav>
+  );
+}
+
+export function SideNav({ name, email }: { name: string; email: string }) {
+  const t = useTranslations("nav");
+  const tApp = useTranslations("app");
+  const isActive = useActiveTab();
+
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
+      <Link href="/" className="flex items-center gap-3 px-5 py-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon.svg" alt="" width={36} height={36} className="rounded-lg" />
+        <span className="text-lg font-bold">{tApp("name")}</span>
+      </Link>
+      <nav aria-label={t("main")} className="flex-1 px-3">
+        <ul className="flex flex-col gap-1">
+          {TABS.map(({ href, key, Icon }) => {
+            const active = isActive(href, key);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-12 items-center gap-3 rounded-xl border-l-4 px-4 text-base font-semibold",
+                    active
+                      ? "border-ink bg-ink/10 text-ink"
+                      : "border-transparent text-muted hover:bg-sunken hover:text-text",
+                  )}
+                >
+                  <Icon className="size-5" strokeWidth={active ? 2.5 : 2} aria-hidden />
+                  {t(key)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <div className="border-t border-line px-5 py-4">
+        <p className="truncate font-semibold">{name}</p>
+        <p className="truncate text-sm text-muted">{email}</p>
+      </div>
+    </aside>
   );
 }
