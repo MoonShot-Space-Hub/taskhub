@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 import { safeNextPath, siteUrl } from "@/lib/site-url";
 
@@ -11,7 +10,13 @@ export type LinkState =
   | { status: "sent"; email: string }
   | {
       status: "error";
-      error: "invalidEmail" | "notOnTeamList" | "tooManyEmails" | "serverSetup" | "generic";
+      error:
+        | "invalidEmail"
+        | "notOnTeamList"
+        | "tooManyEmails"
+        | "serverSetup"
+        | "emailNotSent"
+        | "generic";
     };
 
 function callbackUrl(base: string, next: string) {
@@ -46,33 +51,26 @@ export async function sendSignInLink(_prev: LinkState, formData: FormData): Prom
   const email = parsed.data;
   const next = safeNextPath(String(formData.get("next") ?? ""));
 
-  let employee: { id: string } | null = null;
-  try {
-    const result = await createServiceClient(null)
-      .from("employees")
-      .select("id")
-      .eq("email", email)
-      .eq("active", true)
-      .maybeSingle<{ id: string }>();
-    if (result.error) throw new Error(result.error.message);
-    employee = result.data;
-  } catch (error) {
-    // Usually a missing or wrong SUPABASE_SECRET_KEY on the server — not the person's fault.
-    console.error("Team list lookup failed:", error instanceof Error ? error.message : error);
+  // The team-list check uses only the public key (database function), so sign-in keeps
+  // working even if the server's secret key is missing.
+  const supabase = await createSessionClient();
+  const { data: allowed, error: lookupError } = await supabase.rpc("is_active_employee_email", {
+    p_email: email,
+  });
+  if (lookupError) {
+    console.error("Team list lookup failed:", lookupError.message);
     return { status: "error", error: "serverSetup" };
   }
-  if (!employee) return { status: "error", error: "notOnTeamList" };
+  if (!allowed) return { status: "error", error: "notOnTeamList" };
 
-  const supabase = await createSessionClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: callbackUrl(await siteUrl(), next), shouldCreateUser: true },
   });
   if (error) {
-    return {
-      status: "error",
-      error: error.status === 429 ? "tooManyEmails" : "generic",
-    };
+    console.error("Sign-in email failed:", error.status, error.code, error.message);
+    if (error.status === 429) return { status: "error", error: "tooManyEmails" };
+    return { status: "error", error: "emailNotSent" };
   }
   return { status: "sent", email };
 }

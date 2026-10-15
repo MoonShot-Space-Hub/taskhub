@@ -1,14 +1,14 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { LOCALE_COOKIE, isLocale } from "@/i18n/config";
-import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/site-url";
 
 /**
  * Where Google sign-in and emailed sign-in links come back to. Finishes the sign-in,
  * links the Supabase user to the employee with the same email (first sign-in), and
- * turns away anyone who is not an active employee.
+ * turns away anyone who is not an active employee. Uses only the signed-in session:
+ * the database function link_me_to_employee() does the linking.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -18,48 +18,40 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
 
   const supabase = await createSessionClient();
-  let ok = false;
+  let failure: string | null = "missing code";
   if (code) {
-    ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
+    failure = (await supabase.auth.exchangeCodeForSession(code)).error?.message ?? null;
   } else if (tokenHash && type) {
-    ok = !(await supabase.auth.verifyOtp({ type, token_hash: tokenHash })).error;
+    failure =
+      (await supabase.auth.verifyOtp({ type, token_hash: tokenHash })).error?.message ?? null;
   }
-  if (!ok) {
+  if (failure) {
+    console.error("Sign-in callback failed:", failure);
     return NextResponse.redirect(new URL("/sign-in?error=link", request.url));
   }
 
   const { data } = await supabase.auth.getUser();
-  const user = data.user;
-  const email = user?.email?.toLowerCase() ?? "";
+  const email = data.user?.email?.toLowerCase() ?? "";
 
-  const admin = createServiceClient(null);
-  let employee: { id: string; language: string } | null = null;
-  if (user && email) {
-    await admin.rpc("link_auth_user", { p_user_id: user.id, p_email: email });
-    const { data: row } = await admin
-      .from("employees")
-      .select("id, language")
-      .eq("auth_user_id", user.id)
-      .eq("active", true)
-      .maybeSingle<{ id: string; language: string }>();
-    employee = row;
-  }
+  const { data: employeeId, error } = await supabase.rpc("link_me_to_employee");
+  if (error) console.error("Linking employee failed:", error.message);
 
-  if (!employee) {
+  if (!employeeId) {
     await supabase.auth.signOut();
     const url = new URL("/not-allowed", request.url);
     if (email) url.searchParams.set("email", email);
     return NextResponse.redirect(url);
   }
 
-  await admin
+  const { data: me } = await supabase
     .from("employees")
-    .update({ last_seen_at: new Date().toISOString() })
-    .eq("id", employee.id);
+    .select("language")
+    .eq("id", employeeId as string)
+    .maybeSingle<{ language: string }>();
 
   const response = NextResponse.redirect(new URL(next, request.url));
-  if (isLocale(employee.language)) {
-    response.cookies.set(LOCALE_COOKIE, employee.language, {
+  if (isLocale(me?.language)) {
+    response.cookies.set(LOCALE_COOKIE, me.language, {
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
       sameSite: "lax",

@@ -168,6 +168,7 @@
     "notOnTeamList": "This email is not on the team list. Ask your admin to add you.",
     "tooManyEmails": "Too many sign-in emails. Please wait a minute and try again.",
     "serverSetup": "Sign-in is not set up correctly on the server. Please tell your admin.",
+    "emailNotSent": "We could not send the sign-in email. Try “Continue with Google”, or tell your admin.",
     "emailTaken": "Someone else already uses this email.",
     "nameRequired": "Please enter a name.",
     "teamRequired": "Please choose a main team.",
