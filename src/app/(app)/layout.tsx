@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/bottom-nav";
+import { TaskSheetProvider } from "@/components/tasks/task-sheet-provider";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
+import { loadDirectory } from "@/server/directory";
 
 /**
  * Signed-in app. Phones: one column with four big bottom buttons.
@@ -13,15 +15,24 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (me.mustChangePassword) redirect("/change-password");
   await (await createSessionClient()).rpc("touch_last_seen");
 
+  // Names for task rows and the task panel (only people this person may see).
+  const { teams, people } = await loadDirectory();
+  const names = {
+    people: Object.fromEntries(people.map((p) => [p.id, p.name])),
+    teams: Object.fromEntries(teams.map((t) => [t.id, t.name])),
+  };
+
   return (
-    <div className="flex min-h-dvh">
-      <SideNav name={me.name} email={me.email} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-5xl lg:px-10 lg:pt-10 lg:pb-12">
-          {children}
-        </main>
+    <TaskSheetProvider names={names} meId={me.id}>
+      <div className="flex min-h-dvh">
+        <SideNav name={me.name} email={me.email} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-5xl lg:px-10 lg:pt-10 lg:pb-12">
+            {children}
+          </main>
+        </div>
+        <BottomNav />
       </div>
-      <BottomNav />
-    </div>
+    </TaskSheetProvider>
   );
 }

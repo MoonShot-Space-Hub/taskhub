@@ -1,0 +1,106 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { canAssignTo, canManageTask, canUpdateTask, canAskMoreTime } from "@/lib/permissions";
+import { getCurrentEmployee } from "@/lib/session";
+import { loadPeopleFacts } from "@/server/people-facts";
+import { loadTaskDetail, type TaskDetail } from "@/server/task-queries";
+import {
+  addComment,
+  askMoreTime,
+  changeStatus,
+  createTask,
+  decideMoreTime,
+  editTask,
+  type StatusAction,
+  type TaskResult,
+} from "@/server/tasks";
+import { createServiceClient } from "@/lib/supabase/admin";
+
+function done<T extends TaskResult>(result: T): T {
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function createTaskAction(input: {
+  title: string;
+  ownerId: string;
+  dueDate: string;
+  priority?: "low" | "medium" | "high";
+  details?: string;
+}) {
+  return done(await createTask(await getCurrentEmployee(), input));
+}
+
+export async function changeStatusAction(taskId: string, action: StatusAction, blocker?: string) {
+  return done(await changeStatus(await getCurrentEmployee(), taskId, action, blocker));
+}
+
+export async function editTaskAction(
+  taskId: string,
+  input: { dueDate?: string; priority?: "low" | "medium" | "high"; ownerId?: string },
+) {
+  return done(await editTask(await getCurrentEmployee(), taskId, input));
+}
+
+export async function addCommentAction(taskId: string, body: string) {
+  return done(await addComment(await getCurrentEmployee(), taskId, body));
+}
+
+export async function askMoreTimeAction(taskId: string, newDate: string, reason: string) {
+  return done(await askMoreTime(await getCurrentEmployee(), taskId, newDate, reason));
+}
+
+export async function decideMoreTimeAction(approvalId: string, approve: boolean, note: string) {
+  return done(await decideMoreTime(await getCurrentEmployee(), approvalId, approve, note));
+}
+
+export type TaskSheetData = TaskDetail & {
+  can: { update: boolean; manage: boolean; askMoreTime: boolean; comment: boolean };
+};
+
+/** Everything the task sheet shows, plus which buttons this person may use. */
+export async function loadTaskSheetAction(taskId: string): Promise<TaskSheetData | null> {
+  const me = await getCurrentEmployee();
+  const detail = await loadTaskDetail(taskId); // null if Row Level Security hides it
+  if (!detail) return null;
+
+  const db = createServiceClient(me.id);
+  const owner = (await loadPeopleFacts(db, [detail.task.ownerId])).get(detail.task.ownerId);
+  const facts = {
+    ownerId: detail.task.ownerId,
+    createdById: detail.task.createdById,
+    teamId: detail.task.teamId,
+    ownerLevel: owner?.accessLevel ?? "MEMBER",
+  };
+  return {
+    ...detail,
+    can: {
+      update: canUpdateTask(me, facts),
+      manage: canManageTask(me, facts),
+      askMoreTime: canAskMoreTime(me, facts),
+      comment: true, // they can see it, so they may comment
+    },
+  };
+}
+
+/** People this person may give tasks to (for the "Who" field). */
+export async function assignablePeopleAction(): Promise<
+  { id: string; name: string; teamId: string }[]
+> {
+  const me = await getCurrentEmployee();
+  const db = createServiceClient(me.id);
+  const { data } = await db
+    .from("employees")
+    .select("id")
+    .eq("active", true)
+    .eq("is_hidden", false);
+  const facts = await loadPeopleFacts(
+    db,
+    (data ?? []).map((r) => r.id as string),
+  );
+  return [...facts.values()]
+    .filter((p) => canAssignTo(me, p))
+    .map((p) => ({ id: p.id, name: p.name, teamId: p.mainTeamId }))
+    .sort((a, b) => (a.id === me.id ? -1 : b.id === me.id ? 1 : a.name.localeCompare(b.name)));
+}

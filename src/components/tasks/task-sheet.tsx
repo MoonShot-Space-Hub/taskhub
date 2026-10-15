@@ -1,0 +1,427 @@
+"use client";
+
+import { Ban, CheckCheck, Clock, Hand, Pause, Play, RotateCcw, Send } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
+import {
+  addCommentAction,
+  askMoreTimeAction,
+  assignablePeopleAction,
+  changeStatusAction,
+  editTaskAction,
+  loadTaskSheetAction,
+  type TaskSheetData,
+} from "@/app/(app)/tasks/actions";
+import { Stamp } from "@/components/stamp";
+import { Button } from "@/components/ui/button";
+import { ErrorText, Input, Select, Textarea } from "@/components/ui/field";
+import { Sheet } from "@/components/ui/sheet";
+import { addDays, istDate } from "@/lib/dates";
+import { PRIORITIES, isOverdue, type Priority } from "@/lib/tasks/model";
+import { cn } from "@/lib/utils";
+import { useTaskSheet } from "./task-sheet-provider";
+
+type Panel = null | "blocked" | "moreTime" | "edit" | "cancel";
+
+/** Task details with only the actions this person is allowed to use. */
+export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => void }) {
+  const t = useTranslations("taskSheet");
+  const te = useTranslations("errors");
+  const tp = useTranslations("priority");
+  const format = useFormatter();
+  const { names } = useTaskSheet();
+  const [data, setData] = useState<TaskSheetData | null | undefined>(undefined);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const reload = useCallback(() => {
+    loadTaskSheetAction(taskId).then(setData);
+  }, [taskId]);
+  useEffect(reload, [reload]);
+
+  const today = istDate();
+  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, success?: string) => {
+    setError(null);
+    startTransition(async () => {
+      const result = await fn();
+      if (result.ok) {
+        if (success) toast.success(success);
+        setPanel(null);
+        reload();
+      } else {
+        setError(te(`task.${result.error ?? "generic"}`));
+      }
+    });
+  };
+
+  const date = (d: string) =>
+    format.dateTime(new Date(`${d}T00:00:00+05:30`), {
+      day: "numeric",
+      month: "short",
+      weekday: "short",
+    });
+  const when = (iso: string) =>
+    format.dateTime(new Date(iso), {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  const person = (id: string | null) => (id ? (names.people[id] ?? "—") : "—");
+
+  if (data === undefined || data === null) {
+    return (
+      <Sheet
+        open
+        onOpenChange={(open) => !open && onClose()}
+        title={data === null ? t("notFound") : t("loading")}
+      >
+        <p className="py-6 text-center text-muted">
+          {data === null ? t("notFound") : t("loading")}
+        </p>
+      </Sheet>
+    );
+  }
+
+  const { task, can } = data;
+  const open = !["done", "cancelled"].includes(task.status);
+  const late = isOverdue(task, today);
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={task.title} description={task.code}>
+      <div className="flex flex-col gap-5">
+        <div className="flex items-start justify-between gap-3">
+          <Stamp status={task.status} className="text-sm" />
+          {task.priority === "high" && (
+            <span className="rounded-full border border-red/50 px-2 py-0.5 text-sm font-semibold text-red">
+              {tp("high")}
+            </span>
+          )}
+        </div>
+
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+          <dt className="text-muted">{t("doneBy")}</dt>
+          <dd className="font-medium">{person(task.ownerId)}</dd>
+          <dt className="text-muted">{t("givenBy")}</dt>
+          <dd className="font-medium">{person(task.createdById)}</dd>
+          <dt className="text-muted">{t("byWhen")}</dt>
+          <dd className={cn("font-medium", late && "text-red")}>{date(task.dueDate)}</dd>
+          <dt className="text-muted">{t("team")}</dt>
+          <dd className="font-medium">{names.teams[task.teamId] ?? "—"}</dd>
+          {task.status === "blocked" && task.blocker && (
+            <>
+              <dt className="text-muted">{t("blockedBecause")}</dt>
+              <dd className="font-medium text-red">{task.blocker}</dd>
+            </>
+          )}
+        </dl>
+
+        {task.details && (
+          <div>
+            <h3 className="mb-1 font-semibold">{t("details")}</h3>
+            <p className="whitespace-pre-wrap">{task.details}</p>
+          </div>
+        )}
+
+        {data.pendingMoreTime && (
+          <p className="rounded-xl border border-haldi/50 bg-haldi/10 px-3 py-2 text-haldi">
+            {t("pending", { date: date(data.pendingMoreTime.requestedDueDate) })}
+          </p>
+        )}
+
+        {/* Actions */}
+        <div className="grid grid-cols-2 gap-2">
+          {can.update && open && task.status !== "in_progress" && task.status !== "blocked" && (
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => run(() => changeStatusAction(task.id, "start"))}
+            >
+              <Play /> {t("start")}
+            </Button>
+          )}
+          {can.update && open && (
+            <Button
+              disabled={pending}
+              onClick={() => run(() => changeStatusAction(task.id, "done"))}
+            >
+              <CheckCheck /> {t("markDone")}
+            </Button>
+          )}
+          {can.update && open && task.status !== "blocked" && (
+            <Button variant="secondary" disabled={pending} onClick={() => setPanel("blocked")}>
+              <Hand /> {t("blocked")}
+            </Button>
+          )}
+          {can.askMoreTime && open && !data.pendingMoreTime && (
+            <Button variant="secondary" disabled={pending} onClick={() => setPanel("moreTime")}>
+              <Clock /> {t("moreTime")}
+            </Button>
+          )}
+          {can.update && !open && (
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => run(() => changeStatusAction(task.id, "reopen"))}
+            >
+              <RotateCcw /> {t("reopen")}
+            </Button>
+          )}
+          {can.manage && open && (
+            <Button variant="secondary" disabled={pending} onClick={() => setPanel("edit")}>
+              {t("changeDate")}
+            </Button>
+          )}
+          {can.manage && open && task.status !== "on_hold" && (
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => run(() => changeStatusAction(task.id, "hold"))}
+            >
+              <Pause /> {t("hold")}
+            </Button>
+          )}
+          {can.manage && open && (
+            <Button variant="danger" disabled={pending} onClick={() => setPanel("cancel")}>
+              <Ban /> {t("cancelTask")}
+            </Button>
+          )}
+        </div>
+
+        {panel === "blocked" && (
+          <BlockedPanel
+            pending={pending}
+            onSave={(text) => run(() => changeStatusAction(task.id, "blocked", text))}
+          />
+        )}
+        {panel === "moreTime" && (
+          <MoreTimePanel
+            min={addDays(task.dueDate < today ? today : task.dueDate, 1)}
+            pending={pending}
+            onSave={(d, reason) =>
+              run(() => askMoreTimeAction(task.id, d, reason), t("requestSent"))
+            }
+          />
+        )}
+        {panel === "edit" && (
+          <EditPanel
+            dueDate={task.dueDate}
+            priority={task.priority}
+            ownerId={task.ownerId}
+            pending={pending}
+            onSave={(input) => run(() => editTaskAction(task.id, input), t("saved"))}
+          />
+        )}
+        {panel === "cancel" && (
+          <div className="flex flex-col gap-3 rounded-xl border border-red/40 p-3">
+            <p>{t("cancelConfirm")}</p>
+            <Button
+              variant="danger"
+              disabled={pending}
+              onClick={() => run(() => changeStatusAction(task.id, "cancel"))}
+            >
+              <Ban /> {t("cancelTask")}
+            </Button>
+          </div>
+        )}
+        {error && <ErrorText>{error}</ErrorText>}
+
+        {/* Comments */}
+        <section>
+          <h3 className="mb-2 font-semibold">{t("comments")}</h3>
+          {data.comments.length === 0 && <p className="text-muted">{t("noComments")}</p>}
+          <ul className="flex flex-col gap-2">
+            {data.comments.map((c) => (
+              <li key={c.id} className="rounded-xl bg-sunken px-3 py-2">
+                <p className="text-sm text-muted">
+                  <span className="font-semibold text-text">{person(c.authorId)}</span> ·{" "}
+                  {when(c.createdAt)}
+                </p>
+                <p className="whitespace-pre-wrap">{c.body}</p>
+              </li>
+            ))}
+          </ul>
+          <CommentBox
+            pending={pending}
+            onSend={(body) => run(() => addCommentAction(task.id, body))}
+          />
+        </section>
+
+        {/* History */}
+        <details className="rounded-xl border border-line px-3 py-2">
+          <summary className="min-h-10 cursor-pointer py-2 font-semibold">{t("history")}</summary>
+          <ul className="flex flex-col gap-1.5 pb-2 text-sm">
+            {data.history.map((h) => (
+              <li key={h.id}>
+                <span className="text-muted">{when(h.createdAt)} · </span>
+                <span className="font-semibold">
+                  {h.actorLabel === "Manual" ? t("manual") : person(h.actorId)}
+                </span>{" "}
+                {h.field === "created"
+                  ? t("created")
+                  : t("changed", { field: t(`fields.${h.field}` as "fields.title") })}
+                {h.field !== "created" && h.field !== "details" && (
+                  <span className="text-muted">
+                    {": "}
+                    {historyValue(h.field, h.oldValue)} → {historyValue(h.field, h.newValue)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
+    </Sheet>
+  );
+
+  function historyValue(field: string, value: string | null) {
+    if (value === null || value === "") return "—";
+    if (field === "owner_id" || field === "team_id")
+      return field === "owner_id" ? person(value) : (names.teams[value] ?? "—");
+    if (field === "due_date") return date(value);
+    if (field === "priority") return tp(value as Priority);
+    return value;
+  }
+}
+
+function BlockedPanel({ pending, onSave }: { pending: boolean; onSave: (text: string) => void }) {
+  const t = useTranslations("taskSheet");
+  const [text, setText] = useState("");
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+      <label className="font-medium" htmlFor="blocker">
+        {t("blockerQuestion")}
+      </label>
+      <Textarea id="blocker" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
+      <Button disabled={pending || !text.trim()} onClick={() => onSave(text)}>
+        {t("save")}
+      </Button>
+    </div>
+  );
+}
+
+function MoreTimePanel({
+  min,
+  pending,
+  onSave,
+}: {
+  min: string;
+  pending: boolean;
+  onSave: (date: string, reason: string) => void;
+}) {
+  const t = useTranslations("taskSheet");
+  const [date, setDate] = useState(min);
+  const [reason, setReason] = useState("");
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+      <label className="flex flex-col gap-1 font-medium">
+        {t("newDate")}
+        <Input type="date" min={min} value={date} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 font-medium">
+        {t("reason")}
+        <Textarea value={reason} onChange={(e) => setReason(e.target.value)} />
+      </label>
+      <Button disabled={pending || !reason.trim() || !date} onClick={() => onSave(date, reason)}>
+        <Send /> {t("send")}
+      </Button>
+    </div>
+  );
+}
+
+function EditPanel({
+  dueDate,
+  priority,
+  ownerId,
+  pending,
+  onSave,
+}: {
+  dueDate: string;
+  priority: Priority;
+  ownerId: string;
+  pending: boolean;
+  onSave: (input: { dueDate: string; priority: Priority; ownerId: string }) => void;
+}) {
+  const t = useTranslations("taskSheet");
+  const tp = useTranslations("priority");
+  const { names } = useTaskSheet();
+  const [form, setForm] = useState({ dueDate, priority, ownerId });
+  const [people, setPeople] = useState<{ id: string; name: string }[] | null>(null);
+  useEffect(() => {
+    assignablePeopleAction().then(setPeople);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-line p-3">
+      <label className="flex flex-col gap-1 font-medium">
+        {t("changeDate")}
+        <Input
+          type="date"
+          min={istDate()}
+          value={form.dueDate}
+          onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+        />
+      </label>
+      <label className="flex flex-col gap-1 font-medium">
+        {t("giveTo")}
+        <Select
+          value={form.ownerId}
+          onChange={(e) => setForm({ ...form, ownerId: e.target.value })}
+        >
+          {!people?.some((p) => p.id === ownerId) && (
+            <option value={ownerId}>{names.people[ownerId] ?? "—"}</option>
+          )}
+          {people?.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <label className="flex flex-col gap-1 font-medium">
+        {t("changePriority")}
+        <Select
+          value={form.priority}
+          onChange={(e) => setForm({ ...form, priority: e.target.value as Priority })}
+        >
+          {PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {tp(p)}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <Button disabled={pending} onClick={() => onSave(form)}>
+        {t("save")}
+      </Button>
+    </div>
+  );
+}
+
+function CommentBox({ pending, onSend }: { pending: boolean; onSend: (body: string) => void }) {
+  const t = useTranslations("taskSheet");
+  const [body, setBody] = useState("");
+  return (
+    <form
+      className="mt-3 flex gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!body.trim()) return;
+        onSend(body);
+        setBody("");
+      }}
+    >
+      <Input
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        placeholder={t("commentPlaceholder")}
+        aria-label={t("commentPlaceholder")}
+      />
+      <Button type="submit" size="icon" disabled={pending || !body.trim()} aria-label={t("send")}>
+        <Send />
+      </Button>
+    </form>
+  );
+}
