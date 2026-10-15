@@ -1,12 +1,153 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ComingSoon } from "@/components/coming-soon";
+import { AddTaskButton, TaskGroups } from "@/components/tasks/task-list";
+import { istDate } from "@/lib/dates";
+import { effectiveLevel, hasCompanyView } from "@/lib/permissions";
+import { getCurrentEmployee } from "@/lib/session";
+import { SHOW_FILTERS, groupTasks, matchesShow, type ShowFilter } from "@/lib/tasks/model";
+import { cn } from "@/lib/utils";
+import { loadDirectory } from "@/server/directory";
+import { loadVisibleTasks } from "@/server/task-queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("tasks"))("title") };
 }
 
-// Tasks arrive in Phase 2.
-export default async function TasksPage() {
-  return <ComingSoon title={(await getTranslations("tasks"))("title")} />;
+type View = "mine" | "team" | "all";
+
+/**
+ * Tasks: Mine / My team / All (by access) · chips Open · Overdue · Blocked · Finished ·
+ * team filter · grouped list. Everything is in the address, so dashboard tiles can
+ * link straight to a filtered list (e.g. /tasks?view=all&show=overdue&team=…).
+ */
+export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
+  const params = await searchParams;
+  const me = await getCurrentEmployee();
+  const t = await getTranslations("taskList");
+  const tt = await getTranslations("tasks");
+  const [tasks, { teams, people }] = await Promise.all([loadVisibleTasks(), loadDirectory()]);
+  const today = istDate();
+
+  const companyView = hasCompanyView(me);
+  const isLead = effectiveLevel(me) === "LEAD";
+  const views: View[] = ["mine", "team", ...(companyView ? (["all"] as View[]) : [])];
+  const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
+    typeof value === "string" && (allowed as readonly string[]).includes(value)
+      ? (value as T)
+      : fallback;
+
+  const view = pick(params.view, views, "mine");
+  const show = pick(params.show, SHOW_FILTERS, "open");
+  const teamSlug = typeof params.team === "string" ? params.team : "";
+  const team = teams.find((x) => x.slug === teamSlug);
+  const personId = typeof params.person === "string" ? params.person : "";
+  const person = people.find((p) => p.id === personId);
+
+  const myTeams = isLead ? [...new Set([...me.leadTeamIds, ...me.teamIds])] : me.teamIds;
+  let list = tasks.filter((task) => {
+    if (person) return task.ownerId === person.id;
+    if (view === "mine") return task.ownerId === me.id || task.createdById === me.id;
+    if (view === "team") return myTeams.includes(task.teamId);
+    return true;
+  });
+  if (team) list = list.filter((task) => task.teamId === team.id);
+  list = list.filter((task) => matchesShow(task, show as ShowFilter, today));
+
+  const href = (changes: Record<string, string>) => {
+    const next = new URLSearchParams({
+      view,
+      show,
+      ...(team ? { team: team.slug } : {}),
+      ...(person ? { person: person.id } : {}),
+      ...changes,
+    });
+    for (const [k, v] of [...next.entries()]) if (!v) next.delete(k);
+    return `/tasks?${next.toString()}`;
+  };
+
+  const chip = (active: boolean) =>
+    cn(
+      "inline-flex min-h-11 items-center rounded-full border px-4 font-semibold whitespace-nowrap",
+      active ? "border-ink bg-ink text-ink-foreground" : "border-line bg-surface hover:bg-sunken",
+    );
+
+  return (
+    <>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold lg:text-3xl">{tt("title")}</h1>
+        <div className="hidden lg:block">
+          <AddTaskButton label={t("add")} />
+        </div>
+      </div>
+
+      {person ? (
+        <p className="mb-4 flex flex-wrap items-center gap-3">
+          <span className="font-semibold">{t("personFilter", { name: person.name })}</span>
+          <Link href={href({ person: "" })} className="text-ink underline">
+            {t("clearPerson")}
+          </Link>
+        </p>
+      ) : (
+        <nav
+          className="mb-3 grid grid-cols-3 gap-2 lg:inline-grid lg:w-auto"
+          aria-label={tt("title")}
+        >
+          {views.map((v) => (
+            <Link
+              key={v}
+              href={href({ view: v, team: v === "all" ? (team?.slug ?? "") : "" })}
+              aria-current={view === v ? "page" : undefined}
+              className={cn(
+                "flex min-h-12 items-center justify-center rounded-xl border px-4 font-semibold",
+                view === v
+                  ? "border-ink bg-ink/10 text-ink"
+                  : "border-line bg-surface hover:bg-sunken",
+              )}
+            >
+              {t(`views.${v}`)}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
+        {SHOW_FILTERS.map((s) => (
+          <Link
+            key={s}
+            href={href({ show: s })}
+            className={chip(show === s)}
+            aria-current={show === s ? "true" : undefined}
+          >
+            {t(`shows.${s}`)}
+          </Link>
+        ))}
+      </div>
+
+      {(view === "all" || view === "team") && !person && (
+        <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+          <Link href={href({ team: "" })} className={chip(!team)}>
+            {t("allTeams")}
+          </Link>
+          {teams
+            .filter((x) => !x.isHidden && (view === "all" || myTeams.includes(x.id)))
+            .map((x) => (
+              <Link key={x.id} href={href({ team: x.slug })} className={chip(team?.id === x.id)}>
+                {x.name}
+              </Link>
+            ))}
+        </div>
+      )}
+
+      {view === "team" && !isLead && !companyView && (
+        <p className="mb-3 text-sm text-muted">{t("readOnly")}</p>
+      )}
+
+      <TaskGroups groups={groupTasks(list, today)} />
+
+      <div className="lg:hidden">
+        <AddTaskButton label={t("add")} floating />
+      </div>
+    </>
+  );
 }

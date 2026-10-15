@@ -1,0 +1,160 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { assignablePeopleAction, createTaskAction } from "@/app/(app)/tasks/actions";
+import { Button } from "@/components/ui/button";
+import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Sheet } from "@/components/ui/sheet";
+import { dueDateChips } from "@/lib/dates";
+import { PRIORITIES, type Priority } from "@/lib/tasks/model";
+import { cn } from "@/lib/utils";
+import { useTaskSheet } from "./task-sheet-provider";
+
+/** Golden rule 2: What · Who · By when. Priority optional (Medium). */
+export function NewTaskSheet({
+  defaultOwnerId,
+  onClose,
+}: {
+  defaultOwnerId: string;
+  onClose: () => void;
+}) {
+  const t = useTranslations("taskNew");
+  const tp = useTranslations("priority");
+  const te = useTranslations("errors");
+  const { meId, names } = useTaskSheet();
+  const chips = dueDateChips();
+
+  const [people, setPeople] = useState<{ id: string; name: string; teamId: string }[] | null>(null);
+  const [title, setTitle] = useState("");
+  const [ownerId, setOwnerId] = useState(defaultOwnerId);
+  const [dueDate, setDueDate] = useState(chips.today);
+  const [priority, setPriority] = useState<Priority>("medium");
+  const [details, setDetails] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    let alive = true;
+    assignablePeopleAction().then((list) => alive && setPeople(list));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const result = await createTaskAction({ title, ownerId, dueDate, priority, details });
+      if (result.ok) {
+        toast.success(t("created", { code: result.code ?? "" }));
+        onClose();
+      } else {
+        setError(te(`task.${result.error}`));
+      }
+    });
+  }
+
+  const dateChips = [
+    { label: t("today"), value: chips.today },
+    { label: t("tomorrow"), value: chips.tomorrow },
+    { label: t("inAWeek"), value: chips.inAWeek },
+  ];
+
+  return (
+    <Sheet open onOpenChange={(open) => !open && onClose()} title={t("title")}>
+      <form onSubmit={submit} className="flex flex-col gap-5">
+        <Field label={t("what")}>
+          <Input
+            required
+            autoFocus
+            maxLength={300}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={t("whatPlaceholder")}
+          />
+        </Field>
+
+        <Field label={t("who")}>
+          <Select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} disabled={!people}>
+            {!people && <option value={ownerId}>{names.people[ownerId] ?? "…"}</option>}
+            {people?.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.id === meId
+                  ? `${t("me")} (${p.name})`
+                  : `${p.name} · ${names.teams[p.teamId] ?? ""}`}
+              </option>
+            ))}
+          </Select>
+        </Field>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 font-medium">{t("byWhen")}</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {dateChips.map((chip) => (
+              <button
+                key={chip.value}
+                type="button"
+                aria-pressed={dueDate === chip.value}
+                onClick={() => setDueDate(chip.value)}
+                className={cn(
+                  "min-h-12 rounded-xl border px-2 font-semibold",
+                  dueDate === chip.value
+                    ? "border-ink bg-ink text-ink-foreground"
+                    : "border-line bg-surface hover:bg-sunken",
+                )}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+          <label className="flex flex-col gap-1 text-sm text-muted">
+            {t("pickDate")}
+            <Input
+              type="date"
+              required
+              min={chips.today}
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+            />
+          </label>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 font-medium">{t("priority")}</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {PRIORITIES.map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={priority === p}
+                onClick={() => setPriority(p)}
+                className={cn(
+                  "min-h-11 rounded-xl border px-2 font-semibold",
+                  priority === p
+                    ? "border-ink bg-ink/10 text-ink"
+                    : "border-line bg-surface text-muted hover:bg-sunken",
+                )}
+              >
+                {tp(p)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <Field label={t("details")}>
+          <Textarea value={details} maxLength={5000} onChange={(e) => setDetails(e.target.value)} />
+        </Field>
+
+        {error && <ErrorText>{error}</ErrorText>}
+        <Button type="submit" size="lg" block disabled={pending || !title.trim()}>
+          <Plus />
+          {pending ? t("creating") : t("create")}
+        </Button>
+      </form>
+    </Sheet>
+  );
+}

@@ -1,0 +1,206 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+/** A number tile. Tapping it opens the matching filtered task list. */
+export function Tile({
+  label,
+  value,
+  href,
+  tone,
+  sub,
+}: {
+  label: string;
+  value: number | string;
+  href: string;
+  tone?: "haldi" | "red" | "green";
+  sub?: string;
+}) {
+  const color =
+    tone === "red"
+      ? "text-red"
+      : tone === "haldi"
+        ? "text-haldi"
+        : tone === "green"
+          ? "text-green"
+          : "";
+  return (
+    <Link
+      href={href}
+      className="flex min-h-24 flex-col justify-between gap-1 rounded-2xl border border-line bg-surface p-3 hover:bg-sunken lg:p-4"
+    >
+      <span className="text-sm leading-tight text-muted">{label}</span>
+      <span className={cn("text-3xl font-bold tabular-nums lg:text-4xl", color)}>{value}</span>
+      {sub && <span className="text-xs text-muted">{sub}</span>}
+    </Link>
+  );
+}
+
+export function Section({
+  title,
+  action,
+  children,
+  className,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Card className={cn("p-0", className)}>
+      <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4 py-2">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {action}
+      </div>
+      <div>{children}</div>
+    </Card>
+  );
+}
+
+/** A bar for open / overdue so a person's load is visible at a glance (with numbers). */
+export function LoadBar({ open, overdue, max }: { open: number; overdue: number; max: number }) {
+  const width = (n: number) => `${max === 0 ? 0 : Math.round((n / max) * 100)}%`;
+  return (
+    <span className="flex h-2.5 w-full overflow-hidden rounded-full bg-sunken" aria-hidden>
+      <span className="h-full bg-red" style={{ width: width(overdue) }} />
+      <span className="h-full bg-ink" style={{ width: width(open - overdue) }} />
+    </span>
+  );
+}
+
+export type TeamRow = {
+  id: string;
+  slug: string;
+  name: string;
+  hod: string;
+  open: number;
+  overdue: number;
+  blocked: number;
+  doneWeek: number;
+  onTime: number | null;
+};
+
+export function TeamTable({
+  rows,
+  labels,
+}: {
+  rows: TeamRow[];
+  labels: {
+    team: string;
+    hod: string;
+    open: string;
+    overdue: string;
+    blocked: string;
+    doneWeek: string;
+    onTime: string;
+    noHod: string;
+  };
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] text-left">
+        <thead className="text-sm text-muted">
+          <tr className="border-b border-line">
+            <th className="px-4 py-2 font-medium">{labels.team}</th>
+            <th className="px-2 py-2 font-medium">{labels.hod}</th>
+            <th className="px-2 py-2 text-right font-medium">{labels.open}</th>
+            <th className="px-2 py-2 text-right font-medium">{labels.overdue}</th>
+            <th className="px-2 py-2 text-right font-medium">{labels.blocked}</th>
+            <th className="px-2 py-2 text-right font-medium">{labels.doneWeek}</th>
+            <th className="px-4 py-2 text-right font-medium">{labels.onTime}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((r) => (
+            <tr key={r.id} className="hover:bg-sunken">
+              <td className="px-4 py-2.5">
+                <Link
+                  href={`/tasks?view=all&team=${r.slug}`}
+                  className="font-semibold text-ink underline-offset-2 hover:underline"
+                >
+                  {r.name}
+                </Link>
+              </td>
+              <td className={cn("px-2 py-2.5", !r.hod && "text-muted")}>{r.hod || labels.noHod}</td>
+              <td className="px-2 py-2.5 text-right tabular-nums">{r.open}</td>
+              <td
+                className={cn(
+                  "px-2 py-2.5 text-right tabular-nums",
+                  r.overdue > 0 && "font-bold text-red",
+                )}
+              >
+                {r.overdue}
+              </td>
+              <td
+                className={cn(
+                  "px-2 py-2.5 text-right tabular-nums",
+                  r.blocked > 0 && "font-semibold text-haldi",
+                )}
+              >
+                {r.blocked}
+              </td>
+              <td className="px-2 py-2.5 text-right tabular-nums">{r.doneWeek}</td>
+              <td className="px-4 py-2.5 text-right tabular-nums">
+                {r.onTime === null ? "—" : `${r.onTime}%`}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export type PersonRow = {
+  id: string;
+  name: string;
+  sub: string;
+  open: number;
+  overdue: number;
+  doneWeek: number;
+};
+
+export function PeopleLoad({
+  rows,
+  labels,
+}: {
+  rows: PersonRow[];
+  labels: { open: string; overdue: string; doneWeek: string };
+}) {
+  const max = Math.max(1, ...rows.map((r) => r.open));
+  return (
+    <ul className="divide-y divide-line">
+      {rows.map((r) => (
+        <li key={r.id}>
+          <Link
+            href={`/tasks?person=${r.id}`}
+            className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2.5 hover:bg-sunken lg:grid-cols-[14rem_1fr_auto]"
+          >
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{r.name}</span>
+              {r.sub && <span className="block truncate text-sm text-muted">{r.sub}</span>}
+            </span>
+            <span className="col-span-2 row-start-2 lg:col-span-1 lg:row-start-auto">
+              <LoadBar open={r.open} overdue={r.overdue} max={max} />
+            </span>
+            <span className="text-right text-sm whitespace-nowrap tabular-nums lg:col-start-3 lg:row-start-1">
+              {r.open} {labels.open}
+              {r.overdue > 0 && (
+                <span className="font-bold text-red">
+                  {" "}
+                  · {r.overdue} {labels.overdue}
+                </span>
+              )}
+              <span className="text-muted">
+                {" "}
+                · {r.doneWeek} {labels.doneWeek}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

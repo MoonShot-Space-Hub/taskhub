@@ -1,0 +1,178 @@
+import "server-only";
+import { addDays, istDate } from "@/lib/dates";
+import { createSessionClient } from "@/lib/supabase/server";
+import type { Priority, TaskRow, TaskStatus } from "@/lib/tasks/model";
+
+/** Reads go through the signed-in person's session: Row Level Security decides. */
+
+export const TASK_COLUMNS =
+  "id, code, title, owner_id, created_by, team_id, due_date, priority, status, progress, blocker, done_at, created_at, last_update_at";
+
+type DbTask = {
+  id: string;
+  code: string;
+  title: string;
+  owner_id: string;
+  created_by: string;
+  team_id: string;
+  due_date: string;
+  priority: Priority;
+  status: TaskStatus;
+  progress: number;
+  blocker: string;
+  done_at: string | null;
+  created_at: string;
+  last_update_at: string;
+};
+
+export function toTaskRow(r: DbTask): TaskRow {
+  return {
+    id: r.id,
+    code: r.code,
+    title: r.title,
+    ownerId: r.owner_id,
+    createdById: r.created_by,
+    teamId: r.team_id,
+    dueDate: r.due_date,
+    priority: r.priority,
+    status: r.status,
+    progress: r.progress,
+    blocker: r.blocker,
+    doneAt: r.done_at,
+    createdAt: r.created_at,
+    lastUpdateAt: r.last_update_at,
+  };
+}
+
+/**
+ * Every task the person may see that is still open, or was finished in the last
+ * `recentDays` days (enough for "this week vs last week").
+ */
+export async function loadVisibleTasks(recentDays = 21): Promise<TaskRow[]> {
+  const supabase = await createSessionClient();
+  const since = new Date(`${addDays(istDate(), -recentDays)}T00:00:00+05:30`).toISOString();
+  const { data, error } = await supabase
+    .from("tasks")
+    .select(TASK_COLUMNS)
+    .or(`status.in.(not_started,in_progress,blocked,on_hold),updated_at.gte.${since}`)
+    .order("due_date")
+    .limit(5000);
+  if (error) throw new Error(error.message);
+  return (data as DbTask[]).map(toTaskRow);
+}
+
+export type TaskDetail = {
+  task: TaskRow & { details: string; source: string };
+  comments: { id: string; authorId: string | null; body: string; createdAt: string }[];
+  history: {
+    id: number;
+    actorId: string | null;
+    actorLabel: string;
+    field: string;
+    oldValue: string | null;
+    newValue: string | null;
+    createdAt: string;
+  }[];
+  pendingMoreTime: { id: string; requestedDueDate: string; message: string } | null;
+};
+
+export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null> {
+  const supabase = await createSessionClient();
+  const [task, comments, history, approvals] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select(`${TASK_COLUMNS}, details, source`)
+      .eq("id", taskId)
+      .maybeSingle<DbTask & { details: string; source: string }>(),
+    supabase
+      .from("task_comments")
+      .select("id, author_id, body, created_at")
+      .eq("task_id", taskId)
+      .order("created_at"),
+    supabase
+      .from("task_history")
+      .select("id, actor_id, actor_label, field, old_value, new_value, created_at")
+      .eq("task_id", taskId)
+      .order("id", { ascending: false })
+      .limit(50),
+    supabase
+      .from("approvals")
+      .select("id, requested_due_date, message")
+      .eq("task_id", taskId)
+      .eq("kind", "more_time")
+      .eq("status", "pending")
+      .maybeSingle(),
+  ]);
+  if (!task.data) return null;
+
+  return {
+    task: { ...toTaskRow(task.data), details: task.data.details, source: task.data.source },
+    comments: (comments.data ?? []).map((c) => ({
+      id: c.id as string,
+      authorId: c.author_id as string | null,
+      body: c.body as string,
+      createdAt: c.created_at as string,
+    })),
+    history: (history.data ?? []).map((h) => ({
+      id: h.id as number,
+      actorId: h.actor_id as string | null,
+      actorLabel: h.actor_label as string,
+      field: h.field as string,
+      oldValue: h.old_value as string | null,
+      newValue: h.new_value as string | null,
+      createdAt: h.created_at as string,
+    })),
+    pendingMoreTime: approvals.data
+      ? {
+          id: approvals.data.id as string,
+          requestedDueDate: approvals.data.requested_due_date as string,
+          message: approvals.data.message as string,
+        }
+      : null,
+  };
+}
+
+export type PendingApproval = {
+  id: string;
+  requestedById: string;
+  approverId: string | null;
+  taskId: string;
+  taskCode: string;
+  taskTitle: string;
+  currentDueDate: string;
+  requestedDueDate: string;
+  message: string;
+  createdAt: string;
+};
+
+/** "Need more time" requests waiting for a decision that this person can see. */
+export async function loadPendingApprovals(): Promise<PendingApproval[]> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("approvals")
+    .select(
+      "id, requested_by, approver_id, task_id, requested_due_date, message, created_at, task:tasks(code, title, due_date)",
+    )
+    .eq("kind", "more_time")
+    .eq("status", "pending")
+    .order("created_at");
+
+  return (data ?? []).flatMap((a) => {
+    const task = a.task as unknown as { code: string; title: string; due_date: string } | null;
+    if (!task) return [];
+    return [
+      {
+        id: a.id as string,
+        requestedById: a.requested_by as string,
+        approverId: a.approver_id as string | null,
+        taskId: a.task_id as string,
+        taskCode: task.code,
+        taskTitle: task.title,
+        currentDueDate: task.due_date,
+        requestedDueDate: a.requested_due_date as string,
+        message: a.message as string,
+        createdAt: a.created_at as string,
+      },
+    ];
+  });
+}

@@ -1,38 +1,59 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { Card } from "@/components/ui/card";
+import { ApprovalsList } from "@/components/dashboard/approvals-list";
+import {
+  PeopleLoad,
+  Section,
+  TeamTable,
+  Tile,
+  type PersonRow,
+  type TeamRow,
+} from "@/components/dashboard/parts";
+import { AddTaskButton, TaskItem } from "@/components/tasks/task-list";
 import { DATE_LOCALE, isLocale } from "@/i18n/config";
-import { IST_TIME_ZONE, addDays, istDate, istHour, startOfWeek } from "@/lib/dates";
+import { IST_TIME_ZONE, istDate, istHour, olderThanDays } from "@/lib/dates";
+import { effectiveLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
-import { createSessionClient } from "@/lib/supabase/server";
-import { cn, firstName } from "@/lib/utils";
+import { byKey, countTasks, isOpen, needsAttention, type TaskRow } from "@/lib/tasks/model";
+import { firstName } from "@/lib/utils";
+import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
+import { loadPendingApprovals, loadVisibleTasks } from "@/server/task-queries";
 
-// Home. Phase 1 shows the greeting and the three tiles for the person's own tasks;
-// the dashboards per access level arrive in Phase 2.
+/**
+ * Home = the person's dashboard. Everyone sees their own day; HODs, admins, the
+ * manager and the owners get extra sections. All numbers are counted from task rows
+ * the database returned for this person (Row Level Security applies).
+ */
 export default async function HomePage() {
   const me = await getCurrentEmployee();
   const t = await getTranslations("home");
+  const d = await getTranslations("dash");
+  const ta = await getTranslations("approvals");
   const locale = await getLocale();
-  const supabase = await createSessionClient();
+  const [tasks, { teams, people }, approvals] = await Promise.all([
+    loadVisibleTasks(),
+    loadDirectory(),
+    loadPendingApprovals(),
+  ]);
 
   const today = istDate();
-  const weekStart = startOfWeek(today);
-  const open = ["not_started", "in_progress", "blocked", "on_hold"];
+  const level = effectiveLevel(me);
+  const mine = tasks.filter((x) => x.ownerId === me.id);
+  const myCounts = countTasks(mine, today);
+  const myToday = mine
+    .filter((x) => isOpen(x) && x.dueDate <= today)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
-  const count = async (query: PromiseLike<{ count: number | null }>) => (await query).count ?? 0;
-  const mine = () =>
-    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("owner_id", me.id);
-
-  const [dueToday, overdue, doneThisWeek] = await Promise.all([
-    count(mine().eq("due_date", today).in("status", open)),
-    count(mine().lt("due_date", today).in("status", open)),
-    // Week = Monday 00:00 India time onwards.
-    count(
-      mine()
-        .eq("status", "done")
-        .gte("done_at", new Date(`${weekStart}T00:00:00+05:30`).toISOString())
-        .lt("done_at", new Date(`${addDays(weekStart, 7)}T00:00:00+05:30`).toISOString()),
-    ),
-  ]);
+  const visibleTeams = teams.filter((x) => !x.isHidden);
+  const activePeople = people.filter((p) => p.active && !p.isHidden);
+  const hodOf = (teamId: string) =>
+    activePeople
+      .filter((p) => p.leadTeamIds.includes(teamId))
+      .map((p) => p.name)
+      .join(", ");
+  const myApprovals =
+    me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER"
+      ? approvals
+      : approvals.filter((a) => a.approverId === me.id);
 
   const hour = istHour();
   const greeting = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
@@ -43,29 +64,339 @@ export default async function HomePage() {
     timeZone: IST_TIME_ZONE,
   }).format(new Date());
 
-  const tiles = [
-    { label: t("dueToday"), value: dueToday, tone: dueToday > 0 ? "text-haldi" : "" },
-    { label: t("overdue"), value: overdue, tone: overdue > 0 ? "text-red" : "" },
-    { label: t("doneThisWeek"), value: doneThisWeek, tone: doneThisWeek > 0 ? "text-green" : "" },
+  const teamLabels = {
+    team: d("allTeams"),
+    hod: d("hod"),
+    open: d("open"),
+    overdue: d("overdue"),
+    blocked: d("blocked"),
+    doneWeek: d("doneWeek"),
+    onTime: d("onTime"),
+    noHod: d("noHod"),
+  };
+  const loadLabels = { open: d("open"), overdue: d("overdue"), doneWeek: d("doneWeek") };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold lg:text-3xl">
+            {t(greeting, { name: firstName(me.name) })}
+          </h1>
+          <p className="mt-1 text-muted">{t("today", { date: dateText })}</p>
+        </div>
+        <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
+      </header>
+
+      {/* Everyone: my numbers */}
+      <ul className="grid grid-cols-3 gap-3">
+        <li>
+          <Tile
+            label={t("dueToday")}
+            value={myCounts.dueToday}
+            href="/tasks?view=mine&show=open"
+            tone={myCounts.dueToday ? "haldi" : undefined}
+          />
+        </li>
+        <li>
+          <Tile
+            label={t("overdue")}
+            value={myCounts.overdue}
+            href="/tasks?view=mine&show=overdue"
+            tone={myCounts.overdue ? "red" : undefined}
+          />
+        </li>
+        <li>
+          <Tile
+            label={t("doneThisWeek")}
+            value={myCounts.doneThisWeek}
+            href="/tasks?view=mine&show=finished"
+            tone={myCounts.doneThisWeek ? "green" : undefined}
+          />
+        </li>
+      </ul>
+
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <Section title={d("myWork")}>
+          {myToday.length === 0 ? (
+            <p className="px-4 py-4 text-muted">{d("myWorkEmpty")}</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {myToday.slice(0, 8).map((task) => (
+                <li key={task.id}>
+                  <TaskItem task={task} showOwner={false} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        {(myApprovals.length > 0 || level !== "MEMBER") && (
+          <Section title={ta("title")}>
+            <ApprovalsList items={myApprovals} />
+          </Section>
+        )}
+
+        {level === "MEMBER" && (
+          <MyTeamSnapshot me={me} tasks={tasks} teams={visibleTeams} hodOf={hodOf} today={today} />
+        )}
+      </div>
+
+      {level === "LEAD" &&
+        me.leadTeamIds.map((teamId) => {
+          const team = teams.find((x) => x.id === teamId);
+          if (!team) return null;
+          const teamTasks = tasks.filter((x) => x.teamId === teamId);
+          const members = activePeople.filter(
+            (p) => p.mainTeamId === teamId || p.extraTeamIds.includes(teamId),
+          );
+          return (
+            <div key={teamId} className="grid gap-6 lg:grid-cols-2 lg:items-start">
+              <Section title={`${d("teamProgress")} · ${team.name}`}>
+                <PeopleLoad
+                  rows={personRows(members, teamTasks, today, teams, false)}
+                  labels={loadLabels}
+                />
+              </Section>
+              <Section title={d("needsAttention")}>
+                <AttentionList
+                  tasks={needsAttention(teamTasks, today)}
+                  empty={d("nothingUrgent")}
+                />
+              </Section>
+            </div>
+          );
+        })}
+
+      {(me.accessLevel === "ADMIN" || me.accessLevel === "SYSTEM") && (
+        <>
+          <PeopleAccess people={activePeople} tasks={tasks} />
+          <Section title={d("allTeams")}>
+            <TeamTable rows={teamRows(visibleTeams, tasks, today, hodOf)} labels={teamLabels} />
+          </Section>
+        </>
+      )}
+
+      {me.accessLevel === "FOUNDER" && <OwnerKpis tasks={tasks} today={today} />}
+
+      {(me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER") && (
+        <>
+          <Section title={d("allTeams")}>
+            <TeamTable rows={teamRows(visibleTeams, tasks, today, hodOf)} labels={teamLabels} />
+          </Section>
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            <Section title={me.accessLevel === "FOUNDER" ? d("topRisks") : d("needsAttention")}>
+              <AttentionList tasks={needsAttention(tasks, today, 10)} empty={d("nothingUrgent")} />
+            </Section>
+            <Section title={d("workload")}>
+              <PeopleLoad
+                rows={personRows(activePeople, tasks, today, teams, true)
+                  .filter((r) => r.open > 0 || r.doneWeek > 0)
+                  .slice(0, 15)}
+                labels={loadLabels}
+              />
+            </Section>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function personRows(
+  people: DirectoryPerson[],
+  tasks: TaskRow[],
+  today: string,
+  teams: Team[],
+  withTeam: boolean,
+): PersonRow[] {
+  const byOwner = byKey(tasks, (x) => x.ownerId);
+  return people
+    .map((p) => {
+      const c = countTasks(byOwner.get(p.id) ?? [], today);
+      return {
+        id: p.id,
+        name: p.name,
+        sub: withTeam ? (teams.find((x) => x.id === p.mainTeamId)?.name ?? "") : "",
+        open: c.open,
+        overdue: c.overdue,
+        doneWeek: c.doneThisWeek,
+      };
+    })
+    .sort((a, b) => b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name));
+}
+
+function teamRows(
+  teams: Team[],
+  tasks: TaskRow[],
+  today: string,
+  hodOf: (teamId: string) => string,
+): TeamRow[] {
+  const byTeam = byKey(tasks, (x) => x.teamId);
+  return teams.map((team) => {
+    const c = countTasks(byTeam.get(team.id) ?? [], today);
+    return {
+      id: team.id,
+      slug: team.slug,
+      name: team.name,
+      hod: hodOf(team.id),
+      open: c.open,
+      overdue: c.overdue,
+      blocked: c.blocked,
+      doneWeek: c.doneThisWeek,
+      onTime: c.onTimeThisWeek,
+    };
+  });
+}
+
+async function AttentionList({ tasks, empty }: { tasks: TaskRow[]; empty: string }) {
+  if (tasks.length === 0) return <p className="px-4 py-4 text-muted">{empty}</p>;
+  return (
+    <ul className="divide-y divide-line">
+      {tasks.map((task) => (
+        <li key={task.id}>
+          <TaskItem task={task} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function MyTeamSnapshot({
+  me,
+  tasks,
+  teams,
+  hodOf,
+  today,
+}: {
+  me: { teamIds: readonly string[] };
+  tasks: TaskRow[];
+  teams: Team[];
+  hodOf: (teamId: string) => string;
+  today: string;
+}) {
+  const d = await getTranslations("dash");
+  return (
+    <Section title={d("myTeam")}>
+      <ul className="divide-y divide-line">
+        {me.teamIds.map((teamId) => {
+          const team = teams.find((x) => x.id === teamId);
+          if (!team) return null;
+          const c = countTasks(
+            tasks.filter((x) => x.teamId === teamId),
+            today,
+          );
+          const hod = hodOf(teamId);
+          return (
+            <li
+              key={teamId}
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+            >
+              <span>
+                <span className="block font-semibold">{team.name}</span>
+                <span className="block text-sm text-muted">
+                  {d("hod")}: {hod || d("noHod")}
+                </span>
+              </span>
+              <a href={`/tasks?view=team&team=${team.slug}`} className="text-sm tabular-nums">
+                {c.open} {d("open")}
+                {c.overdue > 0 && (
+                  <span className="font-bold text-red">
+                    {" "}
+                    · {c.overdue} {d("overdue")}
+                  </span>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+async function PeopleAccess({ people, tasks }: { people: DirectoryPerson[]; tasks: TaskRow[] }) {
+  const d = await getTranslations("dash");
+  const openBy = byKey(
+    tasks.filter((x) => isOpen(x)),
+    (x) => x.ownerId,
+  );
+  const groups = [
+    { label: d("neverSignedIn"), list: people.filter((p) => !p.lastSeenAt) },
+    {
+      label: d("inactive"),
+      list: people.filter((p) => p.lastSeenAt && olderThanDays(p.lastSeenAt, 3)),
+    },
+    { label: d("noTasks"), list: people.filter((p) => !openBy.has(p.id)) },
+    { label: d("overloaded"), list: people.filter((p) => (openBy.get(p.id)?.length ?? 0) >= 10) },
   ];
 
   return (
-    <>
-      <h1 className="text-2xl font-bold">{t(greeting, { name: firstName(me.name) })}</h1>
-      <p className="mt-1 text-muted">{t("today", { date: dateText })}</p>
-
-      <ul className="mt-6 grid grid-cols-3 gap-3">
-        {tiles.map((tile) => (
-          <li key={tile.label}>
-            <Card className="flex h-full flex-col justify-between gap-2 p-3">
-              <span className="text-sm leading-tight text-muted">{tile.label}</span>
-              <span className={cn("text-3xl font-bold tabular-nums", tile.tone)}>{tile.value}</span>
-            </Card>
-          </li>
+    <Section
+      title={d("peopleAccess")}
+      action={
+        <a href="/admin/people" className="text-sm font-semibold text-ink underline">
+          {d("seeAll")}
+        </a>
+      }
+    >
+      <div className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+        {groups.map((g) => (
+          <div key={g.label} className="bg-surface px-4 py-3">
+            <p className="text-sm text-muted">{g.label}</p>
+            <p className="text-2xl font-bold tabular-nums">{g.list.length}</p>
+            <p className="mt-1 line-clamp-3 text-sm">{g.list.map((p) => p.name).join(", ")}</p>
+          </div>
         ))}
-      </ul>
+      </div>
+    </Section>
+  );
+}
 
-      <Card className="mt-6 text-muted">{t("nextUp")}</Card>
-    </>
+async function OwnerKpis({ tasks, today }: { tasks: TaskRow[]; today: string }) {
+  const d = await getTranslations("dash");
+  const t = await getTranslations("home");
+  const c = countTasks(tasks, today);
+  const pct = (n: number | null) => (n === null ? "—" : `${n}%`);
+  return (
+    <Section title={d("thisWeek")}>
+      <ul className="grid grid-cols-2 gap-3 p-3 lg:grid-cols-4">
+        <li>
+          <Tile
+            label={t("doneThisWeek")}
+            value={c.doneThisWeek}
+            sub={d("lastWeek", { value: c.doneLastWeek })}
+            href="/tasks?view=all&show=finished"
+            tone="green"
+          />
+        </li>
+        <li>
+          <Tile
+            label={d("onTime")}
+            value={pct(c.onTimeThisWeek)}
+            sub={d("lastWeek", { value: pct(c.onTimeLastWeek) })}
+            href="/tasks?view=all&show=finished"
+          />
+        </li>
+        <li>
+          <Tile
+            label={d("overdueNow")}
+            value={c.overdue}
+            href="/tasks?view=all&show=overdue"
+            tone={c.overdue ? "red" : undefined}
+          />
+        </li>
+        <li>
+          <Tile
+            label={d("blocked")}
+            value={c.blocked}
+            href="/tasks?view=all&show=blocked"
+            tone={c.blocked ? "haldi" : undefined}
+          />
+        </li>
+      </ul>
+    </Section>
   );
 }

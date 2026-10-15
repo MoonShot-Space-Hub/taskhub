@@ -57,6 +57,12 @@ export function workingDaysBetween(from: string, to: string): number {
   return count;
 }
 
+/** True when the time is more than `days` days ago (or missing). */
+export function olderThanDays(iso: string | null, days: number, now: Date = new Date()): boolean {
+  if (!iso) return true;
+  return now.getTime() - new Date(iso).getTime() > days * 86_400_000;
+}
+
 /** Hour and minute in India at the given instant, e.g. for "Good morning". */
 export function istHour(instant: Date = new Date()): number {
   return Number(

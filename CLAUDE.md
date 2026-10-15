@@ -7,8 +7,12 @@
 
 ## Current status
 
-- **Current phase:** Phases 0 + 1 built together (owner's choice) on branch `phase-0-setup`,
-  pull request open. Waiting for review.
+- **Current phase:** Phase 2 step A (tasks, "need more time" approvals, dashboards per role) on
+  branch `phase-2-tasks-dashboards`. Next: Step B = Messages (Phase 3, incl. "ask another team"),
+  then Step C = department trackers (marketing campaigns/keywords/hashtags, sales leads, AI
+  projects) — owner wants these; details still to agree.
+- Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads).
+- Phases 0 + 1 merged.
 - **Blocked on the owner:** create the `taskhub-dev` Supabase project and fill `.env.local`
   (docs/supabase-setup.md), so migrations + `npm run test:db` can run. Then Google sign-in
   (docs/google-setup.md). Production migrations only after the owner's explicit OK.
