@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createSessionClient } from "@/lib/supabase/server";
 import type { AccessLevel } from "@/lib/permissions";
 
@@ -40,7 +41,10 @@ type EmployeeRow = {
  * Teams and people as the signed-in person may see them (Row Level Security applies:
  * the hidden system account only shows up for founders, manager and admins).
  */
-export async function loadDirectory(): Promise<{ teams: Team[]; people: DirectoryPerson[] }> {
+/** Loaded once per page view even when the layout and the page both ask for it. */
+export const loadDirectory = cache(loadDirectoryOnce);
+
+async function loadDirectoryOnce(): Promise<{ teams: Team[]; people: DirectoryPerson[] }> {
   const supabase = await createSessionClient();
   const [teams, employees, extras, leads] = await Promise.all([
     supabase.from("teams").select("id, slug, name, is_hidden, sort_order").order("sort_order"),

@@ -14,10 +14,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const me = await getCurrentEmployee(); // sends strangers to /sign-in or /not-allowed
   // People with a starting password must choose their own before using the app.
   if (me.mustChangePassword) redirect("/change-password");
-  await (await createSessionClient()).rpc("touch_last_seen");
-
   // Names for task rows and the task panel (only people this person may see).
-  const [{ teams, people }, unread] = await Promise.all([loadDirectory(), loadUnreadCount()]);
+  // Everything runs at the same time instead of one after another.
+  const supabase = await createSessionClient();
+  const [{ teams, people }, unread] = await Promise.all([
+    loadDirectory(),
+    loadUnreadCount(),
+    supabase.rpc("touch_last_seen"),
+  ]);
   const names = {
     people: Object.fromEntries(people.map((p) => [p.id, p.name])),
     teams: Object.fromEntries(teams.map((t) => [t.id, t.name])),

@@ -34,27 +34,33 @@ type EmployeeRow = {
  */
 export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
   const supabase = await createSessionClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/sign-in");
+  // Checks the signed sign-in token (no extra trip to the sign-in server when possible).
+  const { data: auth } = await supabase.auth.getClaims();
+  const userId = auth?.claims?.sub;
+  if (!userId) redirect("/sign-in");
 
-  const { data: row } = await supabase
-    .from("employees")
-    .select(
-      "id, name, email, access_level, active, is_hidden, main_team_id, language, reports_to, must_change_password",
-    )
-    .eq("auth_user_id", auth.user.id)
-    .eq("active", true)
-    .maybeSingle<EmployeeRow>();
-  if (!row) redirect("/not-allowed");
-
-  const [extras, leads] = await Promise.all([
+  // The three lookups run at the same time.
+  const [{ data: row }, extras, leads] = await Promise.all([
+    supabase
+      .from("employees")
+      .select(
+        "id, name, email, access_level, active, is_hidden, main_team_id, language, reports_to, must_change_password",
+      )
+      .eq("auth_user_id", userId)
+      .eq("active", true)
+      .maybeSingle<EmployeeRow>(),
     supabase
       .from("employee_teams")
-      .select("team_id")
-      .eq("employee_id", row.id)
+      .select("team_id, employee:employees!inner(auth_user_id)")
+      .eq("employee.auth_user_id", userId)
       .is("removed_at", null),
-    supabase.from("team_leads").select("team_id").eq("employee_id", row.id).is("removed_at", null),
+    supabase
+      .from("team_leads")
+      .select("team_id, employee:employees!inner(auth_user_id)")
+      .eq("employee.auth_user_id", userId)
+      .is("removed_at", null),
   ]);
+  if (!row) redirect("/not-allowed");
 
   const extraIds = (extras.data ?? []).map((r) => r.team_id as string);
   return {
