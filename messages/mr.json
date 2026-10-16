@@ -205,7 +205,11 @@
   },
   "taskList": {
     "add": "काम जोडा",
-    "views": { "mine": "माझी", "team": "माझी टीम", "all": "सर्व" },
+    "views": {
+      "mine": "माझी",
+      "team": "माझी टीम",
+      "all": "सर्व"
+    },
     "shows": {
       "open": "चालू",
       "overdue": "मुदत संपली",
@@ -231,7 +235,11 @@
     "high": "जास्त महत्त्वाचे",
     "readOnly": "तुम्ही टीमची कामे पाहू शकता आणि त्यावर टिप्पणी देऊ शकता."
   },
-  "priority": { "low": "कमी", "medium": "मध्यम", "high": "जास्त" },
+  "priority": {
+    "low": "कमी",
+    "medium": "मध्यम",
+    "high": "जास्त"
+  },
   "taskNew": {
     "title": "नवीन काम",
     "what": "काय करायचे आहे?",
@@ -340,6 +348,112 @@
     "askTeam": "दुसऱ्या टीमला विचारा",
     "messageLead": "{name} यांना संदेश",
     "teamRequests": "इतर टीमकडून विनंत्या"
+  },
+  "alerts": {
+    "title": "सूचना",
+    "empty": "अजून सूचना नाहीत. कोणी काम दिले किंवा उत्तर दिले की इथे दिसेल.",
+    "markAllRead": "सर्व वाचले म्हणून खूण करा",
+    "new": "नवीन",
+    "open": "उघडा",
+    "unread": "{count, plural, one {# नवीन सूचना} other {# नवीन सूचना}}",
+    "bellWithCount": "सूचना, {count} नवीन",
+    "phoneAlerts": "फोनवर सूचना",
+    "phoneAlertsHint": "नवीन काम, मंजुरी आणि संदेशांसाठी या फोनवर किंवा कॉम्प्युटरवर सूचना मिळवा.",
+    "turnOn": "सूचना सुरू करा",
+    "turnOff": "या डिव्हाइसवर बंद करा",
+    "isOn": "या डिव्हाइसवर सूचना सुरू आहेत",
+    "turnedOn": "सूचना सुरू झाल्या",
+    "couldNotTurnOn": "सूचना सुरू करता आल्या नाहीत. पुन्हा प्रयत्न करा.",
+    "sendTest": "चाचणी सूचना पाठवा",
+    "testSent": "चाचणी सूचना पाठवली. काही सेकंदांत येईल.",
+    "testFailed": "चाचणी पाठवता आली नाही. सूचना बंद करून पुन्हा सुरू करा.",
+    "notSetUp": "सूचना अजून सेट केलेल्या नाहीत. ॲडमिनला विचारा.",
+    "unsupported": "या ब्राउझरमध्ये सूचना दिसत नाहीत. Android वर Chrome किंवा कॉम्प्युटर वापरा.",
+    "iosInstallFirst": "iPhone वर आधी ॲप होम स्क्रीनवर जोडा (खालील पायऱ्या). मग होम स्क्रीनवरून उघडा आणि इथे परत या.",
+    "blocked": "या ॲपसाठी सूचना बंद केल्या आहेत. फोन किंवा ब्राउझरच्या सेटिंग्जमध्ये या साइटला परवानगी द्या आणि परत या.",
+    "installTitle": "ॲप फोनवर ठेवा",
+    "installHint": "इतर ॲपसारखे एका टॅपमध्ये TaskHub उघडा.",
+    "installButton": "ॲप इंस्टॉल करा",
+    "installed": "या डिव्हाइसवर ॲप इंस्टॉल आहे",
+    "steps": {
+      "ios1": "हे पेज Safari मध्ये उघडा.",
+      "ios2": "Share बटण दाबा (बाण असलेला चौकोन).",
+      "ios3": "“Add to Home Screen” दाबा, मग “Add”.",
+      "android1": "हे पेज Chrome मध्ये उघडा.",
+      "android2": "वर उजवीकडे ⋮ मेनू दाबा.",
+      "android3": "“Install app” किंवा “Add to Home screen” दाबा.",
+      "computer": "कॉम्प्युटरवर: Chrome किंवा Edge मध्ये ॲड्रेस बारच्या उजव्या टोकाला असलेला इंस्टॉल आयकॉन दाबा."
+    }
+  },
+  "notify": {
+    "task_assigned": {
+      "title": "{from} कडून नवीन काम",
+      "body": "{task} · {date} पर्यंत"
+    },
+    "due_changed": {
+      "title": "शेवटची तारीख बदलली",
+      "body": "{task} · आता {date} ({from})"
+    },
+    "comment": {
+      "title": "{from} यांनी {code} वर कमेंट केली",
+      "body": "{text}"
+    },
+    "task_done": {
+      "title": "{from} यांनी काम पूर्ण केले ✓",
+      "body": "{task}"
+    },
+    "task_blocked": {
+      "title": "{from} अडकले आहेत",
+      "body": "{task}: {note}"
+    },
+    "task_on_hold": {
+      "title": "काम थांबवले",
+      "body": "{task} ({from})"
+    },
+    "task_cancelled": {
+      "title": "काम रद्द केले",
+      "body": "{task} ({from})"
+    },
+    "more_time_asked": {
+      "title": "{from} यांना अजून वेळ हवा आहे",
+      "body": "{task} → {date}: {note}"
+    },
+    "more_time_approved": {
+      "title": "जास्त वेळ मंजूर ✓",
+      "body": "{task}: नवीन तारीख {date}"
+    },
+    "more_time_declined": {
+      "title": "जास्त वेळ मंजूर नाही",
+      "body": "{task}: {note}"
+    },
+    "request_received": {
+      "title": "{from} यांनी {team} कडे मदत मागितली",
+      "body": "{text}"
+    },
+    "request_accepted": {
+      "title": "{team} ने तुमची विनंती घेतली ✓",
+      "body": "{task}"
+    },
+    "request_declined": {
+      "title": "{team} तुमची विनंती घेऊ शकत नाही",
+      "body": "{note}"
+    },
+    "added_to_group": {
+      "title": "{from} यांनी तुम्हाला ग्रुपमध्ये जोडले",
+      "body": "{group}"
+    },
+    "new_message": {
+      "title": "{from}",
+      "body": "{text}"
+    },
+    "announcement": {
+      "title": "📢 {from}",
+      "body": "{text}"
+    },
+    "test": {
+      "title": "सूचना सुरू आहेत ✓",
+      "body": "TaskHub च्या सूचना अशा दिसतात."
+    }
   },
   "language": {
     "en": "English",

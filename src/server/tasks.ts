@@ -13,6 +13,8 @@ import {
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { PRIORITIES, type TaskStatus } from "@/lib/tasks/model";
+import { taskLink } from "@/lib/notifications";
+import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 
 /**
@@ -49,11 +51,14 @@ async function loadSettings(db: Db) {
 async function loadTaskFacts(
   db: Db,
   taskId: string,
-): Promise<(TaskFacts & { id: string; status: TaskStatus; dueDate: string; code: string }) | null> {
+): Promise<
+  | (TaskFacts & { id: string; status: TaskStatus; dueDate: string; code: string; title: string })
+  | null
+> {
   const { data } = await db
     .from("tasks")
     .select(
-      "id, code, owner_id, created_by, team_id, status, due_date, owner:employees!tasks_owner_id_fkey(access_level)",
+      "id, code, title, owner_id, created_by, team_id, status, due_date, owner:employees!tasks_owner_id_fkey(access_level)",
     )
     .eq("id", taskId)
     .maybeSingle();
@@ -62,6 +67,7 @@ async function loadTaskFacts(
   return {
     id: data.id as string,
     code: data.code as string,
+    title: data.title as string,
     ownerId: data.owner_id as string,
     createdById: data.created_by as string,
     teamId: data.team_id as string,
@@ -114,6 +120,14 @@ export async function createTask(
     .select("id, code")
     .single<{ id: string; code: string }>();
   if (error || !data) return fail("create task", error?.message);
+  await notify(db, actor.id, [
+    {
+      to: owner.id,
+      kind: "task_assigned",
+      link: taskLink(data.id),
+      params: { from: actor.name, task: input.title, date: input.dueDate },
+    },
+  ]);
   return { ok: true, id: data.id, code: data.code };
 }
 
@@ -157,7 +171,20 @@ export async function changeStatus(
       blocker: action === "blocked" ? blocker.trim().slice(0, 1000) : "",
     })
     .eq("id", taskId);
-  return error ? fail("change status", error.message) : { ok: true };
+  if (error) return fail("change status", error.message);
+
+  // Done / blocked → whoever gave the task. On hold / cancelled → the owner.
+  const params = { from: actor.name, task: task.title, note: blocker.trim() };
+  const link = taskLink(taskId);
+  if (action === "done") {
+    await notify(db, actor.id, [{ to: task.createdById, kind: "task_done", link, params }]);
+  } else if (action === "blocked") {
+    await notify(db, actor.id, [{ to: task.createdById, kind: "task_blocked", link, params }]);
+  } else if (action === "hold" || action === "cancel") {
+    const kind = action === "hold" ? "task_on_hold" : "task_cancelled";
+    await notify(db, actor.id, [{ to: task.ownerId, kind, link, params }]);
+  }
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -199,7 +226,30 @@ export async function editTask(
   if (Object.keys(changes).length === 0) return { ok: true };
 
   const { error } = await db.from("tasks").update(changes).eq("id", taskId);
-  return error ? fail("edit task", error.message) : { ok: true };
+  if (error) return fail("edit task", error.message);
+
+  const link = taskLink(taskId);
+  const date = changes.due_date ?? task.dueDate;
+  if (changes.owner_id) {
+    await notify(db, actor.id, [
+      {
+        to: changes.owner_id,
+        kind: "task_assigned",
+        link,
+        params: { from: actor.name, task: task.title, date },
+      },
+    ]);
+  } else if (changes.due_date) {
+    await notify(db, actor.id, [
+      {
+        to: task.ownerId,
+        kind: "due_changed",
+        link,
+        params: { from: actor.name, task: task.title, date },
+      },
+    ]);
+  }
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -221,7 +271,14 @@ export async function addComment(
   const { error } = await db
     .from("task_comments")
     .insert({ task_id: taskId, author_id: actor.id, body: text });
-  return error ? fail("add comment", error.message) : { ok: true };
+  if (error) return fail("add comment", error.message);
+  const params = { from: actor.name, code: task.code, task: task.title, text };
+  const link = taskLink(taskId);
+  await notify(db, actor.id, [
+    { to: task.ownerId, kind: "comment", link, params },
+    { to: task.createdById, kind: "comment", link, params },
+  ]);
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +324,16 @@ export async function askMoreTime(
     requested_due_date: newDate,
     message: reason.trim().slice(0, 1000),
   });
-  return error ? fail("ask more time", error.message) : { ok: true };
+  if (error) return fail("ask more time", error.message);
+  await notify(db, actor.id, [
+    {
+      to: approverId as string,
+      kind: "more_time_asked",
+      link: "/",
+      params: { from: actor.name, task: task.title, date: newDate, note: reason.trim() },
+    },
+  ]);
+  return { ok: true };
 }
 
 /** Approve (moves the due date) or decline (with a note). */
@@ -280,15 +346,19 @@ export async function decideMoreTime(
   const db = createServiceClient(actor.id);
   const { data: approval } = await db
     .from("approvals")
-    .select("id, approver_id, task_id, requested_due_date, status")
+    .select(
+      "id, approver_id, requested_by, task_id, requested_due_date, status, task:tasks!approvals_task_id_fkey(title)",
+    )
     .eq("id", approvalId)
     .eq("kind", "more_time")
     .maybeSingle<{
       id: string;
       approver_id: string | null;
+      requested_by: string;
       task_id: string;
       requested_due_date: string;
       status: string;
+      task: { title: string } | null;
     }>();
   if (!approval || approval.status !== "pending") return { ok: false, error: "notFound" };
 
@@ -315,7 +385,21 @@ export async function decideMoreTime(
       decision_note: note.trim().slice(0, 1000),
     })
     .eq("id", approvalId);
-  return error ? fail("decide more time", error.message) : { ok: true };
+  if (error) return fail("decide more time", error.message);
+  await notify(db, actor.id, [
+    {
+      to: approval.requested_by,
+      kind: approve ? "more_time_approved" : "more_time_declined",
+      link: taskLink(approval.task_id),
+      params: {
+        from: actor.name,
+        task: approval.task?.title ?? "",
+        date: approval.requested_due_date,
+        note: note.trim(),
+      },
+    },
+  ]);
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------

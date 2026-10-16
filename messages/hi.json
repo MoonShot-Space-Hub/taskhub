@@ -205,7 +205,11 @@
   },
   "taskList": {
     "add": "काम जोड़ें",
-    "views": { "mine": "मेरे", "team": "मेरी टीम", "all": "सभी" },
+    "views": {
+      "mine": "मेरे",
+      "team": "मेरी टीम",
+      "all": "सभी"
+    },
     "shows": {
       "open": "चालू",
       "overdue": "समय निकल गया",
@@ -231,7 +235,11 @@
     "high": "ज़्यादा ज़रूरी",
     "readOnly": "आप अपनी टीम के काम देख सकते हैं और उन पर टिप्पणी कर सकते हैं।"
   },
-  "priority": { "low": "कम", "medium": "मध्यम", "high": "ज़्यादा" },
+  "priority": {
+    "low": "कम",
+    "medium": "मध्यम",
+    "high": "ज़्यादा"
+  },
   "taskNew": {
     "title": "नया काम",
     "what": "क्या करना है?",
@@ -340,6 +348,112 @@
     "askTeam": "दूसरी टीम से पूछें",
     "messageLead": "{name} को संदेश",
     "teamRequests": "दूसरी टीमों के अनुरोध"
+  },
+  "alerts": {
+    "title": "सूचनाएँ",
+    "empty": "अभी कोई सूचना नहीं। कोई काम दे या जवाब दे तो यहाँ दिखेगा।",
+    "markAllRead": "सब पढ़ा हुआ मार्क करें",
+    "new": "नया",
+    "open": "खोलें",
+    "unread": "{count, plural, one {# नई सूचना} other {# नई सूचनाएँ}}",
+    "bellWithCount": "सूचनाएँ, {count} नई",
+    "phoneAlerts": "फ़ोन पर सूचनाएँ",
+    "phoneAlertsHint": "नए काम, मंज़ूरी और संदेशों के लिए इस फ़ोन या कंप्यूटर पर सूचना पाएँ।",
+    "turnOn": "सूचनाएँ चालू करें",
+    "turnOff": "इस डिवाइस पर बंद करें",
+    "isOn": "इस डिवाइस पर सूचनाएँ चालू हैं",
+    "turnedOn": "सूचनाएँ चालू हो गईं",
+    "couldNotTurnOn": "सूचनाएँ चालू नहीं हो सकीं। फिर से कोशिश करें।",
+    "sendTest": "टेस्ट सूचना भेजें",
+    "testSent": "टेस्ट सूचना भेजी गई। कुछ सेकंड में आएगी।",
+    "testFailed": "टेस्ट नहीं भेज सके। सूचनाएँ बंद करके फिर चालू करें।",
+    "notSetUp": "सूचनाएँ अभी सेट नहीं हैं। एडमिन से पूछें।",
+    "unsupported": "इस ब्राउज़र में सूचनाएँ नहीं दिखतीं। Android पर Chrome या कंप्यूटर इस्तेमाल करें।",
+    "iosInstallFirst": "iPhone पर पहले ऐप को होम स्क्रीन पर जोड़ें (नीचे के स्टेप)। फिर होम स्क्रीन से खोलें और यहाँ वापस आएँ।",
+    "blocked": "इस ऐप के लिए सूचनाएँ ब्लॉक हैं। फ़ोन या ब्राउज़र की सेटिंग्स में इस साइट को अनुमति दें, फिर वापस आएँ।",
+    "installTitle": "ऐप को फ़ोन पर रखें",
+    "installHint": "दूसरे ऐप की तरह एक टैप में TaskHub खोलें।",
+    "installButton": "ऐप इंस्टॉल करें",
+    "installed": "इस डिवाइस पर ऐप इंस्टॉल है",
+    "steps": {
+      "ios1": "यह पेज Safari में खोलें।",
+      "ios2": "Share बटन दबाएँ (तीर वाला चौकोर)।",
+      "ios3": "“Add to Home Screen” दबाएँ, फिर “Add”।",
+      "android1": "यह पेज Chrome में खोलें।",
+      "android2": "ऊपर दाईं ओर ⋮ मेनू दबाएँ।",
+      "android3": "“Install app” या “Add to Home screen” दबाएँ।",
+      "computer": "कंप्यूटर पर: Chrome या Edge में एड्रेस बार के दाएँ सिरे पर इंस्टॉल आइकन दबाएँ।"
+    }
+  },
+  "notify": {
+    "task_assigned": {
+      "title": "{from} से नया काम",
+      "body": "{task} · {date} तक"
+    },
+    "due_changed": {
+      "title": "आखिरी तारीख बदली",
+      "body": "{task} · अब {date} ({from})"
+    },
+    "comment": {
+      "title": "{from} ने {code} पर कमेंट किया",
+      "body": "{text}"
+    },
+    "task_done": {
+      "title": "{from} ने काम पूरा किया ✓",
+      "body": "{task}"
+    },
+    "task_blocked": {
+      "title": "{from} अटके हुए हैं",
+      "body": "{task}: {note}"
+    },
+    "task_on_hold": {
+      "title": "काम रोका गया",
+      "body": "{task} ({from})"
+    },
+    "task_cancelled": {
+      "title": "काम रद्द किया गया",
+      "body": "{task} ({from})"
+    },
+    "more_time_asked": {
+      "title": "{from} को और समय चाहिए",
+      "body": "{task} → {date}: {note}"
+    },
+    "more_time_approved": {
+      "title": "और समय मंज़ूर ✓",
+      "body": "{task}: नई तारीख {date}"
+    },
+    "more_time_declined": {
+      "title": "और समय मंज़ूर नहीं",
+      "body": "{task}: {note}"
+    },
+    "request_received": {
+      "title": "{from} ने {team} से मदद माँगी",
+      "body": "{text}"
+    },
+    "request_accepted": {
+      "title": "{team} ने आपका अनुरोध लिया ✓",
+      "body": "{task}"
+    },
+    "request_declined": {
+      "title": "{team} आपका अनुरोध नहीं ले सकती",
+      "body": "{note}"
+    },
+    "added_to_group": {
+      "title": "{from} ने आपको ग्रुप में जोड़ा",
+      "body": "{group}"
+    },
+    "new_message": {
+      "title": "{from}",
+      "body": "{text}"
+    },
+    "announcement": {
+      "title": "📢 {from}",
+      "body": "{text}"
+    },
+    "test": {
+      "title": "सूचनाएँ चालू हैं ✓",
+      "body": "TaskHub की सूचनाएँ ऐसी दिखती हैं।"
+    }
   },
   "language": {
     "en": "English",

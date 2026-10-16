@@ -1,6 +1,16 @@
 "use client";
 
-import { createContext, use, useCallback, useMemo, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  createContext,
+  Suspense,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { AskTeamSheet } from "./ask-team-sheet";
 import { NewTaskSheet } from "./new-task-sheet";
 import { TaskSheet } from "./task-sheet";
@@ -64,11 +74,34 @@ export function TaskSheetProvider({
   return (
     <Ctx value={value}>
       {children}
+      <Suspense fallback={null}>
+        <OpenTaskFromLink onOpen={openTask} />
+      </Suspense>
       {taskId && <TaskSheet key={taskId} taskId={taskId} onClose={() => setTaskId(null)} />}
       {newTask && <NewTaskSheet options={newTask} onClose={() => setNewTask(null)} />}
       {askTeam && <AskTeamSheet onClose={() => setAskTeam(false)} />}
     </Ctx>
   );
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Alerts link to ?task=<id>: open that task's panel, then tidy the address. */
+function OpenTaskFromLink({ onOpen }: { onOpen: (id: string) => void }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const id = params.get("task");
+
+  useEffect(() => {
+    if (!id) return;
+    if (UUID.test(id)) onOpen(id);
+    const rest = new URLSearchParams(params.toString());
+    rest.delete("task");
+    router.replace(rest.size > 0 ? `${pathname}?${rest}` : pathname, { scroll: false });
+  }, [id, onOpen, params, pathname, router]);
+
+  return null;
 }
 
 export function useTaskSheet() {

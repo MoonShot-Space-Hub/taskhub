@@ -62,3 +62,20 @@ test("the setup check never shows keys", async ({ request }) => {
   const body = await response.text();
   expect(body).not.toMatch(/sb_secret_|sb_publishable_|eyJ/);
 });
+
+test("the app can be installed and receive alerts without signing in first", async ({
+  request,
+}) => {
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBe(true);
+  const json = await manifest.json();
+  expect(json.short_name).toBe("TaskHub");
+  expect(json.display).toBe("standalone");
+
+  const worker = await request.get("/sw.js");
+  expect(worker.ok()).toBe(true);
+  expect(worker.headers()["cache-control"]).toContain("no-store");
+
+  const health = await (await request.get("/api/health")).text();
+  expect(health).not.toMatch(/VAPID|BEl|privateKey/);
+});

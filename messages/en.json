@@ -205,8 +205,17 @@
   },
   "taskList": {
     "add": "Add task",
-    "views": { "mine": "Mine", "team": "My team", "all": "All" },
-    "shows": { "open": "Open", "overdue": "Overdue", "blocked": "Blocked", "finished": "Finished" },
+    "views": {
+      "mine": "Mine",
+      "team": "My team",
+      "all": "All"
+    },
+    "shows": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "blocked": "Blocked",
+      "finished": "Finished"
+    },
     "allTeams": "All teams",
     "teamFilter": "Team",
     "personFilter": "Showing tasks of {name}",
@@ -226,7 +235,11 @@
     "high": "High priority",
     "readOnly": "You can see your team's tasks and comment on them."
   },
-  "priority": { "low": "Low", "medium": "Medium", "high": "High" },
+  "priority": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
   "taskNew": {
     "title": "New task",
     "what": "What needs to be done?",
@@ -335,6 +348,112 @@
     "askTeam": "Ask another team",
     "messageLead": "Message {name}",
     "teamRequests": "Requests from other teams"
+  },
+  "alerts": {
+    "title": "Alerts",
+    "empty": "No alerts yet. When someone gives you a task or replies, it shows here.",
+    "markAllRead": "Mark all as read",
+    "new": "New",
+    "open": "Open",
+    "unread": "{count, plural, one {# new alert} other {# new alerts}}",
+    "bellWithCount": "Alerts, {count} new",
+    "phoneAlerts": "Phone alerts",
+    "phoneAlertsHint": "Get an alert on this phone or computer for new tasks, approvals and messages.",
+    "turnOn": "Turn on alerts",
+    "turnOff": "Turn off on this device",
+    "isOn": "Alerts are on for this device",
+    "turnedOn": "Alerts are on",
+    "couldNotTurnOn": "Could not turn on alerts. Try again.",
+    "sendTest": "Send a test alert",
+    "testSent": "Test alert sent. It should arrive in a few seconds.",
+    "testFailed": "Could not send the test. Turn alerts off and on again.",
+    "notSetUp": "Alerts are not set up yet. Ask your admin.",
+    "unsupported": "This browser cannot show alerts. Use Chrome on Android, or a computer.",
+    "iosInstallFirst": "On iPhone, first add the app to your home screen (steps below). Then open it from the home screen and come back here.",
+    "blocked": "Alerts are blocked for this app. Allow them for this site in your phone or browser settings, then come back.",
+    "installTitle": "Put the app on your phone",
+    "installHint": "Open TaskHub with one tap, like any other app.",
+    "installButton": "Install the app",
+    "installed": "The app is installed on this device",
+    "steps": {
+      "ios1": "Open this page in Safari.",
+      "ios2": "Tap the Share button (a square with an arrow).",
+      "ios3": "Tap “Add to Home Screen”, then “Add”.",
+      "android1": "Open this page in Chrome.",
+      "android2": "Tap the menu ⋮ at the top right.",
+      "android3": "Tap “Install app” or “Add to Home screen”.",
+      "computer": "On a computer: click the install icon at the right end of the address bar in Chrome or Edge."
+    }
+  },
+  "notify": {
+    "task_assigned": {
+      "title": "New task from {from}",
+      "body": "{task} · by {date}"
+    },
+    "due_changed": {
+      "title": "Due date changed",
+      "body": "{task} · now {date} ({from})"
+    },
+    "comment": {
+      "title": "{from} commented on {code}",
+      "body": "{text}"
+    },
+    "task_done": {
+      "title": "{from} finished a task ✓",
+      "body": "{task}"
+    },
+    "task_blocked": {
+      "title": "{from} is blocked",
+      "body": "{task}: {note}"
+    },
+    "task_on_hold": {
+      "title": "Task on hold",
+      "body": "{task} ({from})"
+    },
+    "task_cancelled": {
+      "title": "Task cancelled",
+      "body": "{task} ({from})"
+    },
+    "more_time_asked": {
+      "title": "{from} needs more time",
+      "body": "{task} → {date}: {note}"
+    },
+    "more_time_approved": {
+      "title": "More time approved ✓",
+      "body": "{task}: new date {date}"
+    },
+    "more_time_declined": {
+      "title": "More time not approved",
+      "body": "{task}: {note}"
+    },
+    "request_received": {
+      "title": "{from} asked {team} for help",
+      "body": "{text}"
+    },
+    "request_accepted": {
+      "title": "{team} took your request ✓",
+      "body": "{task}"
+    },
+    "request_declined": {
+      "title": "{team} can't take your request",
+      "body": "{note}"
+    },
+    "added_to_group": {
+      "title": "{from} added you to a group",
+      "body": "{group}"
+    },
+    "new_message": {
+      "title": "{from}",
+      "body": "{text}"
+    },
+    "announcement": {
+      "title": "📢 {from}",
+      "body": "{text}"
+    },
+    "test": {
+      "title": "Alerts are on ✓",
+      "body": "This is how TaskHub alerts look."
+    }
   },
   "language": {
     "en": "English",
