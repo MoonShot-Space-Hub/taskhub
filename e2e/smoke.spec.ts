@@ -79,3 +79,10 @@ test("the app can be installed and receive alerts without signing in first", asy
   const health = await (await request.get("/api/health")).text();
   expect(health).not.toMatch(/VAPID|BEl|privateKey/);
 });
+
+test("the reminder timer refuses calls without its secret", async ({ request }) => {
+  const response = await request.post("/api/cron/tick", {
+    headers: { Authorization: "Bearer wrong-secret" },
+  });
+  expect(response.status()).toBe(401);
+});

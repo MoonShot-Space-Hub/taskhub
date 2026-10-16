@@ -18,12 +18,25 @@ export const ALERT_KINDS = [
   "mention",
   "reply",
   "announcement",
+  "reminder",
+  "meeting_invite",
+  "meeting_cancelled",
+  "meeting_soon",
+  "routine_morning",
+  "routine_evening",
   "test",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Chat messages ring the phone but do not fill the bell list (Messages has its own count). */
-const PUSH_ONLY: ReadonlySet<AlertKind> = new Set(["new_message", "announcement", "reply"]);
+const PUSH_ONLY: ReadonlySet<AlertKind> = new Set([
+  "new_message",
+  "announcement",
+  "reply",
+  "meeting_soon",
+  "routine_morning",
+  "routine_evening",
+]);
 
 export type Alert = {
   to: string;

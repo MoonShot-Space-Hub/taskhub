@@ -1,0 +1,248 @@
+import "server-only";
+import { addDays, weekday } from "@/lib/dates";
+import type { Alert } from "@/lib/notifications";
+import { periodKey, showsOn, type Frequency } from "@/lib/routine";
+import { createServiceClient } from "@/lib/supabase/admin";
+import { isoToIst, nextRepeat } from "@/lib/when";
+import { notify } from "./notify";
+
+/**
+ * The 5-minute timer (Supabase pg_cron → /api/cron/tick). Every step "claims" its
+ * rows first (update … where still waiting), so two runs at once never send twice.
+ * Daily jobs run once per India date thanks to job_runs (job, run_key) being unique.
+ */
+
+type Db = ReturnType<typeof createServiceClient>;
+const SYSTEM = "system"; // no person: everyone affected gets the alert
+
+export async function runTick(now = new Date()) {
+  const db = createServiceClient(null);
+  const report: Record<string, number | string> = {};
+  report.reminders = await sendDueReminders(db, now);
+  report.meetingsSoon = await sendMeetingSoon(db, now);
+  report.nextMeetings = await makeNextMeetings(db, now);
+
+  const { date, time } = isoToIst(now.toISOString());
+  const workingDay = weekday(date) !== 0;
+  if (
+    workingDay &&
+    time >= "09:30" &&
+    time < "12:00" &&
+    (await claimDaily(db, "routine_morning", date))
+  ) {
+    report.morning = await sendDaySummary(db, date, "morning");
+  }
+  if (
+    workingDay &&
+    time >= "18:00" &&
+    time < "21:00" &&
+    (await claimDaily(db, "routine_evening", date))
+  ) {
+    report.evening = await sendDaySummary(db, date, "evening");
+  }
+  return report;
+}
+
+async function claimDaily(db: Db, job: string, runKey: string) {
+  const { error } = await db.from("job_runs").insert({ job, run_key: runKey, status: "succeeded" });
+  return !error; // a unique-key error means it already ran today
+}
+
+/** ⏰ Reminders whose time has come. Repeating ones get their next time. */
+async function sendDueReminders(db: Db, now: Date) {
+  const { data: due } = await db
+    .from("followups")
+    .update({ status: "sent", sent_at: now.toISOString() })
+    .eq("status", "pending")
+    .lte("due_at", now.toISOString())
+    .select("id, employee_id, created_by, task_id, message, due_at, repeat");
+  if (!due?.length) return 0;
+
+  const makers = [
+    ...new Set(due.map((r) => r.created_by as string | null).filter(Boolean)),
+  ] as string[];
+  const { data: names } = makers.length
+    ? await db.from("employees").select("id, name").in("id", makers)
+    : { data: [] };
+  const nameOf = new Map((names ?? []).map((n) => [n.id as string, n.name as string]));
+
+  await notify(
+    db,
+    SYSTEM,
+    due.map((r): Alert => ({
+      to: r.employee_id as string,
+      kind: "reminder",
+      link: r.task_id ? `/tasks?task=${r.task_id}` : "/",
+      params: {
+        from:
+          r.created_by && r.created_by !== r.employee_id
+            ? (nameOf.get(r.created_by as string) ?? "none")
+            : "none",
+        text: r.message as string,
+      },
+      tag: `reminder-${r.id}`,
+    })),
+  );
+
+  const next = due.flatMap((r) => {
+    const at = nextRepeat(r.due_at as string, r.repeat as "none" | "daily" | "weekly", now);
+    return at
+      ? [
+          {
+            employee_id: r.employee_id,
+            created_by: r.created_by,
+            task_id: r.task_id,
+            message: r.message,
+            due_at: at,
+            repeat: r.repeat,
+          },
+        ]
+      : [];
+  });
+  if (next.length) await db.from("followups").insert(next);
+  return due.length;
+}
+
+/** "Meeting in 10 minutes" with the Join link, to everyone who did not say No. */
+async function sendMeetingSoon(db: Db, now: Date) {
+  const soon = new Date(now.getTime() + 10 * 60_000).toISOString();
+  const { data: meetings } = await db
+    .from("meetings")
+    .update({ reminded_at: now.toISOString() })
+    .is("reminded_at", null)
+    .is("cancelled_at", null)
+    .lte("starts_at", soon)
+    .gte("starts_at", new Date(now.getTime() - 5 * 60_000).toISOString())
+    .select("id, title, starts_at");
+  if (!meetings?.length) return 0;
+
+  const { data: attendees } = await db
+    .from("meeting_attendees")
+    .select("meeting_id, employee_id, response")
+    .in(
+      "meeting_id",
+      meetings.map((m) => m.id as string),
+    )
+    .is("removed_at", null)
+    .neq("response", "no");
+  await notify(
+    db,
+    SYSTEM,
+    (attendees ?? []).map((a): Alert => {
+      const m = meetings.find((x) => x.id === a.meeting_id)!;
+      return {
+        to: a.employee_id as string,
+        kind: "meeting_soon",
+        link: `/meetings/${m.id}`,
+        params: { title: m.title as string, at: m.starts_at as string },
+        tag: `meeting-${m.id}`,
+      };
+    }),
+  );
+  return meetings.length;
+}
+
+/** A weekly / monthly meeting that has ended gets its next date, same people. */
+async function makeNextMeetings(db: Db, now: Date) {
+  const { data: ended } = await db
+    .from("meetings")
+    .select("id, title, starts_at, ends_at, place, link, agenda, repeat, created_by")
+    .neq("repeat", "none")
+    .is("cancelled_at", null)
+    .lt("ends_at", now.toISOString())
+    .gte("ends_at", new Date(now.getTime() - 40 * 86_400_000).toISOString());
+  let made = 0;
+  for (const m of ended ?? []) {
+    const shift = (iso: string) => {
+      const d = new Date(iso);
+      if (m.repeat === "weekly") d.setUTCDate(d.getUTCDate() + 7);
+      else d.setUTCMonth(d.getUTCMonth() + 1);
+      return d.toISOString();
+    };
+    const { data: next } = await db
+      .from("meetings")
+      .insert({
+        title: m.title,
+        starts_at: shift(m.starts_at as string),
+        ends_at: shift(m.ends_at as string),
+        place: m.place,
+        link: m.link,
+        agenda: m.agenda,
+        repeat: m.repeat,
+        repeated_from: m.id,
+        created_by: m.created_by,
+      })
+      .select("id")
+      .maybeSingle<{ id: string }>();
+    if (!next) continue; // already made (unique repeated_from)
+    const { data: people } = await db
+      .from("meeting_attendees")
+      .select("employee_id")
+      .eq("meeting_id", m.id)
+      .is("removed_at", null);
+    await db.from("meeting_attendees").insert(
+      (people ?? []).map((p) => ({
+        meeting_id: next.id,
+        employee_id: p.employee_id,
+        response: p.employee_id === m.created_by ? "yes" : "pending",
+      })),
+    );
+    made += 1;
+  }
+  return made;
+}
+
+/** 9:30 "your day" and 6 pm "before you go", one alert per person. */
+async function sendDaySummary(db: Db, today: string, when: "morning" | "evening") {
+  const [{ data: people }, { data: extras }, { data: items }, { data: tasks }] = await Promise.all([
+    db.from("employees").select("id, main_team_id").eq("active", true).eq("is_hidden", false),
+    db.from("employee_teams").select("employee_id, team_id").is("removed_at", null),
+    db.from("routine_items").select("id, frequency, employee_id, team_id").is("archived_at", null),
+    db
+      .from("tasks")
+      .select("owner_id")
+      .in("status", ["not_started", "in_progress", "blocked"])
+      .eq("due_date", when === "morning" ? today : addDays(today, 1)),
+  ]);
+  const { data: checks } = await db
+    .from("routine_checks")
+    .select("item_id, employee_id, period_key")
+    .not("done_at", "is", null)
+    .in("period_key", [
+      periodKey("daily", today),
+      periodKey("weekly", today),
+      periodKey("monthly", today),
+    ]);
+  const done = new Set((checks ?? []).map((c) => `${c.employee_id}:${c.item_id}:${c.period_key}`));
+  const taskCount = new Map<string, number>();
+  for (const t of tasks ?? []) {
+    taskCount.set(t.owner_id as string, (taskCount.get(t.owner_id as string) ?? 0) + 1);
+  }
+
+  const alerts: Alert[] = [];
+  for (const p of people ?? []) {
+    const id = p.id as string;
+    const teamIds = [
+      p.main_team_id as string,
+      ...(extras ?? []).filter((e) => e.employee_id === id).map((e) => e.team_id as string),
+    ];
+    const open = (items ?? []).filter((i) => {
+      const freq = i.frequency as Frequency;
+      const applies = i.employee_id === id || (i.team_id && teamIds.includes(i.team_id as string));
+      return (
+        applies && showsOn(freq, today) && !done.has(`${id}:${i.id}:${periodKey(freq, today)}`)
+      );
+    }).length;
+    const due = taskCount.get(id) ?? 0;
+    if (open === 0 && due === 0) continue;
+    alerts.push({
+      to: id,
+      kind: when === "morning" ? "routine_morning" : "routine_evening",
+      link: "/",
+      params: { routine: String(open), tasks: String(due) },
+      tag: `day-${when}`,
+    });
+  }
+  await notify(db, SYSTEM, alerts);
+  return alerts.length;
+}

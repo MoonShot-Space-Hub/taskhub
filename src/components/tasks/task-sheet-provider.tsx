@@ -11,6 +11,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { MeetingSheet } from "@/components/planner/meeting-sheet";
+import { ReminderSheet, type ReminderOptions } from "@/components/planner/reminder-sheet";
 import { AskTeamSheet } from "./ask-team-sheet";
 import { NewTaskSheet } from "./new-task-sheet";
 import { TaskSheet } from "./task-sheet";
@@ -32,6 +34,8 @@ type TaskSheetContext = {
   openTask: (taskId: string) => void;
   openNewTask: (options?: NewTaskOptions | string) => void;
   openAskTeam: () => void;
+  openReminder: (options?: ReminderOptions) => void;
+  openMeeting: () => void;
   names: Names;
   meId: string;
   askTeams: { id: string; name: string }[];
@@ -58,6 +62,8 @@ export function TaskSheetProvider({
   const [taskId, setTaskId] = useState<string | null>(null);
   const [newTask, setNewTask] = useState<NewTaskOptions | null>(null);
   const [askTeam, setAskTeam] = useState(false);
+  const [reminder, setReminder] = useState<ReminderOptions | null>(null);
+  const [meeting, setMeeting] = useState(false);
 
   const openTask = useCallback((id: string) => setTaskId(id), []);
   const openNewTask = useCallback(
@@ -66,9 +72,31 @@ export function TaskSheetProvider({
     [],
   );
   const openAskTeam = useCallback(() => setAskTeam(true), []);
+  const openReminder = useCallback((options?: ReminderOptions) => setReminder(options ?? {}), []);
+  const openMeeting = useCallback(() => setMeeting(true), []);
   const value = useMemo(
-    () => ({ openTask, openNewTask, openAskTeam, names, meId, askTeams, contacts }),
-    [openTask, openNewTask, openAskTeam, names, meId, askTeams, contacts],
+    () => ({
+      openTask,
+      openNewTask,
+      openAskTeam,
+      openReminder,
+      openMeeting,
+      names,
+      meId,
+      askTeams,
+      contacts,
+    }),
+    [
+      openTask,
+      openNewTask,
+      openAskTeam,
+      openReminder,
+      openMeeting,
+      names,
+      meId,
+      askTeams,
+      contacts,
+    ],
   );
 
   return (
@@ -80,6 +108,8 @@ export function TaskSheetProvider({
       {taskId && <TaskSheet key={taskId} taskId={taskId} onClose={() => setTaskId(null)} />}
       {newTask && <NewTaskSheet options={newTask} onClose={() => setNewTask(null)} />}
       {askTeam && <AskTeamSheet onClose={() => setAskTeam(false)} />}
+      {reminder && <ReminderSheet options={reminder} onClose={() => setReminder(null)} />}
+      {meeting && <MeetingSheet onClose={() => setMeeting(false)} />}
     </Ctx>
   );
 }

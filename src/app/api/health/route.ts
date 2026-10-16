@@ -26,9 +26,16 @@ export async function GET() {
   }
 
   const phoneAlerts = pushConfigured() ? "ok" : "missing";
+  const timer = (process.env.CRON_SECRET ?? "").length >= 32 ? "ok" : "missing";
 
   return NextResponse.json(
-    { publicSettings, secretKey, phoneAlerts, siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "" },
+    {
+      publicSettings,
+      secretKey,
+      phoneAlerts,
+      timer,
+      siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "",
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

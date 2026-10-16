@@ -334,7 +334,8 @@
       "undone": "फिर से खोला: {step}",
       "removed": "स्टेप हटाया: {step}",
       "renamed": "स्टेप का नाम बदला: {step}"
-    }
+    },
+    "remind": "रिमाइंडर"
   },
   "approvals": {
     "title": "मंज़ूरी का इंतज़ार",
@@ -379,7 +380,9 @@
     "seeAll": "सब देखें",
     "askTeam": "दूसरी टीम से पूछें",
     "messageLead": "{name} को संदेश",
-    "teamRequests": "दूसरी टीमों के अनुरोध"
+    "teamRequests": "दूसरी टीमों के अनुरोध",
+    "teamRoutine": "आज का रोज़ का काम",
+    "routineByTeam": "आज का रोज़ का काम, टीम के अनुसार"
   },
   "alerts": {
     "title": "सूचनाएँ",
@@ -493,6 +496,30 @@
     "reply": {
       "title": "{from} ने आपको जवाब दिया",
       "body": "{text}"
+    },
+    "reminder": {
+      "title": "{from, select, none {⏰ रिमाइंडर} other {⏰ {from} की ओर से रिमाइंडर}}",
+      "body": "{text}"
+    },
+    "meeting_invite": {
+      "title": "{from} ने आपको मीटिंग में बुलाया",
+      "body": "{title} · {at}"
+    },
+    "meeting_cancelled": {
+      "title": "मीटिंग रद्द",
+      "body": "{title} · {at}"
+    },
+    "meeting_soon": {
+      "title": "10 मिनट में मीटिंग",
+      "body": "{title} · {at}"
+    },
+    "routine_morning": {
+      "title": "सुप्रभात! आपका दिन",
+      "body": "{routine} रोज़ के काम · आज {tasks} कामों की तारीख"
+    },
+    "routine_evening": {
+      "title": "जाने से पहले",
+      "body": "{routine} रोज़ के काम बाकी · कल {tasks} कामों की तारीख"
     }
   },
   "language": {
@@ -537,7 +564,29 @@
     "nameRequired": "कृपया नाम लिखें।",
     "teamRequired": "कृपया मुख्य टीम चुनें।",
     "fileTooBig": "फ़ाइल बहुत बड़ी है। 1 MB से छोटी CSV इस्तेमाल करें।",
-    "notSignedIn": "कृपया दोबारा साइन इन करें।"
+    "notSignedIn": "कृपया दोबारा साइन इन करें।",
+    "routine": {
+      "notAllowed": "आप उनके लिए रोज़ का काम तय नहीं कर सकते।",
+      "notFound": "यह रोज़ का काम अब नहीं है।",
+      "titleRequired": "क्या करना है लिखें।",
+      "generic": "कुछ गड़बड़ हुई। फिर से कोशिश करें।"
+    },
+    "reminder": {
+      "notAllowed": "आप इस व्यक्ति के लिए रिमाइंडर नहीं लगा सकते।",
+      "notFound": "यह रिमाइंडर अब नहीं है।",
+      "titleRequired": "किस बारे में याद दिलाना है लिखें।",
+      "timeInvalid": "आगे का समय चुनें।",
+      "generic": "कुछ गड़बड़ हुई। फिर से कोशिश करें।"
+    },
+    "meeting": {
+      "notAllowed": "यह सिर्फ़ मीटिंग तय करने वाला कर सकता है।",
+      "notFound": "यह मीटिंग उपलब्ध नहीं है।",
+      "titleRequired": "मीटिंग किस बारे में है लिखें।",
+      "timeInvalid": "आगे का समय चुनें।",
+      "linkInvalid": "लिंक https:// से शुरू होना चाहिए",
+      "peopleRequired": "कम से कम एक व्यक्ति या टीम को बुलाएँ।",
+      "generic": "कुछ गड़बड़ हुई। फिर से कोशिश करें।"
+    }
   },
   "devUi": {
     "title": "डिज़ाइन झलक",
@@ -553,5 +602,159 @@
     "sheet": "नीचे की शीट खोलें",
     "sheetTitle": "नीचे की शीट",
     "sheetBody": "काम के विकल्प ऐसी शीट में दिखेंगे।"
+  },
+  "routine": {
+    "title": "मेरा रोज़ का काम",
+    "intro": "रोज़, हर हफ़्ते और हर महीने का काम, जो अपने-आप नया हो जाता है।",
+    "back": "होम पर वापस",
+    "doneOf": "{total} में से {done} पूरे",
+    "edit": "बदलें",
+    "empty": "अभी कोई रोज़ का काम नहीं। रोज़, हफ़्ते या महीने का काम जोड़ें।",
+    "addFirst": "मेरा रोज़ का काम जोड़ें",
+    "groups": {
+      "daily": "आज",
+      "weekly": "इस हफ़्ते",
+      "monthly": "इस महीने"
+    },
+    "late": "देर",
+    "byDay": "{date} तक",
+    "teamEmpty": "इस टीम के लिए अभी रोज़ का काम तय नहीं है।",
+    "missedYesterday": "पिछले काम के दिन छूटे ({count})",
+    "added": "रोज़ के काम में जोड़ा",
+    "addTitle": "रोज़ के काम में जोड़ें",
+    "what": "क्या",
+    "whatPlaceholder": "जैसे 2 रील पोस्ट करें",
+    "howOften": "कितनी बार",
+    "frequency": {
+      "daily": "रोज़",
+      "weekly": "हर हफ़्ते",
+      "monthly": "हर महीने"
+    },
+    "byWhichDay": "किस दिन तक",
+    "weekdays": {
+      "1": "सोम",
+      "2": "मंगल",
+      "3": "बुध",
+      "4": "गुरु",
+      "5": "शुक्र",
+      "6": "शनि"
+    },
+    "byWhichDate": "महीने की किस तारीख तक",
+    "hint": {
+      "daily": "सोमवार से शनिवार रोज़ दिखता है। हर सुबह नया शुरू होता है।",
+      "weekly": "पूरे हफ़्ते दिखता है। हर सोमवार नया शुरू होता है।",
+      "monthly": "पूरे महीने दिखता है। 1 तारीख को नया शुरू होता है।"
+    },
+    "forWho": "किसके लिए",
+    "for": {
+      "me": "मैं",
+      "team": "पूरी टीम",
+      "person": "एक व्यक्ति"
+    },
+    "add": "जोड़ें",
+    "stop": "रोकें",
+    "stopItem": "रोकें: {title}",
+    "stopConfirm": "हाँ, रोकें",
+    "everyWeekday": "हर हफ़्ते, {day} तक",
+    "everyMonthDay": "हर महीने, {day} तारीख तक",
+    "noneYet": "यहाँ अभी कुछ नहीं।",
+    "wholeTeamName": "पूरी {team} टीम",
+    "fromTeam": "{team} टीम",
+    "mine": "मेरा रोज़ का काम",
+    "setByMe": "मैंने दूसरों के लिए तय किया काम"
+  },
+  "planner": {
+    "addReminder": "रिमाइंडर",
+    "newMeeting": "मीटिंग",
+    "today": "आज",
+    "openCalendar": "कैलेंडर",
+    "nothingToday": "आज कोई मीटिंग या रिमाइंडर नहीं।",
+    "notAnswered": "अभी जवाब नहीं",
+    "response": {
+      "yes": "आ रहे हैं",
+      "no": "नहीं आ रहे",
+      "maybe": "शायद"
+    },
+    "join": "जॉइन करें",
+    "reminder": "रिमाइंडर",
+    "list": "सूची",
+    "calendar": "कैलेंडर",
+    "viewSwitch": "सूची या कैलेंडर",
+    "prevWeek": "पिछला हफ़्ता",
+    "nextWeek": "अगला हफ़्ता",
+    "thisWeek": "यह हफ़्ता",
+    "todayLabel": "आज",
+    "free": "कुछ तय नहीं",
+    "repeats": "दोहराता है",
+    "meeting": "मीटिंग",
+    "taskDue": "काम की तारीख",
+    "routineItem": "रोज़ का काम"
+  },
+  "reminders": {
+    "new": "नया रिमाइंडर",
+    "what": "किस बारे में याद दिलाना है",
+    "whatPlaceholder": "जैसे शूट के बारे में राहुल को फ़ोन करें",
+    "who": "किसे याद दिलाना है",
+    "me": "मुझे",
+    "when": "कब",
+    "chips": {
+      "inOneHour": "1 घंटे में",
+      "thisEvening": "आज शाम 6",
+      "tomorrowMorning": "कल सुबह 10"
+    },
+    "date": "तारीख",
+    "time": "समय",
+    "repeat": "दोहराएँ",
+    "repeats": {
+      "none": "एक बार",
+      "daily": "रोज़",
+      "weekly": "हर हफ़्ते"
+    },
+    "save": "रिमाइंडर लगाएँ",
+    "saved": "रिमाइंडर लग गया"
+  },
+  "meetings": {
+    "title": "मीटिंग",
+    "new": "नई मीटिंग",
+    "what": "मीटिंग किस बारे में",
+    "whatPlaceholder": "जैसे Ads की साप्ताहिक मीटिंग",
+    "when": "कब",
+    "today": "आज",
+    "tomorrow": "कल",
+    "date": "तारीख",
+    "start": "शुरू",
+    "length": "कितनी देर",
+    "minutes": "{count} मिनट",
+    "who": "कौन",
+    "wholeTeam": "पूरी टीम को बुलाएँ:",
+    "addPeople": "या लोग जोड़ें",
+    "searchPeople": "नाम लिखें",
+    "removePerson": "{name} को हटाएँ",
+    "link": "मीटिंग लिंक (Google Meet, Zoom)",
+    "place": "जगह",
+    "placePlaceholder": "जैसे ऑफ़िस, कॉन्फ़्रेंस रूम",
+    "agenda": "एजेंडा",
+    "repeat": "दोहराएँ",
+    "repeats": {
+      "none": "एक बार",
+      "weekly": "हर हफ़्ते",
+      "monthly": "हर महीने"
+    },
+    "invite": "न्योता भेजें",
+    "created": "मीटिंग तय, लोगों को बताया गया",
+    "backToCalendar": "कैलेंडर पर वापस",
+    "cancelled": "यह मीटिंग रद्द हो गई।",
+    "organiser": "{name} ने तय की",
+    "people": "{count, plural, one {# व्यक्ति} other {# लोग}}",
+    "areYouComing": "क्या आप आ रहे हैं?",
+    "notes": "मीटिंग नोट्स",
+    "notesHint": "क्या तय हुआ लिखें, एक लाइन में एक बात। किसी भी लाइन को काम बनाएँ।",
+    "saveNotes": "नोट्स सेव करें",
+    "notesSaved": "नोट्स सेव हो गए",
+    "makeTasks": "नोट्स से काम बनाएँ",
+    "makeTask": "काम बनाएँ",
+    "cancelConfirm": "यह मीटिंग रद्द करें? सभी बुलाए गए लोगों को बताया जाएगा।",
+    "cancelMeeting": "मीटिंग रद्द करें",
+    "cancelledToast": "मीटिंग रद्द हो गई"
   }
 }

@@ -1,0 +1,28 @@
+import { CalendarDays, List } from "lucide-react";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { cn } from "@/lib/utils";
+
+/** Tasks tab: List | Calendar. */
+export async function ListCalendarSwitch({ current }: { current: "list" | "calendar" }) {
+  const t = await getTranslations("planner");
+  const item = (key: "list" | "calendar", href: string, Icon: typeof List) => (
+    <Link
+      href={href}
+      aria-current={current === key ? "page" : undefined}
+      className={cn(
+        "inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold",
+        current === key ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-text",
+      )}
+    >
+      <Icon className="size-4" aria-hidden />
+      {t(key)}
+    </Link>
+  );
+  return (
+    <nav aria-label={t("viewSwitch")} className="inline-flex rounded-xl bg-sunken p-1">
+      {item("list", "/tasks", List)}
+      {item("calendar", "/tasks/calendar", CalendarDays)}
+    </nav>
+  );
+}

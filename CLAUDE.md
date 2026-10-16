@@ -7,9 +7,11 @@
 
 ## Current status
 
-- **Current phase:** task steps + repeating tasks + chat reply/@mention/reactions on branch
-  `phase-5b-steps-and-chat`, PR open (migration 1000 already applied with the owner's OK).
-  Phases 0–3 and 5 merged and live.
+- **Current phase:** routine + reminders + meetings + calendar on branch
+  `phase-5c-routine-calendar`, PR open (migration 1100 + timer already applied with the owner's
+  OK). Needs `CRON_SECRET` (and the 3 `VAPID_*`) on Vercel. Earlier phases merged and live.
+- **Timer:** Supabase pg_cron `taskhub-tick` every 5 min → `public.call_app_tick()` →
+  `POST /api/cron/tick` (Bearer secret from Vault `cron_secret`; `npm run set-cron-secret`).
 - **Next:** department trackers — the owner is collecting each team's choices with a form
   (artifact "TaskHub Tracker Choices"); build them once answers are in. Then Phase 4 (files) etc.
 - Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads) ·
