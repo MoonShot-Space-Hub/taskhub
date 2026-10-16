@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { addDays, istDate } from "@/lib/dates";
 import { createSessionClient } from "@/lib/supabase/server";
 import type { Priority, TaskRow, TaskStatus } from "@/lib/tasks/model";
@@ -48,7 +49,9 @@ export function toTaskRow(r: DbTask): TaskRow {
  * Every task the person may see that is still open, or was finished in the last
  * `recentDays` days (enough for "this week vs last week").
  */
-export async function loadVisibleTasks(recentDays = 21): Promise<TaskRow[]> {
+export const loadVisibleTasks = cache(loadVisibleTasksOnce);
+
+async function loadVisibleTasksOnce(recentDays = 21): Promise<TaskRow[]> {
   const supabase = await createSessionClient();
   const since = new Date(`${addDays(istDate(), -recentDays)}T00:00:00+05:30`).toISOString();
   const { data, error } = await supabase

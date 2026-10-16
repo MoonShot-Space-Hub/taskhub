@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createSessionClient } from "@/lib/supabase/server";
 
 /** Chat reads go through the signed-in person's session (Row Level Security). */
@@ -34,7 +35,9 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
   }));
 }
 
-export async function loadUnreadCount(): Promise<number> {
+export const loadUnreadCount = cache(loadUnreadCountOnce);
+
+async function loadUnreadCountOnce(): Promise<number> {
   const supabase = await createSessionClient();
   const { data } = await supabase.rpc("my_unread_count");
   return (data as number | null) ?? 0;
