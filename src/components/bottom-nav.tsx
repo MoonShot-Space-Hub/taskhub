@@ -25,7 +25,7 @@ function useActiveTab() {
         (key === "me" && pathname.startsWith("/admin"));
 }
 
-export function BottomNav() {
+export function BottomNav({ unread }: { unread: number }) {
   const t = useTranslations("nav");
   const isActive = useActiveTab();
 
@@ -47,7 +47,12 @@ export function BottomNav() {
                   active ? "text-ink" : "text-muted hover:text-text",
                 )}
               >
-                <Icon className="size-6" strokeWidth={active ? 2.5 : 2} aria-hidden />
+                <span className="relative">
+                  <Icon className="size-6" strokeWidth={active ? 2.5 : 2} aria-hidden />
+                  {key === "messages" && (
+                    <UnreadBadge count={unread} className="absolute -top-2 -right-3" />
+                  )}
+                </span>
                 {t(key)}
                 {/* Underline so the current tab is not shown by colour alone. */}
                 <span
@@ -63,7 +68,7 @@ export function BottomNav() {
   );
 }
 
-export function SideNav({ name, email }: { name: string; email: string }) {
+export function SideNav({ name, email, unread }: { name: string; email: string; unread: number }) {
   const t = useTranslations("nav");
   const tApp = useTranslations("app");
   const isActive = useActiveTab();
@@ -93,6 +98,7 @@ export function SideNav({ name, email }: { name: string; email: string }) {
                 >
                   <Icon className="size-5" strokeWidth={active ? 2.5 : 2} aria-hidden />
                   {t(key)}
+                  {key === "messages" && <UnreadBadge count={unread} className="ml-auto" />}
                 </Link>
               </li>
             );
@@ -104,5 +110,22 @@ export function SideNav({ name, email }: { name: string; email: string }) {
         <p className="truncate text-sm text-muted">{email}</p>
       </div>
     </aside>
+  );
+}
+
+/** Unread count; the number is spoken too, not only shown in colour. */
+function UnreadBadge({ count, className }: { count: number; className?: string }) {
+  const t = useTranslations("messages");
+  if (count <= 0) return null;
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-5 items-center justify-center rounded-full bg-red px-1.5 text-xs leading-5 font-bold text-white",
+        className,
+      )}
+    >
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> {t("unread", { count })}</span>
+    </span>
   );
 }

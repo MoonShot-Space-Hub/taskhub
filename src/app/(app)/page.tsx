@@ -1,5 +1,10 @@
+import { MessageCircle } from "lucide-react";
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
+import { TeamRequests } from "@/components/dashboard/team-requests";
+import { AskTeamButton } from "@/components/tasks/ask-team-button";
+import { createSessionClient } from "@/lib/supabase/server";
 import {
   PeopleLoad,
   Section,
@@ -16,7 +21,11 @@ import { getCurrentEmployee } from "@/lib/session";
 import { byKey, countTasks, isOpen, needsAttention, type TaskRow } from "@/lib/tasks/model";
 import { firstName } from "@/lib/utils";
 import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
-import { loadPendingApprovals, loadVisibleTasks } from "@/server/task-queries";
+import {
+  loadPendingApprovals,
+  loadPendingTeamRequests,
+  loadVisibleTasks,
+} from "@/server/task-queries";
 
 /**
  * Home = the person's dashboard. Everyone sees their own day; HODs, admins, the
@@ -29,11 +38,15 @@ export default async function HomePage() {
   const d = await getTranslations("dash");
   const ta = await getTranslations("approvals");
   const locale = await getLocale();
-  const [tasks, { teams, people }, approvals] = await Promise.all([
+  const supabase = await createSessionClient();
+  const [tasks, { teams, people }, approvals, requests, approver] = await Promise.all([
     loadVisibleTasks(),
     loadDirectory(),
     loadPendingApprovals(),
+    loadPendingTeamRequests(),
+    supabase.rpc("approver_for", { p_employee: me.id }),
   ]);
+  const approverId = (approver.data as string | null) ?? null;
 
   const today = istDate();
   const level = effectiveLevel(me);
@@ -54,6 +67,10 @@ export default async function HomePage() {
     me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER"
       ? approvals
       : approvals.filter((a) => a.approverId === me.id);
+  const isSenior = me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER";
+  const myRequests = requests.filter(
+    (r) => isSenior || r.approverId === me.id || me.leadTeamIds.includes(r.teamId),
+  );
 
   const hour = istHour();
   const greeting = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
@@ -85,7 +102,21 @@ export default async function HomePage() {
           </h1>
           <p className="mt-1 text-muted">{t("today", { date: dateText })}</p>
         </div>
-        <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
+        <div className="flex flex-wrap gap-2">
+          <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
+          <AskTeamButton label={d("askTeam")} />
+          {approverId && (
+            <Link
+              href={`/messages/dm/${approverId}`}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-4 font-semibold hover:bg-sunken"
+            >
+              <MessageCircle className="size-5" aria-hidden />
+              {d("messageLead", {
+                name: firstName(people.find((p) => p.id === approverId)?.name ?? ""),
+              })}
+            </Link>
+          )}
+        </div>
       </header>
 
       {/* Everyone: my numbers */}
@@ -130,6 +161,12 @@ export default async function HomePage() {
             </ul>
           )}
         </Section>
+
+        {myRequests.length > 0 && (
+          <Section title={d("teamRequests")}>
+            <TeamRequests items={myRequests} />
+          </Section>
+        )}
 
         {(myApprovals.length > 0 || level !== "MEMBER") && (
           <Section title={ta("title")}>

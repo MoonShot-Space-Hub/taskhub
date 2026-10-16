@@ -17,6 +17,7 @@
     "edit": "Edit",
     "add": "Add",
     "you": "you",
+    "owners": "Owners",
     "none": "None",
     "comingSoon": "Coming soon",
     "comingSoonBody": "This part of the app is being built. It will appear here soon.",
@@ -39,7 +40,7 @@
     "cancelled": "Cancelled"
   },
   "levels": {
-    "FOUNDER": "Founder",
+    "FOUNDER": "Owner",
     "MANAGER": "Manager",
     "ADMIN": "Admin",
     "LEAD": "HOD",
@@ -86,7 +87,39 @@
     "title": "Tasks"
   },
   "messages": {
-    "title": "Messages"
+    "title": "Messages",
+    "newChat": "New chat",
+    "newGroup": "New group",
+    "groupName": "Group name",
+    "searchPeople": "Search people",
+    "createGroup": "Create group ({count, plural, one {# person} other {# people}})",
+    "noChats": "No chats yet.",
+    "noMessagesYet": "No messages yet",
+    "pickChat": "Pick a chat on the left.",
+    "backToChats": "Back to chats",
+    "you": "You",
+    "system": "TaskHub",
+    "empty": "No messages yet. Say hello!",
+    "typeMessage": "Write a message",
+    "send": "Send",
+    "makeTask": "Make task",
+    "announcementsOnly": "Only admins, the manager and owners can post here.",
+    "announcementHint": "Everyone in the company",
+    "members": "{count, plural, one {# person} other {# people}}",
+    "messagePerson": "Message {name}",
+    "unread": "{count, plural, one {# unread message} other {# unread messages}}"
+  },
+  "askTeam": {
+    "title": "Ask another team",
+    "hint": "Your request goes to that team's HOD, who can turn it into a task.",
+    "team": "Which team?",
+    "what": "What do you need?",
+    "byWhen": "Needed by (optional)",
+    "send": "Send request",
+    "sent": "Request sent to the team's HOD.",
+    "from": "{name} asks {team}",
+    "neededBy": "Needed by {date}",
+    "createTask": "Create task"
   },
   "me": {
     "title": "Me",
@@ -298,7 +331,10 @@
     "daysLate": "{count, plural, one {# day late} other {# days late}}",
     "hod": "HOD",
     "noHod": "No HOD yet",
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "askTeam": "Ask another team",
+    "messageLead": "Message {name}",
+    "teamRequests": "Requests from other teams"
   },
   "language": {
     "en": "English",
@@ -306,6 +342,16 @@
     "hi": "हिन्दी"
   },
   "errors": {
+    "chat": {
+      "notAllowed": "You are not allowed to do this here.",
+      "notFound": "This chat is not available.",
+      "emptyMessage": "Please write a message.",
+      "nameRequired": "Please give the group a name.",
+      "membersRequired": "Please pick at least one person.",
+      "teamRequired": "Please choose a team.",
+      "reasonRequired": "Please write what you need (or why not).",
+      "generic": "Something went wrong. Please try again."
+    },
     "task": {
       "notAllowed": "You are not allowed to do this for this task.",
       "notFound": "This task is not available any more.",

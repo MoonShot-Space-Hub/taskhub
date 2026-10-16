@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { acceptRequestAction, makeTaskFromMessageAction } from "@/app/(app)/messages/actions";
 import { assignablePeopleAction, createTaskAction } from "@/app/(app)/tasks/actions";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -11,14 +12,14 @@ import { Sheet } from "@/components/ui/sheet";
 import { dueDateChips } from "@/lib/dates";
 import { PRIORITIES, type Priority } from "@/lib/tasks/model";
 import { cn } from "@/lib/utils";
-import { useTaskSheet } from "./task-sheet-provider";
+import { useTaskSheet, type NewTaskOptions } from "./task-sheet-provider";
 
 /** Golden rule 2: What · Who · By when. Priority optional (Medium). */
 export function NewTaskSheet({
-  defaultOwnerId,
+  options,
   onClose,
 }: {
-  defaultOwnerId: string;
+  options: NewTaskOptions;
   onClose: () => void;
 }) {
   const t = useTranslations("taskNew");
@@ -28,9 +29,11 @@ export function NewTaskSheet({
   const chips = dueDateChips();
 
   const [people, setPeople] = useState<{ id: string; name: string; teamId: string }[] | null>(null);
-  const [title, setTitle] = useState("");
-  const [ownerId, setOwnerId] = useState(defaultOwnerId);
-  const [dueDate, setDueDate] = useState(chips.today);
+  const [title, setTitle] = useState(options.title ?? "");
+  const [ownerId, setOwnerId] = useState(options.ownerId ?? meId);
+  const [dueDate, setDueDate] = useState(
+    options.dueDate && options.dueDate >= chips.today ? options.dueDate : chips.today,
+  );
   const [priority, setPriority] = useState<Priority>("medium");
   const [details, setDetails] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +51,13 @@ export function NewTaskSheet({
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await createTaskAction({ title, ownerId, dueDate, priority, details });
+      const fields = { title, ownerId, dueDate, priority, details };
+      const result =
+        options.from?.kind === "request"
+          ? await acceptRequestAction(options.from.id, fields)
+          : options.from?.kind === "message"
+            ? await makeTaskFromMessageAction(options.from.id, fields)
+            : await createTaskAction(fields);
       if (result.ok) {
         toast.success(t("created", { code: result.code ?? "" }));
         onClose();

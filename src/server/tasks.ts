@@ -86,6 +86,7 @@ export const newTaskInput = z.object({
 export async function createTask(
   actor: CurrentEmployee,
   raw: z.input<typeof newTaskInput>,
+  origin: { source: "app" | "message"; sourceRef?: Record<string, string> } = { source: "app" },
 ): Promise<TaskResult> {
   const parsed = newTaskInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
@@ -107,7 +108,8 @@ export async function createTask(
       team_id: owner.mainTeamId,
       due_date: input.dueDate,
       priority: input.priority,
-      source: "app",
+      source: origin.source,
+      source_ref: origin.sourceRef ?? {},
     })
     .select("id, code")
     .single<{ id: string; code: string }>();

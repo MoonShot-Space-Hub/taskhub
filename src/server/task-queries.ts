@@ -176,3 +176,33 @@ export async function loadPendingApprovals(): Promise<PendingApproval[]> {
     ];
   });
 }
+
+export type TeamRequest = {
+  id: string;
+  requestedById: string;
+  approverId: string | null;
+  teamId: string;
+  requestedDueDate: string | null;
+  message: string;
+  createdAt: string;
+};
+
+/** "Ask another team" requests waiting for an answer that this person can see. */
+export async function loadPendingTeamRequests(): Promise<TeamRequest[]> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("approvals")
+    .select("id, requested_by, approver_id, team_id, requested_due_date, message, created_at")
+    .eq("kind", "cross_team")
+    .eq("status", "pending")
+    .order("created_at");
+  return (data ?? []).map((a) => ({
+    id: a.id as string,
+    requestedById: a.requested_by as string,
+    approverId: a.approver_id as string | null,
+    teamId: a.team_id as string,
+    requestedDueDate: a.requested_due_date as string | null,
+    message: a.message as string,
+    createdAt: a.created_at as string,
+  }));
+}

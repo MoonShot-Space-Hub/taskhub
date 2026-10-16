@@ -7,17 +7,14 @@
 
 ## Current status
 
-- **Current phase:** Phase 2 step A (tasks, "need more time" approvals, dashboards per role) on
-  branch `phase-2-tasks-dashboards`. Next: Step B = Messages (Phase 3, incl. "ask another team"),
-  then Step C = department trackers (marketing campaigns/keywords/hashtags, sales leads, AI
-  projects) — owner wants these; details still to agree.
-- Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads).
-- Phases 0 + 1 merged.
-- **Blocked on the owner:** create the `taskhub-dev` Supabase project and fill `.env.local`
-  (docs/supabase-setup.md), so migrations + `npm run test:db` can run. Then Google sign-in
-  (docs/google-setup.md). Production migrations only after the owner's explicit OK.
-- **Next:** Phase 2 (tasks, approvals, five dashboards) — plan first, wait for OK.
-- The earlier prototype on `main` was removed in this branch. Its SQL never ran on "taskhub".
+- **Current phase:** Phase 3 (Messages + "ask another team" + Owners section) on branch
+  `phase-3-messages`, PR open. Phases 0, 1, 2A merged and live.
+- **Next:** Step C = department trackers (marketing campaigns/keywords/hashtags, sales leads, AI
+  projects) — agree details with the owner first. Then Phase 4 (files) etc.
+- Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads) ·
+  FOUNDER is shown as "Owner" with its own section in people lists.
+- No `taskhub-dev` project exists; DB checks are done as rolled-back trials on production via
+  `npx supabase db query --linked -f <file>` (DO block ending in RAISE EXCEPTION).
 
 ## How to work in this repo
 
