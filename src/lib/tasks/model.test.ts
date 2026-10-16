@@ -26,6 +26,9 @@ function task(over: Partial<TaskRow>): TaskRow {
     doneAt: null,
     createdAt: "2026-10-01T00:00:00Z",
     lastUpdateAt: "2026-10-01T00:00:00Z",
+    stepsTotal: 0,
+    stepsDone: 0,
+    repeat: "none",
     ...over,
   };
 }

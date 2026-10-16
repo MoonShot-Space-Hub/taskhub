@@ -43,6 +43,10 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
       title={title}
       subtitle={subtitle}
       initialMessages={conversation.messages}
+      members={conversation.memberIds
+        .filter((m) => m !== me.id)
+        .map((m) => ({ id: m, name: nameOf(m) }))
+        .filter((m) => m.name !== "—")}
       canPost={conversation.kind !== "announcement" || canPostAnnouncement(me)}
     />
   );

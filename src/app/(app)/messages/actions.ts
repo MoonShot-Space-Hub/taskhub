@@ -1,5 +1,6 @@
 "use server";
 
+import type { Repeat } from "@/lib/tasks/repeat";
 import { revalidatePath } from "next/cache";
 import { getCurrentEmployee } from "@/lib/session";
 import {
@@ -9,13 +10,25 @@ import {
   declineRequest,
   markRead,
   sendMessage,
+  toggleReaction,
 } from "@/server/messages";
 import { createTask } from "@/server/tasks";
 
-export async function sendMessageAction(conversationId: string, body: string) {
-  const result = await sendMessage(await getCurrentEmployee(), conversationId, body);
+export async function sendMessageAction(
+  conversationId: string,
+  body: string,
+  extra: { replyTo?: string | null; mentions?: string[] } = {},
+) {
+  const result = await sendMessage(await getCurrentEmployee(), conversationId, body, {
+    replyTo: extra.replyTo ?? null,
+    mentions: Array.isArray(extra.mentions) ? extra.mentions.slice(0, 50) : [],
+  });
   if (result.ok) revalidatePath("/messages", "layout");
   return result;
+}
+
+export async function toggleReactionAction(messageId: string, emoji: string) {
+  return toggleReaction(await getCurrentEmployee(), messageId, emoji);
 }
 
 export async function markReadAction(conversationId: string) {
@@ -45,6 +58,7 @@ type TaskFields = {
   dueDate: string;
   priority?: "low" | "medium" | "high";
   details?: string;
+  repeat?: Repeat;
 };
 
 export async function acceptRequestAction(approvalId: string, task: TaskFields) {

@@ -6,11 +6,14 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   addCommentAction,
+  addStepAction,
   askMoreTimeAction,
   assignablePeopleAction,
   changeStatusAction,
   editTaskAction,
   loadTaskSheetAction,
+  removeStepAction,
+  setStepDoneAction,
   type TaskSheetData,
 } from "@/app/(app)/tasks/actions";
 import { Stamp } from "@/components/stamp";
@@ -19,8 +22,10 @@ import { ErrorText, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { addDays, istDate } from "@/lib/dates";
 import { PRIORITIES, isOverdue, type Priority } from "@/lib/tasks/model";
+import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { cn } from "@/lib/utils";
 import { useTaskSheet } from "./task-sheet-provider";
+import { TaskSteps } from "./task-steps";
 
 type Panel = null | "blocked" | "moreTime" | "edit" | "cancel";
 
@@ -29,6 +34,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
   const t = useTranslations("taskSheet");
   const te = useTranslations("errors");
   const tp = useTranslations("priority");
+  const tr = useTranslations("repeat");
   const format = useFormatter();
   const { names } = useTaskSheet();
   const [data, setData] = useState<TaskSheetData | null | undefined>(undefined);
@@ -110,6 +116,12 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
           <dd className={cn("font-medium", late && "text-red")}>{date(task.dueDate)}</dd>
           <dt className="text-muted">{t("team")}</dt>
           <dd className="font-medium">{names.teams[task.teamId] ?? "—"}</dd>
+          {task.repeat !== "none" && (
+            <>
+              <dt className="text-muted">{t("repeats")}</dt>
+              <dd className="font-medium">🔁 {tr(task.repeat)}</dd>
+            </>
+          )}
           {task.status === "blocked" && task.blocker && (
             <>
               <dt className="text-muted">{t("blockedBecause")}</dt>
@@ -124,6 +136,15 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
             <p className="whitespace-pre-wrap">{task.details}</p>
           </div>
         )}
+
+        <TaskSteps
+          steps={data.steps}
+          canEdit={can.update && open}
+          pending={pending}
+          onAdd={(body) => run(() => addStepAction(task.id, body))}
+          onToggle={(id, isDone) => run(() => setStepDoneAction(id, isDone))}
+          onRemove={(id) => run(() => removeStepAction(id))}
+        />
 
         {data.pendingMoreTime && (
           <p className="rounded-xl border border-haldi/50 bg-haldi/10 px-3 py-2 text-haldi">
@@ -210,6 +231,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
             dueDate={task.dueDate}
             priority={task.priority}
             ownerId={task.ownerId}
+            repeat={task.repeat}
             pending={pending}
             onSave={(input) => run(() => editTaskAction(task.id, input), t("saved"))}
           />
@@ -261,8 +283,12 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
                 </span>{" "}
                 {h.field === "created"
                   ? t("created")
-                  : t("changed", { field: t(`fields.${h.field}` as "fields.title") })}
-                {h.field !== "created" && h.field !== "details" && (
+                  : h.field.startsWith("step_")
+                    ? t(`stepHistory.${h.field.slice(5)}` as "stepHistory.added", {
+                        step: h.newValue ?? "",
+                      })
+                    : t("changed", { field: t(`fields.${h.field}` as "fields.title") })}
+                {h.field !== "created" && h.field !== "details" && !h.field.startsWith("step_") && (
                   <span className="text-muted">
                     {": "}
                     {historyValue(h.field, h.oldValue)} → {historyValue(h.field, h.newValue)}
@@ -282,6 +308,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
       return field === "owner_id" ? person(value) : (names.teams[value] ?? "—");
     if (field === "due_date") return date(value);
     if (field === "priority") return tp(value as Priority);
+    if (field === "repeat") return tr(value as Repeat);
     return value;
   }
 }
@@ -335,19 +362,22 @@ function EditPanel({
   dueDate,
   priority,
   ownerId,
+  repeat,
   pending,
   onSave,
 }: {
   dueDate: string;
   priority: Priority;
   ownerId: string;
+  repeat: Repeat;
   pending: boolean;
-  onSave: (input: { dueDate: string; priority: Priority; ownerId: string }) => void;
+  onSave: (input: { dueDate: string; priority: Priority; ownerId: string; repeat: Repeat }) => void;
 }) {
   const t = useTranslations("taskSheet");
   const tp = useTranslations("priority");
+  const tr = useTranslations("repeat");
   const { names } = useTaskSheet();
-  const [form, setForm] = useState({ dueDate, priority, ownerId });
+  const [form, setForm] = useState({ dueDate, priority, ownerId, repeat });
   const [people, setPeople] = useState<{ id: string; name: string }[] | null>(null);
   useEffect(() => {
     assignablePeopleAction().then(setPeople);
@@ -389,6 +419,19 @@ function EditPanel({
           {PRIORITIES.map((p) => (
             <option key={p} value={p}>
               {tp(p)}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <label className="flex flex-col gap-1 font-medium">
+        {t("repeats")}
+        <Select
+          value={form.repeat}
+          onChange={(e) => setForm({ ...form, repeat: e.target.value as Repeat })}
+        >
+          {REPEATS.map((r) => (
+            <option key={r} value={r}>
+              {tr(r)}
             </option>
           ))}
         </Select>

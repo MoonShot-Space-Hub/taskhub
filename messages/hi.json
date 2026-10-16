@@ -107,7 +107,16 @@
     "announcementHint": "कंपनी के सभी लोग",
     "members": "{count, plural, one {# व्यक्ति} other {# लोग}}",
     "messagePerson": "{name} को संदेश",
-    "unread": "{count, plural, one {# बिना पढ़ा संदेश} other {# बिना पढ़े संदेश}}"
+    "unread": "{count, plural, one {# बिना पढ़ा संदेश} other {# बिना पढ़े संदेश}}",
+    "reply": "जवाब दें",
+    "replyingTo": "{name} को जवाब",
+    "cancelReply": "जवाब रद्द करें",
+    "react": "प्रतिक्रिया",
+    "reactedBy": "{names} की ओर से {emoji}",
+    "mentionedYou": "आपका ज़िक्र",
+    "mentionSomeone": "किसी का ज़िक्र करें",
+    "olderMessage": "पहले का संदेश",
+    "typeMessageMention": "संदेश लिखें · ज़िक्र के लिए @"
   },
   "askTeam": {
     "title": "दूसरी टीम से पूछें",
@@ -233,12 +242,19 @@
     "doneOn": "{date} को पूरा",
     "from": "{name} से",
     "high": "ज़्यादा ज़रूरी",
-    "readOnly": "आप अपनी टीम के काम देख सकते हैं और उन पर टिप्पणी कर सकते हैं।"
+    "readOnly": "आप अपनी टीम के काम देख सकते हैं और उन पर टिप्पणी कर सकते हैं।",
+    "repeats": "दोहराता है"
   },
   "priority": {
     "low": "कम",
     "medium": "मध्यम",
     "high": "ज़्यादा"
+  },
+  "repeat": {
+    "none": "कभी नहीं",
+    "daily": "रोज़",
+    "weekly": "हर हफ़्ते",
+    "monthly": "हर महीने"
   },
   "taskNew": {
     "title": "नया काम",
@@ -255,7 +271,9 @@
     "details": "और जानकारी (वैकल्पिक)",
     "create": "काम जोड़ें",
     "creating": "जोड़ रहे हैं…",
-    "created": "काम {code} जोड़ दिया।"
+    "created": "काम {code} जोड़ दिया।",
+    "repeat": "दोहराना है?",
+    "repeatHint": "पूरा होने पर अगला काम अपने-आप आ जाएगा।"
   },
   "taskSheet": {
     "loading": "काम खुल रहा है…",
@@ -301,7 +319,21 @@
       "priority": "ज़रूरत",
       "status": "स्थिति",
       "progress": "प्रगति",
-      "blocker": "रुकावट"
+      "blocker": "रुकावट",
+      "repeat": "दोहराना"
+    },
+    "steps": "स्टेप",
+    "stepsDone": "{total} में से {done} पूरे",
+    "removeStep": "स्टेप हटाएँ: {step}",
+    "addStep": "स्टेप जोड़ें",
+    "addStepPlaceholder": "स्टेप जोड़ें, जैसे स्क्रिप्ट लिखें",
+    "repeats": "दोहराता है",
+    "stepHistory": {
+      "added": "स्टेप जोड़ा: {step}",
+      "done": "पूरा किया: {step}",
+      "undone": "फिर से खोला: {step}",
+      "removed": "स्टेप हटाया: {step}",
+      "renamed": "स्टेप का नाम बदला: {step}"
     }
   },
   "approvals": {
@@ -453,6 +485,14 @@
     "test": {
       "title": "सूचनाएँ चालू हैं ✓",
       "body": "TaskHub की सूचनाएँ ऐसी दिखती हैं।"
+    },
+    "mention": {
+      "title": "{from} ने आपका ज़िक्र किया",
+      "body": "{text}"
+    },
+    "reply": {
+      "title": "{from} ने आपको जवाब दिया",
+      "body": "{text}"
     }
   },
   "language": {
