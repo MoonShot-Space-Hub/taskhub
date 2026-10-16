@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { ChatView } from "@/components/messages/chat-view";
+import { canPostAnnouncement } from "@/lib/permissions";
+import { getCurrentEmployee } from "@/lib/session";
+import { loadDirectory } from "@/server/directory";
+import { markRead } from "@/server/messages";
+import { loadConversation } from "@/server/message-queries";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("messages"))("title") };
+}
+
+export default async function ChatPage({ params }: PageProps<"/messages/[id]">) {
+  const { id } = await params;
+  const me = await getCurrentEmployee();
+  const t = await getTranslations("messages");
+  const conversation = await loadConversation(id); // null unless I am a member (RLS)
+  if (!conversation) notFound();
+  await markRead(me, id);
+
+  const { teams, people } = await loadDirectory();
+  const nameOf = (pid: string) => people.find((p) => p.id === pid)?.name ?? "—";
+  const other = conversation.memberIds.find((m) => m !== me.id);
+  const title =
+    conversation.kind === "dm"
+      ? nameOf(other ?? "")
+      : conversation.kind === "team"
+        ? (teams.find((x) => x.id === conversation.teamId)?.name ?? conversation.title)
+        : conversation.title;
+  const subtitle =
+    conversation.kind === "dm"
+      ? ""
+      : conversation.kind === "announcement"
+        ? t("announcementHint")
+        : t("members", { count: conversation.memberIds.length });
+
+  return (
+    <ChatView
+      key={conversation.id}
+      conversationId={conversation.id}
+      title={title}
+      subtitle={subtitle}
+      initialMessages={conversation.messages}
+      canPost={conversation.kind !== "announcement" || canPostAnnouncement(me)}
+    />
+  );
+}

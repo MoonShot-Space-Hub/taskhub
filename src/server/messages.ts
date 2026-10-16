@@ -1,0 +1,296 @@
+import "server-only";
+import { z } from "zod";
+import { istDate } from "@/lib/dates";
+import { canPostAnnouncement, hasCompanyView } from "@/lib/permissions";
+import type { CurrentEmployee } from "@/lib/session";
+import { createServiceClient } from "@/lib/supabase/admin";
+import { loadPeopleFacts } from "./people-facts";
+import { createTask, newTaskInput, type TaskResult } from "./tasks";
+
+/** Chat writes: zod → permission checks → service-role write naming the actor. */
+
+export type ChatError =
+  | "notAllowed"
+  | "notFound"
+  | "emptyMessage"
+  | "nameRequired"
+  | "membersRequired"
+  | "teamRequired"
+  | "reasonRequired"
+  | "generic";
+export type ChatResult = { ok: true; id?: string } | { ok: false; error: ChatError };
+
+type Db = ReturnType<typeof createServiceClient>;
+
+async function isMember(db: Db, conversationId: string, employeeId: string) {
+  const { data } = await db
+    .from("conversation_members")
+    .select("employee_id")
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", employeeId)
+    .is("left_at", null)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+/** Finds or starts the direct chat between the actor and another person. */
+export async function openDirectChat(actor: CurrentEmployee, otherId: string): Promise<ChatResult> {
+  if (!z.uuid().safeParse(otherId).success || otherId === actor.id) {
+    return { ok: false, error: "notFound" };
+  }
+  const db = createServiceClient(actor.id);
+  const other = (await loadPeopleFacts(db, [otherId])).get(otherId);
+  if (!other || !other.active || other.isHidden) return { ok: false, error: "notFound" };
+
+  const dmKey = [actor.id, otherId].sort().join(":");
+  const { data: existing } = await db
+    .from("conversations")
+    .select("id")
+    .eq("dm_key", dmKey)
+    .maybeSingle<{ id: string }>();
+  if (existing) return { ok: true, id: existing.id };
+
+  const { data, error } = await db
+    .from("conversations")
+    .insert({ kind: "dm", title: "", dm_key: dmKey, created_by: actor.id })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !data) {
+    // Someone may have started the same chat a moment ago.
+    const { data: again } = await db
+      .from("conversations")
+      .select("id")
+      .eq("dm_key", dmKey)
+      .maybeSingle<{ id: string }>();
+    return again ? { ok: true, id: again.id } : fail("open chat", error?.message);
+  }
+  const { error: membersError } = await db.from("conversation_members").insert([
+    { conversation_id: data.id, employee_id: actor.id },
+    { conversation_id: data.id, employee_id: otherId },
+  ]);
+  return membersError ? fail("add chat members", membersError.message) : { ok: true, id: data.id };
+}
+
+export const groupInput = z.object({
+  title: z.string().trim().min(1, "nameRequired").max(80),
+  memberIds: z.array(z.uuid()).min(1, "membersRequired").max(100),
+});
+
+/** Anyone can make a group with anyone. */
+export async function createGroup(
+  actor: CurrentEmployee,
+  raw: z.input<typeof groupInput>,
+): Promise<ChatResult> {
+  const parsed = groupInput.safeParse(raw);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message;
+    return {
+      ok: false,
+      error: message === "nameRequired" || message === "membersRequired" ? message : "generic",
+    };
+  }
+  const db = createServiceClient(actor.id);
+  const facts = await loadPeopleFacts(db, parsed.data.memberIds);
+  const members = [...facts.values()].filter((p) => p.active && !p.isHidden && p.id !== actor.id);
+  if (members.length === 0) return { ok: false, error: "membersRequired" };
+
+  const { data, error } = await db
+    .from("conversations")
+    .insert({ kind: "group", title: parsed.data.title, created_by: actor.id })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !data) return fail("create group", error?.message);
+
+  const { error: membersError } = await db.from("conversation_members").insert(
+    [actor.id, ...members.map((m) => m.id)].map((employeeId) => ({
+      conversation_id: data.id,
+      employee_id: employeeId,
+    })),
+  );
+  return membersError ? fail("add group members", membersError.message) : { ok: true, id: data.id };
+}
+
+/** Members post; only admins, the manager and owners post in announcements. */
+export async function sendMessage(
+  actor: CurrentEmployee,
+  conversationId: string,
+  body: string,
+): Promise<ChatResult> {
+  const text = body.trim().slice(0, 10_000);
+  if (!text) return { ok: false, error: "emptyMessage" };
+  if (!z.uuid().safeParse(conversationId).success) return { ok: false, error: "notFound" };
+
+  const db = createServiceClient(actor.id);
+  const { data: conversation } = await db
+    .from("conversations")
+    .select("id, kind")
+    .eq("id", conversationId)
+    .maybeSingle<{ id: string; kind: string }>();
+  if (!conversation || !(await isMember(db, conversationId, actor.id))) {
+    return { ok: false, error: "notFound" };
+  }
+  if (conversation.kind === "announcement" && !canPostAnnouncement(actor)) {
+    return { ok: false, error: "notAllowed" };
+  }
+
+  const { data, error } = await db
+    .from("messages")
+    .insert({ conversation_id: conversationId, sender_id: actor.id, body: text })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !data) return fail("send message", error?.message);
+  await markRead(actor, conversationId);
+  return { ok: true, id: data.id };
+}
+
+export async function markRead(actor: CurrentEmployee, conversationId: string) {
+  const db = createServiceClient(actor.id);
+  await db
+    .from("conversation_members")
+    .update({ last_read_at: new Date().toISOString() })
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", actor.id);
+}
+
+// ---------------------------------------------------------------------------
+// "Ask another team": goes to that team's HOD (or the manager), who can turn it
+// into a task with one tap.
+// ---------------------------------------------------------------------------
+
+export const askTeamInput = z.object({
+  teamId: z.uuid("teamRequired"),
+  message: z.string().trim().min(1, "reasonRequired").max(1000),
+  dueDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .default(null),
+});
+
+export async function askAnotherTeam(
+  actor: CurrentEmployee,
+  raw: z.input<typeof askTeamInput>,
+): Promise<ChatResult> {
+  const parsed = askTeamInput.safeParse(raw);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message;
+    return {
+      ok: false,
+      error: message === "teamRequired" || message === "reasonRequired" ? message : "generic",
+    };
+  }
+  const input = parsed.data;
+  const db = createServiceClient(actor.id);
+  const { data: team } = await db
+    .from("teams")
+    .select("id, name, is_hidden")
+    .eq("id", input.teamId)
+    .maybeSingle<{ id: string; name: string; is_hidden: boolean }>();
+  if (!team || team.is_hidden) return { ok: false, error: "teamRequired" };
+
+  const { data: contactId } = await db.rpc("team_contact_for", { p_team: team.id });
+  const { data, error } = await db
+    .from("approvals")
+    .insert({
+      kind: "cross_team",
+      requested_by: actor.id,
+      approver_id: (contactId as string | null) ?? null,
+      team_id: team.id,
+      requested_due_date: input.dueDate && input.dueDate >= istDate() ? input.dueDate : null,
+      message: input.message,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !data) return fail("ask another team", error?.message);
+
+  // Tell the HOD in a direct message as well (notifications come in Phase 5).
+  if (contactId && contactId !== actor.id) {
+    const chat = await openDirectChat(actor, contactId as string);
+    if (chat.ok && chat.id) {
+      await sendMessage(actor, chat.id, `📩 ${team.name}: ${input.message}`);
+    }
+  }
+  return { ok: true, id: data.id };
+}
+
+async function loadRequest(db: Db, approvalId: string) {
+  const { data } = await db
+    .from("approvals")
+    .select("id, kind, status, approver_id, team_id, requested_by")
+    .eq("id", approvalId)
+    .maybeSingle<{
+      id: string;
+      kind: string;
+      status: string;
+      approver_id: string | null;
+      team_id: string;
+      requested_by: string;
+    }>();
+  return data && data.kind === "cross_team" && data.status === "pending" ? data : null;
+}
+
+function canAnswerRequest(
+  actor: CurrentEmployee,
+  request: { approver_id: string | null; team_id: string },
+) {
+  return (
+    request.approver_id === actor.id ||
+    actor.leadTeamIds.includes(request.team_id) ||
+    (hasCompanyView(actor) && (actor.accessLevel === "MANAGER" || actor.accessLevel === "FOUNDER"))
+  );
+}
+
+/** "Create task from this request". */
+export async function acceptRequest(
+  actor: CurrentEmployee,
+  approvalId: string,
+  task: z.input<typeof newTaskInput>,
+): Promise<TaskResult> {
+  const db = createServiceClient(actor.id);
+  const request = await loadRequest(db, approvalId);
+  if (!request) return { ok: false, error: "notFound" };
+  if (!canAnswerRequest(actor, request)) return { ok: false, error: "notAllowed" };
+
+  const created = await createTask(actor, task, {
+    source: "message",
+    sourceRef: { approval_id: approvalId },
+  });
+  if (!created.ok) return created;
+  await db
+    .from("approvals")
+    .update({
+      status: "approved",
+      decided_by: actor.id,
+      decided_at: new Date().toISOString(),
+      created_task_id: created.id,
+    })
+    .eq("id", approvalId);
+  return created;
+}
+
+export async function declineRequest(
+  actor: CurrentEmployee,
+  approvalId: string,
+  note: string,
+): Promise<ChatResult> {
+  if (!note.trim()) return { ok: false, error: "reasonRequired" };
+  const db = createServiceClient(actor.id);
+  const request = await loadRequest(db, approvalId);
+  if (!request) return { ok: false, error: "notFound" };
+  if (!canAnswerRequest(actor, request)) return { ok: false, error: "notAllowed" };
+  const { error } = await db
+    .from("approvals")
+    .update({
+      status: "declined",
+      decided_by: actor.id,
+      decided_at: new Date().toISOString(),
+      decision_note: note.trim().slice(0, 1000),
+    })
+    .eq("id", approvalId);
+  return error ? fail("decline request", error.message) : { ok: true };
+}
+
+function fail(what: string, message?: string): { ok: false; error: ChatError } {
+  console.error(`Could not ${what}:`, message);
+  return { ok: false, error: "generic" };
+}

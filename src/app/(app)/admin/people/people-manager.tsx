@@ -27,6 +27,7 @@ export function PeopleManager({
 }) {
   const t = useTranslations("people");
   const tl = useTranslations("levels");
+  const tc = useTranslations("common");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Person | "new" | null>(null);
 
@@ -61,13 +62,26 @@ export function PeopleManager({
         />
       </label>
 
-      <div className="flex flex-col gap-4">
-        {teams.map((team) => {
-          const members = filtered.filter((p) => p.mainTeamId === team.id);
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        {[
+          // Owners get their own section at the top.
+          {
+            id: "owners",
+            name: tc("owners"),
+            members: filtered.filter((p) => p.accessLevel === "FOUNDER"),
+          },
+          ...teams.map((team) => ({
+            id: team.id,
+            name: team.name,
+            members: filtered.filter(
+              (p) => p.mainTeamId === team.id && p.accessLevel !== "FOUNDER",
+            ),
+          })),
+        ].map(({ id, name, members }) => {
           if (members.length === 0) return null;
           return (
-            <Card key={team.id} className="p-0">
-              <h2 className="border-b border-line px-4 py-3 text-lg font-semibold">{team.name}</h2>
+            <Card key={id} className={id === "owners" ? "border-ink/40 p-0" : "p-0"}>
+              <h2 className="border-b border-line px-4 py-3 text-lg font-semibold">{name}</h2>
               <ul className="divide-y divide-line">
                 {members.map((p) => (
                   <li key={p.id}>

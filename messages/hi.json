@@ -17,6 +17,7 @@
     "edit": "बदलें",
     "add": "जोड़ें",
     "you": "आप",
+    "owners": "मालिक",
     "none": "कोई नहीं",
     "comingSoon": "जल्द आ रहा है",
     "comingSoonBody": "ऐप का यह हिस्सा बन रहा है। यह जल्द ही यहाँ दिखेगा।",
@@ -39,7 +40,7 @@
     "cancelled": "रद्द"
   },
   "levels": {
-    "FOUNDER": "संस्थापक",
+    "FOUNDER": "मालिक",
     "MANAGER": "मैनेजर",
     "ADMIN": "एडमिन",
     "LEAD": "HOD",
@@ -86,7 +87,39 @@
     "title": "काम"
   },
   "messages": {
-    "title": "संदेश"
+    "title": "संदेश",
+    "newChat": "नई चैट",
+    "newGroup": "नया ग्रुप",
+    "groupName": "ग्रुप का नाम",
+    "searchPeople": "लोग खोजें",
+    "createGroup": "ग्रुप बनाएँ ({count, plural, one {# व्यक्ति} other {# लोग}})",
+    "noChats": "अभी कोई चैट नहीं।",
+    "noMessagesYet": "अभी कोई संदेश नहीं",
+    "pickChat": "बाईं ओर से एक चैट चुनें।",
+    "backToChats": "चैट पर वापस",
+    "you": "आप",
+    "system": "TaskHub",
+    "empty": "अभी कोई संदेश नहीं। नमस्ते कहें!",
+    "typeMessage": "संदेश लिखें",
+    "send": "भेजें",
+    "makeTask": "काम बनाएँ",
+    "announcementsOnly": "यहाँ सिर्फ़ एडमिन, मैनेजर और मालिक लिख सकते हैं।",
+    "announcementHint": "कंपनी के सभी लोग",
+    "members": "{count, plural, one {# व्यक्ति} other {# लोग}}",
+    "messagePerson": "{name} को संदेश",
+    "unread": "{count, plural, one {# बिना पढ़ा संदेश} other {# बिना पढ़े संदेश}}"
+  },
+  "askTeam": {
+    "title": "दूसरी टीम से पूछें",
+    "hint": "आपका अनुरोध उस टीम के HOD के पास जाएगा, जो इसे काम बना सकते हैं।",
+    "team": "कौन सी टीम?",
+    "what": "आपको क्या चाहिए?",
+    "byWhen": "कब तक चाहिए (वैकल्पिक)",
+    "send": "अनुरोध भेजें",
+    "sent": "टीम के HOD को अनुरोध भेजा।",
+    "from": "{name} ने {team} से पूछा",
+    "neededBy": "{date} तक चाहिए",
+    "createTask": "काम बनाएँ"
   },
   "me": {
     "title": "मैं",
@@ -303,7 +336,10 @@
     "daysLate": "{count, plural, one {# दिन देर} other {# दिन देर}}",
     "hod": "HOD",
     "noHod": "अभी कोई HOD नहीं",
-    "seeAll": "सब देखें"
+    "seeAll": "सब देखें",
+    "askTeam": "दूसरी टीम से पूछें",
+    "messageLead": "{name} को संदेश",
+    "teamRequests": "दूसरी टीमों के अनुरोध"
   },
   "language": {
     "en": "English",
@@ -311,6 +347,16 @@
     "hi": "हिन्दी"
   },
   "errors": {
+    "chat": {
+      "notAllowed": "यहाँ आपको यह करने की अनुमति नहीं है।",
+      "notFound": "यह चैट उपलब्ध नहीं है।",
+      "emptyMessage": "कृपया संदेश लिखें।",
+      "nameRequired": "कृपया ग्रुप को नाम दें।",
+      "membersRequired": "कृपया कम से कम एक व्यक्ति चुनें।",
+      "teamRequired": "कृपया टीम चुनें।",
+      "reasonRequired": "कृपया लिखें कि क्या चाहिए (या क्यों नहीं)।",
+      "generic": "कुछ गलत हो गया। फिर से कोशिश करें।"
+    },
     "task": {
       "notAllowed": "इस काम के लिए आपको यह करने की अनुमति नहीं है।",
       "notFound": "यह काम अब उपलब्ध नहीं है।",
