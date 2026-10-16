@@ -12,6 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("name"), template: `%s · ${t("shortName")}` },
     description: t("description"),
     applicationName: t("name"),
+    // iPhone: open full screen from the home screen, with the short name under the icon.
+    appleWebApp: { capable: true, title: t("shortName"), statusBarStyle: "default" },
   };
 }
 

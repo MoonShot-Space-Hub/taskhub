@@ -4,6 +4,8 @@ import { istDate } from "@/lib/dates";
 import { canPostAnnouncement, hasCompanyView } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
+import { taskLink } from "@/lib/notifications";
+import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { createTask, newTaskInput, type TaskResult } from "./tasks";
 
@@ -107,14 +109,30 @@ export async function createGroup(
       employee_id: employeeId,
     })),
   );
-  return membersError ? fail("add group members", membersError.message) : { ok: true, id: data.id };
+  if (membersError) return fail("add group members", membersError.message);
+  await notify(
+    db,
+    actor.id,
+    members.map((m) => ({
+      to: m.id,
+      kind: "added_to_group" as const,
+      link: `/messages/${data.id}`,
+      params: { from: actor.name, group: parsed.data.title },
+    })),
+  );
+  return { ok: true, id: data.id };
 }
 
-/** Members post; only admins, the manager and owners post in announcements. */
+/**
+ * Members post; only admins, the manager and owners post in announcements.
+ * Direct messages and announcements ring the phone; team and group chats only
+ * raise the unread count (43 people ringing for every team message is too much).
+ */
 export async function sendMessage(
   actor: CurrentEmployee,
   conversationId: string,
   body: string,
+  { silent = false }: { silent?: boolean } = {},
 ): Promise<ChatResult> {
   const text = body.trim().slice(0, 10_000);
   if (!text) return { ok: false, error: "emptyMessage" };
@@ -140,6 +158,26 @@ export async function sendMessage(
     .single<{ id: string }>();
   if (error || !data) return fail("send message", error?.message);
   await markRead(actor, conversationId);
+
+  if (!silent && (conversation.kind === "dm" || conversation.kind === "announcement")) {
+    const { data: members } = await db
+      .from("conversation_members")
+      .select("employee_id")
+      .eq("conversation_id", conversationId)
+      .is("left_at", null);
+    const kind = conversation.kind === "dm" ? "new_message" : "announcement";
+    await notify(
+      db,
+      actor.id,
+      (members ?? []).map((m) => ({
+        to: m.employee_id as string,
+        kind,
+        link: `/messages/${conversationId}`,
+        params: { from: actor.name, text },
+        tag: `chat-${conversationId}`,
+      })),
+    );
+  }
   return { ok: true, id: data.id };
 }
 
@@ -203,11 +241,20 @@ export async function askAnotherTeam(
     .single<{ id: string }>();
   if (error || !data) return fail("ask another team", error?.message);
 
-  // Tell the HOD in a direct message as well (notifications come in Phase 5).
+  // Tell the HOD: a bell alert with the one-tap answer on Home, and the same words in
+  // a direct message so they can reply (that message does not ring a second time).
   if (contactId && contactId !== actor.id) {
+    await notify(db, actor.id, [
+      {
+        to: contactId as string,
+        kind: "request_received",
+        link: "/",
+        params: { from: actor.name, team: team.name, text: input.message },
+      },
+    ]);
     const chat = await openDirectChat(actor, contactId as string);
     if (chat.ok && chat.id) {
-      await sendMessage(actor, chat.id, `📩 ${team.name}: ${input.message}`);
+      await sendMessage(actor, chat.id, `📩 ${team.name}: ${input.message}`, { silent: true });
     }
   }
   return { ok: true, id: data.id };
@@ -216,7 +263,7 @@ export async function askAnotherTeam(
 async function loadRequest(db: Db, approvalId: string) {
   const { data } = await db
     .from("approvals")
-    .select("id, kind, status, approver_id, team_id, requested_by")
+    .select("id, kind, status, approver_id, team_id, requested_by, message, team:teams(name)")
     .eq("id", approvalId)
     .maybeSingle<{
       id: string;
@@ -225,6 +272,8 @@ async function loadRequest(db: Db, approvalId: string) {
       approver_id: string | null;
       team_id: string;
       requested_by: string;
+      message: string;
+      team: { name: string } | null;
     }>();
   return data && data.kind === "cross_team" && data.status === "pending" ? data : null;
 }
@@ -265,6 +314,14 @@ export async function acceptRequest(
       created_task_id: created.id,
     })
     .eq("id", approvalId);
+  await notify(db, actor.id, [
+    {
+      to: request.requested_by,
+      kind: "request_accepted",
+      link: taskLink(created.id!),
+      params: { from: actor.name, team: request.team?.name ?? "", task: task.title ?? "" },
+    },
+  ]);
   return created;
 }
 
@@ -287,7 +344,21 @@ export async function declineRequest(
       decision_note: note.trim().slice(0, 1000),
     })
     .eq("id", approvalId);
-  return error ? fail("decline request", error.message) : { ok: true };
+  if (error) return fail("decline request", error.message);
+  await notify(db, actor.id, [
+    {
+      to: request.requested_by,
+      kind: "request_declined",
+      link: "/messages",
+      params: {
+        from: actor.name,
+        team: request.team?.name ?? "",
+        text: request.message,
+        note: note.trim(),
+      },
+    },
+  ]);
+  return { ok: true };
 }
 
 function fail(what: string, message?: string): { ok: false; error: ChatError } {

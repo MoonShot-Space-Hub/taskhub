@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { pushConfigured } from "@/lib/push";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/config";
 
@@ -24,8 +25,10 @@ export async function GET() {
     }
   }
 
+  const phoneAlerts = pushConfigured() ? "ok" : "missing";
+
   return NextResponse.json(
-    { publicSettings, secretKey, siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "" },
+    { publicSettings, secretKey, phoneAlerts, siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "" },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

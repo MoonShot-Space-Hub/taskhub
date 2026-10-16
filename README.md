@@ -8,11 +8,14 @@ It works on phones and computers and can be installed like an app.
 
 ## What is ready
 
-| Phase | What                                                                                                                                                    | Status      |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| 0     | App setup, design (colours, rubber-stamp status), three languages, tests                                                                                | Done        |
-| 1     | Database with all tables and safety rules, sign-in (Google + email link), people, teams, access levels, team CSV import, admin People screen, 4-tab app | Done        |
-| 2–10  | Tasks, dashboards, messages, files, notifications, AI, reports, launch                                                                                  | Coming next |
+| Phase   | What                                                                                                                                                               | Status      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| 0       | App setup, design (colours, rubber-stamp status), three languages, tests                                                                                           | Done        |
+| 1       | Database with all tables and safety rules, sign-in (email + password from an admin), people, teams, access levels, team CSV import, admin People screen, 4-tab app | Done        |
+| 2       | Tasks, "need more time" approvals, a dashboard for each role                                                                                                       | Done        |
+| 3       | Messages (direct, team groups, announcements, custom groups), "ask another team"                                                                                   | Done        |
+| 5       | Alerts: bell list, phone/computer alerts, number on the app icon, install the app on the home screen                                                               | Done        |
+| 4, 6–10 | Files, AI, reports, launch                                                                                                                                         | Coming next |
 
 ## Run it on your computer
 
@@ -49,6 +52,15 @@ uploaded to GitHub.
 Columns: `employee_id, name, email, department, extra_departments, access_level, reports_to, notes`.
 `extra_departments` can list several teams (`Ads + Sales`). `access_level` is one of Founder,
 Manager, Admin, Team lead, Member, System. Nobody is ever removed by an import.
+
+## Phone alerts (one-time setup)
+
+1. Make the keys once: `npx web-push generate-vapid-keys`.
+2. In Vercel → Project → Settings → Environment Variables add `VAPID_PUBLIC_KEY`,
+   `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (e.g. `mailto:malkansviewsubscription@gmail.com`),
+   then redeploy. https://taskhub-six-eta.vercel.app/api/health should show `"phoneAlerts":"ok"`.
+3. Each person: **Me → Phone alerts → Turn on alerts**. On iPhone, first add the app to the
+   home screen (Share → Add to Home Screen) and open it from there.
 
 ## Checks
 

@@ -5,10 +5,12 @@ import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { signOut } from "@/app/actions/auth";
 import { LanguagePicker } from "@/components/language-picker";
+import { PhoneAlerts } from "@/components/notifications/phone-alerts";
 import { ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { canManagePeople, effectiveLevel } from "@/lib/permissions";
+import { vapidPublicKey } from "@/lib/push";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
@@ -84,6 +86,8 @@ export default async function MePage() {
             <LanguagePicker />
             <ThemePicker current={isTheme(savedTheme) ? savedTheme : "auto"} />
           </Card>
+
+          <PhoneAlerts publicKey={vapidPublicKey()} />
 
           <form action={signOut}>
             <Button type="submit" variant="secondary" size="lg" block>

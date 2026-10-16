@@ -1,0 +1,70 @@
+/** What people get told about. Texts live in messages/*.json under "notify". */
+export const ALERT_KINDS = [
+  "task_assigned",
+  "due_changed",
+  "comment",
+  "task_done",
+  "task_blocked",
+  "task_on_hold",
+  "task_cancelled",
+  "more_time_asked",
+  "more_time_approved",
+  "more_time_declined",
+  "request_received",
+  "request_accepted",
+  "request_declined",
+  "added_to_group",
+  "new_message",
+  "announcement",
+  "test",
+] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number];
+
+/** Chat messages ring the phone but do not fill the bell list (Messages has its own count). */
+const PUSH_ONLY: ReadonlySet<AlertKind> = new Set(["new_message", "announcement"]);
+
+export type Alert = {
+  to: string;
+  kind: AlertKind;
+  /** In-app path opened by tapping, e.g. /tasks?task=<id>. */
+  link: string;
+  /** Words filled into the text: from, task, code, date, note, text, team, group. */
+  params: Record<string, string>;
+  /** Alerts with the same tag replace each other on the phone (e.g. one chat). */
+  tag?: string;
+};
+
+/**
+ * Nobody is told about their own action, and one person gets one alert of a kind
+ * per change (e.g. the owner who also created the task gets one comment alert).
+ */
+export function planAlerts(actorId: string, alerts: Alert[]) {
+  const seen = new Set<string>();
+  const out: (Alert & { store: boolean })[] = [];
+  for (const a of alerts) {
+    if (!a.to || a.to === actorId) continue;
+    const key = `${a.to}:${a.kind}:${a.link}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      ...a,
+      params: Object.fromEntries(
+        Object.entries(a.params).map(([k, v]) => [k, oneLine(v, k === "text" ? 140 : 100)]),
+      ),
+      store: !PUSH_ONLY.has(a.kind),
+    });
+  }
+  return out;
+}
+
+function oneLine(text: string, max: number) {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
+export const taskLink = (taskId: string) => `/tasks?task=${taskId}`;
+
+/** Only in-app paths, never another website. */
+export function safeLink(link: string) {
+  return link.startsWith("/") && !link.startsWith("//") && !link.startsWith("/\\") ? link : "/";
+}

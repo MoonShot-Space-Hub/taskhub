@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
 import { TeamRequests } from "@/components/dashboard/team-requests";
+import { BellLink } from "@/components/notifications/alerts-provider";
 import { AskTeamButton } from "@/components/tasks/ask-team-button";
 import { createSessionClient } from "@/lib/supabase/server";
 import {
@@ -96,11 +97,14 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold lg:text-3xl">
-            {t(greeting, { name: firstName(me.name) })}
-          </h1>
-          <p className="mt-1 text-muted">{t("today", { date: dateText })}</p>
+        <div className="flex w-full items-start justify-between gap-3 lg:w-auto">
+          <div>
+            <h1 className="text-2xl font-bold lg:text-3xl">
+              {t(greeting, { name: firstName(me.name) })}
+            </h1>
+            <p className="mt-1 text-muted">{t("today", { date: dateText })}</p>
+          </div>
+          <BellLink className="shrink-0 lg:hidden" />
         </div>
         <div className="flex flex-wrap gap-2">
           <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />

@@ -7,10 +7,11 @@
 
 ## Current status
 
-- **Current phase:** Phase 3 (Messages + "ask another team" + Owners section) on branch
-  `phase-3-messages`, PR open. Phases 0, 1, 2A merged and live.
-- **Next:** Step C = department trackers (marketing campaigns/keywords/hashtags, sales leads, AI
-  projects) — agree details with the owner first. Then Phase 4 (files) etc.
+- **Current phase:** Phase 5 (bell alerts, phone alerts, install as an app) on branch
+  `phase-5-notifications`, PR open. Phases 0–3 merged and live. Needs the 3 `VAPID_*` env vars on
+  Vercel (owner).
+- **Next:** department trackers — the owner is collecting each team's choices with a form
+  (artifact "TaskHub Tracker Choices"); build them once answers are in. Then Phase 4 (files) etc.
 - Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads) ·
   FOUNDER is shown as "Owner" with its own section in people lists.
 - No `taskhub-dev` project exists; DB checks are done as rolled-back trials on production via
