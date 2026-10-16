@@ -15,6 +15,7 @@ It works on phones and computers and can be installed like an app.
 | 2       | Tasks, "need more time" approvals, a dashboard for each role                                                                                                       | Done        |
 | 3       | Messages (direct, team groups, announcements, custom groups), "ask another team"                                                                                   | Done        |
 | 5       | Alerts: bell list, phone/computer alerts, number on the app icon, install the app on the home screen                                                               | Done        |
+| +       | Steps inside a task, repeating tasks, chat reply / @mention / 👍                                                                                                   | Done        |
 | 4, 6–10 | Files, AI, reports, launch                                                                                                                                         | Coming next |
 
 ## Run it on your computer
