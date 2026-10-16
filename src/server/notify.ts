@@ -67,10 +67,24 @@ async function words(alert: Alert, locale: Locale) {
   const t = await getTranslations({ locale, namespace: "notify" });
   const params = { ...alert.params };
   if (params.date) params.date = shortDate(params.date, locale);
+  if (params.at) params.at = dayAndTime(params.at, locale);
   return {
     title: t(`${alert.kind}.title`, params).slice(0, 200),
     body: t(`${alert.kind}.body`, params).slice(0, 500),
   };
+}
+
+function dayAndTime(iso: string, locale: Locale) {
+  const instant = new Date(iso);
+  if (Number.isNaN(instant.getTime())) return iso;
+  return new Intl.DateTimeFormat(DATE_LOCALE[locale], {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  }).format(instant);
 }
 
 function shortDate(iso: string, locale: Locale) {

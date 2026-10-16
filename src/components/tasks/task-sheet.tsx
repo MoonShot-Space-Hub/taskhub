@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CheckCheck, Clock, Hand, Pause, Play, RotateCcw, Send } from "lucide-react";
+import { Ban, BellPlus, CheckCheck, Clock, Hand, Pause, Play, RotateCcw, Send } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -36,7 +36,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
   const tp = useTranslations("priority");
   const tr = useTranslations("repeat");
   const format = useFormatter();
-  const { names } = useTaskSheet();
+  const { names, openReminder } = useTaskSheet();
   const [data, setData] = useState<TaskSheetData | null | undefined>(undefined);
   const [panel, setPanel] = useState<Panel>(null);
   const [error, setError] = useState<string | null>(null);
@@ -202,6 +202,17 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
               onClick={() => run(() => changeStatusAction(task.id, "hold"))}
             >
               <Pause /> {t("hold")}
+            </Button>
+          )}
+          {open && (
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() =>
+                openReminder({ taskId: task.id, employeeId: task.ownerId, message: task.title })
+              }
+            >
+              <BellPlus /> {t("remind")}
             </Button>
           )}
           {can.manage && open && (

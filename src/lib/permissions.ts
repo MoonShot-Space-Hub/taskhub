@@ -177,6 +177,28 @@ export function canPostAnnouncement(actor: Pick<Person, "accessLevel" | "active"
 }
 
 // ---------------------------------------------------------------------------
+// Routine and reminders
+// ---------------------------------------------------------------------------
+
+/** A routine for a whole team: that team's HOD, the manager or an owner. */
+export function canSetTeamRoutine(
+  actor: Pick<Person, "accessLevel" | "active" | "leadTeamIds">,
+  teamId: string,
+): boolean {
+  if (!actor.active) return false;
+  return (
+    actor.leadTeamIds.includes(teamId) ||
+    actor.accessLevel === "MANAGER" ||
+    actor.accessLevel === "FOUNDER"
+  );
+}
+
+/** A routine item or reminder for one person follows the "give a task" rules. */
+export function canSetFor(actor: Person, target: Person): boolean {
+  return actor.id === target.id ? actor.active : canAssignTo(actor, target);
+}
+
+// ---------------------------------------------------------------------------
 // Reporting line
 // ---------------------------------------------------------------------------
 

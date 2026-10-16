@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { AddTaskButton, TaskGroups } from "@/components/tasks/task-list";
@@ -76,8 +77,11 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold lg:text-3xl">{tt("title")}</h1>
-        <div className="hidden lg:block">
-          <AddTaskButton label={t("add")} />
+        <div className="flex items-center gap-3">
+          <ListCalendarSwitch current="list" />
+          <div className="hidden lg:block">
+            <AddTaskButton label={t("add")} />
+          </div>
         </div>
       </div>
 

@@ -4,6 +4,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
 import { TeamRequests } from "@/components/dashboard/team-requests";
 import { BellLink } from "@/components/notifications/alerts-provider";
+import { RoutineCard } from "@/components/planner/routine-card";
+import { TeamRoutine } from "@/components/planner/team-routine";
+import { TodayCard } from "@/components/planner/today-card";
 import { AskTeamButton } from "@/components/tasks/ask-team-button";
 import { createSessionClient } from "@/lib/supabase/server";
 import {
@@ -16,12 +19,16 @@ import {
 } from "@/components/dashboard/parts";
 import { AddTaskButton, TaskItem } from "@/components/tasks/task-list";
 import { DATE_LOCALE, isLocale } from "@/i18n/config";
-import { IST_TIME_ZONE, istDate, istHour, olderThanDays } from "@/lib/dates";
+import { IST_TIME_ZONE, addDays, istDate, istHour, olderThanDays } from "@/lib/dates";
 import { effectiveLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { byKey, countTasks, isOpen, needsAttention, type TaskRow } from "@/lib/tasks/model";
 import { firstName } from "@/lib/utils";
+import { istToIso } from "@/lib/when";
 import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
+import { loadMeetings } from "@/server/meetings";
+import { loadMyReminders } from "@/server/reminders";
+import { loadMyRoutine, loadTeamRoutine, type PersonRoutine } from "@/server/routine-queries";
 import {
   loadPendingApprovals,
   loadPendingTeamRequests,
@@ -40,12 +47,26 @@ export default async function HomePage() {
   const ta = await getTranslations("approvals");
   const locale = await getLocale();
   const supabase = await createSessionClient();
-  const [tasks, { teams, people }, approvals, requests, approver] = await Promise.all([
+  const dayStart = istToIso(istDate(), "00:00");
+  const dayEnd = istToIso(addDays(istDate(), 1), "00:00");
+  const [
+    tasks,
+    { teams, people },
+    approvals,
+    requests,
+    approver,
+    routine,
+    meetingsToday,
+    reminders,
+  ] = await Promise.all([
     loadVisibleTasks(),
     loadDirectory(),
     loadPendingApprovals(),
     loadPendingTeamRequests(),
     supabase.rpc("approver_for", { p_employee: me.id }),
+    loadMyRoutine(me.id, me.teamIds),
+    loadMeetings(dayStart, dayEnd),
+    loadMyReminders(),
   ]);
   const approverId = (approver.data as string | null) ?? null;
 
@@ -93,6 +114,35 @@ export default async function HomePage() {
     noHod: d("noHod"),
   };
   const loadLabels = { open: d("open"), overdue: d("overdue"), doneWeek: d("doneWeek") };
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
+
+  // Routine reports: HODs see their people; the manager and owners see every team.
+  const isLeader = me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER";
+  const leadPeople =
+    level === "LEAD"
+      ? activePeople.filter((p) =>
+          me.leadTeamIds.some((id) => p.mainTeamId === id || p.extraTeamIds.includes(id)),
+        )
+      : isLeader
+        ? activePeople
+        : [];
+  const routineRows = await loadTeamRoutine(leadPeople);
+  const routineByTeam: (PersonRoutine & { label: string })[] = isLeader
+    ? visibleTeams.map((team) => {
+        const rows = routineRows.filter(
+          (r) => activePeople.find((p) => p.id === r.personId)?.mainTeamId === team.id,
+        );
+        return {
+          personId: team.id,
+          label: team.name,
+          done: rows.reduce((n, r) => n + r.done, 0),
+          total: rows.reduce((n, r) => n + r.total, 0),
+          missedYesterday: rows
+            .filter((r) => r.missedYesterday.length > 0)
+            .map((r) => nameOf(r.personId)),
+        };
+      })
+    : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -152,6 +202,15 @@ export default async function HomePage() {
       </ul>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <RoutineCard items={routine} />
+        <TodayCard
+          meetings={meetingsToday}
+          reminders={reminders.filter((r) => r.dueAt < dayEnd)}
+          meId={me.id}
+        />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <Section title={d("myWork")}>
           {myToday.length === 0 ? (
             <p className="px-4 py-4 text-muted">{d("myWorkEmpty")}</p>
@@ -205,6 +264,12 @@ export default async function HomePage() {
                   empty={d("nothingUrgent")}
                 />
               </Section>
+              <Section title={`${d("teamRoutine")} · ${team.name}`}>
+                <TeamRoutine
+                  rows={routineRows.filter((r) => members.some((m) => m.id === r.personId))}
+                  nameOf={nameOf}
+                />
+              </Section>
             </div>
           );
         })}
@@ -224,6 +289,9 @@ export default async function HomePage() {
         <>
           <Section title={d("allTeams")}>
             <TeamTable rows={teamRows(visibleTeams, tasks, today, hodOf)} labels={teamLabels} />
+          </Section>
+          <Section title={d("routineByTeam")}>
+            <TeamRoutine rows={routineByTeam} nameOf={nameOf} />
           </Section>
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             <Section title={me.accessLevel === "FOUNDER" ? d("topRisks") : d("needsAttention")}>

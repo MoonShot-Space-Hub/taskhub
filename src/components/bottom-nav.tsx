@@ -20,10 +20,11 @@ function useActiveTab() {
   const pathname = usePathname();
   return (href: string, key: string) =>
     href === "/"
-      ? pathname === "/" || pathname.startsWith("/notifications")
+      ? pathname === "/" || pathname.startsWith("/notifications") || pathname.startsWith("/routine")
       : pathname === href ||
         pathname.startsWith(`${href}/`) ||
-        (key === "me" && pathname.startsWith("/admin"));
+        (key === "me" && pathname.startsWith("/admin")) ||
+        (key === "tasks" && pathname.startsWith("/meetings"));
 }
 
 export function BottomNav({ unread }: { unread: number }) {

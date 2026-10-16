@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/config";
 
 // Pages anyone may open without signing in.
-const PUBLIC_PATHS = ["/sign-in", "/auth/", "/not-allowed", "/dev/ui", "/api/health"];
+const PUBLIC_PATHS = ["/sign-in", "/auth/", "/not-allowed", "/dev/ui", "/api/health", "/api/cron/"];
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

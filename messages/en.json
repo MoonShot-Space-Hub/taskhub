@@ -334,7 +334,8 @@
       "undone": "unticked: {step}",
       "removed": "removed a step: {step}",
       "renamed": "renamed a step: {step}"
-    }
+    },
+    "remind": "Remind"
   },
   "approvals": {
     "title": "Approvals waiting",
@@ -379,7 +380,9 @@
     "seeAll": "See all",
     "askTeam": "Ask another team",
     "messageLead": "Message {name}",
-    "teamRequests": "Requests from other teams"
+    "teamRequests": "Requests from other teams",
+    "teamRoutine": "Routine today",
+    "routineByTeam": "Routine today, by team"
   },
   "alerts": {
     "title": "Alerts",
@@ -493,6 +496,30 @@
     "reply": {
       "title": "{from} replied to you",
       "body": "{text}"
+    },
+    "reminder": {
+      "title": "{from, select, none {⏰ Reminder} other {⏰ Reminder from {from}}}",
+      "body": "{text}"
+    },
+    "meeting_invite": {
+      "title": "{from} invited you to a meeting",
+      "body": "{title} · {at}"
+    },
+    "meeting_cancelled": {
+      "title": "Meeting cancelled",
+      "body": "{title} · {at}"
+    },
+    "meeting_soon": {
+      "title": "Meeting in 10 minutes",
+      "body": "{title} · {at}"
+    },
+    "routine_morning": {
+      "title": "Good morning! Your day",
+      "body": "{routine} routine items · {tasks} tasks due today"
+    },
+    "routine_evening": {
+      "title": "Before you go",
+      "body": "{routine} routine items left · {tasks} tasks due tomorrow"
     }
   },
   "language": {
@@ -537,7 +564,29 @@
     "nameRequired": "Please enter a name.",
     "teamRequired": "Please choose a main team.",
     "fileTooBig": "The file is too big. Use a CSV under 1 MB.",
-    "notSignedIn": "Please sign in again."
+    "notSignedIn": "Please sign in again.",
+    "routine": {
+      "notAllowed": "You can't set routine for them.",
+      "notFound": "This routine item is not there any more.",
+      "titleRequired": "Please write what needs to be done.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "reminder": {
+      "notAllowed": "You can't set reminders for this person.",
+      "notFound": "This reminder is not there any more.",
+      "titleRequired": "Please write what to remind about.",
+      "timeInvalid": "Please pick a time in the future.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "meeting": {
+      "notAllowed": "Only the organiser can do this.",
+      "notFound": "This meeting is not available.",
+      "titleRequired": "Please write what the meeting is about.",
+      "timeInvalid": "Please pick a time in the future.",
+      "linkInvalid": "The link must start with https://",
+      "peopleRequired": "Please invite at least one person or team.",
+      "generic": "Something went wrong. Please try again."
+    }
   },
   "devUi": {
     "title": "Design preview",
@@ -553,5 +602,159 @@
     "sheet": "Open bottom sheet",
     "sheetTitle": "A bottom sheet",
     "sheetBody": "Actions for a task will appear in sheets like this."
+  },
+  "routine": {
+    "title": "My routine",
+    "intro": "Daily, weekly and monthly work that resets by itself.",
+    "back": "Back to Home",
+    "doneOf": "{done} of {total} done",
+    "edit": "Edit",
+    "empty": "No routine yet. Add the work you do every day, week or month.",
+    "addFirst": "Add my routine",
+    "groups": {
+      "daily": "Today",
+      "weekly": "This week",
+      "monthly": "This month"
+    },
+    "late": "Late",
+    "byDay": "by {date}",
+    "teamEmpty": "No routine set for this team yet.",
+    "missedYesterday": "Missed last working day ({count})",
+    "added": "Added to the routine",
+    "addTitle": "Add to routine",
+    "what": "What",
+    "whatPlaceholder": "e.g. Post 2 reels",
+    "howOften": "How often",
+    "frequency": {
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month"
+    },
+    "byWhichDay": "By which day",
+    "weekdays": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    },
+    "byWhichDate": "By which date of the month",
+    "hint": {
+      "daily": "Shows every day, Monday to Saturday. Starts fresh each morning.",
+      "weekly": "Shows all week. Starts fresh every Monday.",
+      "monthly": "Shows all month. Starts fresh on the 1st."
+    },
+    "forWho": "For whom",
+    "for": {
+      "me": "Me",
+      "team": "Whole team",
+      "person": "One person"
+    },
+    "add": "Add",
+    "stop": "Stop",
+    "stopItem": "Stop: {title}",
+    "stopConfirm": "Yes, stop it",
+    "everyWeekday": "Every week, by {day}",
+    "everyMonthDay": "Every month, by the {day}",
+    "noneYet": "Nothing here yet.",
+    "wholeTeamName": "Whole {team} team",
+    "fromTeam": "{team} team",
+    "mine": "My routine",
+    "setByMe": "Routine I set for others"
+  },
+  "planner": {
+    "addReminder": "Reminder",
+    "newMeeting": "Meeting",
+    "today": "Today",
+    "openCalendar": "Calendar",
+    "nothingToday": "No meetings or reminders today.",
+    "notAnswered": "Not answered yet",
+    "response": {
+      "yes": "Coming",
+      "no": "Not coming",
+      "maybe": "Maybe"
+    },
+    "join": "Join",
+    "reminder": "Reminder",
+    "list": "List",
+    "calendar": "Calendar",
+    "viewSwitch": "List or calendar",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "thisWeek": "This week",
+    "todayLabel": "Today",
+    "free": "Nothing planned",
+    "repeats": "Repeats",
+    "meeting": "Meeting",
+    "taskDue": "Task due",
+    "routineItem": "Routine"
+  },
+  "reminders": {
+    "new": "New reminder",
+    "what": "Remind about",
+    "whatPlaceholder": "e.g. Call Rahul about the shoot",
+    "who": "Who should be reminded",
+    "me": "Me",
+    "when": "When",
+    "chips": {
+      "inOneHour": "In 1 hour",
+      "thisEvening": "Today 6 pm",
+      "tomorrowMorning": "Tomorrow 10 am"
+    },
+    "date": "Date",
+    "time": "Time",
+    "repeat": "Repeat",
+    "repeats": {
+      "none": "Once",
+      "daily": "Every day",
+      "weekly": "Every week"
+    },
+    "save": "Set reminder",
+    "saved": "Reminder set"
+  },
+  "meetings": {
+    "title": "Meeting",
+    "new": "New meeting",
+    "what": "What is it about",
+    "whatPlaceholder": "e.g. Weekly Ads review",
+    "when": "When",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "date": "Date",
+    "start": "Starts at",
+    "length": "How long",
+    "minutes": "{count} min",
+    "who": "Who",
+    "wholeTeam": "Invite whole teams:",
+    "addPeople": "Or add people",
+    "searchPeople": "Type a name",
+    "removePerson": "Remove {name}",
+    "link": "Meeting link (Google Meet, Zoom)",
+    "place": "Place",
+    "placePlaceholder": "e.g. Office, conference room",
+    "agenda": "Agenda",
+    "repeat": "Repeat",
+    "repeats": {
+      "none": "Once",
+      "weekly": "Every week",
+      "monthly": "Every month"
+    },
+    "invite": "Send invite",
+    "created": "Meeting created, people invited",
+    "backToCalendar": "Back to calendar",
+    "cancelled": "This meeting was cancelled.",
+    "organiser": "Organised by {name}",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "areYouComing": "Are you coming?",
+    "notes": "Meeting notes",
+    "notesHint": "Write what was decided, one point per line. Turn any line into a task.",
+    "saveNotes": "Save notes",
+    "notesSaved": "Notes saved",
+    "makeTasks": "Make tasks from the notes",
+    "makeTask": "Make task",
+    "cancelConfirm": "Cancel this meeting? Everyone invited will be told.",
+    "cancelMeeting": "Cancel meeting",
+    "cancelledToast": "Meeting cancelled"
   }
 }

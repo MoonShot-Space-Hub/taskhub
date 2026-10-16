@@ -334,7 +334,8 @@
       "undone": "पुन्हा उघडली: {step}",
       "removed": "पायरी काढली: {step}",
       "renamed": "पायरीचे नाव बदलले: {step}"
-    }
+    },
+    "remind": "आठवण"
   },
   "approvals": {
     "title": "मंजुरीची वाट",
@@ -379,7 +380,9 @@
     "seeAll": "सर्व पहा",
     "askTeam": "दुसऱ्या टीमला विचारा",
     "messageLead": "{name} यांना संदेश",
-    "teamRequests": "इतर टीमकडून विनंत्या"
+    "teamRequests": "इतर टीमकडून विनंत्या",
+    "teamRoutine": "आजचे रोजचे काम",
+    "routineByTeam": "आजचे रोजचे काम, टीमनुसार"
   },
   "alerts": {
     "title": "सूचना",
@@ -493,6 +496,30 @@
     "reply": {
       "title": "{from} यांनी तुम्हाला उत्तर दिले",
       "body": "{text}"
+    },
+    "reminder": {
+      "title": "{from, select, none {⏰ आठवण} other {⏰ {from} यांच्याकडून आठवण}}",
+      "body": "{text}"
+    },
+    "meeting_invite": {
+      "title": "{from} यांनी तुम्हाला मीटिंगला बोलावले",
+      "body": "{title} · {at}"
+    },
+    "meeting_cancelled": {
+      "title": "मीटिंग रद्द",
+      "body": "{title} · {at}"
+    },
+    "meeting_soon": {
+      "title": "10 मिनिटांत मीटिंग",
+      "body": "{title} · {at}"
+    },
+    "routine_morning": {
+      "title": "सुप्रभात! तुमचा दिवस",
+      "body": "{routine} रोजची कामे · आज {tasks} कामांची तारीख"
+    },
+    "routine_evening": {
+      "title": "जाण्याआधी",
+      "body": "{routine} रोजची कामे बाकी · उद्या {tasks} कामांची तारीख"
     }
   },
   "language": {
@@ -537,7 +564,29 @@
     "nameRequired": "कृपया नाव लिहा.",
     "teamRequired": "कृपया मुख्य टीम निवडा.",
     "fileTooBig": "फाइल खूप मोठी आहे. 1 MB पेक्षा लहान CSV वापरा.",
-    "notSignedIn": "कृपया पुन्हा साइन इन करा."
+    "notSignedIn": "कृपया पुन्हा साइन इन करा.",
+    "routine": {
+      "notAllowed": "तुम्ही त्यांच्यासाठी रोजचे काम ठरवू शकत नाही.",
+      "notFound": "हे रोजचे काम आता नाही.",
+      "titleRequired": "काय करायचे ते लिहा.",
+      "generic": "काहीतरी चुकले. पुन्हा प्रयत्न करा."
+    },
+    "reminder": {
+      "notAllowed": "तुम्ही या व्यक्तीसाठी आठवण लावू शकत नाही.",
+      "notFound": "ही आठवण आता नाही.",
+      "titleRequired": "कशाची आठवण ते लिहा.",
+      "timeInvalid": "पुढची वेळ निवडा.",
+      "generic": "काहीतरी चुकले. पुन्हा प्रयत्न करा."
+    },
+    "meeting": {
+      "notAllowed": "फक्त मीटिंग ठरवणारे हे करू शकतात.",
+      "notFound": "ही मीटिंग उपलब्ध नाही.",
+      "titleRequired": "मीटिंग कशाबद्दल ते लिहा.",
+      "timeInvalid": "पुढची वेळ निवडा.",
+      "linkInvalid": "लिंक https:// ने सुरू व्हायला हवी",
+      "peopleRequired": "किमान एक व्यक्ती किंवा टीम बोलवा.",
+      "generic": "काहीतरी चुकले. पुन्हा प्रयत्न करा."
+    }
   },
   "devUi": {
     "title": "डिझाइन पूर्वावलोकन",
@@ -553,5 +602,159 @@
     "sheet": "खालची शीट उघडा",
     "sheetTitle": "खालची शीट",
     "sheetBody": "कामाचे पर्याय अशा शीटमध्ये दिसतील."
+  },
+  "routine": {
+    "title": "माझे रोजचे काम",
+    "intro": "रोज, दर आठवड्याला आणि दर महिन्याला होणारे काम, जे आपोआप नवीन होते.",
+    "back": "होमवर परत",
+    "doneOf": "{total} पैकी {done} पूर्ण",
+    "edit": "बदला",
+    "empty": "अजून रोजचे काम नाही. रोज, आठवड्याला किंवा महिन्याला करायचे काम जोडा.",
+    "addFirst": "माझे रोजचे काम जोडा",
+    "groups": {
+      "daily": "आज",
+      "weekly": "या आठवड्यात",
+      "monthly": "या महिन्यात"
+    },
+    "late": "उशीर",
+    "byDay": "{date} पर्यंत",
+    "teamEmpty": "या टीमसाठी अजून रोजचे काम ठरवलेले नाही.",
+    "missedYesterday": "मागच्या कामाच्या दिवशी राहिले ({count})",
+    "added": "रोजच्या कामात जोडले",
+    "addTitle": "रोजच्या कामात जोडा",
+    "what": "काय",
+    "whatPlaceholder": "उदा. 2 रील पोस्ट करा",
+    "howOften": "किती वेळा",
+    "frequency": {
+      "daily": "रोज",
+      "weekly": "दर आठवड्याला",
+      "monthly": "दर महिन्याला"
+    },
+    "byWhichDay": "कोणत्या दिवसापर्यंत",
+    "weekdays": {
+      "1": "सोम",
+      "2": "मंगळ",
+      "3": "बुध",
+      "4": "गुरु",
+      "5": "शुक्र",
+      "6": "शनि"
+    },
+    "byWhichDate": "महिन्याच्या कोणत्या तारखेपर्यंत",
+    "hint": {
+      "daily": "सोमवार ते शनिवार रोज दिसते. रोज सकाळी नवीन सुरू होते.",
+      "weekly": "पूर्ण आठवडा दिसते. दर सोमवारी नवीन सुरू होते.",
+      "monthly": "पूर्ण महिना दिसते. 1 तारखेला नवीन सुरू होते."
+    },
+    "forWho": "कोणासाठी",
+    "for": {
+      "me": "मी",
+      "team": "पूर्ण टीम",
+      "person": "एक व्यक्ती"
+    },
+    "add": "जोडा",
+    "stop": "थांबवा",
+    "stopItem": "थांबवा: {title}",
+    "stopConfirm": "हो, थांबवा",
+    "everyWeekday": "दर आठवड्याला, {day} पर्यंत",
+    "everyMonthDay": "दर महिन्याला, {day} तारखेपर्यंत",
+    "noneYet": "इथे अजून काही नाही.",
+    "wholeTeamName": "पूर्ण {team} टीम",
+    "fromTeam": "{team} टीम",
+    "mine": "माझे रोजचे काम",
+    "setByMe": "मी इतरांसाठी ठरवलेले काम"
+  },
+  "planner": {
+    "addReminder": "आठवण",
+    "newMeeting": "मीटिंग",
+    "today": "आज",
+    "openCalendar": "कॅलेंडर",
+    "nothingToday": "आज मीटिंग किंवा आठवण नाही.",
+    "notAnswered": "अजून उत्तर नाही",
+    "response": {
+      "yes": "येणार",
+      "no": "येणार नाही",
+      "maybe": "कदाचित"
+    },
+    "join": "जॉइन करा",
+    "reminder": "आठवण",
+    "list": "यादी",
+    "calendar": "कॅलेंडर",
+    "viewSwitch": "यादी किंवा कॅलेंडर",
+    "prevWeek": "मागचा आठवडा",
+    "nextWeek": "पुढचा आठवडा",
+    "thisWeek": "हा आठवडा",
+    "todayLabel": "आज",
+    "free": "काही ठरलेले नाही",
+    "repeats": "पुन्हा होते",
+    "meeting": "मीटिंग",
+    "taskDue": "कामाची तारीख",
+    "routineItem": "रोजचे काम"
+  },
+  "reminders": {
+    "new": "नवीन आठवण",
+    "what": "कशाची आठवण",
+    "whatPlaceholder": "उदा. शूटबद्दल राहुलला फोन करा",
+    "who": "कोणाला आठवण द्यायची",
+    "me": "मला",
+    "when": "कधी",
+    "chips": {
+      "inOneHour": "1 तासात",
+      "thisEvening": "आज संध्या. 6",
+      "tomorrowMorning": "उद्या सकाळी 10"
+    },
+    "date": "तारीख",
+    "time": "वेळ",
+    "repeat": "पुन्हा",
+    "repeats": {
+      "none": "एकदा",
+      "daily": "रोज",
+      "weekly": "दर आठवड्याला"
+    },
+    "save": "आठवण लावा",
+    "saved": "आठवण लावली"
+  },
+  "meetings": {
+    "title": "मीटिंग",
+    "new": "नवीन मीटिंग",
+    "what": "मीटिंग कशाबद्दल",
+    "whatPlaceholder": "उदा. Ads ची साप्ताहिक बैठक",
+    "when": "कधी",
+    "today": "आज",
+    "tomorrow": "उद्या",
+    "date": "तारीख",
+    "start": "सुरुवात",
+    "length": "किती वेळ",
+    "minutes": "{count} मि.",
+    "who": "कोण",
+    "wholeTeam": "पूर्ण टीमला बोलवा:",
+    "addPeople": "किंवा लोक जोडा",
+    "searchPeople": "नाव लिहा",
+    "removePerson": "{name} यांना काढा",
+    "link": "मीटिंग लिंक (Google Meet, Zoom)",
+    "place": "ठिकाण",
+    "placePlaceholder": "उदा. ऑफिस, कॉन्फरन्स रूम",
+    "agenda": "विषय",
+    "repeat": "पुन्हा",
+    "repeats": {
+      "none": "एकदा",
+      "weekly": "दर आठवड्याला",
+      "monthly": "दर महिन्याला"
+    },
+    "invite": "आमंत्रण पाठवा",
+    "created": "मीटिंग ठरली, लोकांना कळवले",
+    "backToCalendar": "कॅलेंडरकडे परत",
+    "cancelled": "ही मीटिंग रद्द झाली.",
+    "organiser": "{name} यांनी ठरवली",
+    "people": "{count, plural, one {# व्यक्ती} other {# लोक}}",
+    "areYouComing": "तुम्ही येणार का?",
+    "notes": "मीटिंगच्या नोंदी",
+    "notesHint": "काय ठरले ते लिहा, एका ओळीत एक मुद्दा. कोणतीही ओळ काम बनवा.",
+    "saveNotes": "नोंदी जतन करा",
+    "notesSaved": "नोंदी जतन झाल्या",
+    "makeTasks": "नोंदींमधून काम बनवा",
+    "makeTask": "काम बनवा",
+    "cancelConfirm": "ही मीटिंग रद्द करायची? सर्वांना कळवले जाईल.",
+    "cancelMeeting": "मीटिंग रद्द करा",
+    "cancelledToast": "मीटिंग रद्द झाली"
   }
 }
