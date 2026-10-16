@@ -19,6 +19,12 @@
   --red: #b8322a;
   --green: #2f7a4d;
   --focus: #23408e;
+  --chat-bg: #efeae2;
+  --bubble-mine: #d9fdd3;
+  --bubble-other: #ffffff;
+  --bubble-text: #111b21;
+  --tick-read: #0b8fe0;
+  --wa-green: #1f9e60;
   color-scheme: light;
 }
 
@@ -36,6 +42,12 @@
     --red: #ef7a70;
     --green: #5dbb86;
     --focus: #8fa8f0;
+    --chat-bg: #0b141a;
+    --bubble-mine: #005c4b;
+    --bubble-other: #202c33;
+    --bubble-text: #e9edef;
+    --tick-read: #53bdeb;
+    --wa-green: #25a868;
     color-scheme: dark;
   }
 }
@@ -53,6 +65,12 @@
   --red: #ef7a70;
   --green: #5dbb86;
   --focus: #8fa8f0;
+  --chat-bg: #0b141a;
+  --bubble-mine: #005c4b;
+  --bubble-other: #202c33;
+  --bubble-text: #e9edef;
+  --tick-read: #53bdeb;
+  --wa-green: #25a868;
   color-scheme: dark;
 }
 
@@ -68,6 +86,12 @@
   --color-haldi: var(--haldi);
   --color-red: var(--red);
   --color-green: var(--green);
+  --color-chat-bg: var(--chat-bg);
+  --color-bubble-mine: var(--bubble-mine);
+  --color-bubble-other: var(--bubble-other);
+  --color-bubble-text: var(--bubble-text);
+  --color-tick-read: var(--tick-read);
+  --color-wa-green: var(--wa-green);
 
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans",

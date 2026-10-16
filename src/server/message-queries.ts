@@ -14,7 +14,11 @@ export type ConversationSummary = {
   lastMessageAt: string | null;
   lastBody: string | null;
   lastSenderId: string | null;
+  lastFileMime: string | null;
   unread: number;
+  pinned: boolean;
+  /** Everyone else has read the chat up to here (✓✓ blue). */
+  othersReadAt: string | null;
 };
 
 export async function loadMyConversations(): Promise<ConversationSummary[]> {
@@ -31,7 +35,10 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
     lastMessageAt: r.last_message_at as string | null,
     lastBody: r.last_body as string | null,
     lastSenderId: r.last_sender_id as string | null,
+    lastFileMime: r.last_file_mime as string | null,
     unread: r.unread as number,
+    pinned: Boolean(r.pinned),
+    othersReadAt: r.others_read_at as string | null,
   }));
 }
 
@@ -45,7 +52,10 @@ async function loadUnreadCountOnce(): Promise<number> {
 
 export type Reaction = { emoji: string; by: string[] };
 
+export type ChatFile = { id: string; name: string; mime: string; size: number };
+
 export type ChatMessage = {
+  file: ChatFile | null;
   id: string;
   senderId: string | null;
   body: string;
@@ -82,12 +92,14 @@ export async function loadConversation(conversationId: string) {
       }>(),
     supabase
       .from("conversation_members")
-      .select("employee_id")
+      .select("employee_id, last_read_at")
       .eq("conversation_id", conversationId)
       .is("left_at", null),
     supabase
       .from("messages")
-      .select("id, sender_id, body, kind, created_at, reply_to, mentions")
+      .select(
+        "id, sender_id, body, kind, created_at, reply_to, mentions, file:files(id, name, mime, size)",
+      )
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
       .limit(200),
@@ -116,8 +128,15 @@ export async function loadConversation(conversationId: string) {
     title: conversation.data.title,
     teamId: conversation.data.team_id,
     memberIds: (members.data ?? []).map((m) => m.employee_id as string),
+    /** When each member last read this chat (for ✓✓). */
+    readAt: Object.fromEntries(
+      (members.data ?? []).map((m) => [
+        m.employee_id as string,
+        (m.last_read_at as string | null) ?? null,
+      ]),
+    ),
     messages: (
-      (messages.data ?? []) as {
+      (messages.data ?? []) as unknown as {
         id: string;
         sender_id: string | null;
         body: string;
@@ -125,6 +144,7 @@ export async function loadConversation(conversationId: string) {
         created_at: string;
         reply_to: string | null;
         mentions: string[] | null;
+        file: ChatFile | null;
       }[]
     )
       .reverse()
@@ -135,6 +155,7 @@ export async function loadConversation(conversationId: string) {
         kind: m.kind,
         createdAt: m.created_at,
         replyTo: m.reply_to,
+        file: m.file,
         mentions: m.mentions ?? [],
         reactions: reactionsOf(m.id),
       })) satisfies ChatMessage[],

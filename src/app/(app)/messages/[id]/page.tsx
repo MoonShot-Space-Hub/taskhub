@@ -40,6 +40,10 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
     <ChatView
       key={conversation.id}
       conversationId={conversation.id}
+      kind={conversation.kind}
+      otherId={conversation.kind === "dm" ? (other ?? null) : null}
+      otherLastSeen={people.find((p) => p.id === other)?.lastSeenAt ?? null}
+      initialReadAt={conversation.readAt}
       title={title}
       subtitle={subtitle}
       initialMessages={conversation.messages}

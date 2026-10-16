@@ -1,14 +1,28 @@
 "use client";
 
-import { Megaphone, MessageCirclePlus, Users, UsersRound } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  Megaphone,
+  MessageCirclePlus,
+  Pin,
+  PinOff,
+  Search,
+  Users,
+  UsersRound,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { setPinnedAction } from "@/app/(app)/messages/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
+import { fileKind } from "@/lib/chat-files";
+import { relativeDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/server/message-queries";
 import { NewChatSheet } from "./new-chat-sheet";
+import { useOnline } from "./presence-provider";
 
 export function conversationTitle(
   c: Pick<ConversationSummary, "kind" | "title" | "teamId" | "otherEmployeeId">,
@@ -19,20 +33,23 @@ export function conversationTitle(
   return c.title;
 }
 
-/** Chats: announcements and team groups first, then direct messages and groups. */
+/** Chats, WhatsApp style: search, pinned on top, newest first, unread bubbles, ✓✓. */
 export function ConversationList({ conversations }: { conversations: ConversationSummary[] }) {
   const t = useTranslations("messages");
   const format = useFormatter();
   const pathname = usePathname();
   const { names, meId } = useTaskSheet();
+  const online = useOnline();
   const [sheet, setSheet] = useState<null | "person" | "group">(null);
+  const [query, setQuery] = useState("");
+  const [, startTransition] = useTransition();
 
   const when = (iso: string) => {
     const d = new Date(iso);
-    const sameDay = d.toDateString() === new Date().toDateString();
-    return sameDay
-      ? format.dateTime(d, { hour: "numeric", minute: "2-digit" })
-      : format.dateTime(d, { day: "numeric", month: "short" });
+    const rel = relativeDay(iso);
+    if (rel === "today") return format.dateTime(d, { hour: "numeric", minute: "2-digit" });
+    if (rel === "yesterday") return t("yesterday");
+    return format.dateTime(d, { day: "numeric", month: "short" });
   };
 
   const icon = (kind: ConversationSummary["kind"]) =>
@@ -44,13 +61,19 @@ export function ConversationList({ conversations }: { conversations: Conversatio
       <Users className="size-5" aria-hidden />
     ) : null;
 
+  const shown = conversations.filter((c) =>
+    query.trim()
+      ? conversationTitle(c, names).toLowerCase().includes(query.trim().toLowerCase())
+      : true,
+  );
+
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => setSheet("person")}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-ink px-3 font-semibold text-ink-foreground"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-wa-green px-3 font-semibold text-white"
         >
           <MessageCirclePlus className="size-5" aria-hidden /> {t("newChat")}
         </button>
@@ -63,59 +86,126 @@ export function ConversationList({ conversations }: { conversations: Conversatio
         </button>
       </div>
 
+      <label className="relative block">
+        <span className="sr-only">{t("searchChats")}</span>
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
+          aria-hidden
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("searchChats")}
+          className="min-h-11 w-full rounded-full border border-line bg-sunken pr-4 pl-10 text-base placeholder:text-muted"
+        />
+      </label>
+
       <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
-        {conversations.length === 0 && (
-          <li className="px-4 py-6 text-center text-muted">{t("noChats")}</li>
+        {shown.length === 0 && (
+          <li className="px-4 py-6 text-center text-muted">
+            {query ? t("noChatsFound") : t("noChats")}
+          </li>
         )}
-        {conversations.map((c) => {
+        {shown.map((c) => {
           const active = pathname === `/messages/${c.id}`;
           const title = conversationTitle(c, names);
-          const preview = c.lastBody
-            ? `${c.lastSenderId === meId ? `${t("you")}: ` : c.kind !== "dm" && c.lastSenderId ? `${names.people[c.lastSenderId] ?? ""}: ` : ""}${c.lastBody}`
-            : t("noMessagesYet");
+          const mineLast = c.lastSenderId === meId;
+          const read =
+            mineLast && c.othersReadAt && c.lastMessageAt && c.othersReadAt >= c.lastMessageAt;
+          const filePart = c.lastFileMime
+            ? fileKind(c.lastFileMime) === "image"
+              ? `📷 ${t("photo")}`
+              : fileKind(c.lastFileMime) === "audio"
+                ? `🎤 ${t("voiceMessage")}`
+                : `📄 ${t("document")}`
+            : "";
+          const text = c.lastBody || filePart;
+          const who =
+            !mineLast && c.kind !== "dm" && c.lastSenderId
+              ? `${(names.people[c.lastSenderId] ?? "").split(" ")[0]}: `
+              : "";
           return (
-            <li key={c.id} className="border-b border-line last:border-b-0">
+            <li key={c.id} className="group relative border-b border-line last:border-b-0">
               <Link
                 href={`/messages/${c.id}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-sunken",
-                  active && "bg-ink/10",
+                  "flex min-h-[4.5rem] items-center gap-3 py-2.5 pr-12 pl-3 hover:bg-sunken",
+                  active && "bg-sunken",
                 )}
               >
                 <span
                   className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-full font-bold",
-                    c.kind === "announcement" ? "bg-haldi/15 text-haldi" : "bg-ink/10 text-ink",
+                    "relative flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-bold",
+                    c.kind === "announcement"
+                      ? "bg-haldi/15 text-haldi"
+                      : "bg-wa-green/15 text-wa-green",
                   )}
                   aria-hidden
                 >
                   {icon(c.kind) ?? title.slice(0, 1).toUpperCase()}
+                  {c.kind === "dm" && c.otherEmployeeId && online.has(c.otherEmployeeId) && (
+                    <span className="absolute right-0 bottom-0 size-3.5 rounded-full border-2 border-surface bg-wa-green" />
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className={cn("truncate", c.unread > 0 ? "font-bold" : "font-semibold")}>
-                      {title}
-                    </span>
+                    <span className="truncate font-semibold">{title}</span>
                     {c.lastMessageAt && (
-                      <span className="shrink-0 text-xs text-muted">{when(c.lastMessageAt)}</span>
-                    )}
-                  </span>
-                  <span className="flex items-center justify-between gap-2">
-                    <span
-                      className={cn("truncate text-sm", c.unread > 0 ? "text-text" : "text-muted")}
-                    >
-                      {preview}
-                    </span>
-                    {c.unread > 0 && (
-                      <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-red px-1.5 text-xs leading-5 font-bold text-white">
-                        {c.unread}
-                        <span className="sr-only"> {t("unread", { count: c.unread })}</span>
+                      <span
+                        className={cn(
+                          "shrink-0 text-xs",
+                          c.unread > 0 ? "font-semibold text-wa-green" : "text-muted",
+                        )}
+                      >
+                        {when(c.lastMessageAt)}
                       </span>
                     )}
                   </span>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-1 text-sm text-muted">
+                      {mineLast &&
+                        (read ? (
+                          <CheckCheck
+                            className="size-4 shrink-0 text-tick-read"
+                            aria-label={t("read")}
+                          />
+                        ) : (
+                          <Check className="size-4 shrink-0" aria-label={t("sent")} />
+                        ))}
+                      <span className="truncate">
+                        {text ? `${who}${text}` : t("noMessagesYet")}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1">
+                      {c.pinned && <Pin className="size-3.5 text-muted" aria-label={t("pinned")} />}
+                      {c.unread > 0 && (
+                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-wa-green px-1.5 text-xs leading-5 font-bold text-white">
+                          {c.unread}
+                          <span className="sr-only"> {t("unread", { count: c.unread })}</span>
+                        </span>
+                      )}
+                    </span>
+                  </span>
                 </span>
               </Link>
+              <button
+                type="button"
+                onClick={() =>
+                  startTransition(async () => void (await setPinnedAction(c.id, !c.pinned)))
+                }
+                className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-muted opacity-60 hover:bg-sunken hover:opacity-100 focus-visible:opacity-100"
+                aria-label={
+                  c.pinned ? t("unpinChat", { name: title }) : t("pinChat", { name: title })
+                }
+              >
+                {c.pinned ? (
+                  <PinOff className="size-4" aria-hidden />
+                ) : (
+                  <Pin className="size-4" aria-hidden />
+                )}
+              </button>
             </li>
           );
         })}

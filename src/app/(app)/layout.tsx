@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/bottom-nav";
+import { PresenceProvider } from "@/components/messages/presence-provider";
 import { AlertsProvider } from "@/components/notifications/alerts-provider";
 import { TaskSheetProvider } from "@/components/tasks/task-sheet-provider";
 import { getCurrentEmployee } from "@/lib/session";
@@ -39,17 +40,19 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <AlertsProvider meId={me.id} initialCount={bell}>
-      <TaskSheetProvider names={names} meId={me.id} askTeams={askTeams} contacts={contacts}>
-        <div className="flex min-h-dvh">
-          <SideNav name={me.name} email={me.email} unread={unread} />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12">
-              {children}
-            </main>
+      <PresenceProvider meId={me.id}>
+        <TaskSheetProvider names={names} meId={me.id} askTeams={askTeams} contacts={contacts}>
+          <div className="flex min-h-dvh">
+            <SideNav name={me.name} email={me.email} unread={unread} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12">
+                {children}
+              </main>
+            </div>
+            <BottomNav unread={unread} />
           </div>
-          <BottomNav unread={unread} />
-        </div>
-      </TaskSheetProvider>
+        </TaskSheetProvider>
+      </PresenceProvider>
     </AlertsProvider>
   );
 }

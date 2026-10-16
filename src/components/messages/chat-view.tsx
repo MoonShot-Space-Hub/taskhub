@@ -1,29 +1,51 @@
 "use client";
 
-import { ArrowLeft, Pin, Reply, Send, SmilePlus, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  CheckCheck,
+  FileText,
+  Mic,
+  Paperclip,
+  Pin,
+  Reply,
+  Send,
+  SmilePlus,
+  Square,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
 import {
   markReadAction,
+  prepareUploadAction,
   sendMessageAction,
   toggleReactionAction,
 } from "@/app/(app)/messages/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
-import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/field";
+import { MAX_FILE_BYTES, baseMime, fileKind, humanSize, isAllowedMime } from "@/lib/chat-files";
+import { relativeDay } from "@/lib/dates";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import type { ChatMessage, Reaction } from "@/server/message-queries";
+import type { ChatFile, ChatMessage, Reaction } from "@/server/message-queries";
+import { useOnline } from "./presence-provider";
 
 const EMOJIS = ["👍", "✅", "🙏", "❤️", "😂"] as const;
 
 type Props = {
   conversationId: string;
+  kind: "dm" | "group" | "team" | "announcement" | "assistant";
   title: string;
   subtitle: string;
+  /** Direct messages: the other person, for online / last seen. */
+  otherId: string | null;
+  otherLastSeen: string | null;
   initialMessages: ChatMessage[];
-  /** Other people in this chat (for @mentions). */
+  /** When each member last read the chat (for ✓✓). */
+  initialReadAt: Record<string, string | null>;
   members: { id: string; name: string }[];
   canPost: boolean;
 };
@@ -36,40 +58,36 @@ type DbMessage = {
   created_at: string;
   reply_to: string | null;
   mentions: string[] | null;
+  file_id: string | null;
 };
 
-const fromDb = (m: DbMessage): ChatMessage => ({
-  id: m.id,
-  senderId: m.sender_id,
-  body: m.body,
-  kind: m.kind,
-  createdAt: m.created_at,
-  replyTo: m.reply_to,
-  mentions: m.mentions ?? [],
-  reactions: [],
-});
-
 function applyReaction(reactions: Reaction[], emoji: string, who: string, on: boolean): Reaction[] {
-  const list = EMOJIS.map((e) => {
+  return EMOJIS.map((e) => {
     const by = reactions.find((r) => r.emoji === e)?.by ?? [];
     if (e !== emoji) return { emoji: e, by };
     const rest = by.filter((x) => x !== who);
     return { emoji: e, by: on ? [...rest, who] : rest };
-  });
-  return list.filter((r) => r.by.length > 0);
+  }).filter((r) => r.by.length > 0);
 }
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const fileUrl = (f: ChatFile, download = false) =>
+  `/api/files/${f.id}${download ? "?download=1" : ""}`;
 
 /**
- * One chat. New messages and 👍 arrive live (Supabase Realtime, Row Level Security).
- * Reply quotes a message (like WhatsApp); typing @ suggests people in this chat.
+ * One chat, WhatsApp style: green bubbles for mine, time and ✓ / ✓✓ inside the bubble
+ * (blue when everyone has read it), photos / PDFs / voice notes, online / last seen /
+ * typing… Messages, reactions and read ticks arrive live (Supabase Realtime + RLS).
  */
 export function ChatView({
   conversationId,
+  kind,
   title,
   subtitle,
+  otherId,
+  otherLastSeen,
   initialMessages,
+  initialReadAt,
   members,
   canPost,
 }: Props) {
@@ -77,22 +95,43 @@ export function ChatView({
   const te = useTranslations("errors");
   const format = useFormatter();
   const { names, meId, openNewTask } = useTaskSheet();
+  const online = useOnline();
   const [messages, setMessages] = useState(initialMessages);
+  const [readAt, setReadAt] = useState(initialReadAt);
+  const [typing, setTyping] = useState<Record<string, number>>({});
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [picked, setPicked] = useState<{ id: string; name: string }[]>([]);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [reactFor, setReactFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [recording, setRecording] = useState<{ started: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [pending, startTransition] = useTransition();
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const sendOnStop = useRef(false);
+  const typingChannel = useRef<ReturnType<
+    ReturnType<typeof createBrowserSupabase>["channel"]
+  > | null>(null);
+  const lastTypingSent = useRef(0);
 
   const nameOf = (id: string | null) => (id ? (names.people[id] ?? "—") : t("system"));
 
-  // Live updates for this chat: new messages and reactions.
+  // Live: new messages, reactions, read ticks and "typing…".
   useEffect(() => {
     const supabase = createBrowserSupabase();
+    const loadFile = async (id: string): Promise<ChatFile | null> => {
+      const { data } = await supabase
+        .from("files")
+        .select("id, name, mime, size")
+        .eq("id", id)
+        .maybeSingle();
+      return (data as ChatFile | null) ?? null;
+    };
     const channel = supabase
       .channel(`chat:${conversationId}`)
       .on(
@@ -103,10 +142,34 @@ export function ChatView({
           table: "messages",
           filter: `conversation_id=eq.${conversationId}`,
         },
-        (payload) => {
-          const m = fromDb(payload.new as DbMessage);
-          setMessages((list) => (list.some((x) => x.id === m.id) ? list : [...list, m]));
-          if (m.senderId !== meId) void markReadAction(conversationId);
+        async (payload) => {
+          const m = payload.new as DbMessage;
+          const file = m.file_id ? await loadFile(m.file_id) : null;
+          setMessages((list) =>
+            list.some((x) => x.id === m.id)
+              ? list
+              : [
+                  ...list,
+                  {
+                    id: m.id,
+                    senderId: m.sender_id,
+                    body: m.body,
+                    kind: m.kind,
+                    createdAt: m.created_at,
+                    replyTo: m.reply_to,
+                    mentions: m.mentions ?? [],
+                    reactions: [],
+                    file,
+                  },
+                ],
+          );
+          if (m.sender_id) {
+            const sender = m.sender_id;
+            setTyping((map) =>
+              Object.fromEntries(Object.entries(map).filter(([id]) => id !== sender)),
+            );
+          }
+          if (m.sender_id !== meId) void markReadAction(conversationId);
         },
       )
       .on(
@@ -132,17 +195,84 @@ export function ChatView({
           );
         },
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "conversation_members",
+          filter: `conversation_id=eq.${conversationId}`,
+        },
+        (payload) => {
+          const r = payload.new as { employee_id: string; last_read_at: string | null };
+          setReadAt((map) => ({ ...map, [r.employee_id]: r.last_read_at }));
+        },
+      )
       .subscribe();
+
+    const typingCh = supabase
+      .channel(`typing:${conversationId}`)
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        const by = (payload as { by?: string }).by;
+        if (by && by !== meId) setTyping((map) => ({ ...map, [by]: Date.now() }));
+      })
+      .subscribe();
+    typingChannel.current = typingCh;
+
     return () => {
       void supabase.removeChannel(channel);
+      void supabase.removeChannel(typingCh);
+      typingChannel.current = null;
     };
   }, [conversationId, meId]);
+
+  // Clock for "typing…" expiry and the recording timer.
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
 
-  // --- @mentions --------------------------------------------------------------
+  const typingNow = Object.entries(typing)
+    .filter(([, at]) => now - at < 4000)
+    .map(([id]) => id);
+
+  // --- header status ------------------------------------------------------------
+  const status = (() => {
+    if (typingNow.length > 0) {
+      return kind === "dm"
+        ? t("typing")
+        : t("typingName", { name: nameOf(typingNow[0]!).split(" ")[0]! });
+    }
+    if (kind === "dm" && otherId) {
+      if (online.has(otherId)) return t("online");
+      if (otherLastSeen) {
+        const d = new Date(otherLastSeen);
+        const sameDay = d.toDateString() === new Date().toDateString();
+        return t("lastSeen", {
+          when: sameDay
+            ? t("todayAt", { time: format.dateTime(d, { hour: "numeric", minute: "2-digit" }) })
+            : format.dateTime(d, {
+                day: "numeric",
+                month: "short",
+                hour: "numeric",
+                minute: "2-digit",
+              }),
+        });
+      }
+    }
+    return subtitle;
+  })();
+
+  // --- read ticks ---------------------------------------------------------------
+  const others = Object.keys(readAt).filter((id) => id !== meId);
+  const readByAll = (m: ChatMessage) =>
+    others.length > 0 && others.every((id) => (readAt[id] ?? "") >= m.createdAt);
+
+  // --- @mentions ----------------------------------------------------------------
   const suggestions =
     mentionQuery === null
       ? []
@@ -152,17 +282,23 @@ export function ChatView({
 
   function onTextChange(value: string, caret: number) {
     setText(value);
-    const before = value.slice(0, caret);
-    const match = /(^|\s)@([^\s@]{0,30})$/.exec(before);
+    const match = /(^|\s)@([^\s@]{0,30})$/.exec(value.slice(0, caret));
     setMentionQuery(match && members.length > 0 ? (match[2] ?? "") : null);
+    if (value && Date.now() - lastTypingSent.current > 2500) {
+      lastTypingSent.current = Date.now();
+      void typingChannel.current?.send({
+        type: "broadcast",
+        event: "typing",
+        payload: { by: meId },
+      });
+    }
   }
 
   function pickMention(person: { id: string; name: string }) {
     const el = inputRef.current;
     const caret = el?.selectionStart ?? text.length;
     const before = text.slice(0, caret).replace(/@([^\s@]{0,30})$/, `@${person.name} `);
-    const next = before + text.slice(caret);
-    setText(next);
+    setText(before + text.slice(caret));
     setPicked((list) => (list.some((p) => p.id === person.id) ? list : [...list, person]));
     setMentionQuery(null);
     requestAnimationFrame(() => {
@@ -172,8 +308,35 @@ export function ChatView({
   }
 
   // --- sending ------------------------------------------------------------------
-  function send(event: React.FormEvent) {
-    event.preventDefault();
+  function addLocal(
+    id: string,
+    body: string,
+    file: ChatFile | null,
+    reply: ChatMessage | null,
+    mentions: string[],
+  ) {
+    setMessages((list) =>
+      list.some((x) => x.id === id)
+        ? list
+        : [
+            ...list,
+            {
+              id,
+              senderId: meId,
+              body,
+              kind: "text",
+              createdAt: new Date().toISOString(),
+              replyTo: reply?.id ?? null,
+              mentions,
+              reactions: [],
+              file,
+            },
+          ],
+    );
+  }
+
+  function send(event?: React.FormEvent) {
+    event?.preventDefault();
     const body = text.trim();
     if (!body) return;
     const mentions = picked.filter((p) => body.includes(`@${p.name}`)).map((p) => p.id);
@@ -189,36 +352,94 @@ export function ChatView({
         setReplyTo(null);
         setPicked([]);
         setMentionQuery(null);
-        if (result.id) {
-          const id = result.id;
-          setMessages((list) =>
-            list.some((x) => x.id === id)
-              ? list
-              : [
-                  ...list,
-                  {
-                    id,
-                    senderId: meId,
-                    body,
-                    kind: "text",
-                    createdAt: new Date().toISOString(),
-                    replyTo: reply?.id ?? null,
-                    mentions,
-                    reactions: [],
-                  },
-                ],
-          );
-        }
+        if (result.id) addLocal(result.id, body, null, reply, mentions);
       } else {
         setError(te(`chat.${result.error}`));
       }
     });
   }
 
+  async function sendFile(blob: Blob, name: string) {
+    const mime = baseMime(blob.type || "application/octet-stream");
+    if (!isAllowedMime(mime)) return setError(t("fileType"));
+    if (blob.size > MAX_FILE_BYTES) return setError(te("fileTooBig"));
+    setError(null);
+    setUploading(true);
+    try {
+      const prepared = await prepareUploadAction(conversationId, { name, mime, size: blob.size });
+      if (!prepared.ok) {
+        setError(
+          prepared.error === "fileTooBig"
+            ? te("fileTooBig")
+            : prepared.error === "fileType"
+              ? t("fileType")
+              : te("generic"),
+        );
+        return;
+      }
+      const supabase = createBrowserSupabase();
+      const { error: uploadError } = await supabase.storage
+        .from("chat-files")
+        .uploadToSignedUrl(prepared.path, prepared.token, blob, { contentType: mime });
+      if (uploadError) throw uploadError;
+      const caption = text.trim();
+      const reply = replyTo;
+      const result = await sendMessageAction(conversationId, caption, {
+        replyTo: reply?.id ?? null,
+        file: { path: prepared.path, name, mime, size: blob.size },
+      });
+      if (!result.ok) throw new Error(result.error);
+      setText("");
+      setReplyTo(null);
+      // The live update brings the file details; until then show the message without them.
+    } catch {
+      setError(te("generic"));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function startRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      toast.error(t("voiceNotSupported"));
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg"].find((m) =>
+        MediaRecorder.isTypeSupported(m),
+      );
+      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        recorderRef.current = null;
+        if (!sendOnStop.current) return; // cancelled
+        const blob = new Blob(chunks, { type: baseMime(recorder.mimeType || "audio/webm") });
+        const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+        void sendFile(
+          blob,
+          `voice-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${ext}`,
+        );
+      };
+      recorder.start();
+      recorderRef.current = recorder;
+      setRecording({ started: Date.now() });
+    } catch {
+      toast.error(t("micBlocked"));
+    }
+  }
+
+  function stopRecording(sendIt: boolean) {
+    sendOnStop.current = sendIt;
+    recorderRef.current?.stop();
+    setRecording(null);
+  }
+
   function react(message: ChatMessage, emoji: string) {
     setReactFor(null);
     const mine = message.reactions.find((r) => r.emoji === emoji)?.by.includes(meId) ?? false;
-    // Show it at once; the live update confirms it.
     setMessages((list) =>
       list.map((m) =>
         m.id === message.id
@@ -229,19 +450,16 @@ export function ChatView({
     void toggleReactionAction(message.id, emoji);
   }
 
-  function startReply(message: ChatMessage) {
-    setReplyTo(message);
-    inputRef.current?.focus();
-  }
-
   // --- rendering ----------------------------------------------------------------
   const time = (iso: string) =>
     format.dateTime(new Date(iso), { hour: "numeric", minute: "2-digit" });
-  const day = (iso: string) =>
-    format.dateTime(new Date(iso), { weekday: "long", day: "numeric", month: "long" });
+  const day = (iso: string) => {
+    const rel = relativeDay(iso, new Date(now));
+    if (rel) return t(rel);
+    return format.dateTime(new Date(iso), { weekday: "long", day: "numeric", month: "long" });
+  };
 
-  /** Shows @Name in bold for people who were really mentioned. */
-  function renderBody(m: ChatMessage, mine: boolean) {
+  function renderBody(m: ChatMessage) {
     const mentionNames = m.mentions.map((id) => names.people[id]).filter(Boolean) as string[];
     if (mentionNames.length === 0) return m.body;
     const pattern = new RegExp(
@@ -250,11 +468,7 @@ export function ChatView({
     );
     return m.body.split(pattern).map((part, i) =>
       i % 2 === 1 ? (
-        <strong
-          key={i}
-          className={cn("font-bold", mine ? "underline" : "text-ink")}
-          aria-label={part === `@${names.people[meId]}` ? t("mentionedYou") : undefined}
-        >
+        <strong key={i} className="font-semibold text-tick-read">
           {part}
         </strong>
       ) : (
@@ -263,11 +477,67 @@ export function ChatView({
     );
   }
 
-  const snippet = (m: ChatMessage) => (m.body.length > 90 ? `${m.body.slice(0, 89)}…` : m.body);
+  function renderFile(f: ChatFile) {
+    const k = fileKind(f.mime);
+    if (k === "image") {
+      return (
+        <a
+          href={fileUrl(f)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="-mx-1 -mt-1 mb-1 block"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={fileUrl(f)}
+            alt={f.name}
+            loading="lazy"
+            className="max-h-72 w-full max-w-64 rounded-lg object-cover"
+          />
+        </a>
+      );
+    }
+    if (k === "audio") {
+      return (
+        <audio controls preload="none" src={fileUrl(f)} className="my-1 w-60 max-w-full">
+          <a href={fileUrl(f, true)}>{t("voiceMessage")}</a>
+        </audio>
+      );
+    }
+    return (
+      <a
+        href={fileUrl(f)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mb-1 flex min-h-12 items-center gap-2 rounded-lg bg-black/5 px-2 py-2 dark:bg-white/10"
+      >
+        <FileText className="size-6 shrink-0 text-red" aria-hidden />
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{f.name}</span>
+          <span className="block text-xs opacity-70">PDF · {humanSize(f.size)}</span>
+        </span>
+      </a>
+    );
+  }
+
+  const snippet = (m: ChatMessage) => {
+    const base =
+      m.body ||
+      (m.file
+        ? fileKind(m.file.mime) === "image"
+          ? `📷 ${t("photo")}`
+          : fileKind(m.file.mime) === "audio"
+            ? `🎤 ${t("voiceMessage")}`
+            : `📄 ${m.file.name}`
+        : "");
+    return base.length > 90 ? `${base.slice(0, 89)}…` : base;
+  };
+  const busy = pending || uploading;
+  const seconds = recording ? Math.floor((now - recording.started) / 1000) : 0;
 
   return (
     <div className="flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-[calc(100dvh-5rem)]">
-      <header className="flex min-h-14 items-center gap-2 border-b border-line px-2 py-2 lg:px-4">
+      <header className="flex min-h-14 items-center gap-2 border-b border-line bg-surface px-2 py-2 lg:px-4">
         <Link
           href="/messages"
           className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken lg:hidden"
@@ -275,108 +545,155 @@ export function ChatView({
         >
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
+        <span
+          className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-wa-green/15 font-bold text-wa-green"
+          aria-hidden
+        >
+          {title.slice(0, 1).toUpperCase()}
+          {kind === "dm" && otherId && online.has(otherId) && (
+            <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-wa-green" />
+          )}
+        </span>
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold">{title}</h1>
-          {subtitle && <p className="truncate text-sm text-muted">{subtitle}</p>}
+          <h1 className="truncate text-lg leading-tight font-semibold">{title}</h1>
+          {status && (
+            <p
+              className={cn(
+                "truncate text-sm",
+                typingNow.length > 0 || status === t("online") ? "text-wa-green" : "text-muted",
+              )}
+              aria-live="polite"
+            >
+              {status}
+            </p>
+          )}
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4 lg:px-6">
-        {messages.length === 0 && <p className="py-10 text-center text-muted">{t("empty")}</p>}
-        <ol className="flex flex-col gap-2">
+      <div className="flex-1 overflow-y-auto bg-chat-bg px-3 py-4 lg:px-8">
+        {messages.length === 0 && (
+          <p className="mx-auto mt-6 max-w-xs rounded-lg bg-surface/80 px-3 py-2 text-center text-sm text-muted">
+            {t("empty")}
+          </p>
+        )}
+        <ol className="flex flex-col gap-1">
           {messages.map((m, i) => {
             const mine = m.senderId === meId;
             const prev = messages[i - 1];
             const newDay =
               !prev ||
               new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
-            const showName = !mine && (!prev || prev.senderId !== m.senderId || newDay);
+            const firstOfRun = !prev || prev.senderId !== m.senderId || newDay;
+            const showName = !mine && kind !== "dm" && firstOfRun;
             const quoted = m.replyTo ? messages.find((x) => x.id === m.replyTo) : null;
             const mentionsMe = m.mentions.includes(meId);
+            const read = mine && readByAll(m);
             return (
-              <li key={m.id} id={`msg-${m.id}`} className="flex scroll-mt-4 flex-col">
+              <li
+                key={m.id}
+                id={`msg-${m.id}`}
+                className={cn("flex scroll-mt-4 flex-col", firstOfRun && "mt-2")}
+              >
                 {newDay && (
-                  <p className="my-2 self-center rounded-full bg-sunken px-3 py-1 text-xs text-muted">
+                  <p className="my-2 self-center rounded-lg bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
                     {day(m.createdAt)}
                   </p>
                 )}
                 <div
                   className={cn(
-                    "flex max-w-[85%] flex-col",
+                    "group flex max-w-[85%] flex-col lg:max-w-[65%]",
                     mine ? "items-end self-end" : "items-start self-start",
                   )}
                 >
-                  {showName && (
-                    <span className="px-1 text-xs font-semibold text-muted">
-                      {nameOf(m.senderId)}
-                    </span>
-                  )}
                   <div
                     className={cn(
-                      "rounded-2xl px-3 py-2 break-words whitespace-pre-wrap",
-                      mine ? "rounded-br-sm bg-ink text-ink-foreground" : "rounded-bl-sm bg-sunken",
+                      "relative rounded-lg px-2.5 pt-1.5 pb-1 text-bubble-text shadow-xs",
+                      mine ? "bg-bubble-mine" : "bg-bubble-other",
+                      firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
                       mentionsMe && !mine && "ring-2 ring-haldi",
                     )}
                   >
+                    {showName && (
+                      <span className="block text-xs font-semibold text-wa-green">
+                        {nameOf(m.senderId)}
+                      </span>
+                    )}
                     {m.replyTo && (
                       <a
                         href={quoted ? `#msg-${quoted.id}` : undefined}
-                        className={cn(
-                          "mb-1 block rounded-lg border-l-4 px-2 py-1 text-sm",
-                          mine ? "border-ink-foreground/70 bg-white/15" : "border-ink bg-surface",
-                        )}
+                        className="mb-1 block rounded-md border-l-4 border-wa-green bg-black/5 px-2 py-1 text-sm dark:bg-white/10"
                       >
-                        <span className="block font-semibold">
+                        <span className="block font-semibold text-wa-green">
                           {quoted ? nameOf(quoted.senderId) : t("reply")}
                         </span>
-                        <span className="line-clamp-2 opacity-90">
+                        <span className="line-clamp-2 opacity-80">
                           {quoted ? snippet(quoted) : t("olderMessage")}
                         </span>
                       </a>
                     )}
-                    {renderBody(m, mine)}
+                    {m.file && renderFile(m.file)}
+                    {m.body && (
+                      <span className="break-words whitespace-pre-wrap">
+                        {renderBody(m)}
+                        {/* space so the time never covers the last word */}
+                        <span className="inline-block w-16" aria-hidden />
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        "float-right -mb-0.5 ml-2 flex items-center gap-0.5 text-[11px] opacity-70",
+                        !m.body && "mt-0.5",
+                      )}
+                    >
+                      {time(m.createdAt)}
+                      {mine &&
+                        (read ? (
+                          <CheckCheck
+                            className="size-4 text-tick-read opacity-100"
+                            aria-label={t("read")}
+                          />
+                        ) : others.length > 0 ? (
+                          <Check className="size-4" aria-label={t("sent")} />
+                        ) : null)}
+                    </span>
                   </div>
 
                   {m.reactions.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-1">
+                    <div className="-mt-1 flex flex-wrap gap-1 px-1">
                       {m.reactions.map((r) => {
                         const byMe = r.by.includes(meId);
+                        const who = r.by
+                          .map((id) => (id === meId ? t("you") : nameOf(id)))
+                          .join(", ");
                         return (
                           <button
                             key={r.emoji}
                             type="button"
                             onClick={() => react(m, r.emoji)}
                             aria-pressed={byMe}
-                            aria-label={t("reactedBy", {
-                              emoji: r.emoji,
-                              names: r.by
-                                .map((id) => (id === meId ? t("you") : nameOf(id)))
-                                .join(", "),
-                            })}
-                            title={r.by
-                              .map((id) => (id === meId ? t("you") : nameOf(id)))
-                              .join(", ")}
+                            aria-label={t("reactedBy", { emoji: r.emoji, names: who })}
+                            title={who}
                             className={cn(
-                              "inline-flex min-h-8 items-center gap-1 rounded-full border px-2 text-sm",
-                              byMe
-                                ? "border-ink bg-ink/10 font-semibold"
-                                : "border-line bg-surface",
+                              "inline-flex min-h-7 items-center gap-1 rounded-full border bg-surface px-1.5 text-xs shadow-xs",
+                              byMe ? "border-wa-green font-semibold" : "border-line",
                             )}
                           >
-                            {r.emoji} {r.by.length}
+                            {r.emoji} {r.by.length > 1 && r.by.length}
                           </button>
                         );
                       })}
                     </div>
                   )}
 
-                  <span className="flex flex-wrap items-center gap-0.5 px-1 text-xs text-muted">
-                    {time(m.createdAt)}
+                  <span className="flex flex-wrap items-center gap-0.5 px-1 text-xs text-muted opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
                     {canPost && (
                       <button
                         type="button"
-                        onClick={() => startReply(m)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold text-ink hover:bg-sunken"
+                        onClick={() => {
+                          setReplyTo(m);
+                          inputRef.current?.focus();
+                        }}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5"
                       >
                         <Reply className="size-3.5" aria-hidden /> {t("reply")}
                       </button>
@@ -386,7 +703,7 @@ export function ChatView({
                       onClick={() => setReactFor(reactFor === m.id ? null : m.id)}
                       aria-expanded={reactFor === m.id}
                       aria-label={t("react")}
-                      className="inline-flex min-h-9 items-center rounded-full px-2 text-ink hover:bg-sunken"
+                      className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5"
                     >
                       <SmilePlus className="size-4" aria-hidden />
                     </button>
@@ -394,11 +711,11 @@ export function ChatView({
                       type="button"
                       onClick={() =>
                         openNewTask({
-                          title: m.body.slice(0, 300),
+                          title: (m.body || m.file?.name || "").slice(0, 300),
                           from: { kind: "message", id: m.id },
                         })
                       }
-                      className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold text-ink hover:bg-sunken"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5"
                     >
                       <Pin className="size-3.5" aria-hidden /> {t("makeTask")}
                     </button>
@@ -408,7 +725,7 @@ export function ChatView({
                     <div
                       role="group"
                       aria-label={t("react")}
-                      className="mt-1 flex gap-1 rounded-full border border-line bg-surface p-1 shadow-sm"
+                      className="flex gap-1 rounded-full border border-line bg-surface p-1 shadow-md"
                     >
                       {EMOJIS.map((emoji) => (
                         <button
@@ -431,11 +748,11 @@ export function ChatView({
       </div>
 
       {canPost ? (
-        <div className="border-t border-line">
+        <div className="border-t border-line bg-surface">
           {replyTo && (
-            <div className="flex items-start gap-2 border-b border-line bg-sunken/60 px-3 py-2">
-              <div className="min-w-0 flex-1 border-l-4 border-ink pl-2 text-sm">
-                <p className="font-semibold">
+            <div className="flex items-start gap-2 px-3 pt-2">
+              <div className="min-w-0 flex-1 rounded-md border-l-4 border-wa-green bg-sunken px-2 py-1 text-sm">
+                <p className="font-semibold text-wa-green">
                   {t("replyingTo", { name: nameOf(replyTo.senderId) })}
                 </p>
                 <p className="truncate text-muted">{snippet(replyTo)}</p>
@@ -467,59 +784,129 @@ export function ChatView({
                       i === 0 && "bg-sunken/60",
                     )}
                   >
-                    <span className="font-semibold text-ink">@</span>
+                    <span className="font-semibold text-wa-green">@</span>
                     {p.name}
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <form onSubmit={send} className="flex items-end gap-2 p-2 lg:p-3">
-            <label className="sr-only" htmlFor="message">
-              {t("typeMessage")}
-            </label>
-            <textarea
-              id="message"
-              ref={inputRef}
-              rows={1}
-              value={text}
-              maxLength={10000}
-              onChange={(e) =>
-                onTextChange(e.target.value, e.target.selectionStart ?? e.target.value.length)
-              }
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && mentionQuery !== null) {
-                  setMentionQuery(null);
-                  return;
+
+          {recording ? (
+            <div className="flex items-center gap-3 p-2 lg:p-3">
+              <button
+                type="button"
+                onClick={() => stopRecording(false)}
+                className="flex size-12 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                aria-label={t("cancelVoice")}
+              >
+                <X className="size-5" aria-hidden />
+              </button>
+              <span
+                className="flex flex-1 items-center gap-2 font-semibold text-red"
+                aria-live="polite"
+              >
+                <span className="size-3 animate-pulse rounded-full bg-red" aria-hidden />
+                {t("recording")} {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+              </span>
+              <button
+                type="button"
+                onClick={() => stopRecording(true)}
+                className="flex size-12 items-center justify-center rounded-full bg-wa-green text-white"
+                aria-label={t("sendVoice")}
+              >
+                <Send className="size-5" aria-hidden />
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={send} className="flex items-end gap-1.5 p-2 lg:p-3">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*,application/pdf"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) void sendFile(f, f.name);
+                }}
+              />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => fileRef.current?.click()}
+                className="flex size-12 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                aria-label={t("attach")}
+              >
+                <Paperclip className="size-5" aria-hidden />
+              </button>
+              <label className="sr-only" htmlFor="message">
+                {t("typeMessage")}
+              </label>
+              <textarea
+                id="message"
+                ref={inputRef}
+                rows={1}
+                value={text}
+                maxLength={10000}
+                onChange={(e) =>
+                  onTextChange(e.target.value, e.target.selectionStart ?? e.target.value.length)
                 }
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  if (suggestions[0]) pickMention(suggestions[0]);
-                  else e.currentTarget.form?.requestSubmit();
-                }
-              }}
-              placeholder={members.length > 0 ? t("typeMessageMention") : t("typeMessage")}
-              className="max-h-36 min-h-12 flex-1 resize-none rounded-xl border border-line bg-surface px-3 py-3 text-base placeholder:text-muted"
-            />
-            <Button
-              type="submit"
-              size="icon"
-              className="size-12"
-              disabled={pending || !text.trim()}
-              aria-label={t("send")}
-            >
-              <Send />
-            </Button>
-          </form>
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && mentionQuery !== null) {
+                    setMentionQuery(null);
+                    return;
+                  }
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (suggestions[0]) pickMention(suggestions[0]);
+                    else e.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                placeholder={members.length > 0 ? t("typeMessageMention") : t("typeMessage")}
+                className="max-h-36 min-h-12 flex-1 resize-none rounded-3xl border border-line bg-surface px-4 py-3 text-base placeholder:text-muted"
+              />
+              {text.trim() ? (
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-wa-green text-white disabled:opacity-50"
+                  aria-label={t("send")}
+                >
+                  <Send className="size-5" aria-hidden />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void startRecording()}
+                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-wa-green text-white disabled:opacity-50"
+                  aria-label={t("recordVoice")}
+                >
+                  {uploading ? (
+                    <Square className="size-4 animate-pulse" aria-hidden />
+                  ) : (
+                    <Mic className="size-5" aria-hidden />
+                  )}
+                </button>
+              )}
+            </form>
+          )}
         </div>
       ) : (
         <p className="border-t border-line px-4 py-3 text-center text-sm text-muted">
           {t("announcementsOnly")}
         </p>
       )}
-      {error && (
+      {(error || uploading) && (
         <div className="px-3 pb-3">
-          <ErrorText>{error}</ErrorText>
+          {uploading ? (
+            <p className="text-sm text-muted">{t("uploading")}</p>
+          ) : (
+            <ErrorText>{error}</ErrorText>
+          )}
         </div>
       )}
     </div>
