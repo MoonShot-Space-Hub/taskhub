@@ -143,7 +143,9 @@
     "noChatsFound": "No chat with that name.",
     "pinned": "Pinned",
     "pinChat": "Pin {name} to the top",
-    "unpinChat": "Unpin {name}"
+    "unpinChat": "Unpin {name}",
+    "sending": "Sending",
+    "notSentRetry": "Not sent. Tap to try again"
   },
   "askTeam": {
     "title": "Ask another team",
@@ -783,5 +785,11 @@
     "cancelConfirm": "Cancel this meeting? Everyone invited will be told.",
     "cancelMeeting": "Cancel meeting",
     "cancelledToast": "Meeting cancelled"
+  },
+  "live": {
+    "offline": "No internet. Showing saved data.",
+    "newVersion": "New version. Tap to update",
+    "refreshing": "Refreshing…",
+    "pullToRefresh": "Pull down to refresh"
   }
 }

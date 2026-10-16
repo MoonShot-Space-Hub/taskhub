@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/bottom-nav";
+import { LiveRefresh } from "@/components/live/live-refresh";
+import { PullToRefresh } from "@/components/live/pull-to-refresh";
 import { PresenceProvider } from "@/components/messages/presence-provider";
 import { AlertsProvider } from "@/components/notifications/alerts-provider";
 import { TaskSheetProvider } from "@/components/tasks/task-sheet-provider";
@@ -50,6 +52,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               </main>
             </div>
             <BottomNav unread={unread} />
+            <LiveRefresh meId={me.id} />
+            <PullToRefresh />
           </div>
         </TaskSheetProvider>
       </PresenceProvider>

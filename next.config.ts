@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  // Each deploy gets its own id, so open phones can offer "New version – tap to update".
+  env: {
+    NEXT_PUBLIC_BUILD_ID:
+      process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "dev",
+  },
   // The alert service worker must never be cached, so updates reach phones at once.
   async headers() {
     return [

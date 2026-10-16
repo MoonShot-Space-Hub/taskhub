@@ -48,8 +48,17 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
   useEffect(reload, [reload]);
 
   const today = istDate();
-  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, success?: string) => {
+  /**
+   * Runs a change. `instant` shows the result at once (stamp, tick); if saving fails
+   * the panel reloads the real state and says why.
+   */
+  const run = (
+    fn: () => Promise<{ ok: boolean; error?: string }>,
+    success?: string,
+    instant?: (d: TaskSheetData) => TaskSheetData,
+  ) => {
     setError(null);
+    if (instant) setData((d) => (d ? instant(d) : d));
     startTransition(async () => {
       const result = await fn();
       if (result.ok) {
@@ -57,6 +66,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
         setPanel(null);
         reload();
       } else {
+        if (instant) reload();
         setError(te(`task.${result.error ?? "generic"}`));
       }
     });
@@ -142,7 +152,16 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
           canEdit={can.update && open}
           pending={pending}
           onAdd={(body) => run(() => addStepAction(task.id, body))}
-          onToggle={(id, isDone) => run(() => setStepDoneAction(id, isDone))}
+          onToggle={(id, isDone) =>
+            run(
+              () => setStepDoneAction(id, isDone),
+              undefined,
+              (d) => ({
+                ...d,
+                steps: d.steps.map((st) => (st.id === id ? { ...st, done: isDone } : st)),
+              }),
+            )
+          }
           onRemove={(id) => run(() => removeStepAction(id))}
         />
 
@@ -158,7 +177,13 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
             <Button
               variant="secondary"
               disabled={pending}
-              onClick={() => run(() => changeStatusAction(task.id, "start"))}
+              onClick={() =>
+                run(
+                  () => changeStatusAction(task.id, "start"),
+                  undefined,
+                  (d) => withStatus(d, "in_progress"),
+                )
+              }
             >
               <Play /> {t("start")}
             </Button>
@@ -166,7 +191,13 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
           {can.update && open && (
             <Button
               disabled={pending}
-              onClick={() => run(() => changeStatusAction(task.id, "done"))}
+              onClick={() =>
+                run(
+                  () => changeStatusAction(task.id, "done"),
+                  undefined,
+                  (d) => withStatus(d, "done"),
+                )
+              }
             >
               <CheckCheck /> {t("markDone")}
             </Button>
@@ -185,7 +216,13 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
             <Button
               variant="secondary"
               disabled={pending}
-              onClick={() => run(() => changeStatusAction(task.id, "reopen"))}
+              onClick={() =>
+                run(
+                  () => changeStatusAction(task.id, "reopen"),
+                  undefined,
+                  (d) => withStatus(d, "in_progress"),
+                )
+              }
             >
               <RotateCcw /> {t("reopen")}
             </Button>
@@ -199,7 +236,13 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
             <Button
               variant="secondary"
               disabled={pending}
-              onClick={() => run(() => changeStatusAction(task.id, "hold"))}
+              onClick={() =>
+                run(
+                  () => changeStatusAction(task.id, "hold"),
+                  undefined,
+                  (d) => withStatus(d, "on_hold"),
+                )
+              }
             >
               <Pause /> {t("hold")}
             </Button>
@@ -225,7 +268,13 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
         {panel === "blocked" && (
           <BlockedPanel
             pending={pending}
-            onSave={(text) => run(() => changeStatusAction(task.id, "blocked", text))}
+            onSave={(text) =>
+              run(
+                () => changeStatusAction(task.id, "blocked", text),
+                undefined,
+                (d) => withStatus(d, "blocked", text),
+              )
+            }
           />
         )}
         {panel === "moreTime" && (
@@ -322,6 +371,15 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
     if (field === "repeat") return tr(value as Repeat);
     return value;
   }
+}
+
+/** The task as it will look after a status change (shown before the server answers). */
+function withStatus(
+  d: TaskSheetData,
+  status: TaskSheetData["task"]["status"],
+  blocker = "",
+): TaskSheetData {
+  return { ...d, task: { ...d.task, status, blocker: status === "blocked" ? blocker : "" } };
 }
 
 function BlockedPanel({ pending, onSave }: { pending: boolean; onSave: (text: string) => void }) {
