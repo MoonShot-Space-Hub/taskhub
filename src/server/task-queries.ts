@@ -3,11 +3,12 @@ import { cache } from "react";
 import { addDays, istDate } from "@/lib/dates";
 import { createSessionClient } from "@/lib/supabase/server";
 import type { Priority, TaskRow, TaskStatus } from "@/lib/tasks/model";
+import type { Repeat } from "@/lib/tasks/repeat";
 
 /** Reads go through the signed-in person's session: Row Level Security decides. */
 
 export const TASK_COLUMNS =
-  "id, code, title, owner_id, created_by, team_id, due_date, priority, status, progress, blocker, done_at, created_at, last_update_at";
+  "id, code, title, owner_id, created_by, team_id, due_date, priority, status, progress, blocker, done_at, created_at, last_update_at, steps_total, steps_done, repeat";
 
 type DbTask = {
   id: string;
@@ -24,6 +25,9 @@ type DbTask = {
   done_at: string | null;
   created_at: string;
   last_update_at: string;
+  steps_total: number;
+  steps_done: number;
+  repeat: Repeat;
 };
 
 export function toTaskRow(r: DbTask): TaskRow {
@@ -42,6 +46,9 @@ export function toTaskRow(r: DbTask): TaskRow {
     doneAt: r.done_at,
     createdAt: r.created_at,
     lastUpdateAt: r.last_update_at,
+    stepsTotal: r.steps_total,
+    stepsDone: r.steps_done,
+    repeat: r.repeat,
   };
 }
 
@@ -67,6 +74,7 @@ async function loadVisibleTasksOnce(recentDays = 21): Promise<TaskRow[]> {
 export type TaskDetail = {
   task: TaskRow & { details: string; source: string };
   comments: { id: string; authorId: string | null; body: string; createdAt: string }[];
+  steps: { id: string; body: string; done: boolean; doneBy: string | null }[];
   history: {
     id: number;
     actorId: string | null;
@@ -81,7 +89,7 @@ export type TaskDetail = {
 
 export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null> {
   const supabase = await createSessionClient();
-  const [task, comments, history, approvals] = await Promise.all([
+  const [task, comments, history, approvals, steps] = await Promise.all([
     supabase
       .from("tasks")
       .select(`${TASK_COLUMNS}, details, source`)
@@ -105,6 +113,13 @@ export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null>
       .eq("kind", "more_time")
       .eq("status", "pending")
       .maybeSingle(),
+    supabase
+      .from("task_steps")
+      .select("id, body, done_at, done_by")
+      .eq("task_id", taskId)
+      .is("removed_at", null)
+      .order("position")
+      .order("created_at"),
   ]);
   if (!task.data) return null;
 
@@ -115,6 +130,12 @@ export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null>
       authorId: c.author_id as string | null,
       body: c.body as string,
       createdAt: c.created_at as string,
+    })),
+    steps: (steps.data ?? []).map((s) => ({
+      id: s.id as string,
+      body: s.body as string,
+      done: s.done_at !== null,
+      doneBy: s.done_by as string | null,
     })),
     history: (history.data ?? []).map((h) => ({
       id: h.id as number,

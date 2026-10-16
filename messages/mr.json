@@ -107,7 +107,16 @@
     "announcementHint": "कंपनीतील सर्वजण",
     "members": "{count, plural, one {# व्यक्ती} other {# लोक}}",
     "messagePerson": "{name} यांना संदेश",
-    "unread": "{count, plural, one {# न वाचलेला संदेश} other {# न वाचलेले संदेश}}"
+    "unread": "{count, plural, one {# न वाचलेला संदेश} other {# न वाचलेले संदेश}}",
+    "reply": "उत्तर द्या",
+    "replyingTo": "{name} यांना उत्तर",
+    "cancelReply": "उत्तर रद्द करा",
+    "react": "प्रतिक्रिया",
+    "reactedBy": "{names} कडून {emoji}",
+    "mentionedYou": "तुमचा उल्लेख",
+    "mentionSomeone": "कोणाचा तरी उल्लेख करा",
+    "olderMessage": "आधीचा संदेश",
+    "typeMessageMention": "संदेश लिहा · उल्लेखासाठी @"
   },
   "askTeam": {
     "title": "दुसऱ्या टीमला विचारा",
@@ -233,12 +242,19 @@
     "doneOn": "{date} ला पूर्ण",
     "from": "{name} कडून",
     "high": "जास्त महत्त्वाचे",
-    "readOnly": "तुम्ही टीमची कामे पाहू शकता आणि त्यावर टिप्पणी देऊ शकता."
+    "readOnly": "तुम्ही टीमची कामे पाहू शकता आणि त्यावर टिप्पणी देऊ शकता.",
+    "repeats": "पुन्हा होते"
   },
   "priority": {
     "low": "कमी",
     "medium": "मध्यम",
     "high": "जास्त"
+  },
+  "repeat": {
+    "none": "कधीच नाही",
+    "daily": "रोज",
+    "weekly": "दर आठवड्याला",
+    "monthly": "दर महिन्याला"
   },
   "taskNew": {
     "title": "नवीन काम",
@@ -255,7 +271,9 @@
     "details": "अधिक माहिती (ऐच्छिक)",
     "create": "काम जोडा",
     "creating": "जोडत आहे…",
-    "created": "काम {code} जोडले."
+    "created": "काम {code} जोडले.",
+    "repeat": "पुन्हा करायचे?",
+    "repeatHint": "पूर्ण झाल्यावर पुढचे काम आपोआप दिसेल."
   },
   "taskSheet": {
     "loading": "काम उघडत आहे…",
@@ -301,7 +319,21 @@
       "priority": "महत्त्व",
       "status": "स्थिती",
       "progress": "प्रगती",
-      "blocker": "अडचण"
+      "blocker": "अडचण",
+      "repeat": "पुनरावृत्ती"
+    },
+    "steps": "पायऱ्या",
+    "stepsDone": "{total} पैकी {done} पूर्ण",
+    "removeStep": "पायरी काढा: {step}",
+    "addStep": "पायरी जोडा",
+    "addStepPlaceholder": "पायरी जोडा, उदा. स्क्रिप्ट लिहा",
+    "repeats": "पुन्हा होते",
+    "stepHistory": {
+      "added": "पायरी जोडली: {step}",
+      "done": "पूर्ण केली: {step}",
+      "undone": "पुन्हा उघडली: {step}",
+      "removed": "पायरी काढली: {step}",
+      "renamed": "पायरीचे नाव बदलले: {step}"
     }
   },
   "approvals": {
@@ -453,6 +485,14 @@
     "test": {
       "title": "सूचना सुरू आहेत ✓",
       "body": "TaskHub च्या सूचना अशा दिसतात."
+    },
+    "mention": {
+      "title": "{from} यांनी तुमचा उल्लेख केला",
+      "body": "{text}"
+    },
+    "reply": {
+      "title": "{from} यांनी तुम्हाला उत्तर दिले",
+      "body": "{text}"
     }
   },
   "language": {

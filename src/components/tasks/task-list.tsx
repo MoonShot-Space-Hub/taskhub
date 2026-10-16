@@ -41,6 +41,13 @@ export function TaskItem({ task, showOwner = true }: { task: TaskRow; showOwner?
         </span>
         <span className="mt-0.5 block truncate text-sm text-muted">
           {task.code}
+          {task.repeat !== "none" && (
+            <span title={t("repeats")}>
+              {" "}
+              🔁<span className="sr-only">{t("repeats")}</span>
+            </span>
+          )}
+          {task.stepsTotal > 0 && ` · ☑ ${task.stepsDone}/${task.stepsTotal}`}
           {showOwner && who && ` · ${who}`}
           {from && ` · ${t("from", { name: from })}`}
         </span>

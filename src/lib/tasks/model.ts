@@ -3,6 +3,7 @@
  * access here, so it is easy to test. Dates are India dates ("YYYY-MM-DD").
  */
 import { addDays, istDate, startOfWeek } from "../dates.ts";
+import type { Repeat } from "./repeat.ts";
 
 export const TASK_STATUSES = [
   "not_started",
@@ -34,6 +35,9 @@ export type TaskRow = {
   doneAt: string | null;
   createdAt: string;
   lastUpdateAt: string;
+  stepsTotal: number;
+  stepsDone: number;
+  repeat: Repeat;
 };
 
 export const isOpen = (t: Pick<TaskRow, "status">) => OPEN_STATUSES.includes(t.status);

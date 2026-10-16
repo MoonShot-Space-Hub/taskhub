@@ -107,7 +107,16 @@
     "announcementHint": "Everyone in the company",
     "members": "{count, plural, one {# person} other {# people}}",
     "messagePerson": "Message {name}",
-    "unread": "{count, plural, one {# unread message} other {# unread messages}}"
+    "unread": "{count, plural, one {# unread message} other {# unread messages}}",
+    "reply": "Reply",
+    "replyingTo": "Replying to {name}",
+    "cancelReply": "Cancel reply",
+    "react": "React",
+    "reactedBy": "{emoji} from {names}",
+    "mentionedYou": "mentions you",
+    "mentionSomeone": "Mention someone",
+    "olderMessage": "An earlier message",
+    "typeMessageMention": "Type a message · @ to mention"
   },
   "askTeam": {
     "title": "Ask another team",
@@ -233,12 +242,19 @@
     "doneOn": "Done {date}",
     "from": "from {name}",
     "high": "High priority",
-    "readOnly": "You can see your team's tasks and comment on them."
+    "readOnly": "You can see your team's tasks and comment on them.",
+    "repeats": "Repeats"
   },
   "priority": {
     "low": "Low",
     "medium": "Medium",
     "high": "High"
+  },
+  "repeat": {
+    "none": "Never",
+    "daily": "Every day",
+    "weekly": "Every week",
+    "monthly": "Every month"
   },
   "taskNew": {
     "title": "New task",
@@ -255,7 +271,9 @@
     "details": "More details (optional)",
     "create": "Add task",
     "creating": "Adding…",
-    "created": "Task {code} added."
+    "created": "Task {code} added.",
+    "repeat": "Repeat",
+    "repeatHint": "When it is marked done, the next one appears by itself."
   },
   "taskSheet": {
     "loading": "Loading the task…",
@@ -301,7 +319,21 @@
       "priority": "the priority",
       "status": "the status",
       "progress": "the progress",
-      "blocker": "the blocker"
+      "blocker": "the blocker",
+      "repeat": "repeat"
+    },
+    "steps": "Steps",
+    "stepsDone": "{done} of {total} done",
+    "removeStep": "Remove step: {step}",
+    "addStep": "Add a step",
+    "addStepPlaceholder": "Add a step, e.g. Write the script",
+    "repeats": "Repeats",
+    "stepHistory": {
+      "added": "added a step: {step}",
+      "done": "ticked: {step}",
+      "undone": "unticked: {step}",
+      "removed": "removed a step: {step}",
+      "renamed": "renamed a step: {step}"
     }
   },
   "approvals": {
@@ -453,6 +485,14 @@
     "test": {
       "title": "Alerts are on ✓",
       "body": "This is how TaskHub alerts look."
+    },
+    "mention": {
+      "title": "{from} mentioned you",
+      "body": "{text}"
+    },
+    "reply": {
+      "title": "{from} replied to you",
+      "body": "{text}"
     }
   },
   "language": {

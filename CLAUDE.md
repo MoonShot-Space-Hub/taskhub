@@ -7,9 +7,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 5 (bell alerts, phone alerts, install as an app) on branch
-  `phase-5-notifications`, PR open. Phases 0–3 merged and live. Needs the 3 `VAPID_*` env vars on
-  Vercel (owner).
+- **Current phase:** task steps + repeating tasks + chat reply/@mention/reactions on branch
+  `phase-5b-steps-and-chat`, PR open (migration 1000 already applied with the owner's OK).
+  Phases 0–3 and 5 merged and live.
 - **Next:** department trackers — the owner is collecting each team's choices with a form
   (artifact "TaskHub Tracker Choices"); build them once answers are in. Then Phase 4 (files) etc.
 - Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads) ·

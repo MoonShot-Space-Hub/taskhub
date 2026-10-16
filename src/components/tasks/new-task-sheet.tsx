@@ -11,6 +11,7 @@ import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field
 import { Sheet } from "@/components/ui/sheet";
 import { dueDateChips } from "@/lib/dates";
 import { PRIORITIES, type Priority } from "@/lib/tasks/model";
+import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { cn } from "@/lib/utils";
 import { useTaskSheet, type NewTaskOptions } from "./task-sheet-provider";
 
@@ -24,6 +25,7 @@ export function NewTaskSheet({
 }) {
   const t = useTranslations("taskNew");
   const tp = useTranslations("priority");
+  const tr = useTranslations("repeat");
   const te = useTranslations("errors");
   const { meId, names } = useTaskSheet();
   const chips = dueDateChips();
@@ -36,6 +38,7 @@ export function NewTaskSheet({
   );
   const [priority, setPriority] = useState<Priority>("medium");
   const [details, setDetails] = useState("");
+  const [repeat, setRepeat] = useState<Repeat>("none");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -51,7 +54,7 @@ export function NewTaskSheet({
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      const fields = { title, ownerId, dueDate, priority, details };
+      const fields = { title, ownerId, dueDate, priority, details, repeat };
       const result =
         options.from?.kind === "request"
           ? await acceptRequestAction(options.from.id, fields)
@@ -152,6 +155,29 @@ export function NewTaskSheet({
               </button>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 font-medium">{t("repeat")}</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {REPEATS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={repeat === r}
+                onClick={() => setRepeat(r)}
+                className={cn(
+                  "min-h-11 rounded-xl border px-2 font-semibold",
+                  repeat === r
+                    ? "border-ink bg-ink/10 text-ink"
+                    : "border-line bg-surface text-muted hover:bg-sunken",
+                )}
+              >
+                {tr(r)}
+              </button>
+            ))}
+          </div>
+          {repeat !== "none" && <p className="text-sm text-muted">{t("repeatHint")}</p>}
         </fieldset>
 
         <Field label={t("details")}>

@@ -15,13 +15,15 @@ export const ALERT_KINDS = [
   "request_declined",
   "added_to_group",
   "new_message",
+  "mention",
+  "reply",
   "announcement",
   "test",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Chat messages ring the phone but do not fill the bell list (Messages has its own count). */
-const PUSH_ONLY: ReadonlySet<AlertKind> = new Set(["new_message", "announcement"]);
+const PUSH_ONLY: ReadonlySet<AlertKind> = new Set(["new_message", "announcement", "reply"]);
 
 export type Alert = {
   to: string;

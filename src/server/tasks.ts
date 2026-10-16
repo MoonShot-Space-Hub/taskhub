@@ -12,7 +12,8 @@ import {
 } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
-import { PRIORITIES, type TaskStatus } from "@/lib/tasks/model";
+import { PRIORITIES, type Priority, type TaskStatus } from "@/lib/tasks/model";
+import { REPEATS, nextDueDate, type Repeat } from "@/lib/tasks/repeat";
 import { taskLink } from "@/lib/notifications";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
@@ -52,13 +53,22 @@ async function loadTaskFacts(
   db: Db,
   taskId: string,
 ): Promise<
-  | (TaskFacts & { id: string; status: TaskStatus; dueDate: string; code: string; title: string })
+  | (TaskFacts & {
+      id: string;
+      status: TaskStatus;
+      dueDate: string;
+      code: string;
+      title: string;
+      details: string;
+      priority: Priority;
+      repeat: Repeat;
+    })
   | null
 > {
   const { data } = await db
     .from("tasks")
     .select(
-      "id, code, title, owner_id, created_by, team_id, status, due_date, owner:employees!tasks_owner_id_fkey(access_level)",
+      "id, code, title, details, priority, repeat, owner_id, created_by, team_id, status, due_date, owner:employees!tasks_owner_id_fkey(access_level)",
     )
     .eq("id", taskId)
     .maybeSingle();
@@ -68,6 +78,9 @@ async function loadTaskFacts(
     id: data.id as string,
     code: data.code as string,
     title: data.title as string,
+    details: data.details as string,
+    priority: data.priority as Priority,
+    repeat: data.repeat as Repeat,
     ownerId: data.owner_id as string,
     createdById: data.created_by as string,
     teamId: data.team_id as string,
@@ -87,6 +100,7 @@ export const newTaskInput = z.object({
   dueDate: isoDate,
   priority: z.enum(PRIORITIES).default("medium"),
   details: z.string().trim().max(5000).default(""),
+  repeat: z.enum(REPEATS).default("none"),
 });
 
 export async function createTask(
@@ -114,6 +128,7 @@ export async function createTask(
       team_id: owner.mainTeamId,
       due_date: input.dueDate,
       priority: input.priority,
+      repeat: input.repeat,
       source: origin.source,
       source_ref: origin.sourceRef ?? {},
     })
@@ -178,6 +193,7 @@ export async function changeStatus(
   const link = taskLink(taskId);
   if (action === "done") {
     await notify(db, actor.id, [{ to: task.createdById, kind: "task_done", link, params }]);
+    await makeNextRepeat(db, task);
   } else if (action === "blocked") {
     await notify(db, actor.id, [{ to: task.createdById, kind: "task_blocked", link, params }]);
   } else if (action === "hold" || action === "cancel") {
@@ -195,6 +211,7 @@ export const editInput = z.object({
   dueDate: isoDate.optional(),
   priority: z.enum(PRIORITIES).optional(),
   ownerId: z.uuid().optional(),
+  repeat: z.enum(REPEATS).optional(),
 });
 
 export async function editTask(
@@ -217,6 +234,7 @@ export async function editTask(
     changes.due_date = input.dueDate;
   }
   if (input.priority) changes.priority = input.priority;
+  if (input.repeat && input.repeat !== task.repeat) changes.repeat = input.repeat;
   if (input.ownerId && input.ownerId !== task.ownerId) {
     const owner = (await loadPeopleFacts(db, [input.ownerId])).get(input.ownerId);
     if (!owner || !canAssignTo(actor, owner)) return { ok: false, error: "notAllowed" };
@@ -400,6 +418,135 @@ export async function decideMoreTime(
     },
   ]);
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Repeating tasks: Done → the next copy (same person, giver, steps) appears.
+// ---------------------------------------------------------------------------
+
+async function makeNextRepeat(
+  db: Db,
+  task: NonNullable<Awaited<ReturnType<typeof loadTaskFacts>>>,
+) {
+  const due = nextDueDate(task.repeat, task.dueDate, istDate());
+  if (!due) return;
+  const { data: next, error } = await db
+    .from("tasks")
+    .insert({
+      title: task.title,
+      details: task.details,
+      owner_id: task.ownerId,
+      created_by: task.createdById,
+      team_id: task.teamId,
+      due_date: due,
+      priority: task.priority,
+      repeat: task.repeat,
+      repeated_from: task.id,
+      source: "app",
+    })
+    .select("id")
+    .single<{ id: string }>();
+  // A unique index stops a second copy if the task is reopened and done again.
+  if (error || !next) return;
+
+  const { data: steps } = await db
+    .from("task_steps")
+    .select("body, position")
+    .eq("task_id", task.id)
+    .is("removed_at", null)
+    .order("position");
+  if (steps?.length) {
+    await db.from("task_steps").insert(
+      steps.map((s) => ({
+        task_id: next.id,
+        body: s.body as string,
+        position: s.position as number,
+        created_by: task.createdById,
+      })),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Steps (checklist): the owner and anyone who can manage the task.
+// ---------------------------------------------------------------------------
+
+async function loadStep(db: Db, stepId: string) {
+  if (!z.uuid().safeParse(stepId).success) return null;
+  const { data } = await db
+    .from("task_steps")
+    .select("id, task_id, done_at, removed_at")
+    .eq("id", stepId)
+    .maybeSingle<{
+      id: string;
+      task_id: string;
+      done_at: string | null;
+      removed_at: string | null;
+    }>();
+  return data && !data.removed_at ? data : null;
+}
+
+export async function addStep(
+  actor: CurrentEmployee,
+  taskId: string,
+  body: string,
+): Promise<TaskResult> {
+  const text = body.trim().slice(0, 300);
+  if (!text) return { ok: false, error: "titleRequired" };
+  const db = createServiceClient(actor.id);
+  const task = await loadTaskFacts(db, taskId);
+  if (!task) return { ok: false, error: "notFound" };
+  if (!canUpdateTask(actor, task)) return { ok: false, error: "notAllowed" };
+
+  const { count } = await db
+    .from("task_steps")
+    .select("id", { count: "exact", head: true })
+    .eq("task_id", taskId);
+  if ((count ?? 0) >= 50) return { ok: false, error: "generic" };
+  const { error } = await db
+    .from("task_steps")
+    .insert({ task_id: taskId, body: text, position: count ?? 0, created_by: actor.id });
+  return error ? fail("add step", error.message) : { ok: true };
+}
+
+/** Tick or untick a step. */
+export async function setStepDone(
+  actor: CurrentEmployee,
+  stepId: string,
+  done: boolean,
+): Promise<TaskResult> {
+  const db = createServiceClient(actor.id);
+  const step = await loadStep(db, stepId);
+  if (!step) return { ok: false, error: "notFound" };
+  const task = await loadTaskFacts(db, step.task_id);
+  if (!task) return { ok: false, error: "notFound" };
+  if (!canUpdateTask(actor, task)) return { ok: false, error: "notAllowed" };
+  if (Boolean(step.done_at) === done) return { ok: true };
+
+  const { error } = await db
+    .from("task_steps")
+    .update(
+      done
+        ? { done_at: new Date().toISOString(), done_by: actor.id }
+        : { done_at: null, done_by: null },
+    )
+    .eq("id", stepId);
+  return error ? fail("tick step", error.message) : { ok: true };
+}
+
+/** Hides a step added by mistake (kept in the database and in history). */
+export async function removeStep(actor: CurrentEmployee, stepId: string): Promise<TaskResult> {
+  const db = createServiceClient(actor.id);
+  const step = await loadStep(db, stepId);
+  if (!step) return { ok: false, error: "notFound" };
+  const task = await loadTaskFacts(db, step.task_id);
+  if (!task) return { ok: false, error: "notFound" };
+  if (!canUpdateTask(actor, task)) return { ok: false, error: "notAllowed" };
+  const { error } = await db
+    .from("task_steps")
+    .update({ removed_at: new Date().toISOString() })
+    .eq("id", stepId);
+  return error ? fail("remove step", error.message) : { ok: true };
 }
 
 // ---------------------------------------------------------------------------

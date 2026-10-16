@@ -3,15 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { canAssignTo, canManageTask, canUpdateTask, canAskMoreTime } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
+import type { Repeat } from "@/lib/tasks/repeat";
 import { loadPeopleFacts } from "@/server/people-facts";
 import { loadTaskDetail, type TaskDetail } from "@/server/task-queries";
 import {
   addComment,
+  addStep,
   askMoreTime,
   changeStatus,
   createTask,
   decideMoreTime,
   editTask,
+  removeStep,
+  setStepDone,
   type StatusAction,
   type TaskResult,
 } from "@/server/tasks";
@@ -28,6 +32,7 @@ export async function createTaskAction(input: {
   dueDate: string;
   priority?: "low" | "medium" | "high";
   details?: string;
+  repeat?: Repeat;
 }) {
   return done(await createTask(await getCurrentEmployee(), input));
 }
@@ -38,13 +43,30 @@ export async function changeStatusAction(taskId: string, action: StatusAction, b
 
 export async function editTaskAction(
   taskId: string,
-  input: { dueDate?: string; priority?: "low" | "medium" | "high"; ownerId?: string },
+  input: {
+    dueDate?: string;
+    priority?: "low" | "medium" | "high";
+    ownerId?: string;
+    repeat?: Repeat;
+  },
 ) {
   return done(await editTask(await getCurrentEmployee(), taskId, input));
 }
 
 export async function addCommentAction(taskId: string, body: string) {
   return done(await addComment(await getCurrentEmployee(), taskId, body));
+}
+
+export async function addStepAction(taskId: string, body: string) {
+  return done(await addStep(await getCurrentEmployee(), taskId, body));
+}
+
+export async function setStepDoneAction(stepId: string, isDone: boolean) {
+  return done(await setStepDone(await getCurrentEmployee(), stepId, isDone));
+}
+
+export async function removeStepAction(stepId: string) {
+  return done(await removeStep(await getCurrentEmployee(), stepId));
 }
 
 export async function askMoreTimeAction(taskId: string, newDate: string, reason: string) {

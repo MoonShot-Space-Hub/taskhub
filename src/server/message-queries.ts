@@ -43,13 +43,29 @@ async function loadUnreadCountOnce(): Promise<number> {
   return (data as number | null) ?? 0;
 }
 
+export type Reaction = { emoji: string; by: string[] };
+
 export type ChatMessage = {
   id: string;
   senderId: string | null;
   body: string;
   kind: string;
   createdAt: string;
+  replyTo: string | null;
+  mentions: string[];
+  reactions: Reaction[];
 };
+
+/** Groups live reactions per emoji, in a fixed order. */
+export function groupReactions(rows: { emoji: string; employee_id: string }[]): Reaction[] {
+  const order = ["👍", "✅", "🙏", "❤️", "😂"];
+  return order
+    .map((emoji) => ({
+      emoji,
+      by: rows.filter((r) => r.emoji === emoji).map((r) => r.employee_id),
+    }))
+    .filter((r) => r.by.length > 0);
+}
 
 export async function loadConversation(conversationId: string) {
   const supabase = await createSessionClient();
@@ -71,12 +87,29 @@ export async function loadConversation(conversationId: string) {
       .is("left_at", null),
     supabase
       .from("messages")
-      .select("id, sender_id, body, kind, created_at")
+      .select("id, sender_id, body, kind, created_at, reply_to, mentions")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
       .limit(200),
   ]);
   if (!conversation.data) return null;
+
+  const ids = (messages.data ?? []).map((m) => m.id as string);
+  const { data: reactionRows } = ids.length
+    ? await supabase
+        .from("message_reactions")
+        .select("message_id, employee_id, emoji")
+        .in("message_id", ids)
+        .is("removed_at", null)
+        .order("created_at")
+    : { data: [] };
+  const reactionsOf = (id: string) =>
+    groupReactions(
+      ((reactionRows ?? []) as { message_id: string; employee_id: string; emoji: string }[]).filter(
+        (r) => r.message_id === id,
+      ),
+    );
+
   return {
     id: conversation.data.id,
     kind: conversation.data.kind,
@@ -90,6 +123,8 @@ export async function loadConversation(conversationId: string) {
         body: string;
         kind: string;
         created_at: string;
+        reply_to: string | null;
+        mentions: string[] | null;
       }[]
     )
       .reverse()
@@ -99,6 +134,9 @@ export async function loadConversation(conversationId: string) {
         body: m.body,
         kind: m.kind,
         createdAt: m.created_at,
+        replyTo: m.reply_to,
+        mentions: m.mentions ?? [],
+        reactions: reactionsOf(m.id),
       })) satisfies ChatMessage[],
   };
 }

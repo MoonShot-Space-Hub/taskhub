@@ -5,7 +5,7 @@ import { canPostAnnouncement, hasCompanyView } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { taskLink } from "@/lib/notifications";
-import { notify } from "./notify";
+import { notify, type Alert } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { createTask, newTaskInput, type TaskResult } from "./tasks";
 
@@ -20,6 +20,8 @@ export type ChatError =
   | "teamRequired"
   | "reasonRequired"
   | "generic";
+export const REACTIONS = ["👍", "✅", "🙏", "❤️", "😂"] as const;
+
 export type ChatResult = { ok: true; id?: string } | { ok: false; error: ChatError };
 
 type Db = ReturnType<typeof createServiceClient>;
@@ -132,7 +134,11 @@ export async function sendMessage(
   actor: CurrentEmployee,
   conversationId: string,
   body: string,
-  { silent = false }: { silent?: boolean } = {},
+  {
+    silent = false,
+    replyTo = null,
+    mentions = [],
+  }: { silent?: boolean; replyTo?: string | null; mentions?: string[] } = {},
 ): Promise<ChatResult> {
   const text = body.trim().slice(0, 10_000);
   if (!text) return { ok: false, error: "emptyMessage" };
@@ -151,34 +157,123 @@ export async function sendMessage(
     return { ok: false, error: "notAllowed" };
   }
 
+  const { data: memberRows } = await db
+    .from("conversation_members")
+    .select("employee_id")
+    .eq("conversation_id", conversationId)
+    .is("left_at", null);
+  const memberIds = new Set((memberRows ?? []).map((m) => m.employee_id as string));
+
+  // A reply must point at a message in the same chat.
+  let repliedTo: { id: string; sender_id: string | null } | null = null;
+  if (replyTo && z.uuid().safeParse(replyTo).success) {
+    const { data: original } = await db
+      .from("messages")
+      .select("id, sender_id, conversation_id")
+      .eq("id", replyTo)
+      .maybeSingle<{ id: string; sender_id: string | null; conversation_id: string }>();
+    if (original?.conversation_id === conversationId) repliedTo = original;
+  }
+  // Only people in this chat can be @mentioned.
+  const mentioned = [...new Set(mentions)].filter((id) => id !== actor.id && memberIds.has(id));
+
   const { data, error } = await db
     .from("messages")
-    .insert({ conversation_id: conversationId, sender_id: actor.id, body: text })
+    .insert({
+      conversation_id: conversationId,
+      sender_id: actor.id,
+      body: text,
+      reply_to: repliedTo?.id ?? null,
+      mentions: mentioned,
+    })
     .select("id")
     .single<{ id: string }>();
   if (error || !data) return fail("send message", error?.message);
   await markRead(actor, conversationId);
 
-  if (!silent && (conversation.kind === "dm" || conversation.kind === "announcement")) {
-    const { data: members } = await db
-      .from("conversation_members")
-      .select("employee_id")
-      .eq("conversation_id", conversationId)
-      .is("left_at", null);
-    const kind = conversation.kind === "dm" ? "new_message" : "announcement";
-    await notify(
-      db,
-      actor.id,
-      (members ?? []).map((m) => ({
-        to: m.employee_id as string,
-        kind,
-        link: `/messages/${conversationId}`,
-        params: { from: actor.name, text },
-        tag: `chat-${conversationId}`,
-      })),
+  if (!silent) {
+    await alertChat(
+      actor,
+      conversation.kind,
+      conversationId,
+      text,
+      [...memberIds],
+      mentioned,
+      repliedTo,
     );
   }
   return { ok: true, id: data.id };
+}
+
+/**
+ * Who hears about a new chat message:
+ * direct messages and announcements ring everyone in them; in team and group chats
+ * only people who were @mentioned or replied to are told (43 phones ringing for
+ * every team message would be too much).
+ */
+async function alertChat(
+  actor: CurrentEmployee,
+  kind: string,
+  conversationId: string,
+  text: string,
+  memberIds: string[],
+  mentioned: string[],
+  repliedTo: { sender_id: string | null } | null,
+) {
+  const db = createServiceClient(actor.id);
+  const link = `/messages/${conversationId}`;
+  const params = { from: actor.name, text };
+  const tag = `chat-${conversationId}`;
+  const alerts: Alert[] = [];
+  if (kind === "dm" || kind === "announcement") {
+    const everyone = kind === "dm" ? "new_message" : "announcement";
+    for (const to of memberIds) {
+      if (!mentioned.includes(to)) alerts.push({ to, kind: everyone, link, params, tag });
+    }
+  }
+  if (kind !== "dm") {
+    for (const to of mentioned) alerts.push({ to, kind: "mention", link, params });
+    // In announcements everyone is already told; elsewhere a reply rings its author.
+    const author = kind === "announcement" ? null : repliedTo?.sender_id;
+    if (author && !mentioned.includes(author)) {
+      alerts.push({ to: author, kind: "reply", link, params, tag });
+    }
+  }
+  await notify(db, actor.id, alerts);
+}
+
+/** 👍 ✅ 🙏 ❤️ 😂 — tap to add, tap again to take back. */
+export async function toggleReaction(
+  actor: CurrentEmployee,
+  messageId: string,
+  emoji: string,
+): Promise<ChatResult> {
+  if (!REACTIONS.includes(emoji as (typeof REACTIONS)[number]))
+    return { ok: false, error: "generic" };
+  if (!z.uuid().safeParse(messageId).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const { data: message } = await db
+    .from("messages")
+    .select("id, conversation_id")
+    .eq("id", messageId)
+    .maybeSingle<{ id: string; conversation_id: string }>();
+  if (!message || !(await isMember(db, message.conversation_id, actor.id))) {
+    return { ok: false, error: "notFound" };
+  }
+
+  const key = { message_id: messageId, employee_id: actor.id, emoji };
+  const { data: existing } = await db
+    .from("message_reactions")
+    .select("removed_at")
+    .match(key)
+    .maybeSingle<{ removed_at: string | null }>();
+  const { error } = existing
+    ? await db
+        .from("message_reactions")
+        .update({ removed_at: existing.removed_at ? null : new Date().toISOString() })
+        .match(key)
+    : await db.from("message_reactions").insert(key);
+  return error ? fail("react", error.message) : { ok: true };
 }
 
 export async function markRead(actor: CurrentEmployee, conversationId: string) {
