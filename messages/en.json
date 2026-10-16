@@ -17,7 +17,7 @@
     "edit": "Edit",
     "add": "Add",
     "you": "you",
-    "owners": "Owners",
+    "owners": "Super Admin & Admins",
     "none": "None",
     "comingSoon": "Coming soon",
     "comingSoonBody": "This part of the app is being built. It will appear here soon.",
@@ -40,11 +40,12 @@
     "cancelled": "Cancelled"
   },
   "levels": {
-    "FOUNDER": "Owner",
+    "SUPER_ADMIN": "Super Admin",
+    "FOUNDER": "Admin",
     "MANAGER": "Manager",
-    "ADMIN": "Admin",
+    "ADMIN": "HR Admin",
     "LEAD": "HOD",
-    "MEMBER": "Member",
+    "MEMBER": "Employee",
     "SYSTEM": "System account"
   },
   "signIn": {
@@ -103,7 +104,7 @@
     "typeMessage": "Write a message",
     "send": "Send",
     "makeTask": "Make task",
-    "announcementsOnly": "Only admins, the manager and owners can post here.",
+    "announcementsOnly": "Only Admins, HR Admins and the Manager can post here.",
     "announcementHint": "Everyone in the company",
     "members": "{count, plural, one {# person} other {# people}}",
     "messagePerson": "Message {name}",

@@ -17,7 +17,7 @@
     "edit": "बदला",
     "add": "जोडा",
     "you": "तुम्ही",
-    "owners": "मालक",
+    "owners": "सुपर ॲडमिन आणि ॲडमिन",
     "none": "काहीही नाही",
     "comingSoon": "लवकरच येत आहे",
     "comingSoonBody": "ॲपचा हा भाग तयार होत आहे. तो लवकरच इथे दिसेल.",
@@ -40,11 +40,12 @@
     "cancelled": "रद्द"
   },
   "levels": {
-    "FOUNDER": "मालक",
+    "SUPER_ADMIN": "सुपर ॲडमिन",
+    "FOUNDER": "ॲडमिन",
     "MANAGER": "मॅनेजर",
-    "ADMIN": "ॲडमिन",
+    "ADMIN": "HR ॲडमिन",
     "LEAD": "HOD",
-    "MEMBER": "सदस्य",
+    "MEMBER": "कर्मचारी",
     "SYSTEM": "सिस्टम खाते"
   },
   "signIn": {
@@ -103,7 +104,7 @@
     "typeMessage": "संदेश लिहा",
     "send": "पाठवा",
     "makeTask": "काम बनवा",
-    "announcementsOnly": "इथे फक्त ॲडमिन, मॅनेजर आणि मालक लिहू शकतात.",
+    "announcementsOnly": "इथे फक्त ॲडमिन, HR ॲडमिन आणि मॅनेजर लिहू शकतात.",
     "announcementHint": "कंपनीतील सर्वजण",
     "members": "{count, plural, one {# व्यक्ती} other {# लोक}}",
     "messagePerson": "{name} यांना संदेश",

@@ -20,7 +20,7 @@ import {
 import { AddTaskButton, TaskItem } from "@/components/tasks/task-list";
 import { DATE_LOCALE, isLocale } from "@/i18n/config";
 import { IST_TIME_ZONE, addDays, istDate, istHour, olderThanDays } from "@/lib/dates";
-import { effectiveLevel } from "@/lib/permissions";
+import { effectiveLevel, isTopLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { byKey, countTasks, isOpen, needsAttention, type TaskRow } from "@/lib/tasks/model";
 import { firstName } from "@/lib/utils";
@@ -86,10 +86,10 @@ export default async function HomePage() {
       .map((p) => p.name)
       .join(", ");
   const myApprovals =
-    me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER"
+    me.accessLevel === "MANAGER" || isTopLevel(me)
       ? approvals
       : approvals.filter((a) => a.approverId === me.id);
-  const isSenior = me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER";
+  const isSenior = me.accessLevel === "MANAGER" || isTopLevel(me);
   const myRequests = requests.filter(
     (r) => isSenior || r.approverId === me.id || me.leadTeamIds.includes(r.teamId),
   );
@@ -117,7 +117,7 @@ export default async function HomePage() {
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
 
   // Routine reports: HODs see their people; the manager and owners see every team.
-  const isLeader = me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER";
+  const isLeader = isSenior;
   const leadPeople =
     level === "LEAD"
       ? activePeople.filter((p) =>
@@ -283,9 +283,9 @@ export default async function HomePage() {
         </>
       )}
 
-      {me.accessLevel === "FOUNDER" && <OwnerKpis tasks={tasks} today={today} />}
+      {isTopLevel(me) && <OwnerKpis tasks={tasks} today={today} />}
 
-      {(me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER") && (
+      {isSenior && (
         <>
           <Section title={d("allTeams")}>
             <TeamTable rows={teamRows(visibleTeams, tasks, today, hodOf)} labels={teamLabels} />
@@ -294,7 +294,7 @@ export default async function HomePage() {
             <TeamRoutine rows={routineByTeam} nameOf={nameOf} />
           </Section>
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-            <Section title={me.accessLevel === "FOUNDER" ? d("topRisks") : d("needsAttention")}>
+            <Section title={isTopLevel(me) ? d("topRisks") : d("needsAttention")}>
               <AttentionList tasks={needsAttention(tasks, today, 10)} empty={d("nothingUrgent")} />
             </Section>
             <Section title={d("workload")}>

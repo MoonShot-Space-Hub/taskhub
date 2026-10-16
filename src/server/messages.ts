@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { istDate } from "@/lib/dates";
-import { canPostAnnouncement, hasCompanyView } from "@/lib/permissions";
+import { canPostAnnouncement, hasCompanyView, isTopLevel } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { taskLink } from "@/lib/notifications";
@@ -411,7 +411,7 @@ function canAnswerRequest(
   return (
     request.approver_id === actor.id ||
     actor.leadTeamIds.includes(request.team_id) ||
-    (hasCompanyView(actor) && (actor.accessLevel === "MANAGER" || actor.accessLevel === "FOUNDER"))
+    (hasCompanyView(actor) && (actor.accessLevel === "MANAGER" || isTopLevel(actor)))
   );
 }
 

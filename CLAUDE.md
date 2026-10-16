@@ -7,9 +7,10 @@
 
 ## Current status
 
-- **Current phase:** routine + reminders + meetings + calendar on branch
-  `phase-5c-routine-calendar`, PR open (migration 1100 + timer already applied with the owner's
-  OK). Needs `CRON_SECRET` (and the 3 `VAPID_*`) on Vercel. Earlier phases merged and live.
+- **Current phase:** new access levels (Super Admin) on branch `access-levels-v2`, PR open
+  (migrations 1200/1210 applied, Harsh set to SUPER_ADMIN, with the owner's OK). Next: WhatsApp-style
+  chat (look, ✓✓ read, photos/files/voice notes, online/last seen/typing, chat list with search
+  and pins). Vercel still needs `CRON_SECRET` and the 3 `VAPID_*`.
 - **Timer:** Supabase pg_cron `taskhub-tick` every 5 min → `public.call_app_tick()` →
   `POST /api/cron/tick` (Bearer secret from Vault `cron_secret`; `npm run set-cron-secret`).
 - **Chat (WhatsApp style)** on branch `chat-whatsapp-style`, PR open (migration 1300 applied with
@@ -70,24 +71,28 @@ access_level, reports_to, notes`. Build an admin "Import team from CSV" screen a
 Studio, Support, Trading / Sales, System (hidden). A person has one main team and optional extra
 teams (e.g. Mitali: Ads + Sales).
 
-**Access levels** (stored in the database, never taken from the request or the AI):
+**Access levels** (CHANGED by the owner on 2026-10-16; stored in the database, never taken from
+the request or the AI). Order: **Employee → HOD → Manager → HR Admin → Admin → Super Admin**.
+Stored codes did not change (renaming enum values would break saved rules):
 
-- **FOUNDER** (Vishal Malkan, Meghana Malkan): everything, company-wide.
-- **MANAGER** (Devang Varma): all teams; assigns to anyone except founders; default approver until
-  team leads exist.
-- **ADMIN** (Priya Kotian, Sanorita, Tejaswi Masaye): manage people and access (add, edit, switch
-  off, set team lead, change team; may grant up to ADMIN, not MANAGER/FOUNDER), app settings (AI
-  features on/off and provider, storage), see all tasks, assign to members and leads.
-- **TEAM LEAD** (none yet — admins choose one or more per team in the app): their team's tasks,
-  assign within their team(s), approve "need more time", team dashboard.
-- **MEMBER** (everyone else): own tasks, tasks they gave, and their team(s)' task board read-only
-  (they can comment). Admin setting "Members can see their team's tasks" defaults ON.
-- **SYSTEM** (`malkansviewsubscription@gmail.com`): company system account that owns the Google
-  Drive storage; can sign in with ADMIN powers for emergencies; hidden from people lists,
-  assignment lists and reports.
+- **SUPER_ADMIN → "Super Admin"** (Harsh Aade only): everything, everyone; the only one who can make
+  or edit a Super Admin.
+- **FOUNDER → "Admin"** (Vishal Malkan, Meghana Malkan): everything except the Super Admin's tasks
+  and profile (= Manager powers + people + settings + company dashboard).
+- **MANAGER → "Manager"** (Devang Varma): all teams' work except Admins' / Super Admin's; default
+  approver until HODs exist.
+- **ADMIN → "HR Admin"** (Priya Kotian, Sanorita, Tejaswi Masaye): manage people and access (may
+  grant Employee / HR Admin only), app settings, see all tasks, assign to employees and HODs.
+- **HOD** (MEMBER with active `team_leads` rows): their team's tasks, assign within their team(s),
+  approve "need more time", team dashboard.
+- **MEMBER → "Employee"** (everyone else): own tasks, tasks they gave, their team(s)' board
+  read-only (they can comment). Admin setting "Members can see their team's tasks" defaults ON.
+- **SYSTEM** (`malkansviewsubscription@gmail.com`): hidden company system account (Drive owner,
+  emergency HR-Admin powers).
 
-**Reporting line** (approvals and escalations): member → their team lead if set, else `reports_to`
-(Devang by default); lead → manager; admin → manager; manager → founder; founders none.
+**Reporting line** (approvals and escalations): employee → their HOD if set, else `reports_to`
+(Devang by default); HOD / HR Admin → Manager; Manager → Admin; Admin → Super Admin; Super Admin
+none.
 
 ## Permission rules
 
