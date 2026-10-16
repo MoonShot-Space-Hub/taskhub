@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   Check,
+  Clock3,
   CheckCheck,
   FileText,
   Mic,
@@ -114,6 +115,8 @@ export function ChatView({
   const fileRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const sendOnStop = useRef(false);
+  const tempSeq = useRef(0);
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
   const typingChannel = useRef<ReturnType<
     ReturnType<typeof createBrowserSupabase>["channel"]
   > | null>(null);
@@ -335,6 +338,11 @@ export function ChatView({
     );
   }
 
+  /**
+   * The message shows at once with a 🕓 (like WhatsApp) and the box is cleared; when
+   * the server answers it gets its real id and ✓. If it fails it stays, marked "Not
+   * sent – tap to try again".
+   */
   function send(event?: React.FormEvent) {
     event?.preventDefault();
     const body = text.trim();
@@ -342,19 +350,36 @@ export function ChatView({
     const mentions = picked.filter((p) => body.includes(`@${p.name}`)).map((p) => p.id);
     const reply = replyTo;
     setError(null);
+    setText("");
+    setReplyTo(null);
+    setPicked([]);
+    setMentionQuery(null);
+    tempSeq.current += 1;
+    deliver(`tmp-${tempSeq.current}`, body, reply, mentions);
+  }
+
+  function deliver(tempId: string, body: string, reply: ChatMessage | null, mentions: string[]) {
+    setFailed((set) => {
+      const next = new Set(set);
+      next.delete(tempId);
+      return next;
+    });
+    addLocal(tempId, body, null, reply, mentions);
     startTransition(async () => {
       const result = await sendMessageAction(conversationId, body, {
         replyTo: reply?.id ?? null,
         mentions,
-      });
-      if (result.ok) {
-        setText("");
-        setReplyTo(null);
-        setPicked([]);
-        setMentionQuery(null);
-        if (result.id) addLocal(result.id, body, null, reply, mentions);
+      }).catch(() => ({ ok: false as const, error: "generic" as const }));
+      if (result.ok && result.id) {
+        const realId = result.id;
+        setMessages((list) =>
+          list.some((x) => x.id === realId)
+            ? list.filter((x) => x.id !== tempId) // the live update got here first
+            : list.map((x) => (x.id === tempId ? { ...x, id: realId } : x)),
+        );
       } else {
-        setError(te(`chat.${result.error}`));
+        setFailed((set) => new Set(set).add(tempId));
+        if (!result.ok) setError(te(`chat.${result.error}`));
       }
     });
   }
@@ -570,7 +595,7 @@ export function ChatView({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto bg-chat-bg px-3 py-4 lg:px-8">
+      <div data-no-pull className="flex-1 overflow-y-auto bg-chat-bg px-3 py-4 lg:px-8">
         {messages.length === 0 && (
           <p className="mx-auto mt-6 max-w-xs rounded-lg bg-surface/80 px-3 py-2 text-center text-sm text-muted">
             {t("empty")}
@@ -646,7 +671,25 @@ export function ChatView({
                       )}
                     >
                       {time(m.createdAt)}
-                      {mine &&
+                      {mine && failed.has(m.id) ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            deliver(
+                              m.id,
+                              m.body,
+                              messages.find((x) => x.id === m.replyTo) ?? null,
+                              m.mentions,
+                            )
+                          }
+                          className="font-semibold text-red underline"
+                        >
+                          {t("notSentRetry")}
+                        </button>
+                      ) : mine && m.id.startsWith("tmp-") ? (
+                        <Clock3 className="size-3.5" aria-label={t("sending")} />
+                      ) : (
+                        mine &&
                         (read ? (
                           <CheckCheck
                             className="size-4 text-tick-read opacity-100"
@@ -654,7 +697,8 @@ export function ChatView({
                           />
                         ) : others.length > 0 ? (
                           <Check className="size-4" aria-label={t("sent")} />
-                        ) : null)}
+                        ) : null)
+                      )}
                     </span>
                   </div>
 

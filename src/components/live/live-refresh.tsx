@@ -1,0 +1,145 @@
+"use client";
+
+import { RefreshCw, WifiOff } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createBrowserSupabase } from "@/lib/supabase/client";
+
+const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
+
+function subscribeOnline(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
+/**
+ * Keeps every screen up to date without pressing refresh:
+ * - live: a task, approval, message, meeting invite or alert that this person may see
+ *   changes → the screen reloads its data quietly (once, even for a burst of changes);
+ * - coming back to the app (unlocked phone, switched from WhatsApp) or back online →
+ *   reload if anything may have changed;
+ * - shows "No internet" while offline, and "New version – tap to update" after a deploy.
+ */
+export function LiveRefresh({ meId }: { meId: string }) {
+  const t = useTranslations("live");
+  const router = useRouter();
+  const offline = !useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  const [newVersion, setNewVersion] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stale = useRef(false);
+  const lastRefresh = useRef(0);
+
+  const refresh = useCallback(() => {
+    if (document.visibilityState !== "visible") {
+      stale.current = true; // do it when the person comes back
+      return;
+    }
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      stale.current = false;
+      lastRefresh.current = Date.now();
+      router.refresh();
+    }, 700);
+  }, [router]);
+
+  // Live changes (Row Level Security: only rows this person may read arrive).
+  useEffect(() => {
+    const supabase = createBrowserSupabase();
+    const channel = supabase
+      .channel(`live:${meId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "approvals" }, refresh)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, refresh)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "meeting_attendees",
+          filter: `employee_id=eq.${meId}`,
+        },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `employee_id=eq.${meId}`,
+        },
+        refresh,
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [meId, refresh]);
+
+  // Back to the app / back online / new version.
+  useEffect(() => {
+    const checkVersion = async () => {
+      try {
+        const res = await fetch("/api/version", { cache: "no-store" });
+        const { id } = (await res.json()) as { id?: string };
+        if (id && BUILD_ID !== "dev" && id !== BUILD_ID) setNewVersion(true);
+      } catch {
+        // offline: try next time
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (stale.current || Date.now() - lastRefresh.current > 30_000) refresh();
+      void checkVersion();
+      void navigator.serviceWorker
+        ?.getRegistration()
+        .then((r) => r?.update())
+        .catch(() => {});
+    };
+    const onOnline = () => refresh();
+
+    lastRefresh.current = Date.now();
+    void checkVersion();
+    const versionTimer = setInterval(checkVersion, 10 * 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onOnline);
+    return () => {
+      clearInterval(versionTimer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [refresh]);
+
+  if (!offline && !newVersion) return null;
+  return (
+    <div className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
+      {offline ? (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-full bg-text px-4 py-2 text-sm font-semibold text-paper shadow-lg"
+        >
+          <WifiOff className="size-4" aria-hidden />
+          {t("offline")}
+        </p>
+      ) : (
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-ink-foreground shadow-lg"
+        >
+          <RefreshCw className="size-4" aria-hidden />
+          {t("newVersion")}
+        </button>
+      )}
+    </div>
+  );
+}
