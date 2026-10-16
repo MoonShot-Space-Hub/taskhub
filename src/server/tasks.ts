@@ -8,6 +8,7 @@ import {
   canManageTask,
   canUpdateTask,
   hasCompanyView,
+  isTopLevel,
   type TaskFacts,
 } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
@@ -382,8 +383,7 @@ export async function decideMoreTime(
 
   // The named approver, or the manager / founders, may decide.
   const isApprover = approval.approver_id === actor.id;
-  const isSenior =
-    hasCompanyView(actor) && (actor.accessLevel === "MANAGER" || actor.accessLevel === "FOUNDER");
+  const isSenior = hasCompanyView(actor) && (actor.accessLevel === "MANAGER" || isTopLevel(actor));
   if (!isApprover && !isSenior) return { ok: false, error: "notAllowed" };
   if (!approve && !note.trim()) return { ok: false, error: "reasonRequired" };
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { isTopLevel } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -165,7 +166,7 @@ export async function cancelMeeting(
   const db = createServiceClient(actor.id);
   const meeting = await loadOwnMeeting(db, meetingId);
   if (!meeting) return { ok: false, error: "notFound" };
-  if (meeting.created_by !== actor.id && actor.accessLevel !== "FOUNDER") {
+  if (meeting.created_by !== actor.id && !isTopLevel(actor)) {
     return { ok: false, error: "notAllowed" };
   }
   const { error } = await db
