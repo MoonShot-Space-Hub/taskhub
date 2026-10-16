@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { MeetingActions } from "@/components/planner/meeting-actions";
 import { IST_TIME_ZONE } from "@/lib/dates";
+import { isTopLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
 import { loadMeeting } from "@/server/meetings";
@@ -95,7 +96,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
       <MeetingActions
         meetingId={meeting.id}
         myResponse={myResponse}
-        isOrganiser={meeting.createdBy === me.id || me.accessLevel === "FOUNDER"}
+        isOrganiser={meeting.createdBy === me.id || isTopLevel(me)}
         cancelled={meeting.cancelled}
         notes={meeting.notes}
       />

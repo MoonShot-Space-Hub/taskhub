@@ -17,7 +17,7 @@
     "edit": "बदलें",
     "add": "जोड़ें",
     "you": "आप",
-    "owners": "मालिक",
+    "owners": "सुपर एडमिन और एडमिन",
     "none": "कोई नहीं",
     "comingSoon": "जल्द आ रहा है",
     "comingSoonBody": "ऐप का यह हिस्सा बन रहा है। यह जल्द ही यहाँ दिखेगा।",
@@ -40,11 +40,12 @@
     "cancelled": "रद्द"
   },
   "levels": {
-    "FOUNDER": "मालिक",
+    "SUPER_ADMIN": "सुपर एडमिन",
+    "FOUNDER": "एडमिन",
     "MANAGER": "मैनेजर",
-    "ADMIN": "एडमिन",
+    "ADMIN": "HR एडमिन",
     "LEAD": "HOD",
-    "MEMBER": "सदस्य",
+    "MEMBER": "कर्मचारी",
     "SYSTEM": "सिस्टम खाता"
   },
   "signIn": {
@@ -103,7 +104,7 @@
     "typeMessage": "संदेश लिखें",
     "send": "भेजें",
     "makeTask": "काम बनाएँ",
-    "announcementsOnly": "यहाँ सिर्फ़ एडमिन, मैनेजर और मालिक लिख सकते हैं।",
+    "announcementsOnly": "यहाँ सिर्फ़ एडमिन, HR एडमिन और मैनेजर लिख सकते हैं।",
     "announcementHint": "कंपनी के सभी लोग",
     "members": "{count, plural, one {# व्यक्ति} other {# लोग}}",
     "messagePerson": "{name} को संदेश",

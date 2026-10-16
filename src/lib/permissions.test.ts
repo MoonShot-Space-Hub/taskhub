@@ -238,3 +238,45 @@ describe("approverFor", () => {
     expect(approverFor("founder", directory)).toBeNull();
   });
 });
+
+describe("Super Admin (above Admin)", () => {
+  const superAdmin = person("super", "SUPER_ADMIN", ["management"]);
+
+  it("Super Admin can give work to anyone and manage every task", () => {
+    expect(canAssignTo(superAdmin, founder)).toBe(true);
+    expect(canManageTask(superAdmin, task(founder, founder))).toBe(true);
+  });
+
+  it("Admins and the Manager cannot give work to the Super Admin or change their tasks", () => {
+    expect(canAssignTo(founder, superAdmin)).toBe(false);
+    expect(canAssignTo(manager, superAdmin)).toBe(false);
+    expect(canManageTask(founder, task(superAdmin, superAdmin))).toBe(false);
+    expect(canManageTask(manager, task(founder, superAdmin))).toBe(false);
+  });
+
+  it("only the Super Admin can make or edit a Super Admin", () => {
+    expect(grantableLevels(superAdmin)).toContain("SUPER_ADMIN");
+    expect(grantableLevels(founder)).not.toContain("SUPER_ADMIN");
+    expect(canEditPerson(founder, superAdmin)).toBe(false);
+    expect(canEditPerson(superAdmin, founder)).toBe(true);
+    expect(canEditPerson(admin, founder)).toBe(false);
+  });
+
+  it("Super Admin manages people and posts announcements", () => {
+    expect(canManagePeople(superAdmin)).toBe(true);
+    expect(canPostAnnouncement(superAdmin)).toBe(true);
+  });
+
+  it("an Admin's 'need more time' goes to the Super Admin", () => {
+    const directory: Directory = {
+      people: [
+        { ...superAdmin, mainTeamId: "management", reportsTo: null, createdAt: "2026-01-02" },
+        { ...founder, mainTeamId: "management", reportsTo: null, createdAt: "2026-01-01" },
+        { ...manager, mainTeamId: "management", reportsTo: null, createdAt: "2026-01-03" },
+      ],
+    };
+    expect(approverFor("founder", directory)).toBe("super");
+    expect(approverFor("manager", directory)).toBe("founder");
+    expect(approverFor("super", directory)).toBeNull();
+  });
+});

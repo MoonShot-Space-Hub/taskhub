@@ -68,13 +68,18 @@ export function PeopleManager({
           {
             id: "owners",
             name: tc("owners"),
-            members: filtered.filter((p) => p.accessLevel === "FOUNDER"),
+            members: filtered.filter(
+              (p) => p.accessLevel === "FOUNDER" || p.accessLevel === "SUPER_ADMIN",
+            ),
           },
           ...teams.map((team) => ({
             id: team.id,
             name: team.name,
             members: filtered.filter(
-              (p) => p.mainTeamId === team.id && p.accessLevel !== "FOUNDER",
+              (p) =>
+                p.mainTeamId === team.id &&
+                p.accessLevel !== "FOUNDER" &&
+                p.accessLevel !== "SUPER_ADMIN",
             ),
           })),
         ].map(({ id, name, members }) => {

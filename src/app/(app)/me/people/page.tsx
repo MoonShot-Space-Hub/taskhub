@@ -18,8 +18,14 @@ export default async function PeopleDirectoryPage() {
   const tm = await getTranslations("messages");
   const { teams, people } = await loadDirectory();
   const visible = people.filter((p) => p.active && !p.isHidden);
-  const owners = visible.filter((p) => p.accessLevel === "FOUNDER");
-  const others = visible.filter((p) => p.accessLevel !== "FOUNDER");
+  const isTop = (p: { accessLevel: string }) =>
+    p.accessLevel === "FOUNDER" || p.accessLevel === "SUPER_ADMIN";
+  const owners = visible
+    .filter(isTop)
+    .sort((a, b) =>
+      a.accessLevel === "SUPER_ADMIN" ? -1 : b.accessLevel === "SUPER_ADMIN" ? 1 : 0,
+    );
+  const others = visible.filter((p) => !isTop(p));
 
   const row = (p: DirectoryPerson, badge?: string) => (
     <li key={p.id} className="flex min-h-14 items-center gap-3 px-4 py-2">

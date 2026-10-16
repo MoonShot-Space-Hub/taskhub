@@ -64,9 +64,15 @@ export type ImportPlan = {
 };
 
 const LEVEL_WORDS: Record<string, { level: AccessLevel; lead: boolean }> = {
+  superadmin: { level: "SUPER_ADMIN", lead: false },
   founder: { level: "FOUNDER", lead: false },
+  owner: { level: "FOUNDER", lead: false },
+  admin: { level: "FOUNDER", lead: false },
   manager: { level: "MANAGER", lead: false },
-  admin: { level: "ADMIN", lead: false },
+  hradmin: { level: "ADMIN", lead: false },
+  hr: { level: "ADMIN", lead: false },
+  employee: { level: "MEMBER", lead: false },
+  hod: { level: "MEMBER", lead: true },
   member: { level: "MEMBER", lead: false },
   "": { level: "MEMBER", lead: false },
   lead: { level: "MEMBER", lead: true },
