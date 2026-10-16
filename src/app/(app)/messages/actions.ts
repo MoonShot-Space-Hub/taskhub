@@ -10,19 +10,37 @@ import {
   declineRequest,
   markRead,
   sendMessage,
+  setPinned,
   toggleReaction,
 } from "@/server/messages";
+import { prepareChatUpload } from "@/server/chat-files";
 import { createTask } from "@/server/tasks";
 
 export async function sendMessageAction(
   conversationId: string,
   body: string,
-  extra: { replyTo?: string | null; mentions?: string[] } = {},
+  extra: { replyTo?: string | null; mentions?: string[]; file?: unknown } = {},
 ) {
   const result = await sendMessage(await getCurrentEmployee(), conversationId, body, {
     replyTo: extra.replyTo ?? null,
     mentions: Array.isArray(extra.mentions) ? extra.mentions.slice(0, 50) : [],
+    file: extra.file ?? null,
   });
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+/** A one-time upload link for a photo / PDF / voice note in this chat. */
+export async function prepareUploadAction(
+  conversationId: string,
+  file: { name: string; mime: string; size: number },
+) {
+  return prepareChatUpload(await getCurrentEmployee(), conversationId, file);
+}
+
+/** Pin a chat to the top of my list (or unpin). */
+export async function setPinnedAction(conversationId: string, pinned: boolean) {
+  const result = await setPinned(await getCurrentEmployee(), conversationId, pinned);
   if (result.ok) revalidatePath("/messages", "layout");
   return result;
 }

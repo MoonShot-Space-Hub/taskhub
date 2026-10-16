@@ -71,3 +71,11 @@ export function istHour(instant: Date = new Date()): number {
       .slice(0, 2),
   );
 }
+
+/** "today" / "yesterday" / null for a moment, in the viewer's own time zone (chat labels). */
+export function relativeDay(iso: string, now: Date = new Date()): "today" | "yesterday" | null {
+  const d = new Date(iso).toDateString();
+  if (d === now.toDateString()) return "today";
+  if (d === new Date(now.getTime() - 86_400_000).toDateString()) return "yesterday";
+  return null;
+}

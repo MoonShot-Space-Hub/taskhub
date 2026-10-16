@@ -5,6 +5,8 @@ import { canPostAnnouncement, hasCompanyView, isTopLevel } from "@/lib/permissio
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { taskLink } from "@/lib/notifications";
+import { filePreview } from "@/lib/chat-files";
+import { recordChatFile } from "./chat-files";
 import { notify, type Alert } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { createTask, newTaskInput, type TaskResult } from "./tasks";
@@ -138,10 +140,11 @@ export async function sendMessage(
     silent = false,
     replyTo = null,
     mentions = [],
-  }: { silent?: boolean; replyTo?: string | null; mentions?: string[] } = {},
+    file = null,
+  }: { silent?: boolean; replyTo?: string | null; mentions?: string[]; file?: unknown } = {},
 ): Promise<ChatResult> {
   const text = body.trim().slice(0, 10_000);
-  if (!text) return { ok: false, error: "emptyMessage" };
+  if (!text && !file) return { ok: false, error: "emptyMessage" };
   if (!z.uuid().safeParse(conversationId).success) return { ok: false, error: "notFound" };
 
   const db = createServiceClient(actor.id);
@@ -174,6 +177,15 @@ export async function sendMessage(
       .maybeSingle<{ id: string; sender_id: string | null; conversation_id: string }>();
     if (original?.conversation_id === conversationId) repliedTo = original;
   }
+  // A photo / PDF / voice note uploaded for this chat.
+  let fileId: string | null = null;
+  let fileWords = "";
+  if (file) {
+    fileId = await recordChatFile(actor, conversationId, file);
+    if (!fileId) return { ok: false, error: "generic" };
+    const f = file as { mime: string; name: string };
+    fileWords = filePreview(f.mime, f.name);
+  }
   // Only people in this chat can be @mentioned.
   const mentioned = [...new Set(mentions)].filter((id) => id !== actor.id && memberIds.has(id));
 
@@ -183,6 +195,7 @@ export async function sendMessage(
       conversation_id: conversationId,
       sender_id: actor.id,
       body: text,
+      file_id: fileId,
       reply_to: repliedTo?.id ?? null,
       mentions: mentioned,
     })
@@ -196,7 +209,7 @@ export async function sendMessage(
       actor,
       conversation.kind,
       conversationId,
-      text,
+      [fileWords, text].filter(Boolean).join(" "),
       [...memberIds],
       mentioned,
       repliedTo,
@@ -274,6 +287,24 @@ export async function toggleReaction(
         .match(key)
     : await db.from("message_reactions").insert(key);
   return error ? fail("react", error.message) : { ok: true };
+}
+
+/** Pin / unpin a chat for myself (pinned chats stay on top, like WhatsApp). */
+export async function setPinned(
+  actor: CurrentEmployee,
+  conversationId: string,
+  pinned: boolean,
+): Promise<ChatResult> {
+  if (!z.uuid().safeParse(conversationId).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const { data } = await db
+    .from("conversation_members")
+    .update({ pinned_at: pinned ? new Date().toISOString() : null })
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", actor.id)
+    .is("left_at", null)
+    .select("conversation_id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
 }
 
 export async function markRead(actor: CurrentEmployee, conversationId: string) {

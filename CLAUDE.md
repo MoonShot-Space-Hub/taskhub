@@ -13,6 +13,8 @@
   and pins). Vercel still needs `CRON_SECRET` and the 3 `VAPID_*`.
 - **Timer:** Supabase pg_cron `taskhub-tick` every 5 min → `public.call_app_tick()` →
   `POST /api/cron/tick` (Bearer secret from Vault `cron_secret`; `npm run set-cron-secret`).
+- **Chat (WhatsApp style)** on branch `chat-whatsapp-style`, PR open (migration 1300 applied with
+  the owner's OK; files in private bucket `chat-files`, opened via `/api/files/<id>`).
 - **Next:** department trackers — the owner is collecting each team's choices with a form
   (artifact "TaskHub Tracker Choices"); build them once answers are in. Then Phase 4 (files) etc.
 - Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads) ·
