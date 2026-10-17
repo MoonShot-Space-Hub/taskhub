@@ -1,0 +1,363 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { CHAT_BUCKET, baseMime, isAllowedMime, safeFileName } from "@/lib/chat-files";
+import { MAX_NOTE_FILE_BYTES, MAX_RECORDING_SECONDS } from "@/lib/notes";
+import type { CurrentEmployee } from "@/lib/session";
+import { createServiceClient } from "@/lib/supabase/admin";
+import { createSessionClient } from "@/lib/supabase/server";
+import { canPostInChat } from "./chat-files";
+import { sendMessage } from "./messages";
+
+/**
+ * My Notes: a private notebook for every person (text, photos, PDFs, recordings).
+ * Only the owner can read it. Sending to a chat shares that one note or file.
+ * Nothing is deleted — notes and attachments are archived.
+ */
+
+type Db = ReturnType<typeof createServiceClient>;
+export type NoteResult<T = object> =
+  | ({ ok: true } & T)
+  | { ok: false; error: "notFound" | "notAllowed" | "fileTooBig" | "fileType" | "generic" };
+
+const uuid = z.uuid();
+
+async function myNote(db: Db, actor: CurrentEmployee, noteId: string) {
+  if (!uuid.safeParse(noteId).success) return null;
+  const { data } = await db
+    .from("notes")
+    .select("id, title, body")
+    .eq("id", noteId)
+    .eq("owner_id", actor.id)
+    .maybeSingle<{ id: string; title: string; body: string }>();
+  return data;
+}
+
+export async function createNote(actor: CurrentEmployee): Promise<NoteResult<{ id: string }>> {
+  const { data, error } = await createServiceClient(actor.id)
+    .from("notes")
+    .insert({ owner_id: actor.id })
+    .select("id")
+    .single<{ id: string }>();
+  return error || !data ? { ok: false, error: "generic" } : { ok: true, id: data.id };
+}
+
+const noteInput = z.object({
+  title: z.string().max(200),
+  body: z.string().max(100_000),
+});
+
+/** Autosave of the title and text. */
+export async function saveNote(
+  actor: CurrentEmployee,
+  noteId: string,
+  raw: unknown,
+): Promise<NoteResult> {
+  const parsed = noteInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "generic" };
+  if (!uuid.safeParse(noteId).success) return { ok: false, error: "notFound" };
+  const { data } = await createServiceClient(actor.id)
+    .from("notes")
+    .update({ title: parsed.data.title.trim(), body: parsed.data.body })
+    .eq("id", noteId)
+    .eq("owner_id", actor.id)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+export async function setNoteFlags(
+  actor: CurrentEmployee,
+  noteId: string,
+  flags: { pinned?: boolean; archived?: boolean },
+): Promise<NoteResult> {
+  if (!uuid.safeParse(noteId).success) return { ok: false, error: "notFound" };
+  const change: Record<string, unknown> = {};
+  if (flags.pinned !== undefined) change.pinned = flags.pinned;
+  if (flags.archived !== undefined)
+    change.archived_at = flags.archived ? new Date().toISOString() : null;
+  const { data } = await createServiceClient(actor.id)
+    .from("notes")
+    .update(change)
+    .eq("id", noteId)
+    .eq("owner_id", actor.id)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+const uploadInput = z.object({
+  name: z.string().trim().min(1).max(200),
+  mime: z.string().max(100),
+  size: z.number().int().min(1),
+});
+
+/** A one-time upload link for a photo / PDF / recording in my note. */
+export async function prepareNoteUpload(
+  actor: CurrentEmployee,
+  noteId: string,
+  raw: unknown,
+): Promise<NoteResult<{ path: string; token: string }>> {
+  const parsed = uploadInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "generic" };
+  if (parsed.data.size > MAX_NOTE_FILE_BYTES) return { ok: false, error: "fileTooBig" };
+  if (!isAllowedMime(parsed.data.mime)) return { ok: false, error: "fileType" };
+  const db = createServiceClient(actor.id);
+  if (!(await myNote(db, actor, noteId))) return { ok: false, error: "notFound" };
+
+  const path = `notes/${actor.id}/${noteId}/${randomUUID()}-${safeFileName(parsed.data.name)}`;
+  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("Could not prepare note upload:", error?.message);
+    return { ok: false, error: "generic" };
+  }
+  return { ok: true, path: data.path, token: data.token };
+}
+
+const attachInput = z.object({
+  path: z.string().max(400),
+  name: z.string().trim().min(1).max(200),
+  mime: z.string().max(100),
+  size: z.number().int().min(1).max(MAX_NOTE_FILE_BYTES),
+  durationSeconds: z.number().int().min(0).max(MAX_RECORDING_SECONDS).nullable().optional(),
+});
+
+/** Records an uploaded file on my note (the file must really be in storage). */
+export async function attachNoteFile(
+  actor: CurrentEmployee,
+  noteId: string,
+  raw: unknown,
+): Promise<NoteResult<{ id: string }>> {
+  const parsed = attachInput.safeParse(raw);
+  if (!parsed.success || !isAllowedMime(parsed.data.mime)) return { ok: false, error: "fileType" };
+  const file = parsed.data;
+  const prefix = `notes/${actor.id}/${noteId}/`;
+  if (!file.path.startsWith(prefix) || file.path.includes(".."))
+    return { ok: false, error: "notAllowed" };
+  const db = createServiceClient(actor.id);
+  if (!(await myNote(db, actor, noteId))) return { ok: false, error: "notFound" };
+
+  const objectName = file.path.slice(prefix.length);
+  const { data: found } = await db.storage
+    .from(CHAT_BUCKET)
+    .list(prefix.slice(0, -1), { search: objectName, limit: 1 });
+  if (!found?.some((o) => o.name === objectName)) return { ok: false, error: "generic" };
+
+  const { data, error } = await db
+    .from("note_files")
+    .insert({
+      note_id: noteId,
+      owner_id: actor.id,
+      storage_path: file.path,
+      name: file.name,
+      mime: baseMime(file.mime),
+      size: file.size,
+      duration_seconds: file.durationSeconds ?? null,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !data) return { ok: false, error: "generic" };
+  // Adding a file counts as a change to the note (it moves to the top).
+  await db.from("notes").update({ updated_at: new Date().toISOString() }).eq("id", noteId);
+  return { ok: true, id: data.id };
+}
+
+export async function archiveNoteFile(actor: CurrentEmployee, fileId: string): Promise<NoteResult> {
+  if (!uuid.safeParse(fileId).success) return { ok: false, error: "notFound" };
+  const { data } = await createServiceClient(actor.id)
+    .from("note_files")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", fileId)
+    .eq("owner_id", actor.id)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+function validTargets(targetIds: string[]) {
+  return [...new Set(targetIds.filter((id) => uuid.safeParse(id).success))].slice(0, 10);
+}
+
+/** Send the text of my note to up to 10 chats. */
+export async function shareNote(
+  actor: CurrentEmployee,
+  noteId: string,
+  targetIds: string[],
+): Promise<NoteResult> {
+  const db = createServiceClient(actor.id);
+  const note = await myNote(db, actor, noteId);
+  if (!note) return { ok: false, error: "notFound" };
+  const text = [note.title && `📝 ${note.title}`, note.body]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, 10_000);
+  if (!text.trim()) return { ok: false, error: "generic" };
+  const targets = validTargets(targetIds);
+  if (targets.length === 0) return { ok: false, error: "generic" };
+  for (const target of targets) {
+    const result = await sendMessage(actor, target, text);
+    if (!result.ok)
+      return { ok: false, error: result.error === "notAllowed" ? "notAllowed" : "generic" };
+  }
+  return { ok: true };
+}
+
+/** Send one file / recording from my notes to up to 10 chats. Everyone there can open and download it. */
+export async function shareNoteFile(
+  actor: CurrentEmployee,
+  fileId: string,
+  targetIds: string[],
+): Promise<NoteResult> {
+  if (!uuid.safeParse(fileId).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const { data: file } = await db
+    .from("note_files")
+    .select("storage_path, name, mime, size")
+    .eq("id", fileId)
+    .eq("owner_id", actor.id)
+    .is("archived_at", null)
+    .maybeSingle<{ storage_path: string; name: string; mime: string; size: number }>();
+  if (!file) return { ok: false, error: "notFound" };
+  const targets = validTargets(targetIds);
+  if (targets.length === 0) return { ok: false, error: "generic" };
+
+  for (const target of targets) {
+    if (!(await canPostInChat(actor, target))) return { ok: false, error: "notAllowed" };
+    const { data: row } = await db
+      .from("files")
+      .insert({
+        provider: "supabase",
+        storage_path: file.storage_path,
+        name: file.name,
+        mime: file.mime,
+        size: file.size,
+        uploaded_by: actor.id,
+        visibility: "conversation",
+        conversation_id: target,
+      })
+      .select("id")
+      .single<{ id: string }>();
+    if (!row) return { ok: false, error: "generic" };
+    const result = await sendMessage(actor, target, "", { fileId: row.id });
+    if (!result.ok) return { ok: false, error: "generic" };
+  }
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Reads (session, Row Level Security: only my own notes)
+// ---------------------------------------------------------------------------
+
+export type NoteSummary = {
+  id: string;
+  title: string;
+  snippet: string;
+  pinned: boolean;
+  archived: boolean;
+  updatedAt: string;
+  files: number;
+};
+
+export type NoteFile = {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  durationSeconds: number | null;
+  createdAt: string;
+};
+
+export type Note = {
+  id: string;
+  title: string;
+  body: string;
+  pinned: boolean;
+  archived: boolean;
+  createdAt: string;
+  updatedAt: string;
+  files: NoteFile[];
+};
+
+type NoteRow = {
+  id: string;
+  title: string;
+  body: string;
+  pinned: boolean;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+type FileRow = {
+  id: string;
+  note_id: string;
+  name: string;
+  mime: string;
+  size: number;
+  duration_seconds: number | null;
+  created_at: string;
+};
+
+function toFile(f: FileRow): NoteFile {
+  return {
+    id: f.id,
+    name: f.name,
+    mime: f.mime,
+    size: Number(f.size),
+    durationSeconds: f.duration_seconds,
+    createdAt: f.created_at,
+  };
+}
+
+export async function loadMyNotes(): Promise<NoteSummary[]> {
+  const supabase = await createSessionClient();
+  const [{ data: notes }, { data: files }] = await Promise.all([
+    supabase
+      .from("notes")
+      .select("id, title, body, pinned, archived_at, created_at, updated_at")
+      .order("updated_at", { ascending: false })
+      .limit(1000),
+    supabase.from("note_files").select("note_id").is("archived_at", null).limit(5000),
+  ]);
+  const counts = new Map<string, number>();
+  for (const f of files ?? [])
+    counts.set(f.note_id as string, (counts.get(f.note_id as string) ?? 0) + 1);
+  return ((notes ?? []) as NoteRow[]).map((n) => ({
+    id: n.id,
+    title: n.title,
+    snippet: n.body.slice(0, 200),
+    pinned: n.pinned,
+    archived: Boolean(n.archived_at),
+    updatedAt: n.updated_at,
+    files: counts.get(n.id) ?? 0,
+  }));
+}
+
+/** Full notes with their files (one, or all of mine for "Download all"). */
+export async function loadNotes(noteId?: string): Promise<Note[]> {
+  if (noteId && !uuid.safeParse(noteId).success) return [];
+  const supabase = await createSessionClient();
+  let notesQuery = supabase
+    .from("notes")
+    .select("id, title, body, pinned, archived_at, created_at, updated_at")
+    .order("pinned", { ascending: false })
+    .order("updated_at", { ascending: false });
+  let filesQuery = supabase
+    .from("note_files")
+    .select("id, note_id, name, mime, size, duration_seconds, created_at")
+    .is("archived_at", null)
+    .order("created_at");
+  if (noteId) {
+    notesQuery = notesQuery.eq("id", noteId);
+    filesQuery = filesQuery.eq("note_id", noteId);
+  } else {
+    notesQuery = notesQuery.is("archived_at", null);
+  }
+  const [{ data: notes }, { data: files }] = await Promise.all([notesQuery, filesQuery]);
+  return ((notes ?? []) as NoteRow[]).map((n) => ({
+    id: n.id,
+    title: n.title,
+    body: n.body,
+    pinned: n.pinned,
+    archived: Boolean(n.archived_at),
+    createdAt: n.created_at,
+    updatedAt: n.updated_at,
+    files: ((files ?? []) as FileRow[]).filter((f) => f.note_id === n.id).map(toFile),
+  }));
+}

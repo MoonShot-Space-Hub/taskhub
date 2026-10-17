@@ -7,9 +7,12 @@
 
 ## Current status
 
-- **Current phase:** History + download (Excel/PDF) and department Tools & logins on branch
-  `history-download`, PR open (migrations 1500/1600 applied with the owner's OK). Earlier work
-  (access levels, WhatsApp-style chat, live updates, routine/meetings, alerts) merged and live.
+- **Current phase:** WhatsApp extras (forward, star, edit, hide, mute, archive, search, group
+  photo, media gallery) + **My Notes** (private notebook with recordings) on branch
+  `chat-extras-and-notes`, PR open; migrations 1800/1900 trialed, waiting for the owner's OK.
+  Earlier work (groups, history/download, tools, access levels, live updates) merged and live.
+- **My Notes are private:** RLS owner-only on `notes` / `note_files`; files via
+  `/api/notes/files/<id>`; sharing to a chat adds a `files` row for that chat (same storage path).
 - **Tool logins:** encrypted in Supabase Vault (`tool_login:<tool id>`), read only via
   `tool_login_get()` (service role) after `canSeeLoginDirectly` (HOD of team / Super Admin) or a
   live approved `tool_access`; every showing → `tool_reveals`.

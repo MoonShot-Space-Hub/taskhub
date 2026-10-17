@@ -1,9 +1,14 @@
 "use client";
 
 import {
+  Archive,
+  Bell,
+  BellOff,
   Check,
   CheckCheck,
   Megaphone,
+  MoreVertical,
+  Star,
   MessageCirclePlus,
   Pin,
   PinOff,
@@ -14,8 +19,14 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
-import { setPinnedAction } from "@/app/(app)/messages/actions";
+import { useEffect, useState, useTransition } from "react";
+import {
+  searchMessagesAction,
+  setArchivedAction,
+  setMutedAction,
+  setPinnedAction,
+} from "@/app/(app)/messages/actions";
+import type { SearchHit } from "@/server/chat-extras";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { fileKind } from "@/lib/chat-files";
 import { relativeDay } from "@/lib/dates";
@@ -24,6 +35,9 @@ import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/server/message-queries";
 import { NewChatSheet } from "./new-chat-sheet";
 import { useOnline } from "./presence-provider";
+
+const menuItem =
+  "inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken";
 
 export function conversationTitle(
   c: Pick<ConversationSummary, "kind" | "title" | "teamId" | "otherEmployeeId">,
@@ -44,7 +58,25 @@ export function ConversationList({ conversations }: { conversations: Conversatio
   const online = useOnline();
   const [sheet, setSheet] = useState<null | "person" | "group">(null);
   const [query, setQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [hits, setHits] = useState<SearchHit[]>([]);
   const [, startTransition] = useTransition();
+
+  // Search inside messages too (2+ letters), after a short pause in typing.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    let alive = true;
+    const id = setTimeout(() => {
+      searchMessagesAction(q).then((list) => alive && setHits(list));
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [query]);
+  const messageHits = query.trim().length >= 2 ? hits : [];
 
   const when = (iso: string) => {
     const d = new Date(iso);
@@ -63,11 +95,23 @@ export function ConversationList({ conversations }: { conversations: Conversatio
       <Users className="size-5" aria-hidden />
     ) : null;
 
-  const shown = conversations.filter((c) =>
-    query.trim()
-      ? conversationTitle(c, names).toLowerCase().includes(query.trim().toLowerCase())
-      : true,
-  );
+  const archivedCount = conversations.filter((c) => c.archived).length;
+  const shown = conversations
+    .filter((c) => (query.trim() ? true : c.archived === showArchived))
+    .filter((c) =>
+      query.trim()
+        ? conversationTitle(c, names).toLowerCase().includes(query.trim().toLowerCase())
+        : true,
+    );
+  const chatTitle = (id: string) => {
+    const c = conversations.find((x) => x.id === id);
+    return c ? conversationTitle(c, names) : "";
+  };
+  const act = (fn: () => Promise<unknown>) =>
+    startTransition(async () => {
+      setMenuFor(null);
+      await fn();
+    });
 
   return (
     <div className="flex flex-col gap-3">
@@ -102,6 +146,31 @@ export function ConversationList({ conversations }: { conversations: Conversatio
           className="min-h-11 w-full rounded-full border border-line bg-sunken pr-4 pl-10 text-base placeholder:text-muted"
         />
       </label>
+
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href="/messages/starred"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken"
+        >
+          <Star className="size-4" aria-hidden /> {t("starredTitle")}
+        </Link>
+        {(archivedCount > 0 || showArchived) && (
+          <button
+            type="button"
+            onClick={() => setShowArchived((v) => !v)}
+            aria-pressed={showArchived}
+            className={cn(
+              "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold",
+              showArchived
+                ? "border-ink bg-ink/10 text-ink"
+                : "border-line bg-surface hover:bg-sunken",
+            )}
+          >
+            <Archive className="size-4" aria-hidden />
+            {showArchived ? t("backToChats") : t("archivedCount", { count: archivedCount })}
+          </button>
+        )}
+      </div>
 
       <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
         {shown.length === 0 && (
@@ -153,7 +222,17 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                   )}
                   aria-hidden
                 >
-                  {icon(c.kind) ?? title.slice(0, 1).toUpperCase()}
+                  {c.photoFileId ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/api/files/${c.photoFileId}`}
+                      alt=""
+                      loading="lazy"
+                      className="size-12 rounded-full object-cover"
+                    />
+                  ) : (
+                    (icon(c.kind) ?? title.slice(0, 1).toUpperCase())
+                  )}
                   {c.kind === "dm" && c.otherEmployeeId && online.has(c.otherEmployeeId) && (
                     <span className="absolute right-0 bottom-0 size-3.5 rounded-full border-2 border-surface bg-wa-green" />
                   )}
@@ -188,6 +267,9 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
+                      {c.muted && (
+                        <BellOff className="size-3.5 text-muted" aria-label={t("muted")} />
+                      )}
                       {c.pinned && <Pin className="size-3.5 text-muted" aria-label={t("pinned")} />}
                       {c.unread > 0 && (
                         <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-wa-green px-1.5 text-xs leading-5 font-bold text-white">
@@ -201,24 +283,93 @@ export function ConversationList({ conversations }: { conversations: Conversatio
               </Link>
               <button
                 type="button"
-                onClick={() =>
-                  startTransition(async () => void (await setPinnedAction(c.id, !c.pinned)))
-                }
+                onClick={() => setMenuFor(menuFor === c.id ? null : c.id)}
+                aria-expanded={menuFor === c.id}
                 className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-muted opacity-60 hover:bg-sunken hover:opacity-100 focus-visible:opacity-100"
-                aria-label={
-                  c.pinned ? t("unpinChat", { name: title }) : t("pinChat", { name: title })
-                }
+                aria-label={t("chatOptions", { name: title })}
               >
-                {c.pinned ? (
-                  <PinOff className="size-4" aria-hidden />
-                ) : (
-                  <Pin className="size-4" aria-hidden />
-                )}
+                <MoreVertical className="size-4" aria-hidden />
               </button>
+              {menuFor === c.id && (
+                <div
+                  role="menu"
+                  className="flex flex-wrap gap-1.5 border-t border-line bg-sunken/60 px-3 py-2"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={menuItem}
+                    onClick={() => act(() => setPinnedAction(c.id, !c.pinned))}
+                  >
+                    {c.pinned ? (
+                      <PinOff className="size-4" aria-hidden />
+                    ) : (
+                      <Pin className="size-4" aria-hidden />
+                    )}
+                    {c.pinned ? t("unpin") : t("pin")}
+                  </button>
+                  {c.muted ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={menuItem}
+                      onClick={() => act(() => setMutedAction(c.id, null))}
+                    >
+                      <Bell className="size-4" aria-hidden /> {t("unmute")}
+                    </button>
+                  ) : (
+                    (["8h", "week", "always"] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        role="menuitem"
+                        className={menuItem}
+                        onClick={() => act(() => setMutedAction(c.id, m))}
+                      >
+                        <BellOff className="size-4" aria-hidden /> {t(`mute.${m}`)}
+                      </button>
+                    ))
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={menuItem}
+                    onClick={() => act(() => setArchivedAction(c.id, !c.archived))}
+                  >
+                    <Archive className="size-4" aria-hidden />{" "}
+                    {c.archived ? t("unarchive") : t("archive")}
+                  </button>
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
+
+      {messageHits.length > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+          <h2 className="border-b border-line px-4 py-2 text-sm font-semibold text-muted">
+            {t("messagesFound", { count: messageHits.length })}
+          </h2>
+          <ul className="divide-y divide-line">
+            {messageHits.map((h) => (
+              <li key={h.id}>
+                <Link
+                  href={`/messages/${h.conversationId}#msg-${h.id}`}
+                  className="flex flex-col px-4 py-2 hover:bg-sunken"
+                >
+                  <span className="text-xs text-muted">
+                    {chatTitle(h.conversationId)} ·{" "}
+                    {h.senderId === meId ? t("you") : (names.people[h.senderId ?? ""] ?? "")} ·{" "}
+                    {when(h.createdAt)}
+                  </span>
+                  <span className="line-clamp-2 text-sm">{h.body}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {sheet && <NewChatSheet mode={sheet} onClose={() => setSheet(null)} />}
     </div>

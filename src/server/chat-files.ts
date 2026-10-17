@@ -28,7 +28,8 @@ export type UploadResult =
   | { ok: true; path: string; token: string }
   | { ok: false; error: "notAllowed" | "fileTooBig" | "fileType" | "generic" };
 
-async function canPost(actor: CurrentEmployee, conversationId: string) {
+/** Member of this chat and allowed to post in it (announcements: leaders only). */
+export async function canPostInChat(actor: CurrentEmployee, conversationId: string) {
   if (!z.uuid().safeParse(conversationId).success) return false;
   const db = createServiceClient(actor.id);
   const [{ data: conversation }, { data: member }] = await Promise.all([
@@ -59,7 +60,7 @@ export async function prepareChatUpload(
     return { ok: false, error: (raw.size ?? 0) > MAX_FILE_BYTES ? "fileTooBig" : "generic" };
   }
   if (!isAllowedMime(parsed.data.mime)) return { ok: false, error: "fileType" };
-  if (!(await canPost(actor, conversationId))) return { ok: false, error: "notAllowed" };
+  if (!(await canPostInChat(actor, conversationId))) return { ok: false, error: "notAllowed" };
 
   const path = `${conversationId}/${randomUUID()}-${safeFileName(parsed.data.name)}`;
   const db = createServiceClient(actor.id);
