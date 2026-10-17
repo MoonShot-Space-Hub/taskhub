@@ -1,18 +1,19 @@
 "use client";
 
-import { CheckSquare, House, MessageCircle, UserRound } from "lucide-react";
+import { CheckSquare, House, MessageCircle, NotebookPen, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BellLink, useBellCount } from "@/components/notifications/alerts-provider";
 import { cn } from "@/lib/utils";
 
-// Golden rule 1: exactly four main places — Home · Tasks · Messages · Me.
-// Phones: four big bottom buttons. Computers (lg and up): the same four in a side menu.
+// Golden rule 1 (changed by the owner 2026-10-17): five main places —
+// Home · Tasks · Messages · Notes · Me. Phones: big bottom buttons. Computers: a side menu.
 const TABS = [
   { href: "/", key: "home", Icon: House },
   { href: "/tasks", key: "tasks", Icon: CheckSquare },
   { href: "/messages", key: "messages", Icon: MessageCircle },
+  { href: "/notes", key: "notes", Icon: NotebookPen },
   { href: "/me", key: "me", Icon: UserRound },
 ] as const;
 
@@ -20,13 +21,11 @@ function useActiveTab() {
   const pathname = usePathname();
   return (href: string, key: string) =>
     href === "/"
-      ? pathname === "/" || pathname.startsWith("/notifications") || pathname.startsWith("/routine")
+      ? pathname === "/" || pathname.startsWith("/notifications")
       : pathname === href ||
         pathname.startsWith(`${href}/`) ||
-        (key === "me" &&
-          (pathname.startsWith("/admin") ||
-            pathname.startsWith("/tools") ||
-            pathname.startsWith("/notes"))) ||
+        (key === "notes" && pathname.startsWith("/routine")) ||
+        (key === "me" && (pathname.startsWith("/admin") || pathname.startsWith("/tools"))) ||
         (key === "tasks" && pathname.startsWith("/meetings"));
 }
 
@@ -40,7 +39,7 @@ export function BottomNav({ unread }: { unread: number }) {
       aria-label={t("main")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      <ul className="mx-auto grid max-w-[560px] grid-cols-4">
+      <ul className="mx-auto grid max-w-[560px] grid-cols-5">
         {TABS.map(({ href, key, Icon }) => {
           const active = isActive(href, key);
           return (
@@ -50,7 +49,7 @@ export function BottomNav({ unread }: { unread: number }) {
                 prefetch
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 text-sm font-semibold",
+                  "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold sm:text-sm",
                   active ? "text-ink" : "text-muted hover:text-text",
                 )}
               >

@@ -13,8 +13,8 @@ import {
   shareNoteFile,
 } from "@/server/notes";
 
-export async function createNoteAction() {
-  const result = await createNote(await getCurrentEmployee());
+export async function createNoteAction(title = "") {
+  const result = await createNote(await getCurrentEmployee(), title);
   if (result.ok) revalidatePath("/notes");
   return result;
 }

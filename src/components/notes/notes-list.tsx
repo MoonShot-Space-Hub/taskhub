@@ -2,8 +2,9 @@
 
 import {
   Archive,
-  ArrowLeft,
+  BellRing,
   Download,
+  Mic,
   NotebookPen,
   Paperclip,
   Pin,
@@ -20,6 +21,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import type { NoteSummary } from "@/server/notes";
+
+const tile =
+  "flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface px-2 text-center text-sm font-semibold hover:bg-sunken disabled:opacity-50";
 
 /** My Notes: pinned first, then newest. Search, archived notes, download everything. */
 export function NotesList({ notes }: { notes: NoteSummary[] }) {
@@ -38,32 +42,48 @@ export function NotesList({ notes }: { notes: NoteSummary[] }) {
     .sort((a, b) => Number(b.pinned) - Number(a.pinned));
   const archivedCount = notes.filter((n) => n.archived).length;
 
-  function newNote() {
+  function newNote(record = false) {
     startTransition(async () => {
-      const result = await createNoteAction();
-      if (result.ok) router.push(`/notes/${result.id}`);
+      const title = record
+        ? t("recordingTitle", {
+            date: format.dateTime(new Date(), {
+              day: "numeric",
+              month: "short",
+              hour: "numeric",
+              minute: "2-digit",
+            }),
+          })
+        : "";
+      const result = await createNoteAction(title);
+      if (result.ok) router.push(`/notes/${result.id}${record ? "?record=1" : ""}`);
       else toast.error(te("generic"));
     });
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <header className="flex items-center gap-2">
-        <Link
-          href="/me"
-          className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
-          aria-label={t("back")}
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-        </Link>
-        <h1 className="flex flex-1 items-center gap-2 text-2xl font-bold">
+      <header>
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
           <NotebookPen className="size-6 text-ink" aria-hidden /> {t("title")}
         </h1>
-        <Button onClick={newNote} disabled={pending}>
-          <Plus /> {t("new")}
-        </Button>
+        <p className="text-sm text-muted">{t("privateHint")}</p>
       </header>
-      <p className="text-sm text-muted">{t("privateHint")}</p>
+
+      {/* Three big buttons: write, record, reminders. */}
+      <div className="grid grid-cols-3 gap-2">
+        <button type="button" onClick={() => newNote()} disabled={pending} className={tile}>
+          <Plus className="size-7 text-ink" aria-hidden />
+          {t("new")}
+        </button>
+        <button type="button" onClick={() => newNote(true)} disabled={pending} className={tile}>
+          <Mic className="size-7 text-red" aria-hidden />
+          {t("record")}
+        </button>
+        <Link href="/routine" className={tile}>
+          <BellRing className="size-7 text-haldi" aria-hidden />
+          {t("reminders")}
+        </Link>
+      </div>
 
       <label className="relative block">
         <Search
@@ -112,7 +132,7 @@ export function NotesList({ notes }: { notes: NoteSummary[] }) {
             {q ? t("noMatch") : showArchived ? t("noArchived") : t("empty")}
           </p>
           {!q && !showArchived && (
-            <Button onClick={newNote} disabled={pending}>
+            <Button onClick={() => newNote()} disabled={pending}>
               <Plus /> {t("new")}
             </Button>
           )}

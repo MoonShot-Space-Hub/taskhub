@@ -135,7 +135,8 @@ One place: `src/lib/permissions.ts`, mirrored by Row Level Security.
 
 ## Golden rules (never break)
 
-1. Only four big bottom buttons: **Home · Tasks · Messages · Me**.
+1. Only five big bottom buttons (owner changed 2026-10-17, was four): **Home · Tasks · Messages ·
+   Notes · Me**. Notes holds My Notes, the recorder and Reminders (routine).
 2. Creating a task = 3 fields: **What · Who · By when** (chips Today / Tomorrow / In a week + date
    picker). Priority optional, default Medium.
 3. Nothing is ever deleted: no delete buttons, endpoints or SQL for tasks, people, messages,

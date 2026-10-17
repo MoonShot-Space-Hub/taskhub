@@ -213,6 +213,16 @@ export function NoteEditor({ note }: { note: Note }) {
     return () => clearInterval(id);
   }, [recording, t]);
 
+  // Opened from the "Record" button: start straight away (and drop ?record=1).
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current || !window.location.search.includes("record=1")) return;
+    autoStarted.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+    void startRecording();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Leaving the page while recording: stop the microphone.
   useEffect(
     () => () => {
