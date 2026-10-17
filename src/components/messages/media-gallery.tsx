@@ -3,6 +3,7 @@
 import { Download, FileText, Link2, Mic } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
+import { AudioPlayer } from "@/components/audio-player";
 import { fileKind, humanSize } from "@/lib/chat-files";
 import { cn } from "@/lib/utils";
 import type { ChatMedia } from "@/server/chat-extras";
@@ -83,10 +84,9 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
               )}
               <span className="min-w-0 flex-1">
                 {tab === "voice" ? (
-                  <audio
-                    controls
-                    preload="none"
+                  <AudioPlayer
                     src={`/api/files/${f.id}`}
+                    downloadHref={`/api/files/${f.id}?download=1`}
                     className="w-full max-w-xs"
                   />
                 ) : (

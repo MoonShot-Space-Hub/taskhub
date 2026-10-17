@@ -22,7 +22,8 @@
     "comingSoon": "लवकरच येत आहे",
     "comingSoonBody": "ॲपचा हा भाग तयार होत आहे. तो लवकरच इथे दिसेल.",
     "aiLabel": "AI",
-    "aiLabelTitle": "AI ने लिहिलेले"
+    "aiLabelTitle": "AI ने लिहिलेले",
+    "cantPlayDownload": "इथे वाजत नाही — डाउनलोड करा"
   },
   "nav": {
     "home": "होम",
@@ -1160,6 +1161,7 @@
     "updatedAt": "शेवटचा बदल {date}",
     "attachments": "जोडलेल्या फाइल्स",
     "recordingTitle": "रेकॉर्डिंग {date}",
-    "reminders": "रिमाइंडर"
+    "reminders": "रिमाइंडर",
+    "seeAll": "सर्व पहा"
   }
 }

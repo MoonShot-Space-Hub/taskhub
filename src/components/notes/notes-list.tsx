@@ -25,23 +25,13 @@ import type { NoteSummary } from "@/server/notes";
 const tile =
   "flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface px-2 text-center text-sm font-semibold hover:bg-sunken disabled:opacity-50";
 
-/** My Notes: pinned first, then newest. Search, archived notes, download everything. */
-export function NotesList({ notes }: { notes: NoteSummary[] }) {
+/** "New note" and "Record" (a new note that starts recording straight away). */
+export function useNewNote() {
   const t = useTranslations("notes");
   const te = useTranslations("errors");
   const format = useFormatter();
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [showArchived, setShowArchived] = useState(false);
   const [pending, startTransition] = useTransition();
-
-  const q = query.trim().toLowerCase();
-  const shown = notes
-    .filter((n) => (q ? true : n.archived === showArchived))
-    .filter((n) => !q || n.title.toLowerCase().includes(q) || n.snippet.toLowerCase().includes(q))
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned));
-  const archivedCount = notes.filter((n) => n.archived).length;
-
   function newNote(record = false) {
     startTransition(async () => {
       const title = record
@@ -59,6 +49,82 @@ export function NotesList({ notes }: { notes: NoteSummary[] }) {
       else toast.error(te("generic"));
     });
   }
+  return { newNote, pending };
+}
+
+/** Home: the newest notes and the two quick buttons. */
+export function NotesCard({ notes }: { notes: NoteSummary[] }) {
+  const t = useTranslations("notes");
+  const { newNote, pending } = useNewNote();
+  const latest = notes.filter((n) => !n.archived).slice(0, 3);
+  return (
+    <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <NotebookPen className="size-5 text-ink" aria-hidden /> {t("title")}
+        </h2>
+        <Link
+          href="/notes"
+          className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-ink hover:bg-sunken"
+        >
+          {t("seeAll")}
+        </Link>
+      </header>
+      <div className="grid grid-cols-2 gap-2 p-3">
+        <button type="button" onClick={() => newNote()} disabled={pending} className={smallTile}>
+          <Plus className="size-5 text-ink" aria-hidden /> {t("new")}
+        </button>
+        <button
+          type="button"
+          onClick={() => newNote(true)}
+          disabled={pending}
+          className={smallTile}
+        >
+          <Mic className="size-5 text-red" aria-hidden /> {t("record")}
+        </button>
+      </div>
+      {latest.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line">
+          {latest.map((n) => (
+            <li key={n.id}>
+              <Link
+                href={`/notes/${n.id}`}
+                className="flex min-h-12 items-center gap-2 px-4 py-2 hover:bg-sunken"
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  {n.title || n.snippet || t("untitled")}
+                </span>
+                {n.files > 0 && (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 text-xs text-muted">
+                    <Paperclip className="size-3" aria-hidden /> {n.files}
+                  </span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const smallTile =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 font-semibold hover:bg-sunken disabled:opacity-50";
+
+/** My Notes: pinned first, then newest. Search, archived notes, download everything. */
+export function NotesList({ notes }: { notes: NoteSummary[] }) {
+  const t = useTranslations("notes");
+  const format = useFormatter();
+  const [query, setQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+  const { newNote, pending } = useNewNote();
+
+  const q = query.trim().toLowerCase();
+  const shown = notes
+    .filter((n) => (q ? true : n.archived === showArchived))
+    .filter((n) => !q || n.title.toLowerCase().includes(q) || n.snippet.toLowerCase().includes(q))
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  const archivedCount = notes.filter((n) => n.archived).length;
 
   return (
     <div className="flex flex-col gap-3">

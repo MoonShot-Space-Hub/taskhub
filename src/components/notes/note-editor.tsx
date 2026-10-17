@@ -31,7 +31,15 @@ import {
 } from "@/app/(app)/notes/actions";
 import { ChatPickerSheet } from "@/components/messages/chat-extras";
 import { Button } from "@/components/ui/button";
-import { baseMime, fileKind, humanSize, isAllowedMime } from "@/lib/chat-files";
+import { AudioPlayer } from "@/components/audio-player";
+import {
+  baseMime,
+  fileKind,
+  humanSize,
+  isAllowedMime,
+  pickRecordingType,
+  recordingExt,
+} from "@/lib/chat-files";
 import { MAX_NOTE_FILE_BYTES, MAX_RECORDING_SECONDS, clockTime } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -158,9 +166,7 @@ export function NoteEditor({ note }: { note: Note }) {
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg"].find((m) =>
-        MediaRecorder.isTypeSupported(m),
-      );
+      const type = pickRecordingType();
       const recorder = new MediaRecorder(stream, {
         ...(type ? { mimeType: type } : {}),
         audioBitsPerSecond: 32_000,
@@ -176,7 +182,7 @@ export function NoteEditor({ note }: { note: Note }) {
           Math.round((Date.now() - startedAt.current) / 1000),
         );
         const blob = new Blob(chunks, { type: baseMime(recorder.mimeType || "audio/webm") });
-        const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+        const ext = recordingExt(blob.type);
         const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
         void upload(blob, `recording-${stamp}.${ext}`, seconds);
       };
@@ -449,10 +455,9 @@ export function NoteEditor({ note }: { note: Note }) {
                   })}
                 </span>
                 {fileKind(f.mime) === "audio" && (
-                  <audio
-                    controls
-                    preload="none"
+                  <AudioPlayer
                     src={fileUrl(f)}
+                    downloadHref={fileUrl(f, true)}
                     className="mt-1 w-full max-w-sm"
                   />
                 )}
