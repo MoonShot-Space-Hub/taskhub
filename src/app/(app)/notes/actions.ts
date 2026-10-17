@@ -13,8 +13,11 @@ import {
   shareNoteFile,
 } from "@/server/notes";
 
-export async function createNoteAction(title = "") {
-  const result = await createNote(await getCurrentEmployee(), title);
+export async function createNoteAction(start: { title?: string; body?: string } = {}) {
+  const result = await createNote(await getCurrentEmployee(), {
+    title: typeof start.title === "string" ? start.title : "",
+    body: typeof start.body === "string" ? start.body : "",
+  });
   if (result.ok) revalidatePath("/notes");
   return result;
 }

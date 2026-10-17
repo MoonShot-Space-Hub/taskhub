@@ -1122,7 +1122,7 @@
     "backToNotes": "Back to notes",
     "noMatch": "No notes match",
     "noArchived": "No archived notes",
-    "empty": "No notes yet. Write anything you want to keep — it saves by itself.",
+    "empty": "Nothing here yet. Write above, tap Record, or add a photo — it is saved at once.",
     "untitled": "Untitled note",
     "pinned": "Pinned",
     "pin": "Pin to top",
@@ -1162,6 +1162,11 @@
     "attachments": "Attachments",
     "recordingTitle": "Recording {date}",
     "reminders": "Reminders",
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "recordingNow": "Recording",
+    "quickPlaceholder": "Write a note…",
+    "save": "Save",
+    "addFileShort": "Photo / PDF",
+    "open": "Open"
   }
 }
