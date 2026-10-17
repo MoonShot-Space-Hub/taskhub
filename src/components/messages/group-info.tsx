@@ -2,6 +2,7 @@
 
 import {
   ArrowLeft,
+  Camera,
   Check,
   LogOut,
   MessageCircle,
@@ -19,15 +20,21 @@ import { toast } from "sonner";
 import {
   addGroupMembersAction,
   leaveGroupAction,
+  prepareUploadAction,
   removeGroupMemberAction,
   setGroupAdminAction,
+  setGroupPhotoAction,
   updateGroupInfoAction,
 } from "@/app/(app)/messages/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import type { GroupPowers } from "@/lib/permissions";
+import { shrinkImage } from "@/lib/shrink-image";
+import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import type { ChatMedia } from "@/server/chat-extras";
+import { MediaGallery } from "./media-gallery";
 import { useOnline } from "./presence-provider";
 
 export type GroupMember = {
@@ -49,6 +56,9 @@ export function GroupInfo({
   members,
   powers,
   meId,
+  photoFileId,
+  canSetPhoto,
+  media,
 }: {
   conversationId: string;
   kind: "group" | "team" | "announcement" | "assistant";
@@ -59,6 +69,9 @@ export function GroupInfo({
   members: GroupMember[];
   powers: GroupPowers;
   meId: string;
+  photoFileId: string | null;
+  canSetPhoto: boolean;
+  media: ChatMedia;
 }) {
   const t = useTranslations("groups");
   const te = useTranslations("errors");
@@ -75,6 +88,39 @@ export function GroupInfo({
   const [picked, setPicked] = useState<string[]>([]);
   const [menu, setMenu] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  async function changePhoto(input: File | undefined) {
+    if (!input || !input.type.startsWith("image/")) return;
+    setPhotoBusy(true);
+    try {
+      const { blob, name: fileName } = await shrinkImage(input);
+      const mime = blob.type || "image/jpeg";
+      const prepared = await prepareUploadAction(conversationId, {
+        name: fileName,
+        mime,
+        size: blob.size,
+      });
+      if (!prepared.ok) throw new Error(prepared.error);
+      const { error } = await createBrowserSupabase()
+        .storage.from("chat-files")
+        .uploadToSignedUrl(prepared.path, prepared.token, blob, { contentType: mime });
+      if (error) throw error;
+      const result = await setGroupPhotoAction(conversationId, {
+        path: prepared.path,
+        name: fileName,
+        mime,
+        size: blob.size,
+      });
+      if (!result.ok) throw new Error(result.error);
+      toast.success(t("photoChanged"));
+      router.refresh();
+    } catch {
+      toast.error(te("generic"));
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
 
   const run = (
     fn: () => Promise<{ ok: boolean; error?: string }>,
@@ -115,11 +161,39 @@ export function GroupInfo({
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
-          <span
-            className="flex size-20 items-center justify-center rounded-full bg-wa-green/15 text-3xl font-bold text-wa-green"
-            aria-hidden
-          >
-            {title.slice(0, 1).toUpperCase()}
+          <span className="relative">
+            <span
+              className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-wa-green/15 text-3xl font-bold text-wa-green"
+              aria-hidden
+            >
+              {photoFileId ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`/api/files/${photoFileId}`} alt="" className="size-full object-cover" />
+              ) : (
+                title.slice(0, 1).toUpperCase()
+              )}
+            </span>
+            {canSetPhoto && (
+              <label
+                className={cn(
+                  "absolute -right-1 -bottom-1 flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-surface bg-wa-green text-white focus-within:outline-2 focus-within:outline-ink",
+                  photoBusy && "opacity-60",
+                )}
+              >
+                <Camera className="size-5" aria-hidden />
+                <span className="sr-only">{t("changePhoto")}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  disabled={photoBusy}
+                  onChange={(e) => {
+                    void changePhoto(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            )}
           </span>
           {editing ? (
             <div className="flex w-full max-w-md flex-col gap-2">
@@ -190,6 +264,8 @@ export function GroupInfo({
       </header>
 
       {kindNote && <p className="rounded-xl bg-sunken px-3 py-2 text-sm text-muted">{kindNote}</p>}
+
+      <MediaGallery media={media} />
 
       {powers.manageMembers && (
         <section className="flex flex-col gap-2">

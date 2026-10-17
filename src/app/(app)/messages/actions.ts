@@ -15,6 +15,17 @@ import {
 } from "@/server/messages";
 import { prepareChatUpload } from "@/server/chat-files";
 import {
+  editMessage,
+  forwardMessage,
+  hideForMe,
+  searchMessages,
+  setArchived,
+  setGroupPhoto,
+  setMuted,
+  toggleStar,
+} from "@/server/chat-extras";
+import { loadMyConversations } from "@/server/message-queries";
+import {
   addGroupMembers,
   leaveGroup,
   removeGroupMember,
@@ -141,4 +152,66 @@ export async function leaveGroupAction(conversationId: string) {
   const result = await leaveGroup(await getCurrentEmployee(), conversationId);
   if (result.ok) revalidatePath("/messages", "layout");
   return result;
+}
+
+// --- More WhatsApp: forward, star, edit, hide, mute, archive, photo, search ----------
+
+export async function forwardMessageAction(messageId: string, targetIds: string[]) {
+  const result = await forwardMessage(await getCurrentEmployee(), messageId, targetIds);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function toggleStarAction(messageId: string) {
+  const result = await toggleStar(await getCurrentEmployee(), messageId);
+  if (result.ok) revalidatePath("/messages/starred");
+  return result;
+}
+
+export async function editMessageAction(messageId: string, body: string) {
+  return editMessage(await getCurrentEmployee(), messageId, body);
+}
+
+export async function hideForMeAction(messageId: string) {
+  const result = await hideForMe(await getCurrentEmployee(), messageId);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function setMutedAction(
+  conversationId: string,
+  mute: "8h" | "week" | "always" | null,
+) {
+  const result = await setMuted(await getCurrentEmployee(), conversationId, mute);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function setArchivedAction(conversationId: string, on: boolean) {
+  const result = await setArchived(await getCurrentEmployee(), conversationId, on);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function setGroupPhotoAction(conversationId: string, file: unknown) {
+  const result = await setGroupPhoto(await getCurrentEmployee(), conversationId, file);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function searchMessagesAction(query: string) {
+  await getCurrentEmployee();
+  return searchMessages(query);
+}
+
+/** My chats (for "Forward to…"). */
+export async function myChatsAction() {
+  await getCurrentEmployee();
+  return (await loadMyConversations()).map((c) => ({
+    id: c.id,
+    kind: c.kind,
+    title: c.title,
+    teamId: c.teamId,
+    otherEmployeeId: c.otherEmployeeId,
+  }));
 }

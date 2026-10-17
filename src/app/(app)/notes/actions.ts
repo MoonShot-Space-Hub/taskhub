@@ -1,0 +1,67 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getCurrentEmployee } from "@/lib/session";
+import {
+  archiveNoteFile,
+  attachNoteFile,
+  createNote,
+  prepareNoteUpload,
+  saveNote,
+  setNoteFlags,
+  shareNote,
+  shareNoteFile,
+} from "@/server/notes";
+
+export async function createNoteAction() {
+  const result = await createNote(await getCurrentEmployee());
+  if (result.ok) revalidatePath("/notes");
+  return result;
+}
+
+export async function saveNoteAction(noteId: string, note: { title: string; body: string }) {
+  return saveNote(await getCurrentEmployee(), noteId, note);
+}
+
+export async function setNoteFlagsAction(
+  noteId: string,
+  flags: { pinned?: boolean; archived?: boolean },
+) {
+  const result = await setNoteFlags(await getCurrentEmployee(), noteId, flags);
+  if (result.ok) revalidatePath("/notes", "layout");
+  return result;
+}
+
+export async function prepareNoteUploadAction(
+  noteId: string,
+  file: { name: string; mime: string; size: number },
+) {
+  return prepareNoteUpload(await getCurrentEmployee(), noteId, file);
+}
+
+export async function attachNoteFileAction(
+  noteId: string,
+  file: { path: string; name: string; mime: string; size: number; durationSeconds?: number | null },
+) {
+  const result = await attachNoteFile(await getCurrentEmployee(), noteId, file);
+  if (result.ok) revalidatePath("/notes", "layout");
+  return result;
+}
+
+export async function archiveNoteFileAction(fileId: string) {
+  const result = await archiveNoteFile(await getCurrentEmployee(), fileId);
+  if (result.ok) revalidatePath("/notes", "layout");
+  return result;
+}
+
+export async function shareNoteAction(noteId: string, chatIds: string[]) {
+  const result = await shareNote(await getCurrentEmployee(), noteId, chatIds);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function shareNoteFileAction(fileId: string, chatIds: string[]) {
+  const result = await shareNoteFile(await getCurrentEmployee(), fileId, chatIds);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}

@@ -143,10 +143,20 @@ export async function sendMessage(
     replyTo = null,
     mentions = [],
     file = null,
-  }: { silent?: boolean; replyTo?: string | null; mentions?: string[]; file?: unknown } = {},
+    fileId: givenFileId = null,
+    forwarded = false,
+  }: {
+    silent?: boolean;
+    replyTo?: string | null;
+    mentions?: string[];
+    file?: unknown;
+    /** A file row already made for this chat (forwarding, sharing from My Notes). */
+    fileId?: string | null;
+    forwarded?: boolean;
+  } = {},
 ): Promise<ChatResult> {
   const text = body.trim().slice(0, 10_000);
-  if (!text && !file) return { ok: false, error: "emptyMessage" };
+  if (!text && !file && !givenFileId) return { ok: false, error: "emptyMessage" };
   if (!z.uuid().safeParse(conversationId).success) return { ok: false, error: "notFound" };
 
   const db = createServiceClient(actor.id);
@@ -180,7 +190,7 @@ export async function sendMessage(
     if (original?.conversation_id === conversationId) repliedTo = original;
   }
   // A photo / PDF / voice note uploaded for this chat.
-  let fileId: string | null = null;
+  let fileId: string | null = givenFileId;
   let fileWords = "";
   if (file) {
     fileId = await recordChatFile(actor, conversationId, file);
@@ -188,6 +198,7 @@ export async function sendMessage(
     const f = file as { mime: string; name: string };
     fileWords = filePreview(f.mime, f.name);
   }
+  if (givenFileId && !fileWords) fileWords = "📎";
   // Only people in this chat can be @mentioned.
   const mentioned = [...new Set(mentions)].filter((id) => id !== actor.id && memberIds.has(id));
 
@@ -200,6 +211,7 @@ export async function sendMessage(
       file_id: fileId,
       reply_to: repliedTo?.id ?? null,
       mentions: mentioned,
+      forwarded,
     })
     .select("id")
     .single<{ id: string }>();
@@ -238,6 +250,14 @@ async function alertChat(
   const db = createServiceClient(actor.id);
   const link = `/messages/${conversationId}`;
   const params = { from: actor.name, text };
+  // Muted chats do not ring (an @mention or a reply to you still does, like WhatsApp).
+  const { data: mutedRows } = await db
+    .from("conversation_members")
+    .select("employee_id")
+    .eq("conversation_id", conversationId)
+    .gt("muted_until", new Date().toISOString());
+  const muted = new Set((mutedRows ?? []).map((r) => r.employee_id as string));
+  memberIds = memberIds.filter((id) => !muted.has(id));
   const tag = `chat-${conversationId}`;
   const alerts: Alert[] = [];
   if (kind === "dm" || kind === "announcement") {

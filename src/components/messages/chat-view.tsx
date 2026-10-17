@@ -4,11 +4,14 @@ import {
   ArrowLeft,
   Check,
   Clock3,
+  Forward,
+  MoreHorizontal,
+  Search,
+  Star,
   CheckCheck,
   FileText,
   Mic,
   Paperclip,
-  Pin,
   Reply,
   Send,
   SmilePlus,
@@ -20,16 +23,21 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
+  editMessageAction,
+  hideForMeAction,
   markReadAction,
   prepareUploadAction,
   sendMessageAction,
   toggleReactionAction,
+  toggleStarAction,
 } from "@/app/(app)/messages/actions";
+import { ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { ErrorText } from "@/components/ui/field";
 import { MAX_FILE_BYTES, baseMime, fileKind, humanSize, isAllowedMime } from "@/lib/chat-files";
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
+import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -51,6 +59,8 @@ type Props = {
   initialReadAt: Record<string, string | null>;
   members: { id: string; name: string }[];
   canPost: boolean;
+  /** Group photo (a chat file), if any. */
+  photoFileId?: string | null;
 };
 
 type DbMessage = {
@@ -93,6 +103,7 @@ export function ChatView({
   initialReadAt,
   members,
   canPost,
+  photoFileId = null,
 }: Props) {
   const t = useTranslations("messages");
   const tg = useTranslations("groups");
@@ -108,6 +119,12 @@ export function ChatView({
   const [picked, setPicked] = useState<{ id: string; name: string }[]>([]);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [reactFor, setReactFor] = useState<string | null>(null);
+  const [moreFor, setMoreFor] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [forwarding, setForwarding] = useState<string | null>(null);
+  const [infoFor, setInfoFor] = useState<ChatMessage | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchText, setSearchText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState<{ started: number } | null>(null);
@@ -214,6 +231,16 @@ export function ChatView({
           setReadAt((map) => ({ ...map, [r.employee_id]: r.last_read_at }));
         },
       )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "message_edits" },
+        (payload) => {
+          const e = payload.new as { message_id: string; body: string };
+          setMessages((list) =>
+            list.map((m) => (m.id === e.message_id ? { ...m, body: e.body, edited: true } : m)),
+          );
+        },
+      )
       .subscribe();
 
     const typingCh = supabase
@@ -238,9 +265,36 @@ export function ChatView({
     return () => clearInterval(id);
   }, []);
 
+  // Voice notes stop and send by themselves at 30 minutes.
+  useEffect(() => {
+    if (!recording) return;
+    const id = setTimeout(
+      () => {
+        sendOnStop.current = true;
+        recorderRef.current?.stop();
+        setRecording(null);
+      },
+      MAX_RECORDING_SECONDS * 1000 - (Date.now() - recording.started),
+    );
+    return () => clearTimeout(id);
+  }, [recording]);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
+
+  // Opened from Search or Starred: jump to that message and mark it for a moment.
+  useEffect(() => {
+    const target = window.location.hash.startsWith("#msg-") ? window.location.hash.slice(1) : null;
+    if (!target) return;
+    const id = setTimeout(() => {
+      const el = document.getElementById(target);
+      el?.scrollIntoView({ block: "center" });
+      el?.classList.add("bg-haldi/20");
+      setTimeout(() => el?.classList.remove("bg-haldi/20"), 2000);
+    }, 300);
+    return () => clearTimeout(id);
+  }, []);
 
   const typingNow = Object.entries(typing)
     .filter(([, at]) => now - at < 4000)
@@ -350,6 +404,22 @@ export function ChatView({
     event?.preventDefault();
     const body = text.trim();
     if (!body) return;
+    if (editing) {
+      const target = editing;
+      setEditing(null);
+      setText("");
+      setMessages((list) =>
+        list.map((m) => (m.id === target.id ? { ...m, body, edited: true } : m)),
+      );
+      startTransition(async () => {
+        const result = await editMessageAction(target.id, body);
+        if (!result.ok) {
+          setMessages((list) => list.map((m) => (m.id === target.id ? target : m)));
+          toast.error(t("editTooLate"));
+        }
+      });
+      return;
+    }
     const mentions = picked.filter((p) => body.includes(`@${p.name}`)).map((p) => p.id);
     const reply = replyTo;
     setError(null);
@@ -437,7 +507,10 @@ export function ChatView({
       const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg"].find((m) =>
         MediaRecorder.isTypeSupported(m),
       );
-      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      const recorder = new MediaRecorder(stream, {
+        ...(type ? { mimeType: type } : {}),
+        audioBitsPerSecond: 32_000,
+      });
       const chunks: Blob[] = [];
       recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       recorder.onstop = () => {
@@ -577,13 +650,22 @@ export function ChatView({
           className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-wa-green/15 font-bold text-wa-green"
           aria-hidden
         >
-          {title.slice(0, 1).toUpperCase()}
+          {photoFileId ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`/api/files/${photoFileId}`}
+              alt=""
+              className="size-10 rounded-full object-cover"
+            />
+          ) : (
+            title.slice(0, 1).toUpperCase()
+          )}
           {kind === "dm" && otherId && online.has(otherId) && (
             <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-wa-green" />
           )}
         </span>
         <div className="min-w-0">
-          {kind === "dm" ? (
+          {kind === "assistant" ? (
             <h1 className="truncate text-lg leading-tight font-semibold">{title}</h1>
           ) : (
             <h1 className="truncate text-lg leading-tight font-semibold">
@@ -604,7 +686,61 @@ export function ChatView({
             </p>
           )}
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setSearchOpen((o) => !o);
+            setSearchText("");
+          }}
+          aria-expanded={searchOpen}
+          className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+          aria-label={t("searchInChat")}
+        >
+          <Search className="size-5" aria-hidden />
+        </button>
       </header>
+      {searchOpen && (
+        <div className="border-b border-line bg-surface px-3 py-2">
+          <input
+            type="search"
+            autoFocus
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder={t("searchInChat")}
+            aria-label={t("searchInChat")}
+            className="min-h-11 w-full rounded-full border border-line bg-sunken px-4 text-base"
+          />
+          {searchText.trim().length >= 2 && (
+            <ul className="mt-2 max-h-60 overflow-y-auto">
+              {messages
+                .filter(
+                  (m) =>
+                    m.kind !== "system" &&
+                    m.body.toLowerCase().includes(searchText.trim().toLowerCase()),
+                )
+                .slice(-50)
+                .reverse()
+                .map((m) => (
+                  <li key={m.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchOpen(false);
+                        document.getElementById(`msg-${m.id}`)?.scrollIntoView({ block: "center" });
+                      }}
+                      className="flex min-h-11 w-full flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-sunken"
+                    >
+                      <span className="text-xs text-muted">
+                        {nameOf(m.senderId)} · {day(m.createdAt)} {time(m.createdAt)}
+                      </span>
+                      <span className="line-clamp-2 text-sm">{m.body}</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div data-no-pull className="flex-1 overflow-y-auto bg-chat-bg px-3 py-4 lg:px-8">
         {messages.length === 0 && (
@@ -668,6 +804,11 @@ export function ChatView({
                         {nameOf(m.senderId)}
                       </span>
                     )}
+                    {m.forwarded && (
+                      <span className="mb-0.5 flex items-center gap-1 text-xs italic opacity-70">
+                        <Forward className="size-3" aria-hidden /> {t("forwardedLabel")}
+                      </span>
+                    )}
                     {m.replyTo && (
                       <a
                         href={quoted ? `#msg-${quoted.id}` : undefined}
@@ -695,6 +836,10 @@ export function ChatView({
                         !m.body && "mt-0.5",
                       )}
                     >
+                      {m.starred && (
+                        <Star className="size-3 fill-current" aria-label={t("starred")} />
+                      )}
+                      {m.edited && <span className="italic">{t("edited")}</span>}
                       {time(m.createdAt)}
                       {mine && failed.has(m.id) ? (
                         <button
@@ -776,19 +921,73 @@ export function ChatView({
                     >
                       <SmilePlus className="size-4" aria-hidden />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() =>
+                    {!m.id.startsWith("tmp-") && (
+                      <button
+                        type="button"
+                        onClick={() => setMoreFor(moreFor === m.id ? null : m.id)}
+                        aria-expanded={moreFor === m.id}
+                        aria-label={t("more")}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5"
+                      >
+                        <MoreHorizontal className="size-4" aria-hidden /> {t("more")}
+                      </button>
+                    )}
+                  </span>
+
+                  {moreFor === m.id && (
+                    <MessageMoreMenu
+                      message={m}
+                      mine={mine}
+                      canEdit={
+                        mine &&
+                        canPost &&
+                        m.kind === "text" &&
+                        !!m.body &&
+                        now - new Date(m.createdAt).getTime() < 15 * 60_000
+                      }
+                      onCopy={() => {
+                        setMoreFor(null);
+                        navigator.clipboard
+                          .writeText(m.body)
+                          .then(() => toast.success(t("copied")))
+                          .catch(() => toast.error(t("copyFailed")));
+                      }}
+                      onForward={() => {
+                        setMoreFor(null);
+                        setForwarding(m.id);
+                      }}
+                      onStar={() => {
+                        setMoreFor(null);
+                        setMessages((list) =>
+                          list.map((x) => (x.id === m.id ? { ...x, starred: !x.starred } : x)),
+                        );
+                        void toggleStarAction(m.id);
+                      }}
+                      onEdit={() => {
+                        setMoreFor(null);
+                        setEditing(m);
+                        setReplyTo(null);
+                        setText(m.body);
+                        inputRef.current?.focus();
+                      }}
+                      onInfo={() => {
+                        setMoreFor(null);
+                        setInfoFor(m);
+                      }}
+                      onMakeTask={() => {
+                        setMoreFor(null);
                         openNewTask({
                           title: (m.body || m.file?.name || "").slice(0, 300),
                           from: { kind: "message", id: m.id },
-                        })
-                      }
-                      className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5"
-                    >
-                      <Pin className="size-3.5" aria-hidden /> {t("makeTask")}
-                    </button>
-                  </span>
+                        });
+                      }}
+                      onHide={() => {
+                        setMoreFor(null);
+                        setMessages((list) => list.filter((x) => x.id !== m.id));
+                        void hideForMeAction(m.id);
+                      }}
+                    />
+                  )}
 
                   {reactFor === m.id && (
                     <div
@@ -818,6 +1017,25 @@ export function ChatView({
 
       {canPost ? (
         <div className="border-t border-line bg-surface">
+          {editing && (
+            <div className="flex items-start gap-2 px-3 pt-2">
+              <div className="min-w-0 flex-1 rounded-md border-l-4 border-haldi bg-sunken px-2 py-1 text-sm">
+                <p className="font-semibold text-haldi">{t("editing")}</p>
+                <p className="truncate text-muted">{editing.body}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(null);
+                  setText("");
+                }}
+                className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                aria-label={t("cancelEdit")}
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+          )}
           {replyTo && (
             <div className="flex items-start gap-2 px-3 pt-2">
               <div className="min-w-0 flex-1 rounded-md border-l-4 border-wa-green bg-sunken px-2 py-1 text-sm">
@@ -970,6 +1188,16 @@ export function ChatView({
         <p className="border-t border-line px-4 py-3 text-center text-sm text-muted">
           {t("announcementsOnly")}
         </p>
+      )}
+      {forwarding && <ForwardSheet messageId={forwarding} onClose={() => setForwarding(null)} />}
+      {infoFor && (
+        <MessageInfoSheet
+          message={infoFor}
+          readAt={readAt}
+          meId={meId}
+          nameOf={(id) => nameOf(id)}
+          onClose={() => setInfoFor(null)}
+        />
       )}
       {(error || uploading) && (
         <div className="px-3 pb-3">

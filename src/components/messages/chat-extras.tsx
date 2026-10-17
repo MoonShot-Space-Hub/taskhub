@@ -1,0 +1,246 @@
+"use client";
+
+import { Copy, EyeOff, Forward, Info, Pencil, Pin, Search, Send, Star, X } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { forwardMessageAction, myChatsAction } from "@/app/(app)/messages/actions";
+import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
+import { Sheet } from "@/components/ui/sheet";
+import type { ChatMessage } from "@/server/message-queries";
+import { conversationTitle } from "./conversation-list";
+
+const itemClass =
+  "inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken";
+
+/** "More" for one message: copy, forward, star, edit, info, make task, hide for me. */
+export function MessageMoreMenu({
+  message,
+  mine,
+  canEdit,
+  onCopy,
+  onForward,
+  onStar,
+  onEdit,
+  onInfo,
+  onMakeTask,
+  onHide,
+}: {
+  message: ChatMessage;
+  mine: boolean;
+  canEdit: boolean;
+  onCopy: () => void;
+  onForward: () => void;
+  onStar: () => void;
+  onEdit: () => void;
+  onInfo: () => void;
+  onMakeTask: () => void;
+  onHide: () => void;
+}) {
+  const t = useTranslations("messages");
+  return (
+    <div
+      role="menu"
+      aria-label={t("more")}
+      className="mt-1 flex max-w-xs flex-wrap gap-1.5 rounded-2xl border border-line bg-surface p-2 shadow-md"
+    >
+      {message.body && (
+        <button type="button" role="menuitem" onClick={onCopy} className={itemClass}>
+          <Copy className="size-4" aria-hidden /> {t("copy")}
+        </button>
+      )}
+      <button type="button" role="menuitem" onClick={onForward} className={itemClass}>
+        <Forward className="size-4" aria-hidden /> {t("forward")}
+      </button>
+      <button type="button" role="menuitem" onClick={onStar} className={itemClass}>
+        <Star className="size-4" aria-hidden /> {message.starred ? t("unstar") : t("star")}
+      </button>
+      {canEdit && (
+        <button type="button" role="menuitem" onClick={onEdit} className={itemClass}>
+          <Pencil className="size-4" aria-hidden /> {t("edit")}
+        </button>
+      )}
+      {mine && (
+        <button type="button" role="menuitem" onClick={onInfo} className={itemClass}>
+          <Info className="size-4" aria-hidden /> {t("info")}
+        </button>
+      )}
+      <button type="button" role="menuitem" onClick={onMakeTask} className={itemClass}>
+        <Pin className="size-4" aria-hidden /> {t("makeTask")}
+      </button>
+      <button type="button" role="menuitem" onClick={onHide} className={`${itemClass} text-red`}>
+        <EyeOff className="size-4" aria-hidden /> {t("hideForMe")}
+      </button>
+    </div>
+  );
+}
+
+/** Pick up to 10 chats and forward the message. */
+export function ForwardSheet({ messageId, onClose }: { messageId: string; onClose: () => void }) {
+  const t = useTranslations("messages");
+  return (
+    <ChatPickerSheet
+      title={t("forwardTo")}
+      onSend={(picked) => forwardMessageAction(messageId, picked)}
+      doneText={t("forwarded")}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Pick up to 10 of my chats and send something there (forward, or share from My Notes). */
+export function ChatPickerSheet({
+  title,
+  onSend,
+  doneText,
+  onClose,
+}: {
+  title: string;
+  onSend: (chatIds: string[]) => Promise<{ ok: boolean; error?: string }>;
+  doneText: string;
+  onClose: () => void;
+}) {
+  const t = useTranslations("messages");
+  const te = useTranslations("errors");
+  const { names } = useTaskSheet();
+  const [chats, setChats] = useState<{ id: string; title: string }[] | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    let alive = true;
+    myChatsAction().then((list) => {
+      if (alive) setChats(list.map((c) => ({ id: c.id, title: conversationTitle(c, names) })));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [names]);
+
+  const shown = (chats ?? []).filter((c) =>
+    c.title.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={title}>
+      <div className="flex flex-col gap-3">
+        <label className="relative block">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("searchChats")}
+            aria-label={t("searchChats")}
+            className="pl-9"
+          />
+        </label>
+        <ul className="max-h-80 overflow-y-auto">
+          {chats === null && <li className="px-2 py-3 text-muted">…</li>}
+          {shown.map((c) => (
+            <li key={c.id}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-sunken">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-[var(--wa-green)]"
+                  checked={picked.includes(c.id)}
+                  disabled={!picked.includes(c.id) && picked.length >= 10}
+                  onChange={() =>
+                    setPicked((p) =>
+                      p.includes(c.id) ? p.filter((x) => x !== c.id) : [...p, c.id],
+                    )
+                  }
+                />
+                <span className="truncate">{c.title}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        <Button
+          size="lg"
+          block
+          disabled={pending || picked.length === 0}
+          onClick={() =>
+            startTransition(async () => {
+              const result = await onSend(picked);
+              if (result.ok) {
+                toast.success(doneText);
+                onClose();
+              } else
+                toast.error(te(`chat.${result.error === "notAllowed" ? "notAllowed" : "generic"}`));
+            })
+          }
+        >
+          <Send /> {t("forwardCount", { count: picked.length })}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** "Message info": who has read my message and when. */
+export function MessageInfoSheet({
+  message,
+  readAt,
+  meId,
+  nameOf,
+  onClose,
+}: {
+  message: ChatMessage;
+  readAt: Record<string, string | null>;
+  meId: string;
+  nameOf: (id: string) => string;
+  onClose: () => void;
+}) {
+  const t = useTranslations("messages");
+  const format = useFormatter();
+  const others = Object.keys(readAt).filter((id) => id !== meId);
+  const read = others.filter((id) => (readAt[id] ?? "") >= message.createdAt);
+  const notYet = others.filter((id) => !read.includes(id));
+  const when = (iso: string) =>
+    format.dateTime(new Date(iso), {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("info")}>
+      <div className="flex flex-col gap-4">
+        <p className="rounded-xl bg-bubble-mine px-3 py-2 text-bubble-text">
+          {message.body || "📎"}
+        </p>
+        <section>
+          <h3 className="mb-1 font-semibold text-tick-read">
+            ✓✓ {t("readBy", { count: read.length })}
+          </h3>
+          <ul className="flex flex-col gap-1">
+            {read.map((id) => (
+              <li key={id} className="flex justify-between gap-3 text-sm">
+                <span>{nameOf(id)}</span>
+                <span className="text-muted">{when(readAt[id]!)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {notYet.length > 0 && (
+          <section>
+            <h3 className="mb-1 font-semibold text-muted">
+              ✓ {t("notReadYet", { count: notYet.length })}
+            </h3>
+            <p className="text-sm text-muted">{notYet.map(nameOf).join(", ")}</p>
+          </section>
+        )}
+        <Button variant="secondary" onClick={onClose}>
+          <X /> {t("close")}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}

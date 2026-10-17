@@ -15,6 +15,9 @@ export type ConversationSummary = {
   lastBody: string | null;
   lastSenderId: string | null;
   lastFileMime: string | null;
+  muted: boolean;
+  archived: boolean;
+  photoFileId: string | null;
   unread: number;
   pinned: boolean;
   /** Everyone else has read the chat up to here (✓✓ blue). */
@@ -36,6 +39,9 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
     lastBody: r.last_body as string | null,
     lastSenderId: r.last_sender_id as string | null,
     lastFileMime: r.last_file_mime as string | null,
+    muted: Boolean(r.muted),
+    archived: Boolean(r.archived),
+    photoFileId: r.photo_file_id as string | null,
     unread: r.unread as number,
     pinned: Boolean(r.pinned),
     othersReadAt: r.others_read_at as string | null,
@@ -64,6 +70,9 @@ export type ChatMessage = {
   replyTo: string | null;
   mentions: string[];
   reactions: Reaction[];
+  edited?: boolean;
+  starred?: boolean;
+  forwarded?: boolean;
 };
 
 /** Groups live reactions per emoji, in a fixed order. */
@@ -82,13 +91,14 @@ export async function loadConversation(conversationId: string) {
   const [conversation, members, messages] = await Promise.all([
     supabase
       .from("conversations")
-      .select("id, kind, title, team_id")
+      .select("id, kind, title, team_id, photo_file_id")
       .eq("id", conversationId)
       .maybeSingle<{
         id: string;
         kind: ConversationSummary["kind"];
         title: string;
         team_id: string | null;
+        photo_file_id: string | null;
       }>(),
     supabase
       .from("conversation_members")
@@ -98,7 +108,7 @@ export async function loadConversation(conversationId: string) {
     supabase
       .from("messages")
       .select(
-        "id, sender_id, body, kind, created_at, reply_to, mentions, file:files(id, name, mime, size)",
+        "id, sender_id, body, kind, created_at, reply_to, mentions, forwarded, file:files(id, name, mime, size)",
       )
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
@@ -107,14 +117,32 @@ export async function loadConversation(conversationId: string) {
   if (!conversation.data) return null;
 
   const ids = (messages.data ?? []).map((m) => m.id as string);
-  const { data: reactionRows } = ids.length
-    ? await supabase
-        .from("message_reactions")
-        .select("message_id, employee_id, emoji")
-        .in("message_id", ids)
-        .is("removed_at", null)
-        .order("created_at")
-    : { data: [] };
+  const none = { data: [] as Record<string, unknown>[] };
+  const [{ data: reactionRows }, { data: edits }, { data: stars }, { data: hidden }] = ids.length
+    ? await Promise.all([
+        supabase
+          .from("message_reactions")
+          .select("message_id, employee_id, emoji")
+          .in("message_id", ids)
+          .is("removed_at", null)
+          .order("created_at"),
+        supabase
+          .from("message_edits")
+          .select("message_id, body, id")
+          .in("message_id", ids)
+          .order("id"),
+        supabase
+          .from("message_stars")
+          .select("message_id")
+          .in("message_id", ids)
+          .is("removed_at", null),
+        supabase.from("message_hidden").select("message_id").in("message_id", ids),
+      ])
+    : [none, none, none, none];
+  const latestEdit = new Map<string, string>();
+  for (const e of edits ?? []) latestEdit.set(e.message_id as string, e.body as string);
+  const starred = new Set((stars ?? []).map((r) => r.message_id as string));
+  const hiddenIds = new Set((hidden ?? []).map((r) => r.message_id as string));
   const reactionsOf = (id: string) =>
     groupReactions(
       ((reactionRows ?? []) as { message_id: string; employee_id: string; emoji: string }[]).filter(
@@ -127,6 +155,7 @@ export async function loadConversation(conversationId: string) {
     kind: conversation.data.kind,
     title: conversation.data.title,
     teamId: conversation.data.team_id,
+    photoFileId: conversation.data.photo_file_id,
     memberIds: (members.data ?? []).map((m) => m.employee_id as string),
     /** When each member last read this chat (for ✓✓). */
     readAt: Object.fromEntries(
@@ -144,14 +173,19 @@ export async function loadConversation(conversationId: string) {
         created_at: string;
         reply_to: string | null;
         mentions: string[] | null;
+        forwarded: boolean;
         file: ChatFile | null;
       }[]
     )
       .reverse()
+      .filter((m) => !hiddenIds.has(m.id))
       .map((m) => ({
         id: m.id,
         senderId: m.sender_id,
-        body: m.body,
+        body: latestEdit.get(m.id) ?? m.body,
+        edited: latestEdit.has(m.id),
+        starred: starred.has(m.id),
+        forwarded: m.forwarded,
         kind: m.kind,
         createdAt: m.created_at,
         replyTo: m.reply_to,

@@ -87,8 +87,16 @@ test("the reminder timer refuses calls without its secret", async ({ request }) 
   expect(response.status()).toBe(401);
 });
 
-test("downloads and tool logins need signing in", async ({ request }) => {
-  for (const path of ["/api/export?period=last_week", "/print/history", "/tools"]) {
+test("downloads, tool logins and My Notes need signing in", async ({ request }) => {
+  for (const path of [
+    "/api/export?period=last_week",
+    "/print/history",
+    "/tools",
+    "/notes",
+    "/print/notes",
+    "/api/notes/files/00000000-0000-0000-0000-000000000000",
+    "/messages/starred",
+  ]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(307);
     expect(response.headers().location, path).toContain("/sign-in");

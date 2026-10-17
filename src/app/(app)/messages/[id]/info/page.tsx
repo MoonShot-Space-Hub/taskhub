@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ContactInfo } from "@/components/messages/contact-info";
 import { GroupInfo, type GroupMember } from "@/components/messages/group-info";
 import { groupPowers } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
+import { loadChatMedia } from "@/server/chat-extras";
 import { loadDirectory } from "@/server/directory";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +21,7 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
   const [{ data: conversation }, { data: rows }, { teams, people }] = await Promise.all([
     supabase
       .from("conversations")
-      .select("id, kind, title, description, team_id, system_key, created_at")
+      .select("id, kind, title, description, team_id, system_key, created_at, photo_file_id")
       .eq("id", id)
       .maybeSingle<{
         id: string;
@@ -29,6 +31,7 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
         team_id: string | null;
         system_key: string | null;
         created_at: string;
+        photo_file_id: string | null;
       }>(),
     supabase
       .from("conversation_members")
@@ -37,7 +40,21 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
       .is("left_at", null),
     loadDirectory(),
   ]);
-  if (!conversation || conversation.kind === "dm") notFound(); // RLS: only members get here
+  if (!conversation) notFound(); // RLS: only members get here
+  const media = await loadChatMedia(conversation.id);
+
+  if (conversation.kind === "dm") {
+    const otherId = (rows ?? []).map((r) => r.employee_id as string).find((x) => x !== me.id);
+    const other = people.find((p) => p.id === otherId);
+    return (
+      <ContactInfo
+        conversationId={conversation.id}
+        name={other?.name ?? "—"}
+        team={teams.find((t) => t.id === other?.mainTeamId)?.name ?? ""}
+        media={media}
+      />
+    );
+  }
 
   const myRole =
     (rows ?? []).find((r) => r.employee_id === me.id)?.role === "admin"
@@ -85,6 +102,13 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
       members={members}
       powers={powers}
       meId={me.id}
+      photoFileId={conversation.photo_file_id}
+      canSetPhoto={
+        conversation.kind !== "assistant" &&
+        (powers.rename ||
+          ((conversation.kind === "team" || !!conversation.system_key) && powers.manageMembers))
+      }
+      media={media}
     />
   );
 }
