@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  experimental: {
+    // Screens are remembered for a short while, so switching tabs is instant. Live
+    // updates and every save still refresh them straight away.
+    staleTimes: { dynamic: 30, static: 120 },
+  },
   // Each deploy gets its own id, so open phones can offer "New version – tap to update".
   env: {
     NEXT_PUBLIC_BUILD_ID:

@@ -29,6 +29,7 @@ import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { ErrorText } from "@/components/ui/field";
 import { MAX_FILE_BYTES, baseMime, fileKind, humanSize, isAllowedMime } from "@/lib/chat-files";
 import { relativeDay } from "@/lib/dates";
+import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { ChatFile, ChatMessage, Reaction } from "@/server/message-queries";
@@ -874,7 +875,9 @@ export function ChatView({
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   e.target.value = "";
-                  if (f) void sendFile(f, f.name);
+                  if (f) {
+                    void shrinkImage(f).then(({ blob, name }) => sendFile(blob, name));
+                  }
                 }}
               />
               <button

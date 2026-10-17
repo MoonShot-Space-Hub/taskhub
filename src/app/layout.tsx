@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "sonner";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
 import "./globals.css";
@@ -38,6 +39,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <NextIntlClientProvider>
           {children}
           <Toaster position="top-center" richColors closeButton />
+          {/* Real speed from people's phones (Vercel → Speed Insights). No personal data. */}
+          <SpeedInsights />
         </NextIntlClientProvider>
       </body>
     </html>

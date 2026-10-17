@@ -58,6 +58,8 @@ export default async function HomePage() {
     routine,
     meetingsToday,
     reminders,
+    routineRows,
+    toolRequests,
   ] = await Promise.all([
     loadVisibleTasks(),
     loadDirectory(),
@@ -67,6 +69,26 @@ export default async function HomePage() {
     loadMyRoutine(me.id, me.teamIds),
     loadMeetings(dayStart, dayEnd),
     loadMyReminders(),
+    // Routine report for HODs (their people) and leaders (everyone), at the same time.
+    loadDirectory().then(({ people: all }) => {
+      const active = all.filter((p) => p.active && !p.isHidden);
+      const lead = effectiveLevel(me) === "LEAD";
+      const senior = me.accessLevel === "MANAGER" || isTopLevel(me);
+      return loadTeamRoutine(
+        lead
+          ? active.filter((p) =>
+              me.leadTeamIds.some((id) => p.mainTeamId === id || p.extraTeamIds.includes(id)),
+            )
+          : senior
+            ? active
+            : [],
+      );
+    }),
+    // Tool login requests waiting for an answer.
+    supabase
+      .from("tool_access")
+      .select("id, employee_id, tool:tools!inner(team_id)")
+      .eq("status", "pending"),
   ]);
   const approverId = (approver.data as string | null) ?? null;
 
@@ -118,22 +140,9 @@ export default async function HomePage() {
 
   // Routine reports: HODs see their people; the manager and owners see every team.
   const isLeader = isSenior;
-  const leadPeople =
-    level === "LEAD"
-      ? activePeople.filter((p) =>
-          me.leadTeamIds.some((id) => p.mainTeamId === id || p.extraTeamIds.includes(id)),
-        )
-      : isLeader
-        ? activePeople
-        : [];
-  const routineRows = await loadTeamRoutine(leadPeople);
 
   // Tool access requests waiting for me (HOD of the tool's team, Manager, Super Admin).
-  const { data: toolRequests } = await supabase
-    .from("tool_access")
-    .select("id, employee_id, tool:tools!inner(team_id)")
-    .eq("status", "pending");
-  const toolRequestsForMe = (toolRequests ?? []).filter(
+  const toolRequestsForMe = (toolRequests.data ?? []).filter(
     (r) =>
       r.employee_id !== me.id &&
       canDecideToolAccess(me, (r.tool as unknown as { team_id: string }).team_id),
