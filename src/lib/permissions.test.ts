@@ -3,10 +3,14 @@ import {
   approverFor,
   canAssignTo,
   canComment,
+  canDecideToolAccess,
   canEditPerson,
   canManagePeople,
   canManageTask,
+  canManageTools,
   canPostAnnouncement,
+  canRequestTool,
+  canSeeLoginDirectly,
   canSeeTask,
   canSetLevel,
   canUpdateTask,
@@ -278,5 +282,29 @@ describe("Super Admin (above Admin)", () => {
     expect(approverFor("founder", directory)).toBe("super");
     expect(approverFor("manager", directory)).toBe("founder");
     expect(approverFor("super", directory)).toBeNull();
+  });
+});
+
+describe("department tools", () => {
+  const superAdmin = person("super", "SUPER_ADMIN", ["management"]);
+  it("only the HOD and the Super Admin see a login without asking", () => {
+    expect(canSeeLoginDirectly(lead, "content")).toBe(true);
+    expect(canSeeLoginDirectly(superAdmin, "content")).toBe(true);
+    expect(canSeeLoginDirectly(founder, "content")).toBe(false);
+    expect(canSeeLoginDirectly(manager, "content")).toBe(false);
+    expect(canSeeLoginDirectly(member, "content")).toBe(false);
+  });
+  it("HOD, Admins and Super Admin add tools; employees only ask", () => {
+    expect(canManageTools(lead, "content")).toBe(true);
+    expect(canManageTools(founder, "content")).toBe(true);
+    expect(canManageTools(member, "content")).toBe(false);
+    expect(canManageTools(lead, "sales")).toBe(false);
+    expect(canRequestTool(member, "content")).toBe(true);
+    expect(canRequestTool(member, "sales")).toBe(false);
+  });
+  it("the HOD answers requests; the Manager is the back-up", () => {
+    expect(canDecideToolAccess(lead, "content")).toBe(true);
+    expect(canDecideToolAccess(manager, "content")).toBe(true);
+    expect(canDecideToolAccess(member, "content")).toBe(false);
   });
 });

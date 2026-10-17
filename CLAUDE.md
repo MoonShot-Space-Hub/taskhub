@@ -7,18 +7,19 @@
 
 ## Current status
 
-- **Current phase:** new access levels (Super Admin) on branch `access-levels-v2`, PR open
-  (migrations 1200/1210 applied, Harsh set to SUPER_ADMIN, with the owner's OK). Next: WhatsApp-style
-  chat (look, ✓✓ read, photos/files/voice notes, online/last seen/typing, chat list with search
-  and pins). Vercel still needs `CRON_SECRET` and the 3 `VAPID_*`.
+- **Current phase:** History + download (Excel/PDF) and department Tools & logins on branch
+  `history-download`, PR open (migrations 1500/1600 applied with the owner's OK). Earlier work
+  (access levels, WhatsApp-style chat, live updates, routine/meetings, alerts) merged and live.
+- **Tool logins:** encrypted in Supabase Vault (`tool_login:<tool id>`), read only via
+  `tool_login_get()` (service role) after `canSeeLoginDirectly` (HOD of team / Super Admin) or a
+  live approved `tool_access`; every showing → `tool_reveals`.
 - **Timer:** Supabase pg_cron `taskhub-tick` every 5 min → `public.call_app_tick()` →
   `POST /api/cron/tick` (Bearer secret from Vault `cron_secret`; `npm run set-cron-secret`).
-- **Chat (WhatsApp style)** on branch `chat-whatsapp-style`, PR open (migration 1300 applied with
-  the owner's OK; files in private bucket `chat-files`, opened via `/api/files/<id>`).
+- **Chat files:** private bucket `chat-files`, opened via `/api/files/<id>` (5-minute links).
 - **Next:** department trackers — the owner is collecting each team's choices with a form
   (artifact "TaskHub Tracker Choices"); build them once answers are in. Then Phase 4 (files) etc.
 - Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads) ·
-  FOUNDER is shown as "Owner" with its own section in people lists.
+  FOUNDER is shown as "Admin" (Vishal, Meghana); Super Admin = Harsh.
 - No `taskhub-dev` project exists; DB checks are done as rolled-back trials on production via
   `npx supabase db query --linked -f <file>` (DO block ending in RAISE EXCEPTION).
 

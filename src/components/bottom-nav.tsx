@@ -23,7 +23,7 @@ function useActiveTab() {
       ? pathname === "/" || pathname.startsWith("/notifications") || pathname.startsWith("/routine")
       : pathname === href ||
         pathname.startsWith(`${href}/`) ||
-        (key === "me" && pathname.startsWith("/admin")) ||
+        (key === "me" && (pathname.startsWith("/admin") || pathname.startsWith("/tools"))) ||
         (key === "tasks" && pathname.startsWith("/meetings"));
 }
 

@@ -180,7 +180,9 @@
     "signOut": "Sign out",
     "changePassword": "Change my password",
     "changePasswordHint": "Pick a new password for signing in",
-    "saved": "Saved"
+    "saved": "Saved",
+    "tools": "Tools & logins",
+    "toolsHint": "Your team's tools, prices and logins"
   },
   "admin": {
     "title": "Admin",
@@ -411,7 +413,9 @@
     "messageLead": "Message {name}",
     "teamRequests": "Requests from other teams",
     "teamRoutine": "Routine today",
-    "routineByTeam": "Routine today, by team"
+    "routineByTeam": "Routine today, by team",
+    "toolRequests": "{count, plural, one {# login request is waiting for you} other {# login requests are waiting for you}}",
+    "toolRequestsGo": "Answer"
   },
   "alerts": {
     "title": "Alerts",
@@ -549,6 +553,38 @@
     "routine_evening": {
       "title": "Before you go",
       "body": "{routine} routine items left · {tasks} tasks due tomorrow"
+    },
+    "tool_suggested": {
+      "title": "{from} suggests a new tool",
+      "body": "{tool}"
+    },
+    "tool_suggestion_approved": {
+      "title": "Your tool suggestion was added ✓",
+      "body": "{tool}"
+    },
+    "tool_suggestion_declined": {
+      "title": "Your tool suggestion was declined",
+      "body": "{tool}"
+    },
+    "tool_access_requested": {
+      "title": "{from} asks for a login",
+      "body": "{tool}"
+    },
+    "tool_access_approved": {
+      "title": "Login approved ✓",
+      "body": "{tool}: open Tools to see it"
+    },
+    "tool_access_declined": {
+      "title": "Login request declined",
+      "body": "{tool} {note}"
+    },
+    "tool_change_passwords": {
+      "title": "Change these passwords",
+      "body": "{from} left. Change: {tool}"
+    },
+    "tool_renewal": {
+      "title": "Tool renews soon",
+      "body": "{tool} · {date}"
     }
   },
   "language": {
@@ -614,6 +650,15 @@
       "timeInvalid": "Please pick a time in the future.",
       "linkInvalid": "The link must start with https://",
       "peopleRequired": "Please invite at least one person or team.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "tool": {
+      "notAllowed": "You are not allowed to do this for this tool.",
+      "notFound": "This tool is not available any more.",
+      "nameRequired": "Please write the tool's name.",
+      "linkInvalid": "The link must start with https://",
+      "alreadyAsked": "You have already asked. Your HOD will answer soon.",
+      "noLogin": "No login is saved for this tool yet. Ask your HOD.",
       "generic": "Something went wrong. Please try again."
     }
   },
@@ -717,7 +762,8 @@
     "repeats": "Repeats",
     "meeting": "Meeting",
     "taskDue": "Task due",
-    "routineItem": "Routine"
+    "routineItem": "Routine",
+    "history": "History"
   },
   "reminders": {
     "new": "New reminder",
@@ -791,5 +837,175 @@
     "newVersion": "New version. Tap to update",
     "refreshing": "Refreshing…",
     "pullToRefresh": "Pull down to refresh"
+  },
+  "history": {
+    "title": "History",
+    "period": "Period",
+    "periods": {
+      "last_week": "Last week",
+      "this_week": "This week",
+      "last_month": "Last month",
+      "this_month": "This month"
+    },
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "whose": "Whose work",
+    "scopes": {
+      "mine": "Mine",
+      "team": "My team",
+      "all": "Everyone"
+    },
+    "tiles": {
+      "done": "Tasks finished",
+      "onTime": "On time",
+      "routine": "Routine done",
+      "meetings": "Meetings"
+    },
+    "kinds": {
+      "tasks": "Tasks",
+      "routine": "Routine",
+      "meetings": "Meetings",
+      "reminders": "Reminders"
+    },
+    "col": {
+      "code": "No.",
+      "title": "Task",
+      "owner": "Done by",
+      "givenBy": "Given by",
+      "team": "Team",
+      "created": "Given on",
+      "due": "Due",
+      "status": "Status",
+      "done": "Finished on",
+      "onTime": "On time",
+      "period": "Day / week / month",
+      "person": "Person",
+      "item": "Routine",
+      "howOften": "How often",
+      "doneQ": "Done?",
+      "date": "Date",
+      "time": "Time",
+      "organiser": "Organiser",
+      "myAnswer": "My answer",
+      "people": "People",
+      "reminder": "Reminder",
+      "forWhom": "For",
+      "setBy": "Set by"
+    },
+    "reminderStatus": {
+      "pending": "Waiting",
+      "sent": "Sent",
+      "cancelled": "Cancelled"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "missed": "Missed",
+    "nothing": "Nothing in this period.",
+    "download": "Download",
+    "whatToDownload": "What to download",
+    "periodNote": "Dates: {from} to {to}",
+    "excel": "Excel",
+    "pdf": "PDF",
+    "recorded": "Downloads are recorded. Messages are never included.",
+    "printAgain": "Print / Save as PDF"
+  },
+  "tools": {
+    "title": "Tools & logins",
+    "intro": "The tools your team uses. Ask your HOD to see a login.",
+    "back": "Back to Me",
+    "addTool": "Add tool",
+    "suggestTool": "Suggest a tool",
+    "allTeams": "All teams",
+    "team": "Team",
+    "empty": "No tools added yet.",
+    "openSite": "Open {tool}",
+    "seats": "{count, plural, one {# seat} other {# seats}}",
+    "renews": "Renews {date}",
+    "owner": "Looked after by {name}",
+    "free": "Free",
+    "perMonth": "{amount} / month",
+    "perYear": "{amount} / year",
+    "oneTime": "{amount} once",
+    "edit": "Edit {tool}",
+    "archive": "Archive {tool}",
+    "archiveConfirm": "Archive this tool? People will no longer see its login. It stays in the records.",
+    "archiveYes": "Yes, archive",
+    "username": "Username",
+    "password": "Password",
+    "copy": "Copy {what}",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Please select and copy it.",
+    "hidesIn": "Hides in {seconds} seconds. This view is recorded.",
+    "showLogin": "Show login",
+    "accessUntil": "Your access lasts until {date}",
+    "accessAlways": "You have access",
+    "noLoginSaved": "No login saved yet.",
+    "waitingForHod": "Waiting for your HOD to approve…",
+    "requestAccess": "Ask for access",
+    "why": "Why do you need it?",
+    "whyPlaceholder": "e.g. To make the Diwali posters",
+    "sendRequest": "Send to HOD",
+    "cancel": "Cancel",
+    "asked": "Sent to your HOD",
+    "declinedBefore": "Last request was declined",
+    "haveAccess": "Has access now: {names}",
+    "nobodyHasAccess": "Nobody else has access now",
+    "shown90d": "{count, plural, one {login shown # time in 90 days} other {login shown # times in 90 days}}",
+    "waitingForYou": "Waiting for you",
+    "wantsAccess": "wants the login for",
+    "suggestsTool": "suggests a new tool:",
+    "howLong": "For how long",
+    "durations": {
+      "day": "1 day",
+      "week": "1 week",
+      "always": "Always"
+    },
+    "approve": "Approve",
+    "decline": "Decline",
+    "declineWhy": "Why not? (optional)",
+    "approvedToast": "Approved. They can see the login now.",
+    "declinedToast": "Declined",
+    "addedToast": "Tool added",
+    "mySuggestionWaiting": "Your suggestion \"{tool}\" is waiting for your HOD.",
+    "mySuggestionDeclined": "Your suggestion \"{tool}\" was declined.",
+    "addTitle": "Add a tool",
+    "editTitle": "Edit tool",
+    "suggestTitle": "Suggest a tool",
+    "name": "Tool name",
+    "website": "Website",
+    "plan": "Plan",
+    "price": "Price",
+    "periods": {
+      "month": "Monthly",
+      "year": "Yearly",
+      "one_time": "One time",
+      "free": "Free"
+    },
+    "amount": "Amount in ₹",
+    "renewal": "Renewal date",
+    "seatsLabel": "Seats",
+    "ownerLabel": "Looked after by",
+    "loginTitle": "Login (kept locked)",
+    "loginHint": "Only the HOD and the Super Admin can see it without asking.",
+    "loginKeep": "A login is saved. Leave these empty to keep it.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "notes": "Notes",
+    "notesPlaceholder": "e.g. OTP goes to Ankita's phone",
+    "save": "Save",
+    "saved": "Saved",
+    "priceGuess": "Price (if you know)",
+    "whyTool": "Why do we need it?",
+    "sendSuggestion": "Send to HOD",
+    "suggested": "Sent to your HOD",
+    "spending": "Spending",
+    "perMonthTotal": "per month",
+    "perYearTotal": "per year",
+    "toolCount": "{count, plural, one {# tool} other {# tools}}",
+    "renewalsSoon": "Renewals in the next 30 days",
+    "mostUsed": "Most used (last 90 days)",
+    "uses": "{count, plural, one {# request or login} other {# requests and logins}}",
+    "usesNote": "Counted from requests and logins shown in TaskHub, not from inside the tool."
   }
 }

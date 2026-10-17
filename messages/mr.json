@@ -180,7 +180,9 @@
     "signOut": "साइन आउट",
     "changePassword": "माझा पासवर्ड बदला",
     "changePasswordHint": "साइन इनसाठी नवीन पासवर्ड निवडा",
-    "saved": "जतन झाले"
+    "saved": "जतन झाले",
+    "tools": "टूल्स आणि लॉगिन",
+    "toolsHint": "तुमच्या टीमची टूल्स, किंमत आणि लॉगिन"
   },
   "admin": {
     "title": "ॲडमिन",
@@ -411,7 +413,9 @@
     "messageLead": "{name} यांना संदेश",
     "teamRequests": "इतर टीमकडून विनंत्या",
     "teamRoutine": "आजचे रोजचे काम",
-    "routineByTeam": "आजचे रोजचे काम, टीमनुसार"
+    "routineByTeam": "आजचे रोजचे काम, टीमनुसार",
+    "toolRequests": "{count, plural, one {# लॉगिन विनंती तुमची वाट पाहत आहे} other {# लॉगिन विनंत्या तुमची वाट पाहत आहेत}}",
+    "toolRequestsGo": "उत्तर द्या"
   },
   "alerts": {
     "title": "सूचना",
@@ -549,6 +553,38 @@
     "routine_evening": {
       "title": "जाण्याआधी",
       "body": "{routine} रोजची कामे बाकी · उद्या {tasks} कामांची तारीख"
+    },
+    "tool_suggested": {
+      "title": "{from} नवीन टूल सुचवतात",
+      "body": "{tool}"
+    },
+    "tool_suggestion_approved": {
+      "title": "तुमचे सुचवलेले टूल जोडले ✓",
+      "body": "{tool}"
+    },
+    "tool_suggestion_declined": {
+      "title": "तुमची टूल सूचना नाकारली",
+      "body": "{tool}"
+    },
+    "tool_access_requested": {
+      "title": "{from} लॉगिन मागत आहेत",
+      "body": "{tool}"
+    },
+    "tool_access_approved": {
+      "title": "लॉगिन मंजूर ✓",
+      "body": "{tool}: पाहण्यासाठी टूल्स उघडा"
+    },
+    "tool_access_declined": {
+      "title": "लॉगिन विनंती नाकारली",
+      "body": "{tool} {note}"
+    },
+    "tool_change_passwords": {
+      "title": "हे पासवर्ड बदला",
+      "body": "{from} गेले. बदला: {tool}"
+    },
+    "tool_renewal": {
+      "title": "टूलचे नूतनीकरण जवळ",
+      "body": "{tool} · {date}"
     }
   },
   "language": {
@@ -614,6 +650,15 @@
       "timeInvalid": "पुढची वेळ निवडा.",
       "linkInvalid": "लिंक https:// ने सुरू व्हायला हवी",
       "peopleRequired": "किमान एक व्यक्ती किंवा टीम बोलवा.",
+      "generic": "काहीतरी चुकले. पुन्हा प्रयत्न करा."
+    },
+    "tool": {
+      "notAllowed": "या टूलसाठी तुम्हाला हे करता येत नाही.",
+      "notFound": "हे टूल आता उपलब्ध नाही.",
+      "nameRequired": "टूलचे नाव लिहा.",
+      "linkInvalid": "लिंक https:// ने सुरू व्हायला हवी",
+      "alreadyAsked": "तुम्ही आधीच विचारले आहे. HOD लवकरच उत्तर देतील.",
+      "noLogin": "या टूलसाठी अजून लॉगिन जतन नाही. HOD ला विचारा.",
       "generic": "काहीतरी चुकले. पुन्हा प्रयत्न करा."
     }
   },
@@ -717,7 +762,8 @@
     "repeats": "पुन्हा होते",
     "meeting": "मीटिंग",
     "taskDue": "कामाची तारीख",
-    "routineItem": "रोजचे काम"
+    "routineItem": "रोजचे काम",
+    "history": "इतिहास"
   },
   "reminders": {
     "new": "नवीन आठवण",
@@ -791,5 +837,175 @@
     "newVersion": "नवीन आवृत्ती. अपडेटसाठी टॅप करा",
     "refreshing": "रिफ्रेश होत आहे…",
     "pullToRefresh": "रिफ्रेशसाठी खाली ओढा"
+  },
+  "history": {
+    "title": "इतिहास",
+    "period": "कालावधी",
+    "periods": {
+      "last_week": "मागचा आठवडा",
+      "this_week": "हा आठवडा",
+      "last_month": "मागचा महिना",
+      "this_month": "हा महिना"
+    },
+    "from": "पासून",
+    "to": "पर्यंत",
+    "show": "दाखवा",
+    "whose": "कोणाचे काम",
+    "scopes": {
+      "mine": "माझे",
+      "team": "माझी टीम",
+      "all": "सर्वजण"
+    },
+    "tiles": {
+      "done": "पूर्ण झालेली कामे",
+      "onTime": "वेळेवर",
+      "routine": "रोजचे काम पूर्ण",
+      "meetings": "मीटिंग"
+    },
+    "kinds": {
+      "tasks": "कामे",
+      "routine": "रोजचे काम",
+      "meetings": "मीटिंग",
+      "reminders": "आठवणी"
+    },
+    "col": {
+      "code": "क्र.",
+      "title": "काम",
+      "owner": "करणारे",
+      "givenBy": "देणारे",
+      "team": "टीम",
+      "created": "दिले",
+      "due": "शेवटची तारीख",
+      "status": "स्थिती",
+      "done": "पूर्ण झाले",
+      "onTime": "वेळेवर",
+      "period": "दिवस / आठवडा / महिना",
+      "person": "व्यक्ती",
+      "item": "रोजचे काम",
+      "howOften": "किती वेळा",
+      "doneQ": "पूर्ण?",
+      "date": "तारीख",
+      "time": "वेळ",
+      "organiser": "ठरवणारे",
+      "myAnswer": "माझे उत्तर",
+      "people": "लोक",
+      "reminder": "आठवण",
+      "forWhom": "कोणासाठी",
+      "setBy": "लावणारे"
+    },
+    "reminderStatus": {
+      "pending": "बाकी",
+      "sent": "पाठवली",
+      "cancelled": "रद्द"
+    },
+    "yes": "हो",
+    "no": "नाही",
+    "missed": "राहिले",
+    "nothing": "या कालावधीत काही नाही.",
+    "download": "डाउनलोड",
+    "whatToDownload": "काय डाउनलोड करायचे",
+    "periodNote": "तारखा: {from} ते {to}",
+    "excel": "Excel",
+    "pdf": "PDF",
+    "recorded": "डाउनलोडची नोंद ठेवली जाते. संदेश कधीच समाविष्ट नसतात.",
+    "printAgain": "प्रिंट / PDF म्हणून जतन करा"
+  },
+  "tools": {
+    "title": "टूल्स आणि लॉगिन",
+    "intro": "तुमची टीम वापरत असलेली टूल्स. लॉगिन पाहण्यासाठी HOD ला विचारा.",
+    "back": "मी कडे परत",
+    "addTool": "टूल जोडा",
+    "suggestTool": "टूल सुचवा",
+    "allTeams": "सर्व टीम",
+    "team": "टीम",
+    "empty": "अजून कोणतेही टूल जोडलेले नाही.",
+    "openSite": "{tool} उघडा",
+    "seats": "{count, plural, one {# सीट} other {# सीट}}",
+    "renews": "{date} ला नूतनीकरण",
+    "owner": "{name} पाहतात",
+    "free": "मोफत",
+    "perMonth": "{amount} / महिना",
+    "perYear": "{amount} / वर्ष",
+    "oneTime": "{amount} एकदाच",
+    "edit": "{tool} बदला",
+    "archive": "{tool} संग्रहित करा",
+    "archiveConfirm": "हे टूल संग्रहित करायचे? लोकांना त्याचे लॉगिन दिसणार नाही. नोंद राहील.",
+    "archiveYes": "हो, संग्रहित करा",
+    "username": "युजरनेम",
+    "password": "पासवर्ड",
+    "copy": "{what} कॉपी करा",
+    "copied": "कॉपी झाले",
+    "copyFailed": "कॉपी झाले नाही. निवडून कॉपी करा.",
+    "hidesIn": "{seconds} सेकंदात लपेल. हे पाहिल्याची नोंद होते.",
+    "showLogin": "लॉगिन दाखवा",
+    "accessUntil": "तुमचा प्रवेश {date} पर्यंत",
+    "accessAlways": "तुम्हाला प्रवेश आहे",
+    "noLoginSaved": "अजून लॉगिन जतन नाही.",
+    "waitingForHod": "HOD च्या मंजुरीची वाट…",
+    "requestAccess": "प्रवेश मागा",
+    "why": "का हवे आहे?",
+    "whyPlaceholder": "उदा. दिवाळी पोस्टर बनवण्यासाठी",
+    "sendRequest": "HOD ला पाठवा",
+    "cancel": "रद्द",
+    "asked": "HOD ला पाठवले",
+    "declinedBefore": "मागची विनंती नाकारली",
+    "haveAccess": "आत्ता प्रवेश: {names}",
+    "nobodyHasAccess": "आत्ता इतर कोणालाही प्रवेश नाही",
+    "shown90d": "{count, plural, one {90 दिवसांत लॉगिन # वेळा दाखवले} other {90 दिवसांत लॉगिन # वेळा दाखवले}}",
+    "waitingForYou": "तुमची वाट",
+    "wantsAccess": "यांना लॉगिन हवे आहे:",
+    "suggestsTool": "नवीन टूल सुचवतात:",
+    "howLong": "किती काळ",
+    "durations": {
+      "day": "1 दिवस",
+      "week": "1 आठवडा",
+      "always": "कायम"
+    },
+    "approve": "मंजूर",
+    "decline": "नाकारा",
+    "declineWhy": "का नाही? (हवे असल्यास)",
+    "approvedToast": "मंजूर. त्यांना आता लॉगिन दिसेल.",
+    "declinedToast": "नाकारले",
+    "addedToast": "टूल जोडले",
+    "mySuggestionWaiting": "तुमची सूचना \"{tool}\" HOD कडे बाकी आहे.",
+    "mySuggestionDeclined": "तुमची सूचना \"{tool}\" नाकारली.",
+    "addTitle": "टूल जोडा",
+    "editTitle": "टूल बदला",
+    "suggestTitle": "टूल सुचवा",
+    "name": "टूलचे नाव",
+    "website": "वेबसाइट",
+    "plan": "प्लॅन",
+    "price": "किंमत",
+    "periods": {
+      "month": "मासिक",
+      "year": "वार्षिक",
+      "one_time": "एकदाच",
+      "free": "मोफत"
+    },
+    "amount": "रक्कम ₹",
+    "renewal": "नूतनीकरण तारीख",
+    "seatsLabel": "सीट",
+    "ownerLabel": "कोण पाहते",
+    "loginTitle": "लॉगिन (सुरक्षित ठेवलेले)",
+    "loginHint": "फक्त HOD आणि सुपर ॲडमिन विचारल्याशिवाय पाहू शकतात.",
+    "loginKeep": "लॉगिन जतन आहे. ठेवायचे असल्यास हे रिकामे ठेवा.",
+    "showPassword": "पासवर्ड दाखवा",
+    "hidePassword": "पासवर्ड लपवा",
+    "notes": "नोंदी",
+    "notesPlaceholder": "उदा. OTP अंकिताच्या फोनवर येतो",
+    "save": "जतन करा",
+    "saved": "जतन झाले",
+    "priceGuess": "किंमत (माहीत असल्यास)",
+    "whyTool": "आपल्याला का हवे?",
+    "sendSuggestion": "HOD ला पाठवा",
+    "suggested": "HOD ला पाठवले",
+    "spending": "खर्च",
+    "perMonthTotal": "दर महिना",
+    "perYearTotal": "दर वर्ष",
+    "toolCount": "{count, plural, one {# टूल} other {# टूल्स}}",
+    "renewalsSoon": "पुढील 30 दिवसांत नूतनीकरण",
+    "mostUsed": "सर्वात जास्त वापर (मागील 90 दिवस)",
+    "uses": "{count, plural, one {# विनंती किंवा लॉगिन} other {# विनंत्या आणि लॉगिन}}",
+    "usesNote": "TaskHub मधील विनंत्या आणि दाखवलेल्या लॉगिनवरून मोजले, टूलच्या आतून नाही."
   }
 }

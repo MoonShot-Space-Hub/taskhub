@@ -24,6 +24,14 @@ export const ALERT_KINDS = [
   "meeting_soon",
   "routine_morning",
   "routine_evening",
+  "tool_suggested",
+  "tool_suggestion_approved",
+  "tool_suggestion_declined",
+  "tool_access_requested",
+  "tool_access_approved",
+  "tool_access_declined",
+  "tool_change_passwords",
+  "tool_renewal",
   "test",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];

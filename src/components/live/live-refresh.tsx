@@ -58,6 +58,7 @@ export function LiveRefresh({ meId }: { meId: string }) {
       .channel(`live:${meId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "approvals" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "tool_access" }, refresh)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, refresh)
       .on(
         "postgres_changes",
