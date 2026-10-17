@@ -29,6 +29,7 @@ import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { ErrorText } from "@/components/ui/field";
 import { MAX_FILE_BYTES, baseMime, fileKind, humanSize, isAllowedMime } from "@/lib/chat-files";
 import { relativeDay } from "@/lib/dates";
+import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -94,6 +95,7 @@ export function ChatView({
   canPost,
 }: Props) {
   const t = useTranslations("messages");
+  const tg = useTranslations("groups");
   const te = useTranslations("errors");
   const format = useFormatter();
   const { names, meId, openNewTask } = useTaskSheet();
@@ -581,7 +583,15 @@ export function ChatView({
           )}
         </span>
         <div className="min-w-0">
-          <h1 className="truncate text-lg leading-tight font-semibold">{title}</h1>
+          {kind === "dm" ? (
+            <h1 className="truncate text-lg leading-tight font-semibold">{title}</h1>
+          ) : (
+            <h1 className="truncate text-lg leading-tight font-semibold">
+              <Link href={`/messages/${conversationId}/info`} className="hover:underline">
+                {title}
+              </Link>
+            </h1>
+          )}
           {status && (
             <p
               className={cn(
@@ -604,6 +614,20 @@ export function ChatView({
         )}
         <ol className="flex flex-col gap-1">
           {messages.map((m, i) => {
+            const event = m.kind === "system" ? parseSystemEvent(m.body) : null;
+            if (event) {
+              return (
+                <li key={m.id} id={`msg-${m.id}`} className="my-1 flex justify-center">
+                  <p className="max-w-[85%] rounded-lg bg-surface/90 px-3 py-1 text-center text-xs text-muted shadow-xs">
+                    {systemEventText(
+                      event,
+                      (id) => (id === meId ? t("you") : nameOf(id)),
+                      (key, values) => tg(key as "sys.created", values),
+                    )}
+                  </p>
+                </li>
+              );
+            }
             const mine = m.senderId === meId;
             const prev = messages[i - 1];
             const newDay =
