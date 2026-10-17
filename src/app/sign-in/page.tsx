@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClearSavedScreens } from "@/components/clear-saved-screens";
 import { getTranslations } from "next-intl/server";
 import { LanguagePicker } from "@/components/language-picker";
 import { safeNextPath } from "@/lib/site-url";
@@ -15,6 +16,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col justify-center gap-8 px-4 py-10">
+      <ClearSavedScreens />
       <div className="flex flex-col items-center gap-3 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icon.svg" alt="" width={72} height={72} className="rounded-2xl" />

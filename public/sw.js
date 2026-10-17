@@ -1,7 +1,86 @@
 /* MK TaskHub service worker: shows phone/desktop alerts and opens the right screen. */
 
+/*
+ * Speed: the app's code files (/_next/static, they never change once built) are kept
+ * on the phone, so the app opens fast. The four main screens are always fetched fresh;
+ * only when the network is very slow or gone is the last copy shown. Saved screens are
+ * cleared at sign-in / sign-out, so the next person on a shared phone never sees them.
+ */
+const STATIC_CACHE = "taskhub-static-v1";
+const PAGE_CACHE = "taskhub-pages-v1";
+const MAIN_PAGES = ["/", "/tasks", "/messages", "/me"];
+const NETWORK_WAIT_MS = 4000;
+
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (event) =>
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith("taskhub-") && k !== STATIC_CACHE && k !== PAGE_CACHE)
+            .map((k) => caches.delete(k)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  ),
+);
+
+self.addEventListener("message", (event) => {
+  if (event.data === "clear-pages") event.waitUntil(caches.delete(PAGE_CACHE));
+});
+
+const OFFLINE_HTML =
+  '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<title>MK TaskHub</title><body style="font-family:system-ui;padding:2rem;text-align:center;color:#1f2633">' +
+  "<h1>MK TaskHub</h1><p>No internet. Please try again when you are back online.</p>" +
+  '<p><button onclick="location.reload()" style="min-height:44px;padding:0 1.5rem;border-radius:12px;border:0;background:#23408e;color:#fff;font-weight:600">Try again</button></p>';
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Built code and fonts: from the phone first (file names change with every build).
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.open(STATIC_CACHE).then(async (cache) => {
+        const hit = await cache.match(request);
+        if (hit) return hit;
+        const response = await fetch(request);
+        if (response.ok) cache.put(request, response.clone());
+        return response;
+      }),
+    );
+    return;
+  }
+
+  // Main screens: always fresh from the server; the last copy only if the network fails.
+  if (request.mode === "navigate" && MAIN_PAGES.includes(url.pathname) && !url.search) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(PAGE_CACHE);
+        const network = fetch(request).then((response) => {
+          if (response.ok && !response.redirected) cache.put(request, response.clone());
+          return response;
+        });
+        const slow = new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT_MS, null));
+        try {
+          const first = await Promise.race([network, slow]);
+          if (first) return first;
+          return (await cache.match(request)) ?? (await network);
+        } catch {
+          return (
+            (await cache.match(request)) ??
+            new Response(OFFLINE_HTML, { headers: { "Content-Type": "text/html; charset=utf-8" } })
+          );
+        }
+      })(),
+    );
+  }
+});
 
 self.addEventListener("push", (event) => {
   let data = {};

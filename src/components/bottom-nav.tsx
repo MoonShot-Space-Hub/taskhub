@@ -44,6 +44,7 @@ export function BottomNav({ unread }: { unread: number }) {
             <li key={href}>
               <Link
                 href={href}
+                prefetch
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-16 flex-col items-center justify-center gap-1 text-sm font-semibold",
@@ -97,6 +98,7 @@ export function SideNav({ name, email, unread }: { name: string; email: string; 
               <li key={href}>
                 <Link
                   href={href}
+                  prefetch
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex min-h-12 items-center gap-3 rounded-xl border-l-4 px-4 text-base font-semibold",
