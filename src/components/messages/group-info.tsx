@@ -1,0 +1,398 @@
+"use client";
+
+import {
+  ArrowLeft,
+  Check,
+  LogOut,
+  MessageCircle,
+  Pencil,
+  Shield,
+  UserMinus,
+  UserPlus,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useFormatter, useTranslations } from "next-intl";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import {
+  addGroupMembersAction,
+  leaveGroupAction,
+  removeGroupMemberAction,
+  setGroupAdminAction,
+  updateGroupInfoAction,
+} from "@/app/(app)/messages/actions";
+import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
+import { Button } from "@/components/ui/button";
+import { Input, Textarea } from "@/components/ui/field";
+import type { GroupPowers } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
+import { useOnline } from "./presence-provider";
+
+export type GroupMember = {
+  id: string;
+  name: string;
+  team: string;
+  role: "admin" | "member";
+  guest: boolean;
+  lastSeenAt: string | null;
+};
+
+export function GroupInfo({
+  conversationId,
+  kind,
+  systemKey,
+  title,
+  description,
+  createdAt,
+  members,
+  powers,
+  meId,
+}: {
+  conversationId: string;
+  kind: "group" | "team" | "announcement" | "assistant";
+  systemKey: string | null;
+  title: string;
+  description: string;
+  createdAt: string;
+  members: GroupMember[];
+  powers: GroupPowers;
+  meId: string;
+}) {
+  const t = useTranslations("groups");
+  const te = useTranslations("errors");
+  const format = useFormatter();
+  const router = useRouter();
+  const online = useOnline();
+  const { contacts } = useTaskSheet();
+  const [pending, startTransition] = useTransition();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(title);
+  const [about, setAbout] = useState(description);
+  const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+
+  const run = (
+    fn: () => Promise<{ ok: boolean; error?: string }>,
+    done: string,
+    after?: () => void,
+  ) =>
+    startTransition(async () => {
+      const result = await fn();
+      if (result.ok) {
+        toast.success(done);
+        after?.();
+      } else toast.error(te(`group.${result.error ?? "generic"}`));
+    });
+
+  const inGroup = new Set(members.map((m) => m.id));
+  const candidates = contacts
+    .filter((c) => !inGroup.has(c.id))
+    .filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .slice(0, 30);
+
+  const kindNote =
+    kind === "team"
+      ? t("teamNote")
+      : systemKey === "hods"
+        ? t("hodsNote")
+        : kind === "announcement"
+          ? t("announcementNote")
+          : null;
+
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 lg:p-6">
+      <header className="flex items-start gap-2">
+        <Link
+          href={`/messages/${conversationId}`}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+          aria-label={t("backToChat")}
+        >
+          <ArrowLeft className="size-5" aria-hidden />
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
+          <span
+            className="flex size-20 items-center justify-center rounded-full bg-wa-green/15 text-3xl font-bold text-wa-green"
+            aria-hidden
+          >
+            {title.slice(0, 1).toUpperCase()}
+          </span>
+          {editing ? (
+            <div className="flex w-full max-w-md flex-col gap-2">
+              <Input
+                value={name}
+                maxLength={80}
+                onChange={(e) => setName(e.target.value)}
+                aria-label={t("name")}
+              />
+              <Textarea
+                value={about}
+                maxLength={500}
+                onChange={(e) => setAbout(e.target.value)}
+                placeholder={t("aboutPlaceholder")}
+                aria-label={t("about")}
+              />
+              <div className="flex justify-center gap-2">
+                <Button
+                  disabled={pending || !name.trim()}
+                  onClick={() =>
+                    run(
+                      () =>
+                        updateGroupInfoAction(conversationId, { title: name, description: about }),
+                      t("saved"),
+                      () => {
+                        setEditing(false);
+                        router.refresh();
+                      },
+                    )
+                  }
+                >
+                  <Check /> {t("save")}
+                </Button>
+                <Button variant="ghost" onClick={() => setEditing(false)}>
+                  {t("cancel")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h1 className="flex items-center gap-2 text-2xl font-bold break-words">
+                {title}
+                {powers.rename && (
+                  <button
+                    type="button"
+                    onClick={() => setEditing(true)}
+                    className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                    aria-label={t("editName")}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </button>
+                )}
+              </h1>
+              <p className="text-sm text-muted">
+                {t("membersCount", { count: members.length })} ·{" "}
+                {t("createdOn", {
+                  date: format.dateTime(new Date(createdAt), {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  }),
+                })}
+              </p>
+              {description && <p className="max-w-md whitespace-pre-wrap">{description}</p>}
+            </>
+          )}
+        </div>
+      </header>
+
+      {kindNote && <p className="rounded-xl bg-sunken px-3 py-2 text-sm text-muted">{kindNote}</p>}
+
+      {powers.manageMembers && (
+        <section className="flex flex-col gap-2">
+          {adding ? (
+            <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+              <Input
+                autoFocus
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t("searchPeople")}
+                aria-label={t("searchPeople")}
+              />
+              <ul className="max-h-72 overflow-y-auto">
+                {candidates.map((c) => (
+                  <li key={c.id}>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-sunken">
+                      <input
+                        type="checkbox"
+                        className="size-5 accent-[var(--wa-green)]"
+                        checked={picked.includes(c.id)}
+                        onChange={() =>
+                          setPicked((p) =>
+                            p.includes(c.id) ? p.filter((x) => x !== c.id) : [...p, c.id],
+                          )
+                        }
+                      />
+                      {c.name}
+                    </label>
+                  </li>
+                ))}
+                {candidates.length === 0 && (
+                  <li className="px-2 py-3 text-sm text-muted">{t("nobodyFound")}</li>
+                )}
+              </ul>
+              <div className="flex gap-2">
+                <Button
+                  disabled={pending || picked.length === 0}
+                  onClick={() =>
+                    run(
+                      () => addGroupMembersAction(conversationId, picked),
+                      t("added"),
+                      () => {
+                        setPicked([]);
+                        setAdding(false);
+                        router.refresh();
+                      },
+                    )
+                  }
+                >
+                  <UserPlus /> {t("addCount", { count: picked.length })}
+                </Button>
+                <Button variant="ghost" onClick={() => setAdding(false)}>
+                  {t("cancel")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant="secondary" onClick={() => setAdding(true)}>
+              <UserPlus /> {powers.guestsOnly ? t("addGuests") : t("addPeople")}
+            </Button>
+          )}
+        </section>
+      )}
+
+      <section>
+        <h2 className="mb-1 font-semibold">{t("membersCount", { count: members.length })}</h2>
+        <ul className="divide-y divide-line">
+          {members.map((m) => {
+            const canRemove =
+              powers.manageMembers && m.id !== meId && (!powers.guestsOnly || m.guest);
+            const canAdmin = powers.makeAdmin && m.id !== meId;
+            return (
+              <li key={m.id} className="flex flex-col py-2">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-sunken font-bold"
+                    aria-hidden
+                  >
+                    {m.name.slice(0, 1)}
+                    {online.has(m.id) && (
+                      <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-wa-green" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">
+                      {m.id === meId ? t("you") : m.name}
+                    </span>
+                    <span className="block truncate text-xs text-muted">
+                      {m.team}
+                      {online.has(m.id) && ` · ${t("online")}`}
+                    </span>
+                  </span>
+                  {m.role === "admin" && (
+                    <span className="rounded-full border border-wa-green px-2 text-xs font-semibold text-wa-green">
+                      {t("admin")}
+                    </span>
+                  )}
+                  {m.guest && (
+                    <span className="rounded-full border border-line px-2 text-xs text-muted">
+                      {t("guest")}
+                    </span>
+                  )}
+                  {(canRemove || canAdmin || m.id !== meId) && (
+                    <button
+                      type="button"
+                      onClick={() => setMenu(menu === m.id ? null : m.id)}
+                      aria-expanded={menu === m.id}
+                      className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                      aria-label={t("optionsFor", { name: m.name })}
+                    >
+                      ⋮
+                    </button>
+                  )}
+                </div>
+                {menu === m.id && (
+                  <div className="mt-1 flex flex-wrap gap-2 pl-[3.25rem]">
+                    {m.id !== meId && (
+                      <Link
+                        href={`/messages/dm/${m.id}`}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold hover:bg-sunken"
+                      >
+                        <MessageCircle className="size-4" aria-hidden /> {t("message")}
+                      </Link>
+                    )}
+                    {canAdmin && (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() =>
+                          run(
+                            () => setGroupAdminAction(conversationId, m.id, m.role !== "admin"),
+                            t("saved"),
+                            () => {
+                              setMenu(null);
+                              router.refresh();
+                            },
+                          )
+                        }
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold hover:bg-sunken"
+                      >
+                        <Shield className="size-4" aria-hidden />{" "}
+                        {m.role === "admin" ? t("removeAdmin") : t("makeAdmin")}
+                      </button>
+                    )}
+                    {canRemove && (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() =>
+                          run(
+                            () => removeGroupMemberAction(conversationId, m.id),
+                            t("removed"),
+                            () => {
+                              setMenu(null);
+                              router.refresh();
+                            },
+                          )
+                        }
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red/50 px-3 text-sm font-semibold text-red hover:bg-red/10"
+                      >
+                        <UserMinus className="size-4" aria-hidden /> {t("remove")}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {powers.leave &&
+        (confirmLeave ? (
+          <div className="flex flex-col gap-2 rounded-xl border border-red/40 p-3">
+            <p>{t("leaveConfirm")}</p>
+            <div className="flex gap-2">
+              <Button
+                variant="danger"
+                disabled={pending}
+                onClick={() =>
+                  run(
+                    () => leaveGroupAction(conversationId),
+                    t("left"),
+                    () => router.push("/messages"),
+                  )
+                }
+              >
+                <LogOut /> {t("leave")}
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirmLeave(false)}>
+                <X /> {t("cancel")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            variant="danger"
+            className={cn("self-start")}
+            onClick={() => setConfirmLeave(true)}
+          >
+            <LogOut /> {t("leave")}
+          </Button>
+        ))}
+    </div>
+  );
+}

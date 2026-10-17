@@ -16,6 +16,7 @@ import {
   canUpdateTask,
   effectiveLevel,
   grantableLevels,
+  groupPowers,
   type AccessLevel,
   type Directory,
   type Person,
@@ -306,5 +307,33 @@ describe("department tools", () => {
     expect(canDecideToolAccess(lead, "content")).toBe(true);
     expect(canDecideToolAccess(manager, "content")).toBe(true);
     expect(canDecideToolAccess(member, "content")).toBe(false);
+  });
+});
+
+describe("groups", () => {
+  const custom = (myRole: "admin" | "member" | null) =>
+    ({ kind: "group", systemKey: null, teamId: null, myRole }) as const;
+  it("a group's admin and leaders manage it; members only leave", () => {
+    expect(groupPowers(member, custom("admin")).manageMembers).toBe(true);
+    expect(groupPowers(member, custom("member")).manageMembers).toBe(false);
+    expect(groupPowers(member, custom("member")).leave).toBe(true);
+    expect(groupPowers(manager, custom(null)).manageMembers).toBe(true);
+    expect(groupPowers(founder, custom(null)).rename).toBe(true);
+  });
+  it("HODs manage groups they are in and their team's group (guests only)", () => {
+    expect(groupPowers(lead, custom("member")).manageMembers).toBe(true);
+    const team = { kind: "team", systemKey: null, teamId: "content", myRole: "member" } as const;
+    expect(groupPowers(lead, team)).toMatchObject({
+      manageMembers: true,
+      guestsOnly: true,
+      leave: false,
+    });
+    expect(groupPowers(member, team).manageMembers).toBe(false);
+  });
+  it("only leaders add guests to All HODs; nobody leaves it", () => {
+    const hods = { kind: "group", systemKey: "hods", teamId: null, myRole: "member" } as const;
+    expect(groupPowers(lead, hods).manageMembers).toBe(false);
+    expect(groupPowers(manager, hods).manageMembers).toBe(true);
+    expect(groupPowers(manager, hods).leave).toBe(false);
   });
 });

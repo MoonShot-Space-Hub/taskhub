@@ -660,6 +660,13 @@
       "alreadyAsked": "You have already asked. Your HOD will answer soon.",
       "noLogin": "No login is saved for this tool yet. Ask your HOD.",
       "generic": "Something went wrong. Please try again."
+    },
+    "group": {
+      "notAllowed": "Only group admins, HODs and leaders can do this.",
+      "notFound": "This person or group is not there any more.",
+      "nameRequired": "Please write a group name.",
+      "teamMember": "This person is in the team, so they stay. Change their team in People instead.",
+      "generic": "Something went wrong. Please try again."
     }
   },
   "devUi": {
@@ -1007,5 +1014,49 @@
     "mostUsed": "Most used (last 90 days)",
     "uses": "{count, plural, one {# request or login} other {# requests and logins}}",
     "usesNote": "Counted from requests and logins shown in TaskHub, not from inside the tool."
+  },
+  "groups": {
+    "info": "Group info",
+    "backToChat": "Back to chat",
+    "name": "Group name",
+    "about": "About",
+    "aboutPlaceholder": "What is this group for?",
+    "editName": "Change name and about",
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "membersCount": "{count, plural, one {# member} other {# members}}",
+    "createdOn": "Made on {date}",
+    "teamNote": "Everyone in this team is in this group automatically. HODs and leaders can add guests from other teams.",
+    "hodsNote": "All HODs, the Manager, Admins and Super Admin are in this group automatically.",
+    "announcementNote": "Everyone in the company is here. Only leaders can post.",
+    "searchPeople": "Search people",
+    "nobodyFound": "Nobody found",
+    "addCount": "{count, plural, =0 {Add} other {Add # people}}",
+    "added": "Added",
+    "addPeople": "Add people",
+    "addGuests": "Add a guest",
+    "you": "You",
+    "online": "online",
+    "admin": "Admin",
+    "guest": "Guest",
+    "optionsFor": "Options for {name}",
+    "message": "Message",
+    "makeAdmin": "Make admin",
+    "removeAdmin": "Remove as admin",
+    "remove": "Remove",
+    "removed": "Removed",
+    "leave": "Leave group",
+    "leaveConfirm": "Leave this group? You will stop getting its messages.",
+    "left": "You left the group",
+    "sys": {
+      "created": "{by} made this group",
+      "added": "{by} added {who}",
+      "removed": "{by} removed {who}",
+      "left": "{who} left",
+      "madeAdmin": "{by} made {who} an admin",
+      "removedAdmin": "{by} removed {who} as admin",
+      "renamed": "{by} changed the group name to \"{title}\""
+    }
   }
 }

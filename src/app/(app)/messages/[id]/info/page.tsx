@@ -1,0 +1,90 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { GroupInfo, type GroupMember } from "@/components/messages/group-info";
+import { groupPowers } from "@/lib/permissions";
+import { getCurrentEmployee } from "@/lib/session";
+import { createSessionClient } from "@/lib/supabase/server";
+import { loadDirectory } from "@/server/directory";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("groups"))("info") };
+}
+
+/** Group info, like WhatsApp: name, about, members (admins first), add / remove / leave. */
+export default async function GroupInfoPage({ params }: PageProps<"/messages/[id]/info">) {
+  const { id } = await params;
+  const me = await getCurrentEmployee();
+  const supabase = await createSessionClient();
+  const [{ data: conversation }, { data: rows }, { teams, people }] = await Promise.all([
+    supabase
+      .from("conversations")
+      .select("id, kind, title, description, team_id, system_key, created_at")
+      .eq("id", id)
+      .maybeSingle<{
+        id: string;
+        kind: "dm" | "group" | "team" | "announcement" | "assistant";
+        title: string;
+        description: string;
+        team_id: string | null;
+        system_key: string | null;
+        created_at: string;
+      }>(),
+    supabase
+      .from("conversation_members")
+      .select("employee_id, role, is_guest, joined_at")
+      .eq("conversation_id", id)
+      .is("left_at", null),
+    loadDirectory(),
+  ]);
+  if (!conversation || conversation.kind === "dm") notFound(); // RLS: only members get here
+
+  const myRole =
+    (rows ?? []).find((r) => r.employee_id === me.id)?.role === "admin"
+      ? "admin"
+      : (rows ?? []).some((r) => r.employee_id === me.id)
+        ? "member"
+        : null;
+  const powers = groupPowers(me, {
+    kind: conversation.kind,
+    systemKey: conversation.system_key,
+    teamId: conversation.team_id,
+    myRole,
+  });
+
+  const members: GroupMember[] = (rows ?? [])
+    .map((r) => {
+      const p = people.find((x) => x.id === r.employee_id);
+      return {
+        id: r.employee_id as string,
+        name: p?.name ?? "—",
+        team: teams.find((t) => t.id === p?.mainTeamId)?.name ?? "",
+        role: r.role as "admin" | "member",
+        guest: r.is_guest as boolean,
+        lastSeenAt: p?.lastSeenAt ?? null,
+      };
+    })
+    .filter((m) => m.name !== "—")
+    .sort((a, b) =>
+      a.role === b.role ? a.name.localeCompare(b.name) : a.role === "admin" ? -1 : 1,
+    );
+
+  const title =
+    conversation.kind === "team"
+      ? (teams.find((t) => t.id === conversation.team_id)?.name ?? conversation.title)
+      : conversation.title;
+
+  return (
+    <GroupInfo
+      conversationId={conversation.id}
+      kind={conversation.kind}
+      systemKey={conversation.system_key}
+      title={title}
+      description={conversation.description}
+      createdAt={conversation.created_at}
+      members={members}
+      powers={powers}
+      meId={me.id}
+    />
+  );
+}

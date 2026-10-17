@@ -310,3 +310,58 @@ export function canDecideToolAccess(actor: Person, teamId: string): boolean {
 export function canRequestTool(actor: Person, teamId: string): boolean {
   return actor.active && (actor.teamIds.includes(teamId) || actor.leadTeamIds.includes(teamId));
 }
+
+// ---------------------------------------------------------------------------
+// Groups (WhatsApp style)
+// ---------------------------------------------------------------------------
+
+export type GroupFacts = {
+  kind: "dm" | "group" | "team" | "announcement" | "assistant";
+  systemKey: string | null;
+  teamId: string | null;
+  /** My role in the group, or null if I am not in it. */
+  myRole: "admin" | "member" | null;
+};
+
+export type GroupPowers = {
+  /** Add / remove people. */
+  manageMembers: boolean;
+  /** Team and "All HODs" groups fill themselves: only guests can be added / removed. */
+  guestsOnly: boolean;
+  rename: boolean;
+  makeAdmin: boolean;
+  leave: boolean;
+};
+
+const NONE: GroupPowers = {
+  manageMembers: false,
+  guestsOnly: false,
+  rename: false,
+  makeAdmin: false,
+  leave: false,
+};
+
+/**
+ * Admin, Super Admin and Manager manage every group; HODs manage their team's group
+ * and groups they are in; a group's own admins manage it. Anyone can leave a normal
+ * group; nobody leaves team groups, "All HODs" or announcements.
+ */
+export function groupPowers(actor: Person, group: GroupFacts): GroupPowers {
+  if (!actor.active) return NONE;
+  const leader = isTopLevel(actor) || actor.accessLevel === "MANAGER";
+  if (group.kind === "team") {
+    const can = leader || (group.teamId !== null && actor.leadTeamIds.includes(group.teamId));
+    return { ...NONE, manageMembers: can, guestsOnly: true };
+  }
+  if (group.kind !== "group") return NONE;
+  if (group.systemKey) return { ...NONE, manageMembers: leader, guestsOnly: true };
+  const isHod = actor.leadTeamIds.length > 0 && group.myRole !== null;
+  const can = leader || group.myRole === "admin" || isHod;
+  return {
+    manageMembers: can,
+    guestsOnly: false,
+    rename: can,
+    makeAdmin: can,
+    leave: group.myRole !== null,
+  };
+}

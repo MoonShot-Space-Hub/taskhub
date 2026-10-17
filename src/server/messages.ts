@@ -7,6 +7,7 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { taskLink } from "@/lib/notifications";
 import { filePreview } from "@/lib/chat-files";
 import { recordChatFile } from "./chat-files";
+import { markGroupCreated } from "./groups";
 import { notify, type Alert } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { createTask, newTaskInput, type TaskResult } from "./tasks";
@@ -114,6 +115,7 @@ export async function createGroup(
     })),
   );
   if (membersError) return fail("add group members", membersError.message);
+  await markGroupCreated(db, data.id, actor.id);
   await notify(
     db,
     actor.id,

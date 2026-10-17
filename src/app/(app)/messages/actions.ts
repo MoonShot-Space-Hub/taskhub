@@ -14,6 +14,13 @@ import {
   toggleReaction,
 } from "@/server/messages";
 import { prepareChatUpload } from "@/server/chat-files";
+import {
+  addGroupMembers,
+  leaveGroup,
+  removeGroupMember,
+  setGroupAdmin,
+  updateGroupInfo,
+} from "@/server/groups";
 import { createTask } from "@/server/tasks";
 
 export async function sendMessageAction(
@@ -98,5 +105,40 @@ export async function makeTaskFromMessageAction(messageId: string, task: TaskFie
     sourceRef: { message_id: messageId },
   });
   if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+// --- Groups (WhatsApp style) ---------------------------------------------------
+
+export async function addGroupMembersAction(conversationId: string, employeeIds: string[]) {
+  const result = await addGroupMembers(await getCurrentEmployee(), conversationId, employeeIds);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function removeGroupMemberAction(conversationId: string, employeeId: string) {
+  const result = await removeGroupMember(await getCurrentEmployee(), conversationId, employeeId);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function setGroupAdminAction(conversationId: string, employeeId: string, on: boolean) {
+  const result = await setGroupAdmin(await getCurrentEmployee(), conversationId, employeeId, on);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function updateGroupInfoAction(
+  conversationId: string,
+  input: { title: string; description: string },
+) {
+  const result = await updateGroupInfo(await getCurrentEmployee(), conversationId, input);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function leaveGroupAction(conversationId: string) {
+  const result = await leaveGroup(await getCurrentEmployee(), conversationId);
+  if (result.ok) revalidatePath("/messages", "layout");
   return result;
 }

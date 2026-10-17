@@ -19,6 +19,7 @@ import { setPinnedAction } from "@/app/(app)/messages/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { fileKind } from "@/lib/chat-files";
 import { relativeDay } from "@/lib/dates";
+import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/server/message-queries";
 import { NewChatSheet } from "./new-chat-sheet";
@@ -36,6 +37,7 @@ export function conversationTitle(
 /** Chats, WhatsApp style: search, pinned on top, newest first, unread bubbles, ✓✓. */
 export function ConversationList({ conversations }: { conversations: ConversationSummary[] }) {
   const t = useTranslations("messages");
+  const tg = useTranslations("groups");
   const format = useFormatter();
   const pathname = usePathname();
   const { names, meId } = useTaskSheet();
@@ -120,9 +122,16 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                 ? `🎤 ${t("voiceMessage")}`
                 : `📄 ${t("document")}`
             : "";
-          const text = c.lastBody || filePart;
+          const event = parseSystemEvent(c.lastBody);
+          const text = event
+            ? systemEventText(
+                event,
+                (id) => (id === meId ? t("you") : (names.people[id] ?? "—")),
+                (key, values) => tg(key as "sys.created", values),
+              )
+            : c.lastBody || filePart;
           const who =
-            !mineLast && c.kind !== "dm" && c.lastSenderId
+            !event && !mineLast && c.kind !== "dm" && c.lastSenderId
               ? `${(names.people[c.lastSenderId] ?? "").split(" ")[0]}: `
               : "";
           return (
