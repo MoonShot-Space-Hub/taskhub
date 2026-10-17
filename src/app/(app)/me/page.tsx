@@ -1,4 +1,4 @@
-import { ChevronRight, KeyRound, LogOut, Shield, Users } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, Shield, Users, Wrench } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -69,6 +69,7 @@ export default async function MePage() {
               title={t("people")}
               hint={t("peopleHint")}
             />
+            <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
             <MenuLink
               href="/change-password"
               icon={<KeyRound />}

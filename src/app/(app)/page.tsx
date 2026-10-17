@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react";
+import { KeyRound, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
@@ -20,7 +20,7 @@ import {
 import { AddTaskButton, TaskItem } from "@/components/tasks/task-list";
 import { DATE_LOCALE, isLocale } from "@/i18n/config";
 import { IST_TIME_ZONE, addDays, istDate, istHour, olderThanDays } from "@/lib/dates";
-import { effectiveLevel, isTopLevel } from "@/lib/permissions";
+import { canDecideToolAccess, effectiveLevel, isTopLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { byKey, countTasks, isOpen, needsAttention, type TaskRow } from "@/lib/tasks/model";
 import { firstName } from "@/lib/utils";
@@ -127,6 +127,17 @@ export default async function HomePage() {
         ? activePeople
         : [];
   const routineRows = await loadTeamRoutine(leadPeople);
+
+  // Tool access requests waiting for me (HOD of the tool's team, Manager, Super Admin).
+  const { data: toolRequests } = await supabase
+    .from("tool_access")
+    .select("id, employee_id, tool:tools!inner(team_id)")
+    .eq("status", "pending");
+  const toolRequestsForMe = (toolRequests ?? []).filter(
+    (r) =>
+      r.employee_id !== me.id &&
+      canDecideToolAccess(me, (r.tool as unknown as { team_id: string }).team_id),
+  ).length;
   const routineByTeam: (PersonRoutine & { label: string })[] = isLeader
     ? visibleTeams.map((team) => {
         const rows = routineRows.filter(
@@ -224,6 +235,19 @@ export default async function HomePage() {
             </ul>
           )}
         </Section>
+
+        {toolRequestsForMe > 0 && (
+          <Link
+            href="/tools"
+            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border-2 border-haldi/60 bg-surface px-4 py-3 font-semibold hover:bg-sunken"
+          >
+            <span className="flex items-center gap-2">
+              <KeyRound className="size-5 text-haldi" aria-hidden />
+              {d("toolRequests", { count: toolRequestsForMe })}
+            </span>
+            <span className="text-ink">{d("toolRequestsGo")}</span>
+          </Link>
+        )}
 
         {myRequests.length > 0 && (
           <Section title={d("teamRequests")}>

@@ -279,3 +279,34 @@ export function approverFor(personId: string, directory: Directory): string | nu
   }
   return firstActive("FOUNDER") ?? firstActive("SUPER_ADMIN");
 }
+
+// ---------------------------------------------------------------------------
+// Department tools and logins
+// ---------------------------------------------------------------------------
+
+/** Add / edit / archive a team's tools: that team's HOD, an Admin or the Super Admin. */
+export function canManageTools(actor: Person, teamId: string): boolean {
+  if (!actor.active) return false;
+  return actor.leadTeamIds.includes(teamId) || isTopLevel(actor);
+}
+
+/** See a stored password without asking: that team's HOD and the Super Admin only. */
+export function canSeeLoginDirectly(actor: Person, teamId: string): boolean {
+  if (!actor.active) return false;
+  return actor.leadTeamIds.includes(teamId) || actor.accessLevel === "SUPER_ADMIN";
+}
+
+/** Answer access requests: the team's HOD, the Manager (back-up) or the Super Admin. */
+export function canDecideToolAccess(actor: Person, teamId: string): boolean {
+  if (!actor.active) return false;
+  return (
+    actor.leadTeamIds.includes(teamId) ||
+    actor.accessLevel === "MANAGER" ||
+    actor.accessLevel === "SUPER_ADMIN"
+  );
+}
+
+/** Ask for access / suggest a tool: people of that team. */
+export function canRequestTool(actor: Person, teamId: string): boolean {
+  return actor.active && (actor.teamIds.includes(teamId) || actor.leadTeamIds.includes(teamId));
+}

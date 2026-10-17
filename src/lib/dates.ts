@@ -79,3 +79,8 @@ export function relativeDay(iso: string, now: Date = new Date()): "today" | "yes
   if (d === new Date(now.getTime() - 86_400_000).toDateString()) return "yesterday";
   return null;
 }
+
+/** Milliseconds now (one place, so screens stay easy to test). */
+export function nowMs(): number {
+  return Date.now();
+}

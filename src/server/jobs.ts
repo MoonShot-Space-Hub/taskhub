@@ -5,6 +5,7 @@ import { periodKey, showsOn, type Frequency } from "@/lib/routine";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { isoToIst, nextRepeat } from "@/lib/when";
 import { notify } from "./notify";
+import { toolsHousekeeping } from "./tools";
 
 /**
  * The 5-minute timer (Supabase pg_cron → /api/cron/tick). Every step "claims" its
@@ -21,6 +22,10 @@ export async function runTick(now = new Date()) {
   report.reminders = await sendDueReminders(db, now);
   report.meetingsSoon = await sendMeetingSoon(db, now);
   report.nextMeetings = await makeNextMeetings(db, now);
+  const tools = await toolsHousekeeping(db, now);
+  report.toolsEscalated = tools.escalated;
+  report.toolsRevoked = tools.revoked;
+  report.toolRenewals = tools.renewals;
 
   const { date, time } = isoToIst(now.toISOString());
   const workingDay = weekday(date) !== 0;
