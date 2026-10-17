@@ -22,14 +22,16 @@
     "comingSoon": "Coming soon",
     "comingSoonBody": "This part of the app is being built. It will appear here soon.",
     "aiLabel": "AI",
-    "aiLabelTitle": "Written by AI"
+    "aiLabelTitle": "Written by AI",
+    "cantPlayDownload": "Can't play here — tap to download"
   },
   "nav": {
     "home": "Home",
     "tasks": "Tasks",
     "messages": "Messages",
     "me": "Me",
-    "main": "Main menu"
+    "main": "Main menu",
+    "notes": "Notes"
   },
   "status": {
     "not_started": "Not started",
@@ -221,9 +223,7 @@
     "changePasswordHint": "Pick a new password for signing in",
     "saved": "Saved",
     "tools": "Tools & logins",
-    "toolsHint": "Your team's tools, prices and logins",
-    "notes": "My Notes",
-    "notesHint": "Your private notebook: notes, photos, PDFs and recordings"
+    "toolsHint": "Your team's tools, prices and logins"
   },
   "admin": {
     "title": "Admin",
@@ -728,7 +728,7 @@
   "routine": {
     "title": "My routine",
     "intro": "Daily, weekly and monthly work that resets by itself.",
-    "back": "Back to Home",
+    "back": "Back to Notes",
     "doneOf": "{done} of {total} done",
     "edit": "Edit",
     "empty": "No routine yet. Add the work you do every day, week or month.",
@@ -1122,7 +1122,7 @@
     "backToNotes": "Back to notes",
     "noMatch": "No notes match",
     "noArchived": "No archived notes",
-    "empty": "No notes yet. Write anything you want to keep — it saves by itself.",
+    "empty": "Nothing here yet. Write above, tap Record, or add a photo — it is saved at once.",
     "untitled": "Untitled note",
     "pinned": "Pinned",
     "pin": "Pin to top",
@@ -1159,6 +1159,14 @@
     "restored": "Note restored",
     "printAgain": "Save as PDF / Print",
     "updatedAt": "Last changed {date}",
-    "attachments": "Attachments"
+    "attachments": "Attachments",
+    "recordingTitle": "Recording {date}",
+    "reminders": "Reminders",
+    "seeAll": "See all",
+    "recordingNow": "Recording",
+    "quickPlaceholder": "Write a note…",
+    "save": "Save",
+    "addFileShort": "Photo / PDF",
+    "open": "Open"
   }
 }

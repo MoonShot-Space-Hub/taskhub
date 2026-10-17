@@ -22,19 +22,17 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   archiveNoteFileAction,
-  attachNoteFileAction,
-  prepareNoteUploadAction,
   saveNoteAction,
   setNoteFlagsAction,
   shareNoteAction,
   shareNoteFileAction,
 } from "@/app/(app)/notes/actions";
+import { AudioPlayer } from "@/components/audio-player";
 import { ChatPickerSheet } from "@/components/messages/chat-extras";
 import { Button } from "@/components/ui/button";
-import { baseMime, fileKind, humanSize, isAllowedMime } from "@/lib/chat-files";
-import { MAX_NOTE_FILE_BYTES, MAX_RECORDING_SECONDS, clockTime } from "@/lib/notes";
-import { shrinkImage } from "@/lib/shrink-image";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { fileKind, humanSize } from "@/lib/chat-files";
+import { MAX_RECORDING_SECONDS, clockTime } from "@/lib/notes";
+import { uploadToNote, useRecorder, useUploadErrorText } from "./note-tools";
 import type { Note, NoteFile } from "@/server/notes";
 
 type SaveState = "saved" | "saving" | "unsaved" | "failed";
@@ -42,7 +40,6 @@ type SaveState = "saved" | "saving" | "unsaved" | "failed";
 /** One note: text saves by itself; add photos / PDFs; record audio up to 30 minutes. */
 export function NoteEditor({ note }: { note: Note }) {
   const t = useTranslations("notes");
-  const tm = useTranslations("messages");
   const te = useTranslations("errors");
   const format = useFormatter();
   const router = useRouter();
@@ -50,8 +47,6 @@ export function NoteEditor({ note }: { note: Note }) {
   const [body, setBody] = useState(note.body);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [uploading, setUploading] = useState(false);
-  const [recording, setRecording] = useState<{ started: number } | null>(null);
-  const [elapsed, setElapsed] = useState(0);
   const [sharing, setSharing] = useState<
     { kind: "note" } | { kind: "file"; file: NoteFile } | null
   >(null);
@@ -96,131 +91,33 @@ export function NoteEditor({ note }: { note: Note }) {
     };
   }, [note.id]);
 
-  // --- files -------------------------------------------------------------------
+  // --- files and recordings ---------------------------------------------------------
+  const uploadErrorText = useUploadErrorText();
+
   async function upload(blob: Blob, name: string, durationSeconds: number | null = null) {
-    const mime = baseMime(blob.type || "application/octet-stream");
-    if (!isAllowedMime(mime)) return toast.error(t("fileType"));
-    if (blob.size > MAX_NOTE_FILE_BYTES) return toast.error(t("fileTooBig"));
     setUploading(true);
-    try {
-      const prepared = await prepareNoteUploadAction(note.id, { name, mime, size: blob.size });
-      if (!prepared.ok) {
-        toast.error(
-          prepared.error === "fileTooBig"
-            ? t("fileTooBig")
-            : prepared.error === "fileType"
-              ? t("fileType")
-              : te("generic"),
-        );
-        return;
-      }
-      const { error } = await createBrowserSupabase()
-        .storage.from("chat-files")
-        .uploadToSignedUrl(prepared.path, prepared.token, blob, { contentType: mime });
-      if (error) throw error;
-      const result = await attachNoteFileAction(note.id, {
-        path: prepared.path,
-        name,
-        mime,
-        size: blob.size,
-        durationSeconds,
-      });
-      if (!result.ok) throw new Error(result.error);
-      toast.success(durationSeconds != null ? t("recordingSaved") : t("fileAdded"));
-      router.refresh();
-    } catch {
-      toast.error(te("generic"));
-    } finally {
-      setUploading(false);
-    }
+    const result = await uploadToNote(note.id, blob, name, durationSeconds);
+    setUploading(false);
+    if (!result.ok) return void toast.error(uploadErrorText(result.error));
+    toast.success(durationSeconds != null ? t("recordingSaved") : t("fileAdded"));
+    router.refresh();
   }
 
   async function pickFiles(list: FileList | null) {
-    for (const file of Array.from(list ?? [])) {
-      if (file.type.startsWith("image/")) {
-        const { blob, name } = await shrinkImage(file);
-        await upload(blob, name);
-      } else {
-        await upload(file, file.name);
-      }
-    }
+    for (const file of Array.from(list ?? [])) await upload(file, file.name);
   }
 
-  // --- recording (up to 30 minutes, small file: ~32 kbit/s) -----------------------
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const keepOnStop = useRef(true);
-  const startedAt = useRef(0);
+  const recorder = useRecorder((blob, name, seconds) => void upload(blob, name, seconds));
 
-  async function startRecording() {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      toast.error(tm("voiceNotSupported"));
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg"].find((m) =>
-        MediaRecorder.isTypeSupported(m),
-      );
-      const recorder = new MediaRecorder(stream, {
-        ...(type ? { mimeType: type } : {}),
-        audioBitsPerSecond: 32_000,
-      });
-      const chunks: Blob[] = [];
-      recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      recorder.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
-        recorderRef.current = null;
-        if (!keepOnStop.current) return;
-        const seconds = Math.min(
-          MAX_RECORDING_SECONDS,
-          Math.round((Date.now() - startedAt.current) / 1000),
-        );
-        const blob = new Blob(chunks, { type: baseMime(recorder.mimeType || "audio/webm") });
-        const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
-        const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-        void upload(blob, `recording-${stamp}.${ext}`, seconds);
-      };
-      recorder.start(10_000); // a piece every 10 s, so a long recording is never lost at the end
-      recorderRef.current = recorder;
-      keepOnStop.current = true;
-      startedAt.current = Date.now();
-      setElapsed(0);
-      setRecording({ started: startedAt.current });
-    } catch {
-      toast.error(tm("micBlocked"));
-    }
-  }
-
-  function stopRecording(keep: boolean) {
-    keepOnStop.current = keep;
-    recorderRef.current?.stop();
-    setRecording(null);
-  }
-
-  // Tick the clock; stop by itself at 30 minutes.
+  // Opened from a "Record" button: start straight away (and drop ?record=1).
+  const autoStarted = useRef(false);
   useEffect(() => {
-    if (!recording) return;
-    const id = setInterval(() => {
-      const seconds = Math.floor((Date.now() - recording.started) / 1000);
-      setElapsed(seconds);
-      if (seconds >= MAX_RECORDING_SECONDS) {
-        keepOnStop.current = true;
-        recorderRef.current?.stop();
-        setRecording(null);
-        toast.info(t("recordingLimit"));
-      }
-    }, 500);
-    return () => clearInterval(id);
-  }, [recording, t]);
-
-  // Leaving the page while recording: stop the microphone.
-  useEffect(
-    () => () => {
-      keepOnStop.current = false;
-      recorderRef.current?.stop();
-    },
-    [],
-  );
+    if (autoStarted.current || !window.location.search.includes("record=1")) return;
+    autoStarted.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+    void recorder.start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const flags = (f: { pinned?: boolean; archived?: boolean }, done?: string) =>
     startTransition(async () => {
@@ -368,24 +265,24 @@ export function NoteEditor({ note }: { note: Note }) {
             }}
           />
         </label>
-        {recording ? (
+        {recorder.recording ? (
           <div
             className="flex items-center gap-2 rounded-xl border border-red bg-red/5 px-3"
             role="status"
           >
             <span className="size-3 animate-pulse rounded-full bg-red" aria-hidden />
             <span className="font-semibold tabular-nums">
-              {clockTime(elapsed)} / {clockTime(MAX_RECORDING_SECONDS)}
+              {clockTime(recorder.elapsed)} / {clockTime(MAX_RECORDING_SECONDS)}
             </span>
-            <Button variant="secondary" onClick={() => stopRecording(true)}>
+            <Button variant="secondary" onClick={() => recorder.stop(true)}>
               <Square /> {t("stopSave")}
             </Button>
-            <Button variant="ghost" onClick={() => stopRecording(false)} aria-label={t("cancel")}>
+            <Button variant="ghost" onClick={() => recorder.stop(false)} aria-label={t("cancel")}>
               <X />
             </Button>
           </div>
         ) : (
-          <Button variant="secondary" onClick={() => void startRecording()} disabled={uploading}>
+          <Button variant="secondary" onClick={() => void recorder.start()} disabled={uploading}>
             <Mic /> {t("record")}
           </Button>
         )}
@@ -439,10 +336,9 @@ export function NoteEditor({ note }: { note: Note }) {
                   })}
                 </span>
                 {fileKind(f.mime) === "audio" && (
-                  <audio
-                    controls
-                    preload="none"
+                  <AudioPlayer
                     src={fileUrl(f)}
+                    downloadHref={fileUrl(f, true)}
                     className="mt-1 w-full max-w-sm"
                   />
                 )}

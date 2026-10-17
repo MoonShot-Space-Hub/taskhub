@@ -77,7 +77,7 @@ export default async function RoutinePage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <header className="flex items-center gap-2">
         <Link
-          href="/"
+          href="/notes"
           className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
           aria-label={t("back")}
         >

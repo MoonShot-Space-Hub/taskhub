@@ -34,7 +34,16 @@ import {
 import { ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { ErrorText } from "@/components/ui/field";
-import { MAX_FILE_BYTES, baseMime, fileKind, humanSize, isAllowedMime } from "@/lib/chat-files";
+import { AudioPlayer } from "@/components/audio-player";
+import {
+  MAX_FILE_BYTES,
+  baseMime,
+  fileKind,
+  humanSize,
+  isAllowedMime,
+  pickRecordingType,
+  recordingExt,
+} from "@/lib/chat-files";
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
@@ -504,9 +513,7 @@ export function ChatView({
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg"].find((m) =>
-        MediaRecorder.isTypeSupported(m),
-      );
+      const type = pickRecordingType();
       const recorder = new MediaRecorder(stream, {
         ...(type ? { mimeType: type } : {}),
         audioBitsPerSecond: 32_000,
@@ -518,7 +525,7 @@ export function ChatView({
         recorderRef.current = null;
         if (!sendOnStop.current) return; // cancelled
         const blob = new Blob(chunks, { type: baseMime(recorder.mimeType || "audio/webm") });
-        const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+        const ext = recordingExt(blob.type);
         void sendFile(
           blob,
           `voice-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${ext}`,
@@ -600,9 +607,11 @@ export function ChatView({
     }
     if (k === "audio") {
       return (
-        <audio controls preload="none" src={fileUrl(f)} className="my-1 w-60 max-w-full">
-          <a href={fileUrl(f, true)}>{t("voiceMessage")}</a>
-        </audio>
+        <AudioPlayer
+          src={fileUrl(f)}
+          downloadHref={fileUrl(f, true)}
+          className="my-1 w-60 max-w-full"
+        />
       );
     }
     return (

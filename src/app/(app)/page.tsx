@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
 import { TeamRequests } from "@/components/dashboard/team-requests";
 import { BellLink } from "@/components/notifications/alerts-provider";
+import { NotesCard } from "@/components/notes/notes-list";
 import { RoutineCard } from "@/components/planner/routine-card";
 import { TeamRoutine } from "@/components/planner/team-routine";
 import { TodayCard } from "@/components/planner/today-card";
@@ -27,6 +28,7 @@ import { firstName } from "@/lib/utils";
 import { istToIso } from "@/lib/when";
 import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
 import { loadMeetings } from "@/server/meetings";
+import { loadMyNotes } from "@/server/notes";
 import { loadMyReminders } from "@/server/reminders";
 import { loadMyRoutine, loadTeamRoutine, type PersonRoutine } from "@/server/routine-queries";
 import {
@@ -60,6 +62,7 @@ export default async function HomePage() {
     reminders,
     routineRows,
     toolRequests,
+    notes,
   ] = await Promise.all([
     loadVisibleTasks(),
     loadDirectory(),
@@ -89,6 +92,7 @@ export default async function HomePage() {
       .from("tool_access")
       .select("id, employee_id, tool:tools!inner(team_id)")
       .eq("status", "pending"),
+    loadMyNotes(),
   ]);
   const approverId = (approver.data as string | null) ?? null;
 
@@ -228,6 +232,7 @@ export default async function HomePage() {
           reminders={reminders.filter((r) => r.dueAt < dayEnd)}
           meId={me.id}
         />
+        <NotesCard notes={notes} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">

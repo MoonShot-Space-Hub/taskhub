@@ -33,10 +33,17 @@ async function myNote(db: Db, actor: CurrentEmployee, noteId: string) {
   return data;
 }
 
-export async function createNote(actor: CurrentEmployee): Promise<NoteResult<{ id: string }>> {
+export async function createNote(
+  actor: CurrentEmployee,
+  start: { title?: string; body?: string } = {},
+): Promise<NoteResult<{ id: string }>> {
   const { data, error } = await createServiceClient(actor.id)
     .from("notes")
-    .insert({ owner_id: actor.id })
+    .insert({
+      owner_id: actor.id,
+      title: (start.title ?? "").trim().slice(0, 200),
+      body: (start.body ?? "").slice(0, 100_000),
+    })
     .select("id")
     .single<{ id: string }>();
   return error || !data ? { ok: false, error: "generic" } : { ok: true, id: data.id };

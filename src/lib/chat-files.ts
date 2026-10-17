@@ -60,3 +60,19 @@ export function humanSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
+
+/**
+ * Recording format: M4A (AAC) first — it plays on every phone, iPhones included;
+ * WebM only where M4A recording is not possible.
+ */
+export function pickRecordingType() {
+  if (typeof MediaRecorder === "undefined") return undefined;
+  return ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/ogg"].find(
+    (m) => MediaRecorder.isTypeSupported(m),
+  );
+}
+
+/** File ending for a recorded audio type. */
+export function recordingExt(mime: string) {
+  return mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
+}
