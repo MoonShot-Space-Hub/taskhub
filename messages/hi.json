@@ -717,7 +717,8 @@
     "repeats": "दोहराता है",
     "meeting": "मीटिंग",
     "taskDue": "काम की तारीख",
-    "routineItem": "रोज़ का काम"
+    "routineItem": "रोज़ का काम",
+    "history": "इतिहास"
   },
   "reminders": {
     "new": "नया रिमाइंडर",
@@ -791,5 +792,77 @@
     "newVersion": "नया वर्ज़न। अपडेट के लिए टैप करें",
     "refreshing": "रिफ्रेश हो रहा है…",
     "pullToRefresh": "रिफ्रेश के लिए नीचे खींचें"
+  },
+  "history": {
+    "title": "इतिहास",
+    "period": "अवधि",
+    "periods": {
+      "last_week": "पिछला हफ़्ता",
+      "this_week": "यह हफ़्ता",
+      "last_month": "पिछला महीना",
+      "this_month": "यह महीना"
+    },
+    "from": "से",
+    "to": "तक",
+    "show": "दिखाएँ",
+    "whose": "किसका काम",
+    "scopes": {
+      "mine": "मेरा",
+      "team": "मेरी टीम",
+      "all": "सभी"
+    },
+    "tiles": {
+      "done": "पूरे हुए काम",
+      "onTime": "समय पर",
+      "routine": "रोज़ का काम पूरा",
+      "meetings": "मीटिंग"
+    },
+    "kinds": {
+      "tasks": "काम",
+      "routine": "रोज़ का काम",
+      "meetings": "मीटिंग",
+      "reminders": "रिमाइंडर"
+    },
+    "col": {
+      "code": "क्र.",
+      "title": "काम",
+      "owner": "करने वाला",
+      "givenBy": "देने वाला",
+      "team": "टीम",
+      "created": "दिया",
+      "due": "आखिरी तारीख",
+      "status": "स्थिति",
+      "done": "पूरा हुआ",
+      "onTime": "समय पर",
+      "period": "दिन / हफ़्ता / महीना",
+      "person": "व्यक्ति",
+      "item": "रोज़ का काम",
+      "howOften": "कितनी बार",
+      "doneQ": "पूरा?",
+      "date": "तारीख",
+      "time": "समय",
+      "organiser": "तय करने वाला",
+      "myAnswer": "मेरा जवाब",
+      "people": "लोग",
+      "reminder": "रिमाइंडर",
+      "forWhom": "किसके लिए",
+      "setBy": "लगाने वाला"
+    },
+    "reminderStatus": {
+      "pending": "बाकी",
+      "sent": "भेजा",
+      "cancelled": "रद्द"
+    },
+    "yes": "हाँ",
+    "no": "नहीं",
+    "missed": "छूटा",
+    "nothing": "इस अवधि में कुछ नहीं।",
+    "download": "डाउनलोड",
+    "whatToDownload": "क्या डाउनलोड करना है",
+    "periodNote": "तारीखें: {from} से {to}",
+    "excel": "Excel",
+    "pdf": "PDF",
+    "recorded": "डाउनलोड का रिकॉर्ड रखा जाता है। संदेश कभी शामिल नहीं होते।",
+    "printAgain": "प्रिंट / PDF के रूप में सेव करें"
   }
 }

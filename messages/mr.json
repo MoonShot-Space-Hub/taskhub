@@ -717,7 +717,8 @@
     "repeats": "पुन्हा होते",
     "meeting": "मीटिंग",
     "taskDue": "कामाची तारीख",
-    "routineItem": "रोजचे काम"
+    "routineItem": "रोजचे काम",
+    "history": "इतिहास"
   },
   "reminders": {
     "new": "नवीन आठवण",
@@ -791,5 +792,77 @@
     "newVersion": "नवीन आवृत्ती. अपडेटसाठी टॅप करा",
     "refreshing": "रिफ्रेश होत आहे…",
     "pullToRefresh": "रिफ्रेशसाठी खाली ओढा"
+  },
+  "history": {
+    "title": "इतिहास",
+    "period": "कालावधी",
+    "periods": {
+      "last_week": "मागचा आठवडा",
+      "this_week": "हा आठवडा",
+      "last_month": "मागचा महिना",
+      "this_month": "हा महिना"
+    },
+    "from": "पासून",
+    "to": "पर्यंत",
+    "show": "दाखवा",
+    "whose": "कोणाचे काम",
+    "scopes": {
+      "mine": "माझे",
+      "team": "माझी टीम",
+      "all": "सर्वजण"
+    },
+    "tiles": {
+      "done": "पूर्ण झालेली कामे",
+      "onTime": "वेळेवर",
+      "routine": "रोजचे काम पूर्ण",
+      "meetings": "मीटिंग"
+    },
+    "kinds": {
+      "tasks": "कामे",
+      "routine": "रोजचे काम",
+      "meetings": "मीटिंग",
+      "reminders": "आठवणी"
+    },
+    "col": {
+      "code": "क्र.",
+      "title": "काम",
+      "owner": "करणारे",
+      "givenBy": "देणारे",
+      "team": "टीम",
+      "created": "दिले",
+      "due": "शेवटची तारीख",
+      "status": "स्थिती",
+      "done": "पूर्ण झाले",
+      "onTime": "वेळेवर",
+      "period": "दिवस / आठवडा / महिना",
+      "person": "व्यक्ती",
+      "item": "रोजचे काम",
+      "howOften": "किती वेळा",
+      "doneQ": "पूर्ण?",
+      "date": "तारीख",
+      "time": "वेळ",
+      "organiser": "ठरवणारे",
+      "myAnswer": "माझे उत्तर",
+      "people": "लोक",
+      "reminder": "आठवण",
+      "forWhom": "कोणासाठी",
+      "setBy": "लावणारे"
+    },
+    "reminderStatus": {
+      "pending": "बाकी",
+      "sent": "पाठवली",
+      "cancelled": "रद्द"
+    },
+    "yes": "हो",
+    "no": "नाही",
+    "missed": "राहिले",
+    "nothing": "या कालावधीत काही नाही.",
+    "download": "डाउनलोड",
+    "whatToDownload": "काय डाउनलोड करायचे",
+    "periodNote": "तारखा: {from} ते {to}",
+    "excel": "Excel",
+    "pdf": "PDF",
+    "recorded": "डाउनलोडची नोंद ठेवली जाते. संदेश कधीच समाविष्ट नसतात.",
+    "printAgain": "प्रिंट / PDF म्हणून जतन करा"
   }
 }

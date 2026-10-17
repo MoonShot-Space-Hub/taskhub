@@ -717,7 +717,8 @@
     "repeats": "Repeats",
     "meeting": "Meeting",
     "taskDue": "Task due",
-    "routineItem": "Routine"
+    "routineItem": "Routine",
+    "history": "History"
   },
   "reminders": {
     "new": "New reminder",
@@ -791,5 +792,77 @@
     "newVersion": "New version. Tap to update",
     "refreshing": "Refreshing…",
     "pullToRefresh": "Pull down to refresh"
+  },
+  "history": {
+    "title": "History",
+    "period": "Period",
+    "periods": {
+      "last_week": "Last week",
+      "this_week": "This week",
+      "last_month": "Last month",
+      "this_month": "This month"
+    },
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "whose": "Whose work",
+    "scopes": {
+      "mine": "Mine",
+      "team": "My team",
+      "all": "Everyone"
+    },
+    "tiles": {
+      "done": "Tasks finished",
+      "onTime": "On time",
+      "routine": "Routine done",
+      "meetings": "Meetings"
+    },
+    "kinds": {
+      "tasks": "Tasks",
+      "routine": "Routine",
+      "meetings": "Meetings",
+      "reminders": "Reminders"
+    },
+    "col": {
+      "code": "No.",
+      "title": "Task",
+      "owner": "Done by",
+      "givenBy": "Given by",
+      "team": "Team",
+      "created": "Given on",
+      "due": "Due",
+      "status": "Status",
+      "done": "Finished on",
+      "onTime": "On time",
+      "period": "Day / week / month",
+      "person": "Person",
+      "item": "Routine",
+      "howOften": "How often",
+      "doneQ": "Done?",
+      "date": "Date",
+      "time": "Time",
+      "organiser": "Organiser",
+      "myAnswer": "My answer",
+      "people": "People",
+      "reminder": "Reminder",
+      "forWhom": "For",
+      "setBy": "Set by"
+    },
+    "reminderStatus": {
+      "pending": "Waiting",
+      "sent": "Sent",
+      "cancelled": "Cancelled"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "missed": "Missed",
+    "nothing": "Nothing in this period.",
+    "download": "Download",
+    "whatToDownload": "What to download",
+    "periodNote": "Dates: {from} to {to}",
+    "excel": "Excel",
+    "pdf": "PDF",
+    "recorded": "Downloads are recorded. Messages are never included.",
+    "printAgain": "Print / Save as PDF"
   }
 }
