@@ -17,6 +17,8 @@ const buttonVariants = cva(
       size: {
         default: "",
         lg: "min-h-14 rounded-2xl px-6 text-lg",
+        /** Small buttons inside cards (still easy to tap: 36px). */
+        sm: "min-h-9 gap-1.5 rounded-lg px-3 text-sm [&_svg]:size-4",
         icon: "size-11 px-0",
       },
       block: { true: "w-full" },

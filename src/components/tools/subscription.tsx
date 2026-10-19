@@ -100,13 +100,14 @@ export function SubscriptionPanel({ account, keeper }: { account: ToolAccount; k
         {keeper &&
           !changing &&
           choices.map((status) => (
-            <Button key={status} variant="secondary" onClick={() => setChanging(status)}>
+            <Button key={status} variant="secondary" size="sm" onClick={() => setChanging(status)}>
               {status === "active" ? <Play /> : status === "paused" ? <Pause /> : <XCircle />}
               {t(`subscriptionAction.${status}`)}
             </Button>
           ))}
         {account.events.length > 0 && (
           <Button
+            size="sm"
             variant="ghost"
             onClick={() => setShowHistory((v) => !v)}
             aria-expanded={showHistory}
@@ -128,13 +129,14 @@ export function SubscriptionPanel({ account, keeper }: { account: ToolAccount; k
           />
           <div className="flex gap-2">
             <Button
+              size="sm"
               variant={changing === "cancelled" ? "danger" : "primary"}
               disabled={pending}
               onClick={() => save(changing)}
             >
               {t(`subscriptionAction.${changing}`)}
             </Button>
-            <Button variant="ghost" onClick={() => setChanging(null)}>
+            <Button size="sm" variant="ghost" onClick={() => setChanging(null)}>
               {t("cancel")}
             </Button>
           </div>

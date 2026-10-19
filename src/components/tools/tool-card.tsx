@@ -175,7 +175,7 @@ function AccountRow({
         </div>
       ) : canShow && account.hasLogin ? (
         <div>
-          <Button variant="secondary" onClick={reveal} disabled={pending}>
+          <Button variant="secondary" size="sm" onClick={reveal} disabled={pending}>
             <KeyRound /> {t("showLogin")}
           </Button>
         </div>
