@@ -1101,7 +1101,9 @@
     "archiveEmpty": "कुछ भी आर्काइव नहीं",
     "archivedTool": "पूरा टूल",
     "restore": "वापस लाएँ",
-    "restoredToast": "{name} वापस आ गया"
+    "restoredToast": "{name} वापस आ गया",
+    "jumpToLetter": "अक्षर पर जाएँ",
+    "jumpTo": "{letter} से शुरू होने वाले टूल्स"
   },
   "groups": {
     "info": "ग्रुप की जानकारी",
