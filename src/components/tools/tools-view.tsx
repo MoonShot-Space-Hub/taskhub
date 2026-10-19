@@ -119,7 +119,7 @@ export function ToolsView({
         // A–Z: tap a letter to jump to the tools starting with it.
         <nav
           aria-label={t("jumpToLetter")}
-          className="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto bg-paper/95 px-1 py-1 backdrop-blur lg:flex-wrap"
+          className="sticky top-0 z-10 -mx-1 grid grid-cols-[repeat(14,minmax(0,1fr))] gap-0.5 bg-paper/95 px-1 py-1 backdrop-blur lg:flex lg:flex-wrap lg:gap-1"
         >
           {LETTERS.map((letter) => {
             const has = groups.some((g) => g.letter === letter);
@@ -135,7 +135,7 @@ export function ToolsView({
                 }
                 aria-label={t("jumpTo", { letter })}
                 className={cn(
-                  "flex min-h-11 min-w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
+                  "flex min-h-9 items-center justify-center rounded-lg text-sm font-bold lg:min-h-11 lg:min-w-9",
                   has ? "text-ink hover:bg-ink/10" : "text-muted/40",
                 )}
               >
