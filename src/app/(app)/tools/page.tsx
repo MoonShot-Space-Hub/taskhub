@@ -93,24 +93,40 @@ export default async function ToolsPage() {
     .sort((a, b) => a.name.localeCompare(b.name));
 
   // Spending (keepers and company leaders): every active account.
-  const accounts = active.flatMap((tool) => tool.accounts.map((a) => ({ tool, a })));
-  const totalMonthly = accounts.reduce((n, x) => n + monthlyCost(x.a), 0);
-  const byTeam = [...new Set(active.map((x) => x.teamId))]
+  // Each account belongs to the departments tagged on it (else its tool's main one).
+  // Only Active accounts cost money; an account shared by 2 departments is split in 2.
+  const accounts = active.flatMap((tool) =>
+    tool.accounts.map((a) => ({
+      tool,
+      a,
+      teams: a.teamIds.length ? a.teamIds : [tool.teamId],
+      monthly: a.subscription === "active" ? monthlyCost(a) : 0,
+    })),
+  );
+  const totalMonthly = accounts.reduce((n, x) => n + x.monthly, 0);
+  const byTeam = [...new Set(accounts.flatMap((x) => x.teams))]
     .map((teamId) => {
-      const list = accounts.filter((x) => x.tool.teamId === teamId);
+      const list = accounts.filter((x) => x.teams.includes(teamId));
       return {
         teamId,
         name: teamName(teamId),
-        count: active.filter((x) => x.teamId === teamId).length,
-        monthly: list.reduce((n, x) => n + monthlyCost(x.a), 0),
+        tools: new Set(list.map((x) => x.tool.id)).size,
+        accounts: list.length,
+        monthly: list.reduce((n, x) => n + x.monthly / x.teams.length, 0),
       };
     })
-    .filter((r) => r.monthly > 0)
-    .sort((a, b) => b.monthly - a.monthly);
+    .sort((a, b) => b.monthly - a.monthly || a.name.localeCompare(b.name));
+  const accountTotal = accounts.length;
   const today = new Date(now).toISOString().slice(0, 10);
   const in30 = new Date(now + 30 * 86_400_000).toISOString().slice(0, 10);
   const renewals = accounts
-    .filter((x) => x.a.renewalDate && x.a.renewalDate >= today && x.a.renewalDate <= in30)
+    .filter(
+      (x) =>
+        x.a.subscription === "active" &&
+        x.a.renewalDate &&
+        x.a.renewalDate >= today &&
+        x.a.renewalDate <= in30,
+    )
     .sort((a, b) => a.a.renewalDate!.localeCompare(b.a.renewalDate!));
 
   return (
@@ -176,17 +192,53 @@ export default async function ToolsPage() {
               <p className="text-sm text-muted">{t("perYearTotal")}</p>
             </div>
           </div>
-          <ul className="divide-y divide-line">
-            {byTeam.map((r) => (
-              <li key={r.teamId} className="flex items-center gap-3 py-2">
-                <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
-                <span className="text-sm text-muted">{t("toolCount", { count: r.count })}</span>
-                <span className="w-28 text-right font-semibold tabular-nums">
-                  {rupees(r.monthly)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="-mx-1 overflow-x-auto px-1">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-muted">
+                  <th scope="col" className="py-2 pr-2 font-semibold">
+                    {t("department")}
+                  </th>
+                  <th scope="col" className="px-2 py-2 text-right font-semibold">
+                    {t("colTools")}
+                  </th>
+                  <th scope="col" className="px-2 py-2 text-right font-semibold">
+                    {t("colAccounts")}
+                  </th>
+                  <th scope="col" className="py-2 pl-2 text-right font-semibold">
+                    {t("colPerMonth")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {byTeam.map((r) => (
+                  <tr key={r.teamId}>
+                    <th scope="row" className="py-2 pr-2 text-left font-medium">
+                      {r.name}
+                    </th>
+                    <td className="px-2 py-2 text-right tabular-nums">{r.tools}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{r.accounts}</td>
+                    <td className="py-2 pl-2 text-right font-semibold whitespace-nowrap tabular-nums">
+                      {rupees(r.monthly)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-line font-bold">
+                  <th scope="row" className="py-2 pr-2 text-left">
+                    {t("total")}
+                  </th>
+                  <td className="px-2 py-2 text-right tabular-nums">{active.length}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{accountTotal}</td>
+                  <td className="py-2 pl-2 text-right whitespace-nowrap tabular-nums">
+                    {rupees(totalMonthly)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p className="text-xs text-muted">{t("spendingNote")}</p>
           {renewals.length > 0 && (
             <div>
               <h3 className="mb-1 font-semibold">{t("renewalsSoon")}</h3>
