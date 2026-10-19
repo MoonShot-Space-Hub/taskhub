@@ -1167,6 +1167,19 @@
     "quickPlaceholder": "नोट लिहा…",
     "save": "सेव्ह करा",
     "addFileShort": "फोटो / PDF",
-    "open": "उघडा"
+    "open": "उघडा",
+    "linksTitle": "माझ्या लिंक",
+    "addLink": "लिंक जोडा",
+    "linksEmpty": "नेहमी उघडणाऱ्या लिंक (Google Sheets, Drive फोल्डर, …) बटण म्हणून ठेवा. \"लिंक जोडा\" दाबा.",
+    "linkUrl": "लिंक",
+    "linkLabel": "बटणाचे नाव",
+    "linkLabelPlaceholder": "उदा. सेल्स शीट",
+    "linkDescription": "माहिती",
+    "linkDescriptionPlaceholder": "उदा. रोजचे सेल्स आकडे",
+    "optional": "हवे असल्यास",
+    "linkInvalid": "ही वेब लिंक नाही. https:// ने सुरू होणारी लिंक पेस्ट करा",
+    "linkSaved": "लिंक सेव्ह झाली",
+    "removeLink": "काढा",
+    "editLink": "{name} बदला"
   }
 }
