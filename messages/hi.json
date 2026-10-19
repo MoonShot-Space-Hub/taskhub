@@ -1167,6 +1167,19 @@
     "quickPlaceholder": "नोट लिखें…",
     "save": "सेव करें",
     "addFileShort": "फ़ोटो / PDF",
-    "open": "खोलें"
+    "open": "खोलें",
+    "linksTitle": "मेरे लिंक",
+    "addLink": "लिंक जोड़ें",
+    "linksEmpty": "जो लिंक अक्सर खोलते हैं (Google Sheets, Drive फ़ोल्डर, …) उन्हें बटन बनाकर रखें। \"लिंक जोड़ें\" दबाएँ।",
+    "linkUrl": "लिंक",
+    "linkLabel": "बटन का नाम",
+    "linkLabelPlaceholder": "जैसे सेल्स शीट",
+    "linkDescription": "जानकारी",
+    "linkDescriptionPlaceholder": "जैसे रोज़ के सेल्स आंकड़े",
+    "optional": "चाहें तो",
+    "linkInvalid": "यह वेब लिंक नहीं है। https:// से शुरू होने वाला लिंक पेस्ट करें",
+    "linkSaved": "लिंक सेव हो गया",
+    "removeLink": "हटाएँ",
+    "editLink": "{name} बदलें"
   }
 }

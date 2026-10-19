@@ -28,7 +28,7 @@ import { firstName } from "@/lib/utils";
 import { istToIso } from "@/lib/when";
 import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
 import { loadMeetings } from "@/server/meetings";
-import { loadMyNotes } from "@/server/notes";
+import { loadMyLinks, loadMyNotes } from "@/server/notes";
 import { loadMyReminders } from "@/server/reminders";
 import { loadMyRoutine, loadTeamRoutine, type PersonRoutine } from "@/server/routine-queries";
 import {
@@ -63,6 +63,7 @@ export default async function HomePage() {
     routineRows,
     toolRequests,
     notes,
+    links,
   ] = await Promise.all([
     loadVisibleTasks(),
     loadDirectory(),
@@ -93,6 +94,7 @@ export default async function HomePage() {
       .select("id, employee_id, tool:tools!inner(team_id)")
       .eq("status", "pending"),
     loadMyNotes(),
+    loadMyLinks(),
   ]);
   const approverId = (approver.data as string | null) ?? null;
 
@@ -232,7 +234,7 @@ export default async function HomePage() {
           reminders={reminders.filter((r) => r.dueAt < dayEnd)}
           meId={me.id}
         />
-        <NotesCard notes={notes} />
+        <NotesCard notes={notes} links={links} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">

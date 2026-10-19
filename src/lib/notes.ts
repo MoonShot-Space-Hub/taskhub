@@ -14,3 +14,19 @@ export function clockTime(totalSeconds: number) {
   const sec = String(s % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
+
+/** "docs.google.com/…" → "https://docs.google.com/…"; only http(s) links are kept. */
+export function cleanUrl(raw: string): string | null {
+  const text = raw.trim();
+  if (!text) return null;
+  // "javascript:…" keeps its scheme (and is refused); "site.com:8080/x" is a host + port.
+  const withScheme = /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text) ? text : `https://${text}`;
+  try {
+    const url = new URL(withScheme);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (!url.hostname.includes(".")) return null;
+    return url.toString().slice(0, 2000);
+  } catch {
+    return null;
+  }
+}

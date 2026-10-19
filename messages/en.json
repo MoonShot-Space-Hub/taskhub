@@ -1167,6 +1167,19 @@
     "quickPlaceholder": "Write a note…",
     "save": "Save",
     "addFileShort": "Photo / PDF",
-    "open": "Open"
+    "open": "Open",
+    "linksTitle": "My links",
+    "addLink": "Add link",
+    "linksEmpty": "Save links you open often (Google Sheets, Drive folders, …) as buttons. Tap \"Add link\".",
+    "linkUrl": "Link",
+    "linkLabel": "Button name",
+    "linkLabelPlaceholder": "e.g. Sales sheet",
+    "linkDescription": "Description",
+    "linkDescriptionPlaceholder": "e.g. Daily sales numbers",
+    "optional": "optional",
+    "linkInvalid": "This is not a web link. Paste a link that starts with https://",
+    "linkSaved": "Link saved",
+    "removeLink": "Remove",
+    "editLink": "Change {name}"
   }
 }

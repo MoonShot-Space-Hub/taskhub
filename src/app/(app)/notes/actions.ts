@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentEmployee } from "@/lib/session";
 import {
+  addLink,
+  archiveLink,
   archiveNoteFile,
   attachNoteFile,
   createNote,
@@ -11,6 +13,7 @@ import {
   setNoteFlags,
   shareNote,
   shareNoteFile,
+  updateLink,
 } from "@/server/notes";
 
 export async function createNoteAction(start: { title?: string; body?: string } = {}) {
@@ -66,5 +69,26 @@ export async function shareNoteAction(noteId: string, chatIds: string[]) {
 export async function shareNoteFileAction(fileId: string, chatIds: string[]) {
   const result = await shareNoteFile(await getCurrentEmployee(), fileId, chatIds);
   if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function addLinkAction(link: { url: string; label: string; description?: string }) {
+  const result = await addLink(await getCurrentEmployee(), link);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function updateLinkAction(
+  linkId: string,
+  link: { url: string; label: string; description?: string },
+) {
+  const result = await updateLink(await getCurrentEmployee(), linkId, link);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function archiveLinkAction(linkId: string) {
+  const result = await archiveLink(await getCurrentEmployee(), linkId);
+  if (result.ok) revalidatePath("/", "layout");
   return result;
 }

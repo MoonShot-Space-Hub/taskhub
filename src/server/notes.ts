@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { CHAT_BUCKET, baseMime, isAllowedMime, safeFileName } from "@/lib/chat-files";
-import { MAX_NOTE_FILE_BYTES, MAX_RECORDING_SECONDS } from "@/lib/notes";
+import { MAX_NOTE_FILE_BYTES, MAX_RECORDING_SECONDS, cleanUrl } from "@/lib/notes";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -367,4 +367,74 @@ export async function loadNotes(noteId?: string): Promise<Note[]> {
     updatedAt: n.updated_at,
     files: ((files ?? []) as FileRow[]).filter((f) => f.note_id === n.id).map(toFile),
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Link buttons (Google Sheets, Drive, …): a name, the link, an optional description.
+// ---------------------------------------------------------------------------
+
+export type NoteLink = { id: string; url: string; label: string; description: string };
+
+const linkInput = z.object({
+  url: z.string().max(2000),
+  label: z.string().max(80),
+  description: z.string().max(300).optional(),
+});
+
+function linkRow(raw: unknown) {
+  const parsed = linkInput.safeParse(raw);
+  if (!parsed.success) return null;
+  const url = cleanUrl(parsed.data.url);
+  if (!url) return null;
+  const label = parsed.data.label.trim() || new URL(url).hostname.replace(/^www\./, "");
+  return { url, label: label.slice(0, 80), description: (parsed.data.description ?? "").trim() };
+}
+
+export async function addLink(actor: CurrentEmployee, raw: unknown): Promise<NoteResult> {
+  const row = linkRow(raw);
+  if (!row) return { ok: false, error: "fileType" };
+  const { error } = await createServiceClient(actor.id)
+    .from("note_links")
+    .insert({ ...row, owner_id: actor.id });
+  return error ? { ok: false, error: "generic" } : { ok: true };
+}
+
+export async function updateLink(
+  actor: CurrentEmployee,
+  linkId: string,
+  raw: unknown,
+): Promise<NoteResult> {
+  if (!uuid.safeParse(linkId).success) return { ok: false, error: "notFound" };
+  const row = linkRow(raw);
+  if (!row) return { ok: false, error: "fileType" };
+  const { data } = await createServiceClient(actor.id)
+    .from("note_links")
+    .update(row)
+    .eq("id", linkId)
+    .eq("owner_id", actor.id)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+/** Removing a link archives it (nothing is deleted). */
+export async function archiveLink(actor: CurrentEmployee, linkId: string): Promise<NoteResult> {
+  if (!uuid.safeParse(linkId).success) return { ok: false, error: "notFound" };
+  const { data } = await createServiceClient(actor.id)
+    .from("note_links")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", linkId)
+    .eq("owner_id", actor.id)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+export async function loadMyLinks(): Promise<NoteLink[]> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("note_links")
+    .select("id, url, label, description")
+    .is("archived_at", null)
+    .order("created_at")
+    .limit(200);
+  return (data ?? []) as NoteLink[];
 }

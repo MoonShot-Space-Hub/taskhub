@@ -29,7 +29,8 @@ import { Input } from "@/components/ui/field";
 import { fileKind, humanSize } from "@/lib/chat-files";
 import { MAX_RECORDING_SECONDS, clockTime } from "@/lib/notes";
 import { cn } from "@/lib/utils";
-import type { Note, NoteFile, NoteSummary } from "@/server/notes";
+import type { Note, NoteFile, NoteLink, NoteSummary } from "@/server/notes";
+import { LinkButtons } from "./link-buttons";
 import { uploadToNote, useRecorder, useUploadErrorText } from "./note-tools";
 
 const chip =
@@ -247,7 +248,7 @@ function NoteCard({ note }: { note: Note }) {
 }
 
 /** Home: the same quick box, and the newest notes. */
-export function NotesCard({ notes }: { notes: NoteSummary[] }) {
+export function NotesCard({ notes, links }: { notes: NoteSummary[]; links: NoteLink[] }) {
   const t = useTranslations("notes");
   const latest = notes.filter((n) => !n.archived).slice(0, 3);
   return (
@@ -264,6 +265,7 @@ export function NotesCard({ notes }: { notes: NoteSummary[] }) {
         </Link>
       </header>
       <NoteComposer />
+      {links.length > 0 && <LinkButtons links={links} />}
       {latest.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
           {latest.map((n) => (
@@ -293,10 +295,12 @@ export function NotesCard({ notes }: { notes: NoteSummary[] }) {
 export function NotesList({
   notes,
   archived,
+  links,
   autoRecord,
 }: {
   notes: Note[];
   archived: NoteSummary[];
+  links: NoteLink[];
   autoRecord: boolean;
 }) {
   const t = useTranslations("notes");
@@ -323,6 +327,8 @@ export function NotesList({
       </header>
 
       <NoteComposer autoRecord={autoRecord} />
+
+      <LinkButtons links={links} />
 
       <div className="flex flex-wrap gap-2">
         <Link href="/routine" className={chip}>
