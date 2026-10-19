@@ -1101,7 +1101,9 @@
     "archiveEmpty": "Nothing archived",
     "archivedTool": "Whole tool",
     "restore": "Restore",
-    "restoredToast": "{name} is back"
+    "restoredToast": "{name} is back",
+    "jumpToLetter": "Jump to letter",
+    "jumpTo": "Tools starting with {letter}"
   },
   "groups": {
     "info": "Group info",
