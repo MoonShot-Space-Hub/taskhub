@@ -19,6 +19,8 @@ export type ToolAccount = {
   managedBy: string;
   notes: string;
   hasLogin: boolean;
+  /** People who look after it (tags). */
+  peopleIds: string[];
   subscription: "active" | "paused" | "cancelled";
   subscriptionChangedAt: string | null;
   /** Keepers and leaders: newest first. */
@@ -28,7 +30,7 @@ export type ToolAccount = {
 export type ToolAccountEvent = {
   id: number;
   employeeId: string | null;
-  kind: "created" | "status" | "renewal" | "plan" | "price";
+  kind: "created" | "status" | "renewal" | "plan" | "price" | "people";
   oldValue: string;
   newValue: string;
   note: string;
@@ -44,6 +46,8 @@ export type Tool = {
   status: "active" | "suggested" | "declined" | "archived";
   reason: string;
   createdBy: string;
+  /** Departments using it (main one first). */
+  teamIds: string[];
   accounts: ToolAccount[];
 };
 
@@ -73,6 +77,8 @@ export async function loadTools(): Promise<{
     { data: reveals },
     { data: setting },
     { data: events },
+    { data: toolTeams },
+    { data: accountPeople },
   ] = await Promise.all([
     supabase
       .from("tools")
@@ -99,7 +105,27 @@ export async function loadTools(): Promise<{
       .select("id, account_id, employee_id, kind, old_value, new_value, note, created_at")
       .order("created_at", { ascending: false })
       .limit(5000),
+    supabase.from("tool_teams").select("tool_id, team_id").is("removed_at", null).limit(5000),
+    supabase
+      .from("tool_account_people")
+      .select("account_id, employee_id")
+      .is("removed_at", null)
+      .limit(5000),
   ]);
+  const teamsByTool = new Map<string, string[]>();
+  for (const r of toolTeams ?? []) {
+    teamsByTool.set(r.tool_id as string, [
+      ...(teamsByTool.get(r.tool_id as string) ?? []),
+      r.team_id as string,
+    ]);
+  }
+  const peopleByAccount = new Map<string, string[]>();
+  for (const r of accountPeople ?? []) {
+    peopleByAccount.set(r.account_id as string, [
+      ...(peopleByAccount.get(r.account_id as string) ?? []),
+      r.employee_id as string,
+    ]);
+  }
   const eventsByAccount = new Map<string, ToolAccountEvent[]>();
   for (const e of events ?? []) {
     const list = eventsByAccount.get(e.account_id as string) ?? [];
@@ -138,6 +164,7 @@ export async function loadTools(): Promise<{
       subscription: a.subscription as ToolAccount["subscription"],
       subscriptionChangedAt: a.subscription_changed_at as string | null,
       events: (eventsByAccount.get(a.id as string) ?? []).slice(0, 50),
+      peopleIds: peopleByAccount.get(a.id as string) ?? [],
     });
     byTool.set(a.tool_id as string, list);
   }
@@ -153,6 +180,11 @@ export async function loadTools(): Promise<{
       status: t.status as Tool["status"],
       reason: t.reason as string,
       createdBy: t.created_by as string,
+      // Main department first, then the others.
+      teamIds: [
+        t.team_id as string,
+        ...(teamsByTool.get(t.id as string) ?? []).filter((id) => id !== t.team_id),
+      ],
       accounts: byTool.get(t.id as string) ?? [],
     })),
     access: (access ?? []).map((a) => ({

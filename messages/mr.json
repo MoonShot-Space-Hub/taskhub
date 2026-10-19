@@ -1141,9 +1141,22 @@
       "renewal": "नूतनीकरण तारीख {from} → {to}",
       "plan": "प्लॅन {from} → {to}",
       "price": "किंमत {from} → {to}",
-      "system": "सिस्टम"
+      "system": "सिस्टम",
+      "people": "सांभाळणारे {from} → {to}"
     },
-    "renewalHint": "48 तास आणि 24 तास आधी टीमचे HOD, AI Automation आणि देवांग यांना आठवण जाते."
+    "renewalHint": "48 तास आणि 24 तास आधी टीमचे HOD, AI Automation आणि देवांग यांना आठवण जाते.",
+    "usedByDepartments": "कोणते विभाग वापरतात",
+    "usedByDepartmentsHint": "हे टूल वापरणारे सर्व विभाग निवडा. पहिला विभाग मुख्य असतो.",
+    "department": "विभाग",
+    "untag": "{name} काढा",
+    "tagPerson": "व्यक्ती टॅग करा",
+    "tagSearch": "नाव लिहा",
+    "managedByEarlier": "आधी लिहिलेले: {names}",
+    "pausedCount": "{count} थांबवले",
+    "cancelledCount": "{count} रद्द",
+    "openWebsite": "वेबसाइट उघडा",
+    "lookedAfterFilter": "कोण सांभाळते",
+    "anyone": "कोणीही"
   },
   "groups": {
     "info": "ग्रुपची माहिती",
