@@ -10,6 +10,7 @@ import { ErrorText, Field, Input, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { ToolAccount } from "@/server/tool-queries";
+import { PeopleTags, type TagPerson } from "./people-tags";
 
 const PERIODS = ["month", "year", "one_time", "free"] as const;
 
@@ -21,11 +22,13 @@ export function AccountForm({
   toolId,
   toolName,
   account,
+  people,
   onClose,
 }: {
   toolId: string;
   toolName: string;
   account?: ToolAccount;
+  people: TagPerson[];
   onClose: () => void;
 }) {
   const t = useTranslations("tools");
@@ -38,7 +41,8 @@ export function AccountForm({
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>(account?.pricePeriod ?? "month");
   const [renewal, setRenewal] = useState(account?.renewalDate ?? "");
   const [credits, setCredits] = useState(account?.credits ?? "");
-  const [managedBy, setManagedBy] = useState(account?.managedBy ?? "");
+  const managedBy = account?.managedBy ?? "";
+  const [peopleIds, setPeopleIds] = useState<string[]>(account?.peopleIds ?? []);
   const [notes, setNotes] = useState(account?.notes ?? "");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -65,6 +69,7 @@ export function AccountForm({
         renewalDate: renewal || null,
         credits,
         managedBy,
+        peopleIds,
         notes,
         username,
         password,
@@ -199,14 +204,13 @@ export function AccountForm({
           </Field>
         </div>
         <p className="-mt-2 text-sm text-muted">{t("renewalHint")}</p>
-        <Field label={t("managedBy")}>
-          <Input
-            maxLength={200}
-            value={managedBy}
-            onChange={(e) => setManagedBy(e.target.value)}
-            placeholder={t("managedByPlaceholder")}
-          />
-        </Field>
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 font-medium">{t("managedBy")}</legend>
+          <PeopleTags people={people} value={peopleIds} onChange={setPeopleIds} />
+          {managedBy && (
+            <p className="text-xs text-muted">{t("managedByEarlier", { names: managedBy })}</p>
+          )}
+        </fieldset>
         <Field label={t("notes")}>
           <Textarea value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
         </Field>

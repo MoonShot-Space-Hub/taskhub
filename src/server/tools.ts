@@ -129,12 +129,47 @@ function firstError(error: z.ZodError): ToolError {
 
 export const toolInput = z.object({
   id: uuid.nullable().default(null),
-  /** The team that mainly uses it (for the team filter). */
-  teamId: uuid,
+  /** Departments that use it (the first one is its main department). */
+  teamIds: z.array(uuid).min(1).max(20),
   name: z.string().trim().min(1, "nameRequired").max(120),
   website: link,
   notes: optionalText(2000),
 });
+
+/**
+ * Keeps a "who / which" list (departments of a tool, people of an account) in step
+ * with what was chosen: new ones are added, dropped ones get removed_at (never deleted).
+ * Returns the ids before and after.
+ */
+async function syncList(
+  db: Db,
+  table: "tool_teams" | "tool_account_people",
+  ownerColumn: "tool_id" | "account_id",
+  ownerId: string,
+  itemColumn: "team_id" | "employee_id",
+  wanted: string[],
+  actorId: string,
+) {
+  const { data } = await db
+    .from(table)
+    .select(`id, ${itemColumn}`)
+    .eq(ownerColumn, ownerId)
+    .is("removed_at", null);
+  const current = (data ?? []) as unknown as Record<string, string>[];
+  const before = current.map((r) => r[itemColumn]!);
+  const want = [...new Set(wanted)];
+  const gone = current.filter((r) => !want.includes(r[itemColumn]!)).map((r) => r.id!);
+  if (gone.length) {
+    await db.from(table).update({ removed_at: new Date().toISOString() }).in("id", gone);
+  }
+  const added = want.filter((id) => !before.includes(id));
+  if (added.length) {
+    await db
+      .from(table)
+      .insert(added.map((id) => ({ [ownerColumn]: ownerId, [itemColumn]: id, added_by: actorId })));
+  }
+  return { before, after: want };
+}
 
 export async function saveTool(
   actor: CurrentEmployee,
@@ -148,7 +183,7 @@ export async function saveTool(
   if (input.id && !(await loadTool(db, input.id))) return { ok: false, error: "notFound" };
 
   const row = {
-    team_id: input.teamId,
+    team_id: input.teamIds[0],
     name: input.name,
     website: input.website,
     notes: input.notes,
@@ -171,6 +206,7 @@ export async function saveTool(
         .select("id")
         .single<{ id: string }>();
   if (error || !data) return fail("save tool", error?.message);
+  await syncList(db, "tool_teams", "tool_id", data.id, "team_id", input.teamIds, actor.id);
   return { ok: true, id: data.id };
 }
 
@@ -206,6 +242,9 @@ export async function suggestTool(
     .select("id")
     .single<{ id: string }>();
   if (error || !data) return fail("suggest tool", error?.message);
+  await db
+    .from("tool_teams")
+    .insert({ tool_id: data.id, team_id: input.teamId, added_by: actor.id });
   await notify(
     db,
     actor.id,
@@ -287,6 +326,8 @@ export const accountInput = z.object({
   renewalDate: date,
   credits: optionalText(120),
   managedBy: optionalText(200),
+  /** People who look after this account (tags). */
+  peopleIds: z.array(uuid).max(30).default([]),
   notes: optionalText(2000),
   /** Leave all three empty to keep the stored login. */
   username: optionalText(300),
@@ -345,11 +386,36 @@ export async function saveAccount(
     plan: input.plan,
     price: priceText(input.pricePeriod === "free" ? 0 : input.priceAmount, input.pricePeriod),
   };
-  const events = before
+  const events: { kind: string; old_value: string; new_value: string }[] = before
     ? (["renewal", "plan", "price"] as const)
         .filter((k) => before![k] !== after[k])
         .map((k) => ({ kind: k, old_value: before![k], new_value: after[k] }))
     : [{ kind: "created", old_value: "", new_value: "active" }];
+  // Who looks after it (tags); a change goes into the history with names.
+  const people = await syncList(
+    db,
+    "tool_account_people",
+    "account_id",
+    data.id,
+    "employee_id",
+    input.peopleIds,
+    actor.id,
+  );
+  const changed =
+    people.before.length !== people.after.length ||
+    people.after.some((id) => !people.before.includes(id));
+  if (changed && (before || people.after.length)) {
+    const { data: names } = await db
+      .from("employees")
+      .select("id, name")
+      .in("id", [...new Set([...people.before, ...people.after])]);
+    const nameOf = (id: string) => names?.find((n) => n.id === id)?.name ?? "—";
+    events.push({
+      kind: "people",
+      old_value: people.before.map(nameOf).join(", ").slice(0, 300),
+      new_value: people.after.map(nameOf).join(", ").slice(0, 300),
+    });
+  }
   if (events.length) {
     await db
       .from("tool_account_events")

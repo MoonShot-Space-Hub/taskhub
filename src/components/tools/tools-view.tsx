@@ -4,10 +4,11 @@ import { Lightbulb, Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import type { Tool, ToolAccount } from "@/server/tool-queries";
 import { AccountForm } from "./account-form";
+import type { TagPerson } from "./people-tags";
 import { ToolCard, type ToolRow } from "./tool-card";
 import { ToolForm } from "./tool-form";
 
@@ -32,24 +33,33 @@ export function ToolsView({
   rows,
   keeper,
   teams,
+  people,
   defaultTeamId,
 }: {
   rows: ToolRow[];
   keeper: boolean;
   teams: { id: string; name: string }[];
+  people: TagPerson[];
   defaultTeamId: string;
 }) {
   const t = useTranslations("tools");
   const [form, setForm] = useState<FormState>(null);
   const [team, setTeam] = useState<string>("all");
+  const [person, setPerson] = useState<string>("");
   const [query, setQuery] = useState("");
-  const teamsShown = [...new Map(rows.map((r) => [r.tool.teamId, r.teamName])).entries()].sort(
-    (a, b) => a[1].localeCompare(b[1]),
+  // Departments with how many tools each uses.
+  const teamsShown = teams
+    .map((x) => ({ ...x, count: rows.filter((r) => r.tool.teamIds.includes(x.id)).length }))
+    .filter((x) => x.count > 0);
+  // People tagged on any account ("who handles what").
+  const tagged = people.filter((p) =>
+    rows.some((r) => r.tool.accounts.some((a) => a.peopleIds.includes(p.id))),
   );
   const q = query.trim().toLowerCase();
   const visible = rows.filter(
     (r) =>
-      (team === "all" || r.tool.teamId === team) &&
+      (team === "all" || r.tool.teamIds.includes(team)) &&
+      (!person || r.tool.accounts.some((a) => a.peopleIds.includes(person))) &&
       (!q ||
         r.tool.name.toLowerCase().includes(q) ||
         r.tool.notes.toLowerCase().includes(q) ||
@@ -92,25 +102,45 @@ export function ToolsView({
         />
       </label>
 
-      {teamsShown.length > 1 && (
-        <nav className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label={t("team")}>
-          {[["all", t("allTeams")] as const, ...teamsShown].map(([id, name]) => (
+      {teamsShown.length > 0 && (
+        <nav className="flex flex-wrap gap-1.5" aria-label={t("department")}>
+          {[{ id: "all", name: t("allTeams"), count: rows.length }, ...teamsShown].map((x) => (
             <button
-              key={id}
+              key={x.id}
               type="button"
-              aria-pressed={team === id}
-              onClick={() => setTeam(id)}
+              aria-pressed={team === x.id}
+              onClick={() => setTeam(x.id)}
               className={cn(
-                "inline-flex min-h-11 items-center rounded-full border px-4 font-semibold whitespace-nowrap",
-                team === id
+                "inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-sm font-semibold whitespace-nowrap",
+                team === x.id
                   ? "border-ink bg-ink text-ink-foreground"
                   : "border-line bg-surface hover:bg-sunken",
               )}
             >
-              {name}
+              {x.name}
+              <span className={team === x.id ? "opacity-80" : "text-muted"}>{x.count}</span>
             </button>
           ))}
         </nav>
+      )}
+
+      {tagged.length > 0 && (
+        <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          {t("lookedAfterFilter")}
+          <Select
+            value={person}
+            onChange={(e) => setPerson(e.target.value)}
+            className="min-h-9 w-auto flex-1 py-1 text-sm sm:flex-none"
+          >
+            <option value="">{t("anyone")}</option>
+            {tagged.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ·{" "}
+                {rows.filter((r) => r.tool.accounts.some((a) => a.peopleIds.includes(p.id))).length}
+              </option>
+            ))}
+          </Select>
+        </label>
       )}
 
       <p className="text-sm text-muted">{t("toolCount", { count: visible.length })}</p>
@@ -158,7 +188,7 @@ export function ToolsView({
             className="flex scroll-mt-16 flex-col gap-2"
           >
             <h2 className="border-b border-line pb-1 text-lg font-bold text-ink">{g.letter}</h2>
-            <ul className="grid gap-3 lg:grid-cols-2 lg:items-start">
+            <ul className="grid gap-2 lg:grid-cols-2 lg:items-start">
               {g.rows.map((r) => (
                 <ToolCard
                   key={r.tool.id}
@@ -178,6 +208,7 @@ export function ToolsView({
           toolId={form.tool.id}
           toolName={form.tool.name}
           account={form.account}
+          people={people}
           onClose={() => setForm(null)}
         />
       ) : form ? (

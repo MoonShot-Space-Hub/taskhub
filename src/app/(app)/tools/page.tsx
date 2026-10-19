@@ -38,7 +38,8 @@ export default async function ToolsPage() {
     const live = mine.find((a) => isLive(a, now)) ?? null;
     return {
       tool,
-      teamName: teamName(tool.teamId),
+      teamNames: tool.teamIds.map(teamName),
+      peopleNames: [...new Set(tool.accounts.flatMap((a) => a.peopleIds))].map((id) => nameOf(id)),
       keeper,
       seePrices,
       myAccess: live ?? mine[0] ?? null,
@@ -151,6 +152,10 @@ export default async function ToolsPage() {
         rows={rows}
         keeper={keeper}
         teams={visibleTeams}
+        people={people
+          .filter((p) => p.active && !p.isHidden)
+          .map((p) => ({ id: p.id, name: p.name, team: teamName(p.mainTeamId) }))
+          .sort((a, b) => a.name.localeCompare(b.name))}
         defaultTeamId={toolsTeamId ?? me.mainTeamId}
       />
 

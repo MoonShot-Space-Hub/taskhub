@@ -1141,9 +1141,22 @@
       "renewal": "Renewal date {from} → {to}",
       "plan": "Plan {from} → {to}",
       "price": "Price {from} → {to}",
-      "system": "System"
+      "system": "System",
+      "people": "Looked after by {from} → {to}"
     },
-    "renewalHint": "Reminders go 48 hours and 24 hours before to the team's HOD, AI Automation and Devang."
+    "renewalHint": "Reminders go 48 hours and 24 hours before to the team's HOD, AI Automation and Devang.",
+    "usedByDepartments": "Used by departments",
+    "usedByDepartmentsHint": "Tap every department that uses this tool. The first one is its main department.",
+    "department": "Department",
+    "untag": "Remove {name}",
+    "tagPerson": "Tag a person",
+    "tagSearch": "Type a name",
+    "managedByEarlier": "Written earlier: {names}",
+    "pausedCount": "{count} paused",
+    "cancelledCount": "{count} cancelled",
+    "openWebsite": "Open website",
+    "lookedAfterFilter": "Looked after by",
+    "anyone": "Anyone"
   },
   "groups": {
     "info": "Group info",
