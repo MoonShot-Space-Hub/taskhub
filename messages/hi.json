@@ -1093,7 +1093,15 @@
     "takenBackToast": "{name} की अनुमति वापस ली गई",
     "approveNote": "जब तक कोई वापस न ले, अनुमति बनी रहती है",
     "searchTools": "टूल या अकाउंट खोजें",
-    "noMatch": "कोई मिलता टूल नहीं"
+    "noMatch": "कोई मिलता टूल नहीं",
+    "archiveTitle": "आर्काइव ({count})",
+    "hide": "छिपाएँ",
+    "open": "खोलें",
+    "searchArchive": "आर्काइव में खोजें",
+    "archiveEmpty": "कुछ भी आर्काइव नहीं",
+    "archivedTool": "पूरा टूल",
+    "restore": "वापस लाएँ",
+    "restoredToast": "{name} वापस आ गया"
   },
   "groups": {
     "info": "ग्रुप की जानकारी",

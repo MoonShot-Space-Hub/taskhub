@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AccessRequests } from "@/components/tools/access-requests";
+import { ArchiveSection } from "@/components/tools/archive-section";
 import { rupees } from "@/components/tools/price";
 import { ToolsView, type ToolRow } from "@/components/tools/tools-view";
 import { nowMs } from "@/lib/dates";
 import { hasCompanyView, isToolsKeeper } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
-import { isLive, loadTools, monthlyCost } from "@/server/tool-queries";
+import { isLive, loadArchivedTools, loadTools, monthlyCost } from "@/server/tool-queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("tools"))("title") };
@@ -23,10 +24,8 @@ export default async function ToolsPage() {
   const me = await getCurrentEmployee();
   const t = await getTranslations("tools");
   const format = await getFormatter();
-  const [{ tools, access, reveals90d, toolsTeamId }, { teams, people }] = await Promise.all([
-    loadTools(),
-    loadDirectory(),
-  ]);
+  const [{ tools, access, reveals90d, toolsTeamId }, { teams, people }, archived] =
+    await Promise.all([loadTools(), loadDirectory(), loadArchivedTools()]);
   const keeper = isToolsKeeper(me, toolsTeamId);
   const seePrices = keeper || hasCompanyView(me);
   const nameOf = (id: string | null) => (id ? (people.find((p) => p.id === id)?.name ?? "—") : "—");
@@ -154,6 +153,8 @@ export default async function ToolsPage() {
         teams={visibleTeams}
         defaultTeamId={toolsTeamId ?? me.mainTeamId}
       />
+
+      {keeper && <ArchiveSection items={archived} />}
 
       {seePrices && totalMonthly > 0 && (
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">

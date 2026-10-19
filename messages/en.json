@@ -1093,7 +1093,15 @@
     "takenBackToast": "Access taken back from {name}",
     "approveNote": "Access stays until someone takes it back",
     "searchTools": "Search tools or accounts",
-    "noMatch": "No tool matches"
+    "noMatch": "No tool matches",
+    "archiveTitle": "Archive ({count})",
+    "hide": "Hide",
+    "open": "Open",
+    "searchArchive": "Search the archive",
+    "archiveEmpty": "Nothing archived",
+    "archivedTool": "Whole tool",
+    "restore": "Restore",
+    "restoredToast": "{name} is back"
   },
   "groups": {
     "info": "Group info",
