@@ -89,6 +89,13 @@ function AccountRow({
     });
   }
 
+  const showLoginButton =
+    canShow && account.hasLogin ? (
+      <Button variant="secondary" size="sm" onClick={reveal} disabled={pending}>
+        <KeyRound /> {t("showLogin")}
+      </Button>
+    ) : null;
+
   const details = [
     account.authType,
     seePrices ? account.plan : "",
@@ -108,17 +115,11 @@ function AccountRow({
 
   return (
     <li className="flex flex-col gap-2 py-2.5">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 font-medium break-words">
-            {account.label}
-            <SubscriptionBadge account={account} />
-          </p>
-          {details.length > 0 && <p className="text-sm text-muted">{details.join(" · ")}</p>}
-          {account.notes && keeper && (
-            <p className="text-sm whitespace-pre-wrap text-muted">{account.notes}</p>
-          )}
-        </div>
+      <div className="flex items-start gap-1">
+        <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 pt-2 font-medium [overflow-wrap:anywhere]">
+          {account.label}
+          <SubscriptionBadge account={account} />
+        </p>
         {account.loginUrl && (
           <a
             href={account.loginUrl}
@@ -141,8 +142,20 @@ function AccountRow({
           </Button>
         )}
       </div>
+      {details.length > 0 && (
+        <p className="-mt-1 text-sm [overflow-wrap:anywhere] text-muted">{details.join(" · ")}</p>
+      )}
+      {account.notes && keeper && (
+        <p className="text-sm whitespace-pre-wrap text-muted">{account.notes}</p>
+      )}
 
-      {(keeper || seePrices) && <SubscriptionPanel account={account} keeper={keeper} />}
+      {(keeper || seePrices) && (
+        <SubscriptionPanel
+          account={account}
+          keeper={keeper}
+          leading={showLoginButton && !login ? showLoginButton : null}
+        />
+      )}
 
       {login ? (
         <div
@@ -156,8 +169,13 @@ function AccountRow({
           ]
             .filter((row) => row.value)
             .map((row) => (
-              <div key={row.label} className="flex items-center gap-2">
-                <span className="w-24 shrink-0 text-sm text-muted">{row.label}</span>
+              <div
+                key={row.label}
+                className="grid grid-cols-[1fr_auto] items-center gap-x-2 sm:grid-cols-[6rem_1fr_auto]"
+              >
+                <span className="col-span-2 text-xs text-muted sm:col-span-1 sm:text-sm">
+                  {row.label}
+                </span>
                 <code className="min-w-0 flex-1 rounded bg-surface px-2 py-1 font-mono break-all whitespace-pre-wrap">
                   {row.value}
                 </code>
@@ -173,12 +191,8 @@ function AccountRow({
             ))}
           <p className="text-xs text-muted">{t("hidesIn", { seconds: login.left })}</p>
         </div>
-      ) : canShow && account.hasLogin ? (
-        <div>
-          <Button variant="secondary" size="sm" onClick={reveal} disabled={pending}>
-            <KeyRound /> {t("showLogin")}
-          </Button>
-        </div>
+      ) : showLoginButton && !(keeper || seePrices) ? (
+        <div>{showLoginButton}</div>
       ) : !account.hasLogin && keeper ? (
         <p className="text-sm text-muted">{t("noLoginSaved")}</p>
       ) : null}

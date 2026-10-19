@@ -2,7 +2,7 @@
 
 import { History, Pause, Play, XCircle } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { setSubscriptionAction } from "@/app/(app)/tools/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
@@ -38,7 +38,16 @@ export function SubscriptionBadge({ account }: { account: ToolAccount }) {
  * Keepers: Pause / Cancel / Start again (with a short reason), and the account's
  * history — who changed what and when, so a tool stopped and restarted keeps its story.
  */
-export function SubscriptionPanel({ account, keeper }: { account: ToolAccount; keeper: boolean }) {
+export function SubscriptionPanel({
+  account,
+  keeper,
+  leading = null,
+}: {
+  account: ToolAccount;
+  keeper: boolean;
+  /** Shown first in the same row of buttons (e.g. "Show login"). */
+  leading?: ReactNode;
+}) {
   const t = useTranslations("tools");
   const te = useTranslations("errors");
   const format = useFormatter();
@@ -97,6 +106,7 @@ export function SubscriptionPanel({ account, keeper }: { account: ToolAccount; k
       )}
 
       <div className="flex flex-wrap gap-1.5">
+        {leading}
         {keeper &&
           !changing &&
           choices.map((status) => (
