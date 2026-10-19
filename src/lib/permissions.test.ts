@@ -11,6 +11,7 @@ import {
   canPostAnnouncement,
   canRequestTool,
   canSeeLoginDirectly,
+  isToolsKeeper,
   canSeeTask,
   canSetLevel,
   canUpdateTask,
@@ -286,27 +287,32 @@ describe("Super Admin (above Admin)", () => {
   });
 });
 
-describe("department tools", () => {
+describe("tools & credentials", () => {
   const superAdmin = person("super", "SUPER_ADMIN", ["management"]);
-  it("only the HOD and the Super Admin see a login without asking", () => {
-    expect(canSeeLoginDirectly(lead, "content")).toBe(true);
-    expect(canSeeLoginDirectly(superAdmin, "content")).toBe(true);
-    expect(canSeeLoginDirectly(founder, "content")).toBe(false);
-    expect(canSeeLoginDirectly(manager, "content")).toBe(false);
-    expect(canSeeLoginDirectly(member, "content")).toBe(false);
+  const aiMember = person("ai", "MEMBER", ["ai"]);
+  const aiExtra = person("ai2", "MEMBER", ["content", "ai"]);
+  it("AI Automation, the Manager, Admins and the Super Admin see logins without asking", () => {
+    for (const p of [aiMember, aiExtra, manager, founder, superAdmin]) {
+      expect(canSeeLoginDirectly(p, "ai")).toBe(true);
+      expect(canManageTools(p, "ai")).toBe(true);
+      expect(canDecideToolAccess(p, "ai")).toBe(true);
+    }
   });
-  it("HOD, Admins and Super Admin add tools; employees only ask", () => {
-    expect(canManageTools(lead, "content")).toBe(true);
-    expect(canManageTools(founder, "content")).toBe(true);
-    expect(canManageTools(member, "content")).toBe(false);
-    expect(canManageTools(lead, "sales")).toBe(false);
-    expect(canRequestTool(member, "content")).toBe(true);
-    expect(canRequestTool(member, "sales")).toBe(false);
+  it("HR Admins, HODs of other teams and employees must ask", () => {
+    for (const p of [admin, lead, member]) {
+      expect(canSeeLoginDirectly(p, "ai")).toBe(false);
+      expect(canDecideToolAccess(p, "ai")).toBe(false);
+      expect(canRequestTool(p)).toBe(true);
+    }
   });
-  it("the HOD answers requests; the Manager is the back-up", () => {
-    expect(canDecideToolAccess(lead, "content")).toBe(true);
-    expect(canDecideToolAccess(manager, "content")).toBe(true);
-    expect(canDecideToolAccess(member, "content")).toBe(false);
+  it("switched-off people get nothing", () => {
+    const gone = { ...aiMember, active: false };
+    expect(isToolsKeeper(gone, "ai")).toBe(false);
+    expect(canRequestTool(gone)).toBe(false);
+  });
+  it("without a tools team only leaders are keepers", () => {
+    expect(isToolsKeeper(aiMember, null)).toBe(false);
+    expect(isToolsKeeper(manager, null)).toBe(true);
   });
 });
 

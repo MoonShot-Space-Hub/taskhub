@@ -1,46 +1,74 @@
 "use client";
 
-import { Archive, Copy, ExternalLink, KeyRound, Pencil, Send } from "lucide-react";
+import {
+  Archive,
+  Copy,
+  ExternalLink,
+  KeyRound,
+  Pencil,
+  Plus,
+  Send,
+  ShieldCheck,
+  UserMinus,
+} from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   archiveToolAction,
   requestToolAccessAction,
-  revealToolLoginAction,
+  revealAccountLoginAction,
+  revokeToolAccessAction,
 } from "@/app/(app)/tools/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-import type { Tool, ToolAccess } from "@/server/tool-queries";
+import type { Tool, ToolAccess, ToolAccount } from "@/server/tool-queries";
 import { formatPrice } from "./price";
 
-type Props = {
+export type ToolRow = {
   tool: Tool;
-  ownerName: string | null;
-  canManage: boolean;
-  canSeeDirectly: boolean;
-  canRequest: boolean;
+  teamName: string;
+  /** AI Automation, Devang, Admins, Super Admin. */
+  keeper: boolean;
+  /** Plans and prices: keepers and company leaders. */
+  seePrices: boolean;
   myAccess: ToolAccess | null;
   myAccessLive: boolean;
-  /** Managers / HOD: who can use it now. */
-  peopleWithAccess: string[] | null;
+  /** Keepers: who has access now (with "Take back"). */
+  peopleWithAccess: { accessId: string; name: string }[] | null;
   shown90d: number | null;
-  onEdit: () => void;
 };
 
-/** One tool: what it costs, renewal, and the login (ask → HOD approves → show). */
-export function ToolCard(props: Props) {
-  const { tool } = props;
+type Login = { username: string; password: string; extra: string; left: number };
+
+async function copy(text: string, done: string, failed: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(done);
+  } catch {
+    toast.error(failed);
+  }
+}
+
+/** One account of a tool: what it is, and its login for people allowed to see it. */
+function AccountRow({
+  account,
+  canShow,
+  seePrices,
+  keeper,
+  onEdit,
+}: {
+  account: ToolAccount;
+  canShow: boolean;
+  seePrices: boolean;
+  keeper: boolean;
+  onEdit: () => void;
+}) {
   const t = useTranslations("tools");
   const te = useTranslations("errors");
   const format = useFormatter();
   const [pending, startTransition] = useTransition();
-  const [asking, setAsking] = useState(false);
-  const [reason, setReason] = useState("");
-  const [login, setLogin] = useState<{ username: string; password: string; left: number } | null>(
-    null,
-  );
-  const [confirmArchive, setConfirmArchive] = useState(false);
+  const [login, setLogin] = useState<Login | null>(null);
 
   // The login hides itself after 30 seconds.
   useEffect(() => {
@@ -52,16 +80,130 @@ export function ToolCard(props: Props) {
     return () => clearTimeout(id);
   }, [login]);
 
-  const canShow = tool.hasLogin && (props.canSeeDirectly || props.myAccessLive);
-  const waiting = props.myAccess?.status === "pending";
-
   function reveal() {
     startTransition(async () => {
-      const result = await revealToolLoginAction(tool.id);
-      if (result.ok) setLogin({ username: result.username, password: result.password, left: 30 });
+      const result = await revealAccountLoginAction(account.id);
+      if (result.ok) setLogin({ ...result, left: 30 });
       else toast.error(te(`tool.${result.error}`));
     });
   }
+
+  const details = [
+    account.authType,
+    seePrices ? account.plan : "",
+    seePrices ? formatPrice(account, t) : "",
+    seePrices && account.credits ? t("creditsValue", { credits: account.credits }) : "",
+    seePrices && account.renewalDate
+      ? t("renews", {
+          date: format.dateTime(new Date(`${account.renewalDate}T00:00:00+05:30`), {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }),
+        })
+      : "",
+    account.managedBy ? t("managedByValue", { names: account.managedBy }) : "",
+  ].filter(Boolean);
+
+  return (
+    <li className="flex flex-col gap-2 py-2.5">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium break-words">{account.label}</p>
+          {details.length > 0 && <p className="text-sm text-muted">{details.join(" · ")}</p>}
+          {account.notes && keeper && (
+            <p className="text-sm whitespace-pre-wrap text-muted">{account.notes}</p>
+          )}
+        </div>
+        {account.loginUrl && (
+          <a
+            href={account.loginUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-sunken"
+            aria-label={t("openSite", { tool: account.label })}
+          >
+            <ExternalLink className="size-4" aria-hidden />
+          </a>
+        )}
+        {keeper && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onEdit}
+            aria-label={t("editAccount", { account: account.label })}
+          >
+            <Pencil />
+          </Button>
+        )}
+      </div>
+
+      {login ? (
+        <div
+          className="flex flex-col gap-2 rounded-xl border border-green/50 bg-green/10 p-3"
+          aria-live="polite"
+        >
+          {[
+            { label: t("username"), value: login.username },
+            { label: t("password"), value: login.password },
+            { label: t("otherDetails"), value: login.extra },
+          ]
+            .filter((row) => row.value)
+            .map((row) => (
+              <div key={row.label} className="flex items-center gap-2">
+                <span className="w-24 shrink-0 text-sm text-muted">{row.label}</span>
+                <code className="min-w-0 flex-1 rounded bg-surface px-2 py-1 font-mono break-all whitespace-pre-wrap">
+                  {row.value}
+                </code>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={() => copy(row.value, t("copied"), t("copyFailed"))}
+                  aria-label={t("copy", { what: row.label })}
+                >
+                  <Copy />
+                </Button>
+              </div>
+            ))}
+          <p className="text-xs text-muted">{t("hidesIn", { seconds: login.left })}</p>
+        </div>
+      ) : canShow && account.hasLogin ? (
+        <div>
+          <Button variant="secondary" onClick={reveal} disabled={pending}>
+            <KeyRound /> {t("showLogin")}
+          </Button>
+        </div>
+      ) : !account.hasLogin && keeper ? (
+        <p className="text-sm text-muted">{t("noLoginSaved")}</p>
+      ) : null}
+    </li>
+  );
+}
+
+/** One tool with all its accounts; ask for access, or (keepers) manage it. */
+export function ToolCard({
+  row,
+  onEditTool,
+  onEditAccount,
+  onAddAccount,
+}: {
+  row: ToolRow;
+  onEditTool: () => void;
+  onEditAccount: (account: ToolAccount) => void;
+  onAddAccount: () => void;
+}) {
+  const { tool, keeper } = row;
+  const t = useTranslations("tools");
+  const te = useTranslations("errors");
+  const [pending, startTransition] = useTransition();
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
+
+  const canShow = keeper || row.myAccessLive;
+  const waiting = row.myAccess?.status === "pending";
+  const anyLogin = tool.accounts.some((a) => a.hasLogin);
 
   function ask() {
     startTransition(async () => {
@@ -74,30 +216,12 @@ export function ToolCard(props: Props) {
     });
   }
 
-  async function copy(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success(t("copied"));
-    } catch {
-      toast.error(t("copyFailed"));
-    }
-  }
-
-  const expires = props.myAccess?.expiresAt
-    ? format.dateTime(new Date(props.myAccess.expiresAt), {
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
-
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+    <li className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 text-lg font-semibold">
-            <span className="truncate">{tool.name}</span>
+            <span className="break-words">{tool.name}</span>
             {tool.website && (
               <a
                 href={tool.website}
@@ -111,33 +235,15 @@ export function ToolCard(props: Props) {
             )}
           </h3>
           <p className="text-sm text-muted">
-            {[
-              tool.plan,
-              formatPrice(tool, t),
-              tool.seats !== null ? t("seats", { count: tool.seats }) : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {row.teamName} · {t("accountCount", { count: tool.accounts.length })}
           </p>
-          {tool.renewalDate && (
-            <p className="text-sm text-muted">
-              {t("renews", {
-                date: format.dateTime(new Date(`${tool.renewalDate}T00:00:00+05:30`), {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                }),
-              })}
-              {props.ownerName && ` · ${t("owner", { name: props.ownerName })}`}
-            </p>
-          )}
         </div>
-        {props.canManage && (
+        {keeper && (
           <div className="flex shrink-0 gap-1">
             <Button
               variant="ghost"
               size="icon"
-              onClick={props.onEdit}
+              onClick={onEditTool}
               aria-label={t("edit", { tool: tool.name })}
             >
               <Pencil />
@@ -156,51 +262,41 @@ export function ToolCard(props: Props) {
 
       {tool.notes && <p className="text-sm whitespace-pre-wrap">{tool.notes}</p>}
 
-      {login ? (
-        <div
-          className="flex flex-col gap-2 rounded-xl border border-green/50 bg-green/10 p-3"
-          aria-live="polite"
-        >
-          {[
-            { label: t("username"), value: login.username },
-            { label: t("password"), value: login.password },
-          ].map((row) => (
-            <div key={row.label} className="flex items-center gap-2">
-              <span className="w-24 shrink-0 text-sm text-muted">{row.label}</span>
-              <code className="min-w-0 flex-1 truncate rounded bg-surface px-2 py-1 font-mono">
-                {row.value}
-              </code>
-              <Button
-                variant="secondary"
-                size="icon"
-                onClick={() => copy(row.value)}
-                aria-label={t("copy", { what: row.label })}
-              >
-                <Copy />
-              </Button>
-            </div>
+      {tool.accounts.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line">
+          {tool.accounts.map((a) => (
+            <AccountRow
+              key={a.id}
+              account={a}
+              canShow={canShow}
+              seePrices={row.seePrices}
+              keeper={keeper}
+              onEdit={() => onEditAccount(a)}
+            />
           ))}
-          <p className="text-xs text-muted">{t("hidesIn", { seconds: login.left })}</p>
-        </div>
-      ) : canShow ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={reveal} disabled={pending}>
-            <KeyRound /> {t("showLogin")}
+        </ul>
+      )}
+
+      {keeper && (
+        <div>
+          <Button variant="secondary" onClick={onAddAccount}>
+            <Plus /> {t("addAccount")}
           </Button>
-          {!props.canSeeDirectly && (
-            <span className="text-sm text-muted">
-              {expires ? t("accessUntil", { date: expires }) : t("accessAlways")}
-            </span>
-          )}
         </div>
-      ) : !tool.hasLogin ? (
-        <p className="text-sm text-muted">{t("noLoginSaved")}</p>
-      ) : waiting ? (
-        <p className="rounded-xl border border-haldi/50 bg-haldi/10 px-3 py-2 text-sm font-semibold text-haldi">
-          {t("waitingForHod")}
-        </p>
-      ) : props.canRequest ? (
-        asking ? (
+      )}
+
+      {/* Everyone else: ask → AI Automation / Devang approves → logins show above. */}
+      {!keeper &&
+        anyLogin &&
+        (row.myAccessLive ? (
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-green">
+            <ShieldCheck className="size-4" aria-hidden /> {t("youHaveAccess")}
+          </p>
+        ) : waiting ? (
+          <p className="rounded-xl border border-haldi/50 bg-haldi/10 px-3 py-2 text-sm font-semibold text-haldi">
+            {t("waitingForApproval")}
+          </p>
+        ) : asking ? (
           <div className="flex flex-col gap-2">
             <Input
               autoFocus
@@ -224,23 +320,70 @@ export function ToolCard(props: Props) {
             <Button variant="secondary" onClick={() => setAsking(true)}>
               <KeyRound /> {t("requestAccess")}
             </Button>
-            {props.myAccess?.status === "declined" && (
+            {row.myAccess?.status === "declined" && (
               <span className="text-sm text-red">
                 {t("declinedBefore")}
-                {props.myAccess.decisionNote && `: ${props.myAccess.decisionNote}`}
+                {row.myAccess.decisionNote && `: ${row.myAccess.decisionNote}`}
               </span>
             )}
+            {row.myAccess?.status === "revoked" && (
+              <span className="text-sm text-muted">{t("takenBackBefore")}</span>
+            )}
           </div>
-        )
-      ) : null}
+        ))}
 
-      {props.peopleWithAccess !== null && (
-        <p className="text-sm text-muted">
-          {props.peopleWithAccess.length
-            ? t("haveAccess", { names: props.peopleWithAccess.join(", ") })
-            : t("nobodyHasAccess")}
-          {props.shown90d !== null && ` · ${t("shown90d", { count: props.shown90d })}`}
-        </p>
+      {row.peopleWithAccess !== null && (
+        <div className="text-sm text-muted">
+          {row.peopleWithAccess.length === 0 ? (
+            <p>
+              {t("nobodyElseHasAccess")}
+              {row.shown90d !== null && ` · ${t("shown90d", { count: row.shown90d })}`}
+            </p>
+          ) : (
+            <>
+              <p>
+                {t("approvedPeople")}
+                {row.shown90d !== null && ` · ${t("shown90d", { count: row.shown90d })}`}
+              </p>
+              <ul className="mt-1 flex flex-wrap gap-1.5">
+                {row.peopleWithAccess.map((p) => (
+                  <li key={p.accessId}>
+                    {confirmRevoke === p.accessId ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Button
+                          variant="danger"
+                          disabled={pending}
+                          onClick={() =>
+                            startTransition(async () => {
+                              setConfirmRevoke(null);
+                              const result = await revokeToolAccessAction(p.accessId);
+                              if (result.ok) toast.success(t("takenBackToast", { name: p.name }));
+                              else toast.error(te(`tool.${result.error}`));
+                            })
+                          }
+                        >
+                          <UserMinus /> {t("takeBackYes", { name: p.name })}
+                        </Button>
+                        <Button variant="ghost" onClick={() => setConfirmRevoke(null)}>
+                          {t("cancel")}
+                        </Button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRevoke(p.accessId)}
+                        className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line px-3 text-text hover:bg-sunken"
+                        aria-label={t("takeBack", { name: p.name })}
+                      >
+                        {p.name} <UserMinus className="size-3.5 text-muted" aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       )}
 
       {confirmArchive && (

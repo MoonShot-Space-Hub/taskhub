@@ -62,6 +62,7 @@ export default async function HomePage() {
     reminders,
     routineRows,
     toolRequests,
+    toolsTeam,
     notes,
     links,
   ] = await Promise.all([
@@ -89,10 +90,8 @@ export default async function HomePage() {
       );
     }),
     // Tool login requests waiting for an answer.
-    supabase
-      .from("tool_access")
-      .select("id, employee_id, tool:tools!inner(team_id)")
-      .eq("status", "pending"),
+    supabase.from("tool_access").select("id, employee_id").eq("status", "pending"),
+    supabase.from("app_settings").select("value").eq("key", "tools_team").maybeSingle(),
     loadMyNotes(),
     loadMyLinks(),
   ]);
@@ -147,12 +146,11 @@ export default async function HomePage() {
   // Routine reports: HODs see their people; the manager and owners see every team.
   const isLeader = isSenior;
 
-  // Tool access requests waiting for me (HOD of the tool's team, Manager, Super Admin).
-  const toolRequestsForMe = (toolRequests.data ?? []).filter(
-    (r) =>
-      r.employee_id !== me.id &&
-      canDecideToolAccess(me, (r.tool as unknown as { team_id: string }).team_id),
-  ).length;
+  // Login requests waiting for me (AI Automation team, Devang, Admins, Super Admin).
+  const toolsTeamId = typeof toolsTeam.data?.value === "string" ? toolsTeam.data.value : null;
+  const toolRequestsForMe = canDecideToolAccess(me, toolsTeamId)
+    ? (toolRequests.data ?? []).filter((r) => r.employee_id !== me.id).length
+    : 0;
   const routineByTeam: (PersonRoutine & { label: string })[] = isLeader
     ? visibleTeams.map((team) => {
         const rows = routineRows.filter(

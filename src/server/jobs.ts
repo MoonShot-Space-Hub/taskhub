@@ -23,7 +23,6 @@ export async function runTick(now = new Date()) {
   report.meetingsSoon = await sendMeetingSoon(db, now);
   report.nextMeetings = await makeNextMeetings(db, now);
   const tools = await toolsHousekeeping(db, now);
-  report.toolsEscalated = tools.escalated;
   report.toolsRevoked = tools.revoked;
   report.toolRenewals = tools.renewals;
 

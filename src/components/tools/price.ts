@@ -1,8 +1,8 @@
-import type { Tool } from "@/server/tool-queries";
+import type { PricePeriod } from "@/server/tool-queries";
 
 /** "₹3,999 / month", "Free", or "" when no price is known. */
 export function formatPrice(
-  tool: Pick<Tool, "priceAmount" | "pricePeriod">,
+  tool: { priceAmount: number | null; pricePeriod: PricePeriod },
   t: (key: "free" | "perMonth" | "perYear" | "oneTime", values: { amount: string }) => string,
 ) {
   if (tool.pricePeriod === "free") return t("free", { amount: "" });

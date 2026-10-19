@@ -3,22 +3,34 @@ import { createSessionClient } from "@/lib/supabase/server";
 
 /** Tool reads through the signed-in person's session (Row Level Security decides). */
 
+export type PricePeriod = "month" | "year" | "one_time" | "free";
+
+export type ToolAccount = {
+  id: string;
+  toolId: string;
+  label: string;
+  loginUrl: string;
+  authType: string;
+  plan: string;
+  priceAmount: number | null;
+  pricePeriod: PricePeriod;
+  renewalDate: string | null;
+  credits: string;
+  managedBy: string;
+  notes: string;
+  hasLogin: boolean;
+};
+
 export type Tool = {
   id: string;
   teamId: string;
   name: string;
   website: string;
-  plan: string;
-  priceAmount: number | null;
-  pricePeriod: "month" | "year" | "one_time" | "free";
-  renewalDate: string | null;
-  seats: number | null;
-  ownerId: string | null;
   notes: string;
-  hasLogin: boolean;
   status: "active" | "suggested" | "declined" | "archived";
   reason: string;
   createdBy: string;
+  accounts: ToolAccount[];
 };
 
 export type ToolAccess = {
@@ -27,54 +39,83 @@ export type ToolAccess = {
   employeeId: string;
   status: "pending" | "approved" | "declined" | "expired" | "revoked";
   reason: string;
-  duration: "day" | "week" | "always" | null;
   requestedAt: string;
   expiresAt: string | null;
   decisionNote: string;
 };
 
-const TOOL_COLUMNS =
-  "id, team_id, name, website, plan, price_amount, price_period, renewal_date, seats, owner_id, notes, has_login, status, reason, created_by";
-
 export async function loadTools(): Promise<{
   tools: Tool[];
   access: ToolAccess[];
   reveals90d: Record<string, number>;
+  toolsTeamId: string | null;
 }> {
   const supabase = await createSessionClient();
   const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
-  const [{ data: tools }, { data: access }, { data: reveals }] = await Promise.all([
-    supabase.from("tools").select(TOOL_COLUMNS).neq("status", "archived").order("name"),
+  const [
+    { data: tools },
+    { data: accounts },
+    { data: access },
+    { data: reveals },
+    { data: setting },
+  ] = await Promise.all([
+    supabase
+      .from("tools")
+      .select("id, team_id, name, website, notes, status, reason, created_by")
+      .neq("status", "archived")
+      .order("name"),
+    supabase
+      .from("tool_accounts")
+      .select(
+        "id, tool_id, label, login_url, auth_type, plan, price_amount, price_period, renewal_date, credits, managed_by, notes, has_login",
+      )
+      .eq("status", "active")
+      .order("created_at"),
     supabase
       .from("tool_access")
-      .select(
-        "id, tool_id, employee_id, status, reason, duration, requested_at, expires_at, decision_note",
-      )
-      .gte("requested_at", since)
+      .select("id, tool_id, employee_id, status, reason, requested_at, expires_at, decision_note")
       .order("requested_at", { ascending: false })
-      .limit(2000),
+      .limit(3000),
     supabase.from("tool_reveals").select("tool_id").gte("created_at", since).limit(10000),
+    supabase.from("app_settings").select("value").eq("key", "tools_team").maybeSingle(),
   ]);
   const reveals90d: Record<string, number> = {};
   for (const r of reveals ?? [])
     reveals90d[r.tool_id as string] = (reveals90d[r.tool_id as string] ?? 0) + 1;
+
+  const byTool = new Map<string, ToolAccount[]>();
+  for (const a of accounts ?? []) {
+    const list = byTool.get(a.tool_id as string) ?? [];
+    list.push({
+      id: a.id as string,
+      toolId: a.tool_id as string,
+      label: a.label as string,
+      loginUrl: a.login_url as string,
+      authType: a.auth_type as string,
+      plan: a.plan as string,
+      priceAmount: a.price_amount === null ? null : Number(a.price_amount),
+      pricePeriod: a.price_period as PricePeriod,
+      renewalDate: a.renewal_date as string | null,
+      credits: a.credits as string,
+      managedBy: a.managed_by as string,
+      notes: a.notes as string,
+      hasLogin: a.has_login as boolean,
+    });
+    byTool.set(a.tool_id as string, list);
+  }
+
+  const teamValue = setting?.value;
   return {
     tools: (tools ?? []).map((t) => ({
       id: t.id as string,
       teamId: t.team_id as string,
       name: t.name as string,
       website: t.website as string,
-      plan: t.plan as string,
-      priceAmount: t.price_amount === null ? null : Number(t.price_amount),
-      pricePeriod: t.price_period as Tool["pricePeriod"],
-      renewalDate: t.renewal_date as string | null,
-      seats: t.seats as number | null,
-      ownerId: t.owner_id as string | null,
       notes: t.notes as string,
-      hasLogin: t.has_login as boolean,
       status: t.status as Tool["status"],
       reason: t.reason as string,
       createdBy: t.created_by as string,
+      accounts: byTool.get(t.id as string) ?? [],
     })),
     access: (access ?? []).map((a) => ({
       id: a.id as string,
@@ -82,20 +123,20 @@ export async function loadTools(): Promise<{
       employeeId: a.employee_id as string,
       status: a.status as ToolAccess["status"],
       reason: a.reason as string,
-      duration: a.duration as ToolAccess["duration"],
       requestedAt: a.requested_at as string,
       expiresAt: a.expires_at as string | null,
       decisionNote: a.decision_note as string,
     })),
     reveals90d,
+    toolsTeamId: typeof teamValue === "string" ? teamValue : null,
   };
 }
 
 /** Cost per month (yearly plans spread over 12 months, one-time and free count 0). */
-export function monthlyCost(tool: Pick<Tool, "priceAmount" | "pricePeriod">) {
-  if (!tool.priceAmount) return 0;
-  if (tool.pricePeriod === "month") return tool.priceAmount;
-  if (tool.pricePeriod === "year") return tool.priceAmount / 12;
+export function monthlyCost(item: { priceAmount: number | null; pricePeriod: PricePeriod }) {
+  if (!item.priceAmount) return 0;
+  if (item.pricePeriod === "month") return item.priceAmount;
+  if (item.pricePeriod === "year") return item.priceAmount / 12;
   return 0;
 }
 

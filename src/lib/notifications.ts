@@ -30,6 +30,7 @@ export const ALERT_KINDS = [
   "tool_access_requested",
   "tool_access_approved",
   "tool_access_declined",
+  "tool_access_revoked",
   "tool_change_passwords",
   "tool_renewal",
   "test",

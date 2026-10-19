@@ -223,7 +223,7 @@
     "changePasswordHint": "साइन इनसाठी नवीन पासवर्ड निवडा",
     "saved": "जतन झाले",
     "tools": "टूल्स आणि लॉगिन",
-    "toolsHint": "तुमच्या टीमची टूल्स, किंमत आणि लॉगिन"
+    "toolsHint": "कंपनीचे सर्व टूल्स, अकाउंट आणि लॉगिन"
   },
   "admin": {
     "title": "ॲडमिन",
@@ -626,6 +626,10 @@
     "tool_renewal": {
       "title": "टूलचे नूतनीकरण जवळ",
       "body": "{tool} · {date}"
+    },
+    "tool_access_revoked": {
+      "title": "लॉगिनची परवानगी काढली",
+      "body": "{tool} — {from}"
     }
   },
   "language": {
@@ -697,7 +701,7 @@
       "notAllowed": "या टूलसाठी तुम्हाला हे करता येत नाही.",
       "notFound": "हे टूल आता उपलब्ध नाही.",
       "nameRequired": "टूलचे नाव लिहा.",
-      "linkInvalid": "लिंक https:// ने सुरू व्हायला हवी",
+      "linkInvalid": "लिंक https:// किंवा http:// ने सुरू व्हायला हवी",
       "alreadyAsked": "तुम्ही आधीच विचारले आहे. HOD लवकरच उत्तर देतील.",
       "noLogin": "या टूलसाठी अजून लॉगिन जतन नाही. HOD ला विचारा.",
       "generic": "काहीतरी चुकले. पुन्हा प्रयत्न करा."
@@ -960,7 +964,7 @@
   },
   "tools": {
     "title": "टूल्स आणि लॉगिन",
-    "intro": "तुमची टीम वापरत असलेली टूल्स. लॉगिन पाहण्यासाठी HOD ला विचारा.",
+    "intro": "कंपनी वापरत असलेले सर्व टूल्स. लॉगिन पाहण्यासाठी \"परवानगी मागा\" दाबा — AI Automation टीम किंवा देवांग मंजूर करतात.",
     "back": "मी कडे परत",
     "addTool": "टूल जोडा",
     "suggestTool": "टूल सुचवा",
@@ -1054,7 +1058,42 @@
     "renewalsSoon": "पुढील 30 दिवसांत नूतनीकरण",
     "mostUsed": "सर्वात जास्त वापर (मागील 90 दिवस)",
     "uses": "{count, plural, one {# विनंती किंवा लॉगिन} other {# विनंत्या आणि लॉगिन}}",
-    "usesNote": "TaskHub मधील विनंत्या आणि दाखवलेल्या लॉगिनवरून मोजले, टूलच्या आतून नाही."
+    "usesNote": "TaskHub मधील विनंत्या आणि दाखवलेल्या लॉगिनवरून मोजले, टूलच्या आतून नाही.",
+    "introKeeper": "कंपनी वापरत असलेले सर्व टूल्स, प्रत्येक अकाउंटसह. तुम्ही लॉगिन पाहू शकता आणि विनंत्यांना उत्तर देऊ शकता.",
+    "accountCount": "{count, plural, =0 {अजून अकाउंट नाही} other {# अकाउंट}}",
+    "addAccount": "अकाउंट जोडा",
+    "editAccount": "{account} अकाउंट बदला",
+    "addAccountTitle": "नवीन अकाउंट · {tool}",
+    "editAccountTitle": "अकाउंट · {tool}",
+    "accountLabel": "अकाउंटचे नाव",
+    "accountLabelPlaceholder": "उदा. मुख्य, सेल्स टीम, ईमेल किंवा फोन नंबर",
+    "loginUrl": "लॉगिन लिंक",
+    "otherDetails": "इतर माहिती",
+    "otherDetailsPlaceholder": "Client ID, बॅकअप कोड, PIN…",
+    "authType": "लॉगिन कसे करायचे",
+    "authTypePlaceholder": "उदा. OTP, Google sign-in, Auth code",
+    "credits": "क्रेडिट्स",
+    "creditsValue": "क्रेडिट्स: {credits}",
+    "managedBy": "कोण सांभाळते",
+    "managedByPlaceholder": "उदा. गौरांग, मनीष",
+    "managedByValue": "{names} सांभाळतात",
+    "archiveAccount": "हे अकाउंट संग्रहित करा",
+    "archiveAccountConfirm": "हे अकाउंट संग्रहित करायचे? लॉगिन ठेवले जाईल पण लपवले जाईल.",
+    "usedByTeam": "मुख्यतः कोणती टीम वापरते",
+    "whatFor": "कशासाठी",
+    "whatForPlaceholder": "उदा. व्हिडिओ एडिटिंग, DM ऑटोमेशन",
+    "addAccountsAfter": "सेव्ह केल्यावर टूल कार्डवर त्याचे अकाउंट (लॉगिनसह) जोडा.",
+    "youHaveAccess": "तुम्ही या टूलचे लॉगिन पाहू शकता",
+    "waitingForApproval": "मागितले — AI Automation टीम किंवा देवांग यांच्या उत्तराची वाट",
+    "takenBackBefore": "तुमची परवानगी काढली गेली. गरज असल्यास पुन्हा मागा.",
+    "nobodyElseHasAccess": "इतर कोणालाही परवानगी दिलेली नाही",
+    "approvedPeople": "परवानगी दिली (काढण्यासाठी नावावर दाबा):",
+    "takeBack": "{name} यांची परवानगी काढा",
+    "takeBackYes": "{name} यांची काढा",
+    "takenBackToast": "{name} यांची परवानगी काढली",
+    "approveNote": "कोणी काढेपर्यंत परवानगी राहते",
+    "searchTools": "टूल किंवा अकाउंट शोधा",
+    "noMatch": "जुळणारे टूल नाही"
   },
   "groups": {
     "info": "ग्रुपची माहिती",

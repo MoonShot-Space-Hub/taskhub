@@ -222,8 +222,8 @@
     "changePassword": "Change my password",
     "changePasswordHint": "Pick a new password for signing in",
     "saved": "Saved",
-    "tools": "Tools & logins",
-    "toolsHint": "Your team's tools, prices and logins"
+    "tools": "Tools & Credentials",
+    "toolsHint": "All company tools, accounts and logins"
   },
   "admin": {
     "title": "Admin",
@@ -626,6 +626,10 @@
     "tool_renewal": {
       "title": "Tool renews soon",
       "body": "{tool} · {date}"
+    },
+    "tool_access_revoked": {
+      "title": "Login access taken back",
+      "body": "{tool} — by {from}"
     }
   },
   "language": {
@@ -697,7 +701,7 @@
       "notAllowed": "You are not allowed to do this for this tool.",
       "notFound": "This tool is not available any more.",
       "nameRequired": "Please write the tool's name.",
-      "linkInvalid": "The link must start with https://",
+      "linkInvalid": "The link must start with https:// or http://",
       "alreadyAsked": "You have already asked. Your HOD will answer soon.",
       "noLogin": "No login is saved for this tool yet. Ask your HOD.",
       "generic": "Something went wrong. Please try again."
@@ -959,8 +963,8 @@
     "printAgain": "Print / Save as PDF"
   },
   "tools": {
-    "title": "Tools & logins",
-    "intro": "The tools your team uses. Ask your HOD to see a login.",
+    "title": "Tools & Credentials",
+    "intro": "All the tools our company uses. Tap \"Ask for access\" to see a login — the AI Automation team or Devang approves.",
     "back": "Back to Me",
     "addTool": "Add tool",
     "suggestTool": "Suggest a tool",
@@ -1054,7 +1058,42 @@
     "renewalsSoon": "Renewals in the next 30 days",
     "mostUsed": "Most used (last 90 days)",
     "uses": "{count, plural, one {# request or login} other {# requests and logins}}",
-    "usesNote": "Counted from requests and logins shown in TaskHub, not from inside the tool."
+    "usesNote": "Counted from requests and logins shown in TaskHub, not from inside the tool.",
+    "introKeeper": "All the tools our company uses, with every account. You can see logins and answer requests.",
+    "accountCount": "{count, plural, =0 {No accounts yet} one {# account} other {# accounts}}",
+    "addAccount": "Add account",
+    "editAccount": "Change account {account}",
+    "addAccountTitle": "New account · {tool}",
+    "editAccountTitle": "Account · {tool}",
+    "accountLabel": "Account name",
+    "accountLabelPlaceholder": "e.g. Main, Sales team, an email or phone number",
+    "loginUrl": "Login link",
+    "otherDetails": "Other details",
+    "otherDetailsPlaceholder": "Client ID, backup codes, PIN…",
+    "authType": "How to sign in",
+    "authTypePlaceholder": "e.g. OTP, Google sign-in, Auth code",
+    "credits": "Credits",
+    "creditsValue": "Credits: {credits}",
+    "managedBy": "Looked after by",
+    "managedByPlaceholder": "e.g. Gaurang, Manish",
+    "managedByValue": "By {names}",
+    "archiveAccount": "Archive this account",
+    "archiveAccountConfirm": "Archive this account? Its login is kept but hidden.",
+    "usedByTeam": "Mainly used by",
+    "whatFor": "What it is for",
+    "whatForPlaceholder": "e.g. Video editing, DM automation",
+    "addAccountsAfter": "After saving, add its accounts (with logins) on the tool card.",
+    "youHaveAccess": "You can see the logins of this tool",
+    "waitingForApproval": "Asked — waiting for the AI Automation team or Devang",
+    "takenBackBefore": "Your access was taken back. Ask again if you need it.",
+    "nobodyElseHasAccess": "Nobody else has been given access",
+    "approvedPeople": "Given access (tap a name to take it back):",
+    "takeBack": "Take back access from {name}",
+    "takeBackYes": "Take back from {name}",
+    "takenBackToast": "Access taken back from {name}",
+    "approveNote": "Access stays until someone takes it back",
+    "searchTools": "Search tools or accounts",
+    "noMatch": "No tool matches"
   },
   "groups": {
     "info": "Group info",

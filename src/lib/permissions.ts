@@ -284,31 +284,33 @@ export function approverFor(personId: string, directory: Directory): string | nu
 // Department tools and logins
 // ---------------------------------------------------------------------------
 
-/** Add / edit / archive a team's tools: that team's HOD, an Admin or the Super Admin. */
-export function canManageTools(actor: Person, teamId: string): boolean {
+/**
+ * Tools & Credentials is one company page run by the AI Automation team
+ * (`toolsTeamId`, from app settings). "Tools keepers" — that team, the Manager,
+ * Admins and the Super Admin — add tools and accounts, see logins without asking and
+ * answer requests. Mirrors `is_tools_keeper_for()` in the database.
+ */
+export function isToolsKeeper(actor: Person, toolsTeamId: string | null): boolean {
   if (!actor.active) return false;
-  return actor.leadTeamIds.includes(teamId) || isTopLevel(actor);
-}
-
-/** See a stored password without asking: that team's HOD and the Super Admin only. */
-export function canSeeLoginDirectly(actor: Person, teamId: string): boolean {
-  if (!actor.active) return false;
-  return actor.leadTeamIds.includes(teamId) || actor.accessLevel === "SUPER_ADMIN";
-}
-
-/** Answer access requests: the team's HOD, the Manager (back-up) or the Super Admin. */
-export function canDecideToolAccess(actor: Person, teamId: string): boolean {
-  if (!actor.active) return false;
+  if (["SUPER_ADMIN", "FOUNDER", "MANAGER"].includes(actor.accessLevel)) return true;
   return (
-    actor.leadTeamIds.includes(teamId) ||
-    actor.accessLevel === "MANAGER" ||
-    actor.accessLevel === "SUPER_ADMIN"
+    toolsTeamId !== null &&
+    (actor.teamIds.includes(toolsTeamId) || actor.leadTeamIds.includes(toolsTeamId))
   );
 }
 
-/** Ask for access / suggest a tool: people of that team. */
-export function canRequestTool(actor: Person, teamId: string): boolean {
-  return actor.active && (actor.teamIds.includes(teamId) || actor.leadTeamIds.includes(teamId));
+/** Add / edit / archive tools and accounts. */
+export const canManageTools = isToolsKeeper;
+
+/** See a stored login without asking. */
+export const canSeeLoginDirectly = isToolsKeeper;
+
+/** Approve / decline / take back access (Manish and the AI Automation team, Devang…). */
+export const canDecideToolAccess = isToolsKeeper;
+
+/** Everyone can see the list, ask for access and suggest a tool. */
+export function canRequestTool(actor: Person): boolean {
+  return actor.active;
 }
 
 // ---------------------------------------------------------------------------
