@@ -7,15 +7,16 @@
 
 ## Current status
 
-- **Current phase:** WhatsApp extras (forward, star, edit, hide, mute, archive, search, group
-  photo, media gallery) + **My Notes** (private notebook with recordings) on branch
-  `chat-extras-and-notes`, PR open; migrations 1800/1900 trialed, waiting for the owner's OK.
-  Earlier work (groups, history/download, tools, access levels, live updates) merged and live.
+- **Current phase:** Tools & Credentials (one company page, many accounts per tool, sheet
+  import) on branch `tools-credentials`. Earlier: chat extras, My Notes (+ link buttons, Notes
+  tab), groups, history — merged and live.
 - **My Notes are private:** RLS owner-only on `notes` / `note_files`; files via
   `/api/notes/files/<id>`; sharing to a chat adds a `files` row for that chat (same storage path).
-- **Tool logins:** encrypted in Supabase Vault (`tool_login:<tool id>`), read only via
-  `tool_login_get()` (service role) after `canSeeLoginDirectly` (HOD of team / Super Admin) or a
-  live approved `tool_access`; every showing → `tool_reveals`.
+- **Tools & Credentials** (`/tools`, one company page run by AI Automation): `tools` → many
+  `tool_accounts`; each account login in Vault `tool_account_login:<account id>` (u / p / x), read
+  only via `tool_account_login_get()` (service role) for keepers (`isToolsKeeper` /
+  `is_tools_keeper_for`: AI Automation team, Manager, Admins, Super Admin) or a live approved
+  `tool_access` (until taken back); every showing → `tool_reveals.account_id`.
 - **Timer:** Supabase pg_cron `taskhub-tick` every 5 min → `public.call_app_tick()` →
   `POST /api/cron/tick` (Bearer secret from Vault `cron_secret`; `npm run set-cron-secret`).
 - **Chat files:** private bucket `chat-files`, opened via `/api/files/<id>` (5-minute links).

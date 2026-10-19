@@ -5,14 +5,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { AccessRequests } from "@/components/tools/access-requests";
 import { rupees } from "@/components/tools/price";
 import { ToolsView, type ToolRow } from "@/components/tools/tools-view";
-import {
-  canDecideToolAccess,
-  canManageTools,
-  canRequestTool,
-  canSeeLoginDirectly,
-  hasCompanyView,
-} from "@/lib/permissions";
 import { nowMs } from "@/lib/dates";
+import { hasCompanyView, isToolsKeeper } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
 import { isLive, loadTools, monthlyCost } from "@/server/tool-queries";
@@ -21,112 +15,101 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("tools"))("title") };
 }
 
-/** Department tools: logins on request, requests to answer, and spending for leaders. */
+/**
+ * Tools & Credentials: every tool the company uses, with all its accounts. Run by the
+ * AI Automation team. Everyone sees the list; logins only for keepers or after approval.
+ */
 export default async function ToolsPage() {
   const me = await getCurrentEmployee();
   const t = await getTranslations("tools");
   const format = await getFormatter();
-  const [{ tools, access, reveals90d }, { teams, people }] = await Promise.all([
+  const [{ tools, access, reveals90d, toolsTeamId }, { teams, people }] = await Promise.all([
     loadTools(),
     loadDirectory(),
   ]);
-  const nameOf = (id: string | null) =>
-    id ? (people.find((p) => p.id === id)?.name ?? "—") : null;
+  const keeper = isToolsKeeper(me, toolsTeamId);
+  const seePrices = keeper || hasCompanyView(me);
+  const nameOf = (id: string | null) => (id ? (people.find((p) => p.id === id)?.name ?? "—") : "—");
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "—";
   const now = nowMs();
-  const leader = hasCompanyView(me);
 
   const active = tools.filter((x) => x.status === "active");
   const rows: ToolRow[] = active.map((tool) => {
     const mine = access.filter((a) => a.toolId === tool.id && a.employeeId === me.id);
     const live = mine.find((a) => isLive(a, now)) ?? null;
-    const latest = live ?? mine[0] ?? null;
-    const oversee =
-      canManageTools(me, tool.teamId) || canSeeLoginDirectly(me, tool.teamId) || leader;
     return {
       tool,
       teamName: teamName(tool.teamId),
-      ownerName: nameOf(tool.ownerId),
-      canManage: canManageTools(me, tool.teamId),
-      canSeeDirectly: canSeeLoginDirectly(me, tool.teamId),
-      canRequest: canRequestTool(me, tool.teamId),
-      myAccess: latest,
+      keeper,
+      seePrices,
+      myAccess: live ?? mine[0] ?? null,
       myAccessLive: Boolean(live),
-      peopleWithAccess: oversee
-        ? [
-            ...new Set(
-              access
-                .filter((a) => a.toolId === tool.id && isLive(a, now))
-                .map((a) => nameOf(a.employeeId)!),
-            ),
-          ]
+      peopleWithAccess: keeper
+        ? access
+            .filter((a) => a.toolId === tool.id && isLive(a, now))
+            .map((a) => ({ accessId: a.id, name: nameOf(a.employeeId) }))
         : null,
-      shown90d: oversee ? (reveals90d[tool.id] ?? 0) : null,
+      shown90d: keeper ? (reveals90d[tool.id] ?? 0) : null,
     };
   });
 
-  // Waiting for me: access requests and suggestions for teams I answer for.
-  const requests = access
-    .filter((a) => a.status === "pending")
-    .flatMap((a) => {
-      const tool = tools.find((x) => x.id === a.toolId);
-      if (!tool || a.employeeId === me.id || !canDecideToolAccess(me, tool.teamId)) return [];
-      return [
-        {
-          id: a.id,
-          person: nameOf(a.employeeId) ?? "—",
-          tool: tool.name,
-          team: teamName(tool.teamId),
-          reason: a.reason,
-          requestedAt: a.requestedAt,
-        },
-      ];
-    });
-  const suggestions = tools
-    .filter((x) => x.status === "suggested" && canManageTools(me, x.teamId))
-    .map((x) => ({
-      id: x.id,
-      person: nameOf(x.createdBy) ?? "—",
-      tool: x.name,
-      team: teamName(x.teamId),
-      reason: x.reason,
-    }));
+  // Waiting for an answer (keepers): login requests and tool suggestions.
+  const requests = keeper
+    ? access
+        .filter((a) => a.status === "pending" && a.employeeId !== me.id)
+        .flatMap((a) => {
+          const tool = tools.find((x) => x.id === a.toolId);
+          return tool
+            ? [
+                {
+                  id: a.id,
+                  person: nameOf(a.employeeId),
+                  tool: tool.name,
+                  reason: a.reason,
+                  requestedAt: a.requestedAt,
+                },
+              ]
+            : [];
+        })
+    : [];
+  const suggestions = keeper
+    ? tools
+        .filter((x) => x.status === "suggested")
+        .map((x) => ({
+          id: x.id,
+          person: nameOf(x.createdBy),
+          tool: x.name,
+          team: teamName(x.teamId),
+          reason: x.reason,
+        }))
+    : [];
   const mySuggestions = tools.filter((x) => x.createdBy === me.id && x.status !== "active");
 
-  const visibleTeams = teams.filter((x) => !x.isHidden);
-  const manageTeams = visibleTeams
-    .filter((x) => canManageTools(me, x.id))
-    .map((x) => ({ id: x.id, name: x.name }));
-  const myTeams = visibleTeams
-    .filter((x) => canRequestTool(me, x.id))
-    .map((x) => ({ id: x.id, name: x.name }));
-  const directory = people
-    .filter((p) => p.active && !p.isHidden)
-    .map((p) => ({ id: p.id, name: p.name, teamIds: [p.mainTeamId, ...p.extraTeamIds] }));
+  const visibleTeams = teams
+    .filter((x) => !x.isHidden)
+    .map((x) => ({ id: x.id, name: x.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
-  // Spending (leaders: all teams; HODs: their teams).
-  const spendTools = active.filter((x) => leader || me.leadTeamIds.includes(x.teamId));
-  const byTeam = [...new Set(spendTools.map((x) => x.teamId))]
+  // Spending (keepers and company leaders): every active account.
+  const accounts = active.flatMap((tool) => tool.accounts.map((a) => ({ tool, a })));
+  const totalMonthly = accounts.reduce((n, x) => n + monthlyCost(x.a), 0);
+  const byTeam = [...new Set(active.map((x) => x.teamId))]
     .map((teamId) => {
-      const list = spendTools.filter((x) => x.teamId === teamId);
-      const monthly = list.reduce((n, x) => n + monthlyCost(x), 0);
-      return { teamId, name: teamName(teamId), count: list.length, monthly };
+      const list = accounts.filter((x) => x.tool.teamId === teamId);
+      return {
+        teamId,
+        name: teamName(teamId),
+        count: active.filter((x) => x.teamId === teamId).length,
+        monthly: list.reduce((n, x) => n + monthlyCost(x.a), 0),
+      };
     })
+    .filter((r) => r.monthly > 0)
     .sort((a, b) => b.monthly - a.monthly);
-  const totalMonthly = byTeam.reduce((n, r) => n + r.monthly, 0);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date(now).toISOString().slice(0, 10);
   const in30 = new Date(now + 30 * 86_400_000).toISOString().slice(0, 10);
-  const renewals = spendTools
-    .filter((x) => x.renewalDate && x.renewalDate >= today && x.renewalDate <= in30)
-    .sort((a, b) => a.renewalDate!.localeCompare(b.renewalDate!));
-  const mostUsed = spendTools
-    .map((x) => ({
-      tool: x,
-      count: (reveals90d[x.id] ?? 0) + access.filter((a) => a.toolId === x.id).length,
-    }))
-    .filter((x) => x.count > 0)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
+  const renewals = accounts
+    .filter((x) => x.a.renewalDate && x.a.renewalDate >= today && x.a.renewalDate <= in30)
+    .sort((a, b) => a.a.renewalDate!.localeCompare(b.a.renewalDate!));
 
   return (
     <div className="flex flex-col gap-5">
@@ -140,7 +123,7 @@ export default async function ToolsPage() {
         </Link>
         <div>
           <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-          <p className="text-muted">{t("intro")}</p>
+          <p className="text-muted">{keeper ? t("introKeeper") : t("intro")}</p>
         </div>
       </header>
 
@@ -165,9 +148,14 @@ export default async function ToolsPage() {
         </ul>
       )}
 
-      <ToolsView rows={rows} manageTeams={manageTeams} myTeams={myTeams} people={directory} />
+      <ToolsView
+        rows={rows}
+        keeper={keeper}
+        teams={visibleTeams}
+        defaultTeamId={toolsTeamId ?? me.mainTeamId}
+      />
 
-      {byTeam.length > 0 && (
+      {seePrices && totalMonthly > 0 && (
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
           <h2 className="text-lg font-semibold">{t("spending")}</h2>
           <div className="grid grid-cols-2 gap-3">
@@ -188,15 +176,6 @@ export default async function ToolsPage() {
                 <span className="w-28 text-right font-semibold tabular-nums">
                   {rupees(r.monthly)}
                 </span>
-                <span
-                  className="hidden h-2 w-24 overflow-hidden rounded-full bg-sunken sm:block"
-                  aria-hidden
-                >
-                  <span
-                    className="block h-full bg-ink"
-                    style={{ width: `${totalMonthly ? (r.monthly / totalMonthly) * 100 : 0}%` }}
-                  />
-                </span>
               </li>
             ))}
           </ul>
@@ -205,29 +184,16 @@ export default async function ToolsPage() {
               <h3 className="mb-1 font-semibold">{t("renewalsSoon")}</h3>
               <ul className="flex flex-col gap-1 text-sm">
                 {renewals.map((x) => (
-                  <li key={x.id}>
-                    {format.dateTime(new Date(`${x.renewalDate}T00:00:00+05:30`), {
+                  <li key={x.a.id}>
+                    {format.dateTime(new Date(`${x.a.renewalDate}T00:00:00+05:30`), {
                       day: "numeric",
                       month: "short",
                     })}{" "}
-                    · <span className="font-semibold">{x.name}</span> · {teamName(x.teamId)}
-                    {x.priceAmount ? ` · ${rupees(x.priceAmount)}` : ""}
+                    · <span className="font-semibold">{x.tool.name}</span> · {x.a.label}
+                    {x.a.priceAmount ? ` · ${rupees(x.a.priceAmount)}` : ""}
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-          {mostUsed.length > 0 && (
-            <div>
-              <h3 className="mb-1 font-semibold">{t("mostUsed")}</h3>
-              <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
-                {mostUsed.map((x) => (
-                  <li key={x.tool.id}>
-                    {x.tool.name} · {teamName(x.tool.teamId)} · {t("uses", { count: x.count })}
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-1 text-xs text-muted">{t("usesNote")}</p>
             </div>
           )}
         </section>

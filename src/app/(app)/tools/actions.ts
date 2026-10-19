@@ -4,13 +4,17 @@ import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { getCurrentEmployee } from "@/lib/session";
 import {
+  archiveAccount,
   archiveTool,
   decideSuggestion,
   decideToolAccess,
   requestToolAccess,
-  revealToolLogin,
+  revealAccountLogin,
+  revokeToolAccess,
+  saveAccount,
   saveTool,
   suggestTool,
+  type accountInput,
   type suggestInput,
   type toolInput,
 } from "@/server/tools";
@@ -22,6 +26,14 @@ function refresh<T extends { ok: boolean }>(result: T): T {
 
 export async function saveToolAction(input: z.input<typeof toolInput>) {
   return refresh(await saveTool(await getCurrentEmployee(), input));
+}
+
+export async function saveAccountAction(input: z.input<typeof accountInput>) {
+  return refresh(await saveAccount(await getCurrentEmployee(), input));
+}
+
+export async function archiveAccountAction(accountId: string) {
+  return refresh(await archiveAccount(await getCurrentEmployee(), accountId));
 }
 
 export async function suggestToolAction(input: z.input<typeof suggestInput>) {
@@ -40,18 +52,15 @@ export async function requestToolAccessAction(toolId: string, reason: string) {
   return refresh(await requestToolAccess(await getCurrentEmployee(), toolId, reason));
 }
 
-export async function decideToolAccessAction(
-  accessId: string,
-  approve: boolean,
-  duration: "day" | "week" | "always",
-  note: string,
-) {
-  return refresh(
-    await decideToolAccess(await getCurrentEmployee(), accessId, approve, duration, note),
-  );
+export async function decideToolAccessAction(accessId: string, approve: boolean, note: string) {
+  return refresh(await decideToolAccess(await getCurrentEmployee(), accessId, approve, note));
+}
+
+export async function revokeToolAccessAction(accessId: string) {
+  return refresh(await revokeToolAccess(await getCurrentEmployee(), accessId));
 }
 
 /** Not cached, never revalidated: the login goes only to this person, only now. */
-export async function revealToolLoginAction(toolId: string) {
-  return revealToolLogin(await getCurrentEmployee(), toolId);
+export async function revealAccountLoginAction(accountId: string) {
+  return revealAccountLogin(await getCurrentEmployee(), accountId);
 }
