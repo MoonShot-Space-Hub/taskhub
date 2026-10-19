@@ -19,6 +19,20 @@ export type ToolAccount = {
   managedBy: string;
   notes: string;
   hasLogin: boolean;
+  subscription: "active" | "paused" | "cancelled";
+  subscriptionChangedAt: string | null;
+  /** Keepers and leaders: newest first. */
+  events: ToolAccountEvent[];
+};
+
+export type ToolAccountEvent = {
+  id: number;
+  employeeId: string | null;
+  kind: "created" | "status" | "renewal" | "plan" | "price";
+  oldValue: string;
+  newValue: string;
+  note: string;
+  createdAt: string;
 };
 
 export type Tool = {
@@ -58,6 +72,7 @@ export async function loadTools(): Promise<{
     { data: access },
     { data: reveals },
     { data: setting },
+    { data: events },
   ] = await Promise.all([
     supabase
       .from("tools")
@@ -67,7 +82,7 @@ export async function loadTools(): Promise<{
     supabase
       .from("tool_accounts")
       .select(
-        "id, tool_id, label, login_url, auth_type, plan, price_amount, price_period, renewal_date, credits, managed_by, notes, has_login",
+        "id, tool_id, label, login_url, auth_type, plan, price_amount, price_period, renewal_date, credits, managed_by, notes, has_login, subscription, subscription_changed_at",
       )
       .eq("status", "active")
       .order("created_at"),
@@ -78,7 +93,27 @@ export async function loadTools(): Promise<{
       .limit(3000),
     supabase.from("tool_reveals").select("tool_id").gte("created_at", since).limit(10000),
     supabase.from("app_settings").select("value").eq("key", "tools_team").maybeSingle(),
+    // Row Level Security: only keepers and leaders get rows.
+    supabase
+      .from("tool_account_events")
+      .select("id, account_id, employee_id, kind, old_value, new_value, note, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5000),
   ]);
+  const eventsByAccount = new Map<string, ToolAccountEvent[]>();
+  for (const e of events ?? []) {
+    const list = eventsByAccount.get(e.account_id as string) ?? [];
+    list.push({
+      id: e.id as number,
+      employeeId: e.employee_id as string | null,
+      kind: e.kind as ToolAccountEvent["kind"],
+      oldValue: e.old_value as string,
+      newValue: e.new_value as string,
+      note: e.note as string,
+      createdAt: e.created_at as string,
+    });
+    eventsByAccount.set(e.account_id as string, list);
+  }
   const reveals90d: Record<string, number> = {};
   for (const r of reveals ?? [])
     reveals90d[r.tool_id as string] = (reveals90d[r.tool_id as string] ?? 0) + 1;
@@ -100,6 +135,9 @@ export async function loadTools(): Promise<{
       managedBy: a.managed_by as string,
       notes: a.notes as string,
       hasLogin: a.has_login as boolean,
+      subscription: a.subscription as ToolAccount["subscription"],
+      subscriptionChangedAt: a.subscription_changed_at as string | null,
+      events: (eventsByAccount.get(a.id as string) ?? []).slice(0, 50),
     });
     byTool.set(a.tool_id as string, list);
   }

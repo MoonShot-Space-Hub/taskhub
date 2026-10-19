@@ -6,6 +6,7 @@ import {
   canRequestTool,
   canSeeLoginDirectly,
 } from "@/lib/permissions";
+import { addDays, istDate, istHour } from "@/lib/dates";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { notify, type Alert } from "./notify";
@@ -304,9 +305,11 @@ export async function saveAccount(
   if (!canManageTools(actor, await toolsTeamId(db))) return { ok: false, error: "notAllowed" };
   const tool = await loadTool(db, input.toolId);
   if (!tool || tool.status === "archived") return { ok: false, error: "notFound" };
+  let before: AccountFacts | null = null;
   if (input.id) {
     const existing = await loadAccount(db, input.id);
     if (!existing || existing.tool_id !== input.toolId) return { ok: false, error: "notFound" };
+    before = await accountFacts(db, input.id);
   }
 
   const row = {
@@ -336,6 +339,23 @@ export async function saveAccount(
         .single<{ id: string }>();
   if (error || !data) return fail("save account", error?.message);
 
+  // The account's story: created, renewal / plan / price changes.
+  const after: AccountFacts = {
+    renewal: input.renewalDate ?? "",
+    plan: input.plan,
+    price: priceText(input.pricePeriod === "free" ? 0 : input.priceAmount, input.pricePeriod),
+  };
+  const events = before
+    ? (["renewal", "plan", "price"] as const)
+        .filter((k) => before![k] !== after[k])
+        .map((k) => ({ kind: k, old_value: before![k], new_value: after[k] }))
+    : [{ kind: "created", old_value: "", new_value: "active" }];
+  if (events.length) {
+    await db
+      .from("tool_account_events")
+      .insert(events.map((e) => ({ ...e, account_id: data.id, employee_id: actor.id })));
+  }
+
   if (input.username || input.password || input.extra) {
     // Changing one part keeps the others.
     const { data: current } = await db.rpc("tool_account_login_get", { p_account: data.id });
@@ -349,6 +369,74 @@ export async function saveAccount(
     if (loginError) return fail("save login", loginError.message);
   }
   return { ok: true, id: data.id };
+}
+
+type AccountFacts = { renewal: string; plan: string; price: string };
+
+function priceText(amount: number | null, period: string) {
+  if (period === "free") return "free";
+  return amount === null ? "" : `${amount} / ${period}`;
+}
+
+async function accountFacts(db: Db, id: string): Promise<AccountFacts> {
+  const { data } = await db
+    .from("tool_accounts")
+    .select("renewal_date, plan, price_amount, price_period")
+    .eq("id", id)
+    .single<{
+      renewal_date: string | null;
+      plan: string;
+      price_amount: number | null;
+      price_period: string;
+    }>();
+  return {
+    renewal: data?.renewal_date ?? "",
+    plan: data?.plan ?? "",
+    price: priceText(
+      data?.price_amount === null ? null : Number(data?.price_amount),
+      data?.price_period ?? "",
+    ),
+  };
+}
+
+export const SUBSCRIPTIONS = ["active", "paused", "cancelled"] as const;
+export type Subscription = (typeof SUBSCRIPTIONS)[number];
+
+/**
+ * Continue / pause / cancel / start again. Every change is kept with who, when and why,
+ * so a tool stopped now and started months later still has its story.
+ */
+export async function setSubscription(
+  actor: CurrentEmployee,
+  accountId: string,
+  status: Subscription,
+  note: string,
+): Promise<ToolResult> {
+  if (!SUBSCRIPTIONS.includes(status)) return { ok: false, error: "generic" };
+  const db = createServiceClient(actor.id);
+  if (!canManageTools(actor, await toolsTeamId(db))) return { ok: false, error: "notAllowed" };
+  const account = await loadAccount(db, accountId);
+  if (!account || account.status !== "active") return { ok: false, error: "notFound" };
+  const { data: current } = await db
+    .from("tool_accounts")
+    .select("subscription")
+    .eq("id", accountId)
+    .single<{ subscription: Subscription }>();
+  if (current?.subscription === status) return { ok: true };
+  const { error } = await db
+    .from("tool_accounts")
+    .update({ subscription: status, subscription_changed_at: new Date().toISOString() })
+    .eq("id", accountId);
+  if (error) return fail("change subscription", error.message);
+  await db.from("tool_account_events").insert({
+    account_id: accountId,
+    employee_id: actor.id,
+    kind: "status",
+    old_value: current?.subscription ?? "",
+    new_value: status,
+    note: note.trim().slice(0, 500),
+  });
+  return { ok: true };
 }
 
 export async function archiveAccount(
@@ -584,43 +672,56 @@ export async function toolsHousekeeping(db: Db, now: Date) {
     }
   }
 
-  // Renewal of an account in the next 7 days → keepers and Admins, once per date.
-  const today = nowIso.slice(0, 10);
-  const in7 = new Date(now.getTime() + 7 * 86_400_000).toISOString().slice(0, 10);
-  const { data: renewals } = await db
-    .from("tool_accounts")
-    .select("id, label, renewal_date, renewal_alerted_for, tool:tools!inner(name, status)")
-    .eq("status", "active")
-    .eq("tool.status", "active")
-    .gte("renewal_date", today)
-    .lte("renewal_date", in7);
-  const due = (renewals ?? []).filter((r) => r.renewal_alerted_for !== r.renewal_date);
-  if (due.length) {
-    const { data: top } = await db
-      .from("employees")
-      .select("id")
-      .in("access_level", ["FOUNDER", "SUPER_ADMIN"])
-      .eq("active", true);
-    const to = new Set([...keepers, ...(top ?? []).map((t) => t.id as string)]);
-    for (const r of due) {
-      const toolName = (r.tool as unknown as { name: string }).name;
+  // Renewals: 48 hours and 24 hours before (from 10:00 India time), only for accounts
+  // that are Active → HODs of the tool's team, the AI Automation team and the Manager.
+  const today = istDate(now);
+  let reminded = 0;
+  if (istHour(now) >= 10) {
+    const { data: renewals } = await db
+      .from("tool_accounts")
+      .select(
+        "id, label, renewal_date, renewal_alert_2d, renewal_alert_1d, tool:tools!inner(name, status, team_id)",
+      )
+      .eq("status", "active")
+      .eq("subscription", "active")
+      .eq("tool.status", "active")
+      .in("renewal_date", [addDays(today, 1), addDays(today, 2)]);
+    for (const r of renewals ?? []) {
+      const date = r.renewal_date as string;
+      const which = date === addDays(today, 2) ? "2d" : "1d";
+      if ((which === "2d" ? r.renewal_alert_2d : r.renewal_alert_1d) === date) continue;
+      const tool = r.tool as unknown as { name: string; team_id: string };
+      const to = new Set([...keepers, ...(await hodsOf(db, tool.team_id))]);
       for (const id of to) {
         alerts.push({
           to: id,
-          kind: "tool_renewal",
+          kind: which === "2d" ? "tool_renewal_2d" : "tool_renewal_1d",
           link: "/tools",
-          params: { tool: `${toolName} (${r.label as string})`, date: r.renewal_date as string },
+          params: { tool: `${tool.name} (${r.label as string})`, date },
+          tag: `tool-renewal-${r.id as string}`,
         });
       }
       await db
         .from("tool_accounts")
-        .update({ renewal_alerted_for: r.renewal_date })
+        .update(which === "2d" ? { renewal_alert_2d: date } : { renewal_alert_1d: date })
         .eq("id", r.id as string);
+      reminded += 1;
     }
   }
 
   if (alerts.length) await notify(db, "system", alerts);
-  return { revoked: gone?.length ?? 0, renewals: due.length };
+  return { revoked: gone?.length ?? 0, renewals: reminded };
+}
+
+/** HODs of a team (renewal reminders for that team's tools). */
+async function hodsOf(db: Db, teamId: string) {
+  const { data } = await db
+    .from("team_leads")
+    .select("employee_id, employee:employees!inner(active)")
+    .eq("team_id", teamId)
+    .is("removed_at", null)
+    .eq("employee.active", true);
+  return (data ?? []).map((r) => r.employee_id as string);
 }
 
 function fail(what: string, message?: string): { ok: false; error: ToolError } {

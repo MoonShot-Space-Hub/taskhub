@@ -33,6 +33,8 @@ export const ALERT_KINDS = [
   "tool_access_revoked",
   "tool_change_passwords",
   "tool_renewal",
+  "tool_renewal_2d",
+  "tool_renewal_1d",
   "test",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];

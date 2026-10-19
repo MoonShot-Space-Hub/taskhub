@@ -630,6 +630,14 @@
     "tool_access_revoked": {
       "title": "लॉगिन की अनुमति वापस ली गई",
       "body": "{tool} — {from}"
+    },
+    "tool_renewal_2d": {
+      "title": "टूल का रिन्यूअल 2 दिन में",
+      "body": "{tool} · {date}"
+    },
+    "tool_renewal_1d": {
+      "title": "टूल का रिन्यूअल कल",
+      "body": "{tool} · {date}"
     }
   },
   "language": {
@@ -1103,7 +1111,39 @@
     "restore": "वापस लाएँ",
     "restoredToast": "{name} वापस आ गया",
     "jumpToLetter": "अक्षर पर जाएँ",
-    "jumpTo": "{letter} से शुरू होने वाले टूल्स"
+    "jumpTo": "{letter} से शुरू होने वाले टूल्स",
+    "subscription": {
+      "active": "चालू",
+      "paused": "रोका गया",
+      "cancelled": "रद्द"
+    },
+    "subscriptionAction": {
+      "active": "फिर से शुरू करें",
+      "paused": "रोकें",
+      "cancelled": "सब्सक्रिप्शन रद्द करें"
+    },
+    "subscriptionToast": {
+      "active": "फिर से शुरू किया",
+      "paused": "रोका गया",
+      "cancelled": "रद्द किया गया"
+    },
+    "since": {
+      "paused": "{date} से रुका हुआ",
+      "cancelled": "{date} को रद्द किया"
+    },
+    "subscriptionWhy": "क्यों? (चाहें तो)",
+    "historyTitle": "इतिहास ({count})",
+    "history": {
+      "created": "जोड़ा गया",
+      "startedAgain": "फिर से शुरू किया",
+      "paused": "रोका गया",
+      "cancelled": "रद्द किया गया",
+      "renewal": "रिन्यूअल तारीख {from} → {to}",
+      "plan": "प्लान {from} → {to}",
+      "price": "कीमत {from} → {to}",
+      "system": "सिस्टम"
+    },
+    "renewalHint": "48 घंटे और 24 घंटे पहले टीम के HOD, AI Automation और देवांग को याद दिलाया जाता है।"
   },
   "groups": {
     "info": "ग्रुप की जानकारी",

@@ -630,6 +630,14 @@
     "tool_access_revoked": {
       "title": "लॉगिनची परवानगी काढली",
       "body": "{tool} — {from}"
+    },
+    "tool_renewal_2d": {
+      "title": "टूलचे नूतनीकरण 2 दिवसांत",
+      "body": "{tool} · {date}"
+    },
+    "tool_renewal_1d": {
+      "title": "टूलचे नूतनीकरण उद्या",
+      "body": "{tool} · {date}"
     }
   },
   "language": {
@@ -1103,7 +1111,39 @@
     "restore": "परत आणा",
     "restoredToast": "{name} परत आले",
     "jumpToLetter": "अक्षरावर जा",
-    "jumpTo": "{letter} ने सुरू होणारे टूल्स"
+    "jumpTo": "{letter} ने सुरू होणारे टूल्स",
+    "subscription": {
+      "active": "चालू",
+      "paused": "थांबवले",
+      "cancelled": "रद्द"
+    },
+    "subscriptionAction": {
+      "active": "पुन्हा सुरू करा",
+      "paused": "थांबवा",
+      "cancelled": "सबस्क्रिप्शन रद्द करा"
+    },
+    "subscriptionToast": {
+      "active": "पुन्हा सुरू केले",
+      "paused": "थांबवले",
+      "cancelled": "रद्द केले"
+    },
+    "since": {
+      "paused": "{date} पासून थांबवले",
+      "cancelled": "{date} रोजी रद्द केले"
+    },
+    "subscriptionWhy": "का? (हवे असल्यास)",
+    "historyTitle": "इतिहास ({count})",
+    "history": {
+      "created": "जोडले",
+      "startedAgain": "पुन्हा सुरू केले",
+      "paused": "थांबवले",
+      "cancelled": "रद्द केले",
+      "renewal": "नूतनीकरण तारीख {from} → {to}",
+      "plan": "प्लॅन {from} → {to}",
+      "price": "किंमत {from} → {to}",
+      "system": "सिस्टम"
+    },
+    "renewalHint": "48 तास आणि 24 तास आधी टीमचे HOD, AI Automation आणि देवांग यांना आठवण जाते."
   },
   "groups": {
     "info": "ग्रुपची माहिती",

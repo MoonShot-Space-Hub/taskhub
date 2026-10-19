@@ -15,7 +15,9 @@ import {
   revokeToolAccess,
   saveAccount,
   saveTool,
+  setSubscription,
   suggestTool,
+  type Subscription,
   type accountInput,
   type suggestInput,
   type toolInput,
@@ -48,6 +50,10 @@ export async function decideSuggestionAction(toolId: string, approve: boolean) {
 
 export async function archiveToolAction(toolId: string) {
   return refresh(await archiveTool(await getCurrentEmployee(), toolId));
+}
+
+export async function setSubscriptionAction(accountId: string, status: Subscription, note: string) {
+  return refresh(await setSubscription(await getCurrentEmployee(), accountId, status, note));
 }
 
 export async function restoreAccountAction(accountId: string) {
