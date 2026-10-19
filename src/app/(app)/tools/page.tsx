@@ -38,7 +38,9 @@ export default async function ToolsPage() {
     const live = mine.find((a) => isLive(a, now)) ?? null;
     return {
       tool,
-      teamNames: tool.teamIds.map(teamName),
+      teamNames: [...new Set([...tool.teamIds, ...tool.accounts.flatMap((a) => a.teamIds)])].map(
+        teamName,
+      ),
       peopleNames: [...new Set(tool.accounts.flatMap((a) => a.peopleIds))].map((id) => nameOf(id)),
       keeper,
       seePrices,

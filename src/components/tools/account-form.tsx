@@ -10,6 +10,7 @@ import { ErrorText, Field, Input, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { ToolAccount } from "@/server/tool-queries";
+import { DepartmentChips } from "./department-chips";
 import { PeopleTags, type TagPerson } from "./people-tags";
 
 const PERIODS = ["month", "year", "one_time", "free"] as const;
@@ -23,12 +24,17 @@ export function AccountForm({
   toolName,
   account,
   people,
+  teams,
+  defaultTeamIds,
   onClose,
 }: {
   toolId: string;
   toolName: string;
   account?: ToolAccount;
   people: TagPerson[];
+  teams: { id: string; name: string }[];
+  /** New account: the tool's departments. */
+  defaultTeamIds: string[];
   onClose: () => void;
 }) {
   const t = useTranslations("tools");
@@ -43,6 +49,7 @@ export function AccountForm({
   const [credits, setCredits] = useState(account?.credits ?? "");
   const managedBy = account?.managedBy ?? "";
   const [peopleIds, setPeopleIds] = useState<string[]>(account?.peopleIds ?? []);
+  const [teamIds, setTeamIds] = useState<string[]>(account?.teamIds ?? defaultTeamIds);
   const [notes, setNotes] = useState(account?.notes ?? "");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -70,6 +77,7 @@ export function AccountForm({
         credits,
         managedBy,
         peopleIds,
+        teamIds,
         notes,
         username,
         password,
@@ -103,6 +111,11 @@ export function AccountForm({
             placeholder={t("accountLabelPlaceholder")}
           />
         </Field>
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 font-medium">{t("accountDepartments")}</legend>
+          <p className="-mt-1 text-sm text-muted">{t("accountDepartmentsHint")}</p>
+          <DepartmentChips teams={teams} value={teamIds} onChange={setTeamIds} />
+        </fieldset>
         <Field label={t("loginUrl")}>
           <Input
             inputMode="url"

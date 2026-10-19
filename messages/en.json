@@ -638,6 +638,14 @@
     "tool_renewal_1d": {
       "title": "Tool renews tomorrow",
       "body": "{tool} · {date}"
+    },
+    "tool_renewal_evening": {
+      "title": "Tool renews tomorrow",
+      "body": "{tool} · {date}"
+    },
+    "tool_renewal_today": {
+      "title": "Tool renews today",
+      "body": "{tool} · {date}"
     }
   },
   "language": {
@@ -1142,9 +1150,10 @@
       "plan": "Plan {from} → {to}",
       "price": "Price {from} → {to}",
       "system": "System",
-      "people": "Looked after by {from} → {to}"
+      "people": "Looked after by {from} → {to}",
+      "teams": "Departments {from} → {to}"
     },
-    "renewalHint": "Reminders go 48 hours and 24 hours before to the team's HOD, AI Automation and Devang.",
+    "renewalHint": "Reminders: the day before at 11 AM and 6 PM, and on the day at 11 AM — to the HOD of this account's departments, AI Automation and Devang.",
     "usedByDepartments": "Used by departments",
     "usedByDepartmentsHint": "Tap every department that uses this tool. The first one is its main department.",
     "department": "Department",
@@ -1156,7 +1165,9 @@
     "cancelledCount": "{count} cancelled",
     "openWebsite": "Open website",
     "lookedAfterFilter": "Looked after by",
-    "anyone": "Anyone"
+    "anyone": "Anyone",
+    "accountDepartments": "Used by departments",
+    "accountDepartmentsHint": "Which department uses this account? Its HOD gets the renewal reminders."
   },
   "groups": {
     "info": "Group info",

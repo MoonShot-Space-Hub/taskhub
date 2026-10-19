@@ -21,6 +21,8 @@ export type ToolAccount = {
   hasLogin: boolean;
   /** People who look after it (tags). */
   peopleIds: string[];
+  /** Departments using this account (tags). */
+  teamIds: string[];
   subscription: "active" | "paused" | "cancelled";
   subscriptionChangedAt: string | null;
   /** Keepers and leaders: newest first. */
@@ -30,7 +32,7 @@ export type ToolAccount = {
 export type ToolAccountEvent = {
   id: number;
   employeeId: string | null;
-  kind: "created" | "status" | "renewal" | "plan" | "price" | "people";
+  kind: "created" | "status" | "renewal" | "plan" | "price" | "people" | "teams";
   oldValue: string;
   newValue: string;
   note: string;
@@ -79,6 +81,7 @@ export async function loadTools(): Promise<{
     { data: events },
     { data: toolTeams },
     { data: accountPeople },
+    { data: accountTeams },
   ] = await Promise.all([
     supabase
       .from("tools")
@@ -111,7 +114,19 @@ export async function loadTools(): Promise<{
       .select("account_id, employee_id")
       .is("removed_at", null)
       .limit(5000),
+    supabase
+      .from("tool_account_teams")
+      .select("account_id, team_id")
+      .is("removed_at", null)
+      .limit(5000),
   ]);
+  const teamsByAccount = new Map<string, string[]>();
+  for (const r of accountTeams ?? []) {
+    teamsByAccount.set(r.account_id as string, [
+      ...(teamsByAccount.get(r.account_id as string) ?? []),
+      r.team_id as string,
+    ]);
+  }
   const teamsByTool = new Map<string, string[]>();
   for (const r of toolTeams ?? []) {
     teamsByTool.set(r.tool_id as string, [
@@ -165,6 +180,7 @@ export async function loadTools(): Promise<{
       subscriptionChangedAt: a.subscription_changed_at as string | null,
       events: (eventsByAccount.get(a.id as string) ?? []).slice(0, 50),
       peopleIds: peopleByAccount.get(a.id as string) ?? [],
+      teamIds: teamsByAccount.get(a.id as string) ?? [],
     });
     byTool.set(a.tool_id as string, list);
   }
