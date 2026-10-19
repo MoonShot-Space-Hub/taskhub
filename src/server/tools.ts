@@ -366,6 +366,32 @@ export async function archiveAccount(
   return error ? fail("archive account", error.message) : { ok: true };
 }
 
+/** Bring an archived account back (its saved login comes back with it). */
+export async function restoreAccount(
+  actor: CurrentEmployee,
+  accountId: string,
+): Promise<ToolResult> {
+  const db = createServiceClient(actor.id);
+  const account = await loadAccount(db, accountId);
+  if (!account || account.status !== "archived") return { ok: false, error: "notFound" };
+  if (!canManageTools(actor, await toolsTeamId(db))) return { ok: false, error: "notAllowed" };
+  if (account.tool.status === "archived") {
+    await db.from("tools").update({ status: "active" }).eq("id", account.tool_id);
+  }
+  const { error } = await db.from("tool_accounts").update({ status: "active" }).eq("id", accountId);
+  return error ? fail("restore account", error.message) : { ok: true };
+}
+
+/** Bring an archived tool back (its accounts stay archived until restored one by one). */
+export async function restoreTool(actor: CurrentEmployee, toolId: string): Promise<ToolResult> {
+  const db = createServiceClient(actor.id);
+  const tool = await loadTool(db, toolId);
+  if (!tool || tool.status !== "archived") return { ok: false, error: "notFound" };
+  if (!canManageTools(actor, await toolsTeamId(db))) return { ok: false, error: "notAllowed" };
+  const { error } = await db.from("tools").update({ status: "active" }).eq("id", toolId);
+  return error ? fail("restore tool", error.message) : { ok: true };
+}
+
 // ---------------------------------------------------------------------------
 // Access: ask → AI Automation / Devang approves → show logins (until taken back)
 // ---------------------------------------------------------------------------

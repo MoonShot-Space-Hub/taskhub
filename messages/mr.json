@@ -1093,7 +1093,15 @@
     "takenBackToast": "{name} यांची परवानगी काढली",
     "approveNote": "कोणी काढेपर्यंत परवानगी राहते",
     "searchTools": "टूल किंवा अकाउंट शोधा",
-    "noMatch": "जुळणारे टूल नाही"
+    "noMatch": "जुळणारे टूल नाही",
+    "archiveTitle": "संग्रह ({count})",
+    "hide": "लपवा",
+    "open": "उघडा",
+    "searchArchive": "संग्रहात शोधा",
+    "archiveEmpty": "काहीही संग्रहित नाही",
+    "archivedTool": "पूर्ण टूल",
+    "restore": "परत आणा",
+    "restoredToast": "{name} परत आले"
   },
   "groups": {
     "info": "ग्रुपची माहिती",

@@ -144,3 +144,47 @@ export function monthlyCost(item: { priceAmount: number | null; pricePeriod: Pri
 export function isLive(a: Pick<ToolAccess, "status" | "expiresAt">, now = Date.now()) {
   return a.status === "approved" && (!a.expiresAt || new Date(a.expiresAt).getTime() > now);
 }
+
+export type ArchivedItem = {
+  kind: "tool" | "account";
+  id: string;
+  name: string;
+  /** For an account: the tool it belongs to. */
+  toolName: string;
+  archivedAt: string;
+};
+
+/** The Archive section (keepers only — Row Level Security shows others nothing extra). */
+export async function loadArchivedTools(): Promise<ArchivedItem[]> {
+  const supabase = await createSessionClient();
+  const [{ data: tools }, { data: accounts }] = await Promise.all([
+    supabase
+      .from("tools")
+      .select("id, name, updated_at")
+      .eq("status", "archived")
+      .order("updated_at", { ascending: false })
+      .limit(1000),
+    supabase
+      .from("tool_accounts")
+      .select("id, label, updated_at, tool:tools!inner(name)")
+      .eq("status", "archived")
+      .order("updated_at", { ascending: false })
+      .limit(2000),
+  ]);
+  return [
+    ...(tools ?? []).map((t) => ({
+      kind: "tool" as const,
+      id: t.id as string,
+      name: t.name as string,
+      toolName: "",
+      archivedAt: t.updated_at as string,
+    })),
+    ...(accounts ?? []).map((a) => ({
+      kind: "account" as const,
+      id: a.id as string,
+      name: a.label as string,
+      toolName: (a.tool as unknown as { name: string }).name,
+      archivedAt: a.updated_at as string,
+    })),
+  ];
+}

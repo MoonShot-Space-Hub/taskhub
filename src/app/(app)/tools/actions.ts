@@ -9,6 +9,8 @@ import {
   decideSuggestion,
   decideToolAccess,
   requestToolAccess,
+  restoreAccount,
+  restoreTool,
   revealAccountLogin,
   revokeToolAccess,
   saveAccount,
@@ -46,6 +48,14 @@ export async function decideSuggestionAction(toolId: string, approve: boolean) {
 
 export async function archiveToolAction(toolId: string) {
   return refresh(await archiveTool(await getCurrentEmployee(), toolId));
+}
+
+export async function restoreAccountAction(accountId: string) {
+  return refresh(await restoreAccount(await getCurrentEmployee(), accountId));
+}
+
+export async function restoreToolAction(toolId: string) {
+  return refresh(await restoreTool(await getCurrentEmployee(), toolId));
 }
 
 export async function requestToolAccessAction(toolId: string, reason: string) {
