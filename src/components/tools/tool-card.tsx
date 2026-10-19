@@ -155,6 +155,18 @@ function AccountRow({
           </Button>
         )}
       </div>
+      {account.teamIds.length > 0 && (
+        <p className="-mt-1 flex flex-wrap gap-1">
+          {account.teamIds.map((id) => (
+            <span
+              key={id}
+              className="rounded-full bg-sunken px-2 py-0.5 text-xs font-semibold text-text"
+            >
+              {names.teams[id] ?? "—"}
+            </span>
+          ))}
+        </p>
+      )}
       {details.length > 0 && (
         <p className="-mt-1 text-sm [overflow-wrap:anywhere] text-muted">{details.join(" · ")}</p>
       )}

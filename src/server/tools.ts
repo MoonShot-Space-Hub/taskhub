@@ -8,6 +8,7 @@ import {
 } from "@/lib/permissions";
 import { addDays, istDate, istHour } from "@/lib/dates";
 import type { CurrentEmployee } from "@/lib/session";
+import { dueRenewalStages, type RenewalStage } from "@/lib/tool-renewals";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { notify, type Alert } from "./notify";
 
@@ -143,7 +144,7 @@ export const toolInput = z.object({
  */
 async function syncList(
   db: Db,
-  table: "tool_teams" | "tool_account_people",
+  table: "tool_teams" | "tool_account_people" | "tool_account_teams",
   ownerColumn: "tool_id" | "account_id",
   ownerId: string,
   itemColumn: "team_id" | "employee_id",
@@ -328,6 +329,8 @@ export const accountInput = z.object({
   managedBy: optionalText(200),
   /** People who look after this account (tags). */
   peopleIds: z.array(uuid).max(30).default([]),
+  /** Departments that use this account (tags). */
+  teamIds: z.array(uuid).max(20).default([]),
   notes: optionalText(2000),
   /** Leave all three empty to keep the stored login. */
   username: optionalText(300),
@@ -414,6 +417,31 @@ export async function saveAccount(
       kind: "people",
       old_value: people.before.map(nameOf).join(", ").slice(0, 300),
       new_value: people.after.map(nameOf).join(", ").slice(0, 300),
+    });
+  }
+  // Which departments use this account.
+  const teamTags = await syncList(
+    db,
+    "tool_account_teams",
+    "account_id",
+    data.id,
+    "team_id",
+    input.teamIds,
+    actor.id,
+  );
+  const teamsChanged =
+    teamTags.before.length !== teamTags.after.length ||
+    teamTags.after.some((id) => !teamTags.before.includes(id));
+  if (teamsChanged && (before || teamTags.after.length)) {
+    const { data: teamRows } = await db
+      .from("teams")
+      .select("id, name")
+      .in("id", [...new Set([...teamTags.before, ...teamTags.after])]);
+    const teamName = (id: string) => teamRows?.find((x) => x.id === id)?.name ?? "—";
+    events.push({
+      kind: "teams",
+      old_value: teamTags.before.map(teamName).join(", ").slice(0, 300),
+      new_value: teamTags.after.map(teamName).join(", ").slice(0, 300),
     });
   }
   if (events.length) {
@@ -738,30 +766,49 @@ export async function toolsHousekeeping(db: Db, now: Date) {
     }
   }
 
-  // Renewals: 48 hours and 24 hours before (from 10:00 India time), only for accounts
-  // that are Active → HODs of the tool's team, the AI Automation team and the Manager.
+  // Renewals (India time, Active accounts only): the day before at 11:00, the day
+  // before at 18:00, and on the day at 11:00 → HODs of the account's departments (else
+  // the tool's main department), the AI Automation team and the Manager.
   const today = istDate(now);
+  const hour = istHour(now);
   let reminded = 0;
-  if (istHour(now) >= 10) {
+  if (hour >= 11) {
     const { data: renewals } = await db
       .from("tool_accounts")
       .select(
-        "id, label, renewal_date, renewal_alert_2d, renewal_alert_1d, tool:tools!inner(name, status, team_id)",
+        "id, label, renewal_date, renewal_alert_1d, renewal_alert_eve, renewal_alert_day, tool:tools!inner(name, status, team_id)",
       )
       .eq("status", "active")
       .eq("subscription", "active")
       .eq("tool.status", "active")
-      .in("renewal_date", [addDays(today, 1), addDays(today, 2)]);
+      .in("renewal_date", [today, addDays(today, 1)]);
     for (const r of renewals ?? []) {
       const date = r.renewal_date as string;
-      const which = date === addDays(today, 2) ? "2d" : "1d";
-      if ((which === "2d" ? r.renewal_alert_2d : r.renewal_alert_1d) === date) continue;
+      // Every stage whose time has come and was not sent yet; only the latest is sent.
+      const stages = dueRenewalStages(date, today, hour, {
+        "1d": r.renewal_alert_1d as string | null,
+        eve: r.renewal_alert_eve as string | null,
+        day: r.renewal_alert_day as string | null,
+      });
+      if (!stages.length) continue;
+      const stage = stages[stages.length - 1]!;
       const tool = r.tool as unknown as { name: string; team_id: string };
-      const to = new Set([...keepers, ...(await hodsOf(db, tool.team_id))]);
-      for (const id of to) {
+      const { data: tags } = await db
+        .from("tool_account_teams")
+        .select("team_id")
+        .eq("account_id", r.id as string)
+        .is("removed_at", null);
+      const teamIds = tags?.length ? tags.map((x) => x.team_id as string) : [tool.team_id];
+      const hods = (await Promise.all(teamIds.map((id) => hodsOf(db, id)))).flat();
+      for (const id of new Set([...keepers, ...hods])) {
         alerts.push({
           to: id,
-          kind: which === "2d" ? "tool_renewal_2d" : "tool_renewal_1d",
+          kind:
+            stage === "day"
+              ? "tool_renewal_today"
+              : stage === "eve"
+                ? "tool_renewal_evening"
+                : "tool_renewal_1d",
           link: "/tools",
           params: { tool: `${tool.name} (${r.label as string})`, date },
           tag: `tool-renewal-${r.id as string}`,
@@ -769,7 +816,7 @@ export async function toolsHousekeeping(db: Db, now: Date) {
       }
       await db
         .from("tool_accounts")
-        .update(which === "2d" ? { renewal_alert_2d: date } : { renewal_alert_1d: date })
+        .update(Object.fromEntries(stages.map((x) => [STAGE_COLUMN[x], date])))
         .eq("id", r.id as string);
       reminded += 1;
     }
@@ -778,6 +825,12 @@ export async function toolsHousekeeping(db: Db, now: Date) {
   if (alerts.length) await notify(db, "system", alerts);
   return { revoked: gone?.length ?? 0, renewals: reminded };
 }
+
+const STAGE_COLUMN: Record<RenewalStage, string> = {
+  "1d": "renewal_alert_1d",
+  eve: "renewal_alert_eve",
+  day: "renewal_alert_day",
+};
 
 /** HODs of a team (renewal reminders for that team's tools). */
 async function hodsOf(db: Db, teamId: string) {

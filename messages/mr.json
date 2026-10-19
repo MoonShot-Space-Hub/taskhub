@@ -638,6 +638,14 @@
     "tool_renewal_1d": {
       "title": "टूलचे नूतनीकरण उद्या",
       "body": "{tool} · {date}"
+    },
+    "tool_renewal_evening": {
+      "title": "टूलचे नूतनीकरण उद्या",
+      "body": "{tool} · {date}"
+    },
+    "tool_renewal_today": {
+      "title": "टूलचे नूतनीकरण आज",
+      "body": "{tool} · {date}"
     }
   },
   "language": {
@@ -1142,9 +1150,10 @@
       "plan": "प्लॅन {from} → {to}",
       "price": "किंमत {from} → {to}",
       "system": "सिस्टम",
-      "people": "सांभाळणारे {from} → {to}"
+      "people": "सांभाळणारे {from} → {to}",
+      "teams": "विभाग {from} → {to}"
     },
-    "renewalHint": "48 तास आणि 24 तास आधी टीमचे HOD, AI Automation आणि देवांग यांना आठवण जाते.",
+    "renewalHint": "आठवण: आदल्या दिवशी सकाळी 11 आणि संध्याकाळी 6, आणि त्या दिवशी सकाळी 11 — या अकाउंटच्या विभागांचे HOD, AI Automation आणि देवांग यांना.",
     "usedByDepartments": "कोणते विभाग वापरतात",
     "usedByDepartmentsHint": "हे टूल वापरणारे सर्व विभाग निवडा. पहिला विभाग मुख्य असतो.",
     "department": "विभाग",
@@ -1156,7 +1165,9 @@
     "cancelledCount": "{count} रद्द",
     "openWebsite": "वेबसाइट उघडा",
     "lookedAfterFilter": "कोण सांभाळते",
-    "anyone": "कोणीही"
+    "anyone": "कोणीही",
+    "accountDepartments": "कोणते विभाग वापरतात",
+    "accountDepartmentsHint": "हे अकाउंट कोणता विभाग वापरतो? त्याच्या HOD ना नूतनीकरणाची आठवण जाते."
   },
   "groups": {
     "info": "ग्रुपची माहिती",

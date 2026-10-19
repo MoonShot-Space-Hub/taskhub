@@ -638,6 +638,14 @@
     "tool_renewal_1d": {
       "title": "टूल का रिन्यूअल कल",
       "body": "{tool} · {date}"
+    },
+    "tool_renewal_evening": {
+      "title": "टूल का रिन्यूअल कल",
+      "body": "{tool} · {date}"
+    },
+    "tool_renewal_today": {
+      "title": "टूल का रिन्यूअल आज",
+      "body": "{tool} · {date}"
     }
   },
   "language": {
@@ -1142,9 +1150,10 @@
       "plan": "प्लान {from} → {to}",
       "price": "कीमत {from} → {to}",
       "system": "सिस्टम",
-      "people": "संभालने वाले {from} → {to}"
+      "people": "संभालने वाले {from} → {to}",
+      "teams": "विभाग {from} → {to}"
     },
-    "renewalHint": "48 घंटे और 24 घंटे पहले टीम के HOD, AI Automation और देवांग को याद दिलाया जाता है।",
+    "renewalHint": "याद दिलाना: एक दिन पहले सुबह 11 और शाम 6 बजे, और उसी दिन सुबह 11 बजे — इस अकाउंट के विभागों के HOD, AI Automation और देवांग को।",
     "usedByDepartments": "कौन-से विभाग इस्तेमाल करते हैं",
     "usedByDepartmentsHint": "इस टूल को इस्तेमाल करने वाले सभी विभाग चुनें। पहला विभाग मुख्य होता है।",
     "department": "विभाग",
@@ -1156,7 +1165,9 @@
     "cancelledCount": "{count} रद्द",
     "openWebsite": "वेबसाइट खोलें",
     "lookedAfterFilter": "कौन संभालता है",
-    "anyone": "कोई भी"
+    "anyone": "कोई भी",
+    "accountDepartments": "कौन-से विभाग इस्तेमाल करते हैं",
+    "accountDepartmentsHint": "यह अकाउंट कौन-सा विभाग इस्तेमाल करता है? उसके HOD को रिन्यूअल की याद दिलाई जाती है।"
   },
   "groups": {
     "info": "ग्रुप की जानकारी",

@@ -22,6 +22,11 @@ function letterOf(name: string) {
   return first >= "A" && first <= "Z" ? first : "#";
 }
 
+/** A department uses a tool if the tool or any of its accounts is tagged with it. */
+function usedBy(r: ToolRow, teamId: string) {
+  return r.tool.teamIds.includes(teamId) || r.tool.accounts.some((a) => a.teamIds.includes(teamId));
+}
+
 type FormState =
   | null
   | { mode: "add" | "suggest" }
@@ -49,7 +54,7 @@ export function ToolsView({
   const [query, setQuery] = useState("");
   // Departments with how many tools each uses.
   const teamsShown = teams
-    .map((x) => ({ ...x, count: rows.filter((r) => r.tool.teamIds.includes(x.id)).length }))
+    .map((x) => ({ ...x, count: rows.filter((r) => usedBy(r, x.id)).length }))
     .filter((x) => x.count > 0);
   // People tagged on any account ("who handles what").
   const tagged = people.filter((p) =>
@@ -58,7 +63,7 @@ export function ToolsView({
   const q = query.trim().toLowerCase();
   const visible = rows.filter(
     (r) =>
-      (team === "all" || r.tool.teamIds.includes(team)) &&
+      (team === "all" || usedBy(r, team)) &&
       (!person || r.tool.accounts.some((a) => a.peopleIds.includes(person))) &&
       (!q ||
         r.tool.name.toLowerCase().includes(q) ||
@@ -209,6 +214,8 @@ export function ToolsView({
           toolName={form.tool.name}
           account={form.account}
           people={people}
+          teams={teams}
+          defaultTeamIds={form.tool.teamIds}
           onClose={() => setForm(null)}
         />
       ) : form ? (
