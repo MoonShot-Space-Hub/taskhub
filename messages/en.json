@@ -630,6 +630,14 @@
     "tool_access_revoked": {
       "title": "Login access taken back",
       "body": "{tool} — by {from}"
+    },
+    "tool_renewal_2d": {
+      "title": "Tool renews in 2 days",
+      "body": "{tool} · {date}"
+    },
+    "tool_renewal_1d": {
+      "title": "Tool renews tomorrow",
+      "body": "{tool} · {date}"
     }
   },
   "language": {
@@ -1103,7 +1111,39 @@
     "restore": "Restore",
     "restoredToast": "{name} is back",
     "jumpToLetter": "Jump to letter",
-    "jumpTo": "Tools starting with {letter}"
+    "jumpTo": "Tools starting with {letter}",
+    "subscription": {
+      "active": "Active",
+      "paused": "Paused",
+      "cancelled": "Cancelled"
+    },
+    "subscriptionAction": {
+      "active": "Start again",
+      "paused": "Pause",
+      "cancelled": "Cancel subscription"
+    },
+    "subscriptionToast": {
+      "active": "Started again",
+      "paused": "Paused",
+      "cancelled": "Cancelled"
+    },
+    "since": {
+      "paused": "Paused since {date}",
+      "cancelled": "Cancelled on {date}"
+    },
+    "subscriptionWhy": "Why? (optional)",
+    "historyTitle": "History ({count})",
+    "history": {
+      "created": "Added",
+      "startedAgain": "Started again",
+      "paused": "Paused",
+      "cancelled": "Cancelled",
+      "renewal": "Renewal date {from} → {to}",
+      "plan": "Plan {from} → {to}",
+      "price": "Price {from} → {to}",
+      "system": "System"
+    },
+    "renewalHint": "Reminders go 48 hours and 24 hours before to the team's HOD, AI Automation and Devang."
   },
   "groups": {
     "info": "Group info",

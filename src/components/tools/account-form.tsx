@@ -198,6 +198,7 @@ export function AccountForm({
             <Input maxLength={120} value={credits} onChange={(e) => setCredits(e.target.value)} />
           </Field>
         </div>
+        <p className="-mt-2 text-sm text-muted">{t("renewalHint")}</p>
         <Field label={t("managedBy")}>
           <Input
             maxLength={200}

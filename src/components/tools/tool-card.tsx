@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import type { Tool, ToolAccess, ToolAccount } from "@/server/tool-queries";
 import { formatPrice } from "./price";
+import { SubscriptionBadge, SubscriptionPanel } from "./subscription";
 
 export type ToolRow = {
   tool: Tool;
@@ -109,7 +110,10 @@ function AccountRow({
     <li className="flex flex-col gap-2 py-2.5">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="font-medium break-words">{account.label}</p>
+          <p className="flex flex-wrap items-center gap-2 font-medium break-words">
+            {account.label}
+            <SubscriptionBadge account={account} />
+          </p>
           {details.length > 0 && <p className="text-sm text-muted">{details.join(" · ")}</p>}
           {account.notes && keeper && (
             <p className="text-sm whitespace-pre-wrap text-muted">{account.notes}</p>
@@ -137,6 +141,8 @@ function AccountRow({
           </Button>
         )}
       </div>
+
+      {(keeper || seePrices) && <SubscriptionPanel account={account} keeper={keeper} />}
 
       {login ? (
         <div
