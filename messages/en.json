@@ -1167,7 +1167,12 @@
     "lookedAfterFilter": "Looked after by",
     "anyone": "Anyone",
     "accountDepartments": "Used by departments",
-    "accountDepartmentsHint": "Which department uses this account? Its HOD gets the renewal reminders."
+    "accountDepartmentsHint": "Which department uses this account? Its HOD gets the renewal reminders.",
+    "colTools": "Tools",
+    "colAccounts": "Accounts",
+    "colPerMonth": "Per month",
+    "total": "Total",
+    "spendingNote": "Only Active accounts count. An account used by 2 departments is split between them."
   },
   "groups": {
     "info": "Group info",
