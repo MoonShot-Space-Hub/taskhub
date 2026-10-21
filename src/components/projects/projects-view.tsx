@@ -1,26 +1,17 @@
 "use client";
 
 import { Archive, ChevronDown, Download, ExternalLink, Pencil, Plus, Search } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { archiveProjectAction } from "@/app/(app)/tasks/projects/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { workingDaysInclusive } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 import type { Project, ProjectStatus, ProjectTask, SubTask } from "@/server/projects";
 import { ProjectForms, type FormState } from "./project-forms";
-
-const TONE: Record<ProjectStatus, string> = {
-  not_started: "border-line bg-sunken text-text",
-  in_progress: "border-ink/40 bg-ink/10 text-ink",
-  blocked: "border-red/50 bg-red/10 text-red",
-  on_hold: "border-haldi/50 bg-haldi/10 text-haldi",
-  done: "border-green/50 bg-green/10 text-green",
-  cancelled: "border-line bg-sunken text-muted line-through",
-};
+import { DatesLine, STATUS_TONE, StatusTag } from "./status-tag";
 
 /** Status in words (colour is only a help). */
 export function StatusPill({ status }: { status: ProjectStatus }) {
@@ -29,7 +20,7 @@ export function StatusPill({ status }: { status: ProjectStatus }) {
     <span
       className={cn(
         "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold",
-        TONE[status],
+        STATUS_TONE[status],
       )}
     >
       {ts(status)}
@@ -216,7 +207,6 @@ function ProjectCard({
 }) {
   const t = useTranslations("projects");
   const te = useTranslations("errors");
-  const format = useFormatter();
   const [open, setOpen] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -228,9 +218,6 @@ function ProjectCard({
     .filter((d): d is string => Boolean(d))
     .sort();
   const ends = subs.map((s) => s.endDate).sort();
-  const day = (d: string) =>
-    format.dateTime(new Date(`${d}T00:00:00+05:30`), { day: "numeric", month: "short" });
-
   return (
     <li
       className={cn(
@@ -257,11 +244,18 @@ function ProjectCard({
             {[
               project.ownerId ? t("ownerValue", { name: names[project.ownerId] ?? "—" }) : "",
               t("taskCount", { count: project.tasks.length }),
-              starts[0] && ends.length ? `${day(starts[0])} → ${day(ends[ends.length - 1]!)}` : "",
             ]
               .filter(Boolean)
               .join(" · ")}
           </span>
+          <DatesLine
+            className="mt-1"
+            start={project.startDate ?? starts[0] ?? null}
+            end={project.endDate ?? ends[ends.length - 1] ?? null}
+            createdAt={project.createdAt}
+            finished={finished(project.status)}
+            today={today}
+          />
           {live > 0 && (
             <span className="mt-2 flex items-center gap-2">
               <span className="h-2 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden>
@@ -287,6 +281,10 @@ function ProjectCard({
 
       {open && (
         <>
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-semibold">{t("status")}:</span>
+            <StatusTag level="project" id={project.id} status={project.status} canEdit={canEdit} />
+          </p>
           {project.details && <p className="text-sm whitespace-pre-wrap">{project.details}</p>}
           {canEdit && (
             <div className="flex flex-wrap gap-1.5">
@@ -373,6 +371,11 @@ function TaskBlock({
 }) {
   const t = useTranslations("projects");
   const done = task.subTasks.filter((s) => s.status === "done").length;
+  const subStarts = task.subTasks
+    .map((s) => s.startDate)
+    .filter((d): d is string => Boolean(d))
+    .sort();
+  const subEnds = task.subTasks.map((s) => s.endDate).sort();
   return (
     <li className="rounded-xl border border-line">
       <div className="flex items-start gap-2 border-b border-line bg-sunken/50 px-3 py-2">
@@ -380,7 +383,7 @@ function TaskBlock({
           <p className="flex flex-wrap items-center gap-2 font-semibold">
             <span className="text-muted">{number}.</span>
             <span className="[overflow-wrap:anywhere]">{task.title}</span>
-            <StatusPill status={task.status} />
+            <StatusTag level="task" id={task.id} status={task.status} canEdit={canEdit} />
           </p>
           <p className="text-xs text-muted">
             {[
@@ -390,6 +393,13 @@ function TaskBlock({
               .filter(Boolean)
               .join(" · ")}
           </p>
+          <DatesLine
+            start={task.startDate ?? subStarts[0] ?? null}
+            end={task.endDate ?? subEnds[subEnds.length - 1] ?? null}
+            createdAt={task.createdAt}
+            finished={finished(task.status)}
+            today={today}
+          />
         </div>
         {canEdit && (
           <Button
@@ -446,25 +456,22 @@ function SubTaskRow({
   onEdit: () => void;
 }) {
   const t = useTranslations("projects");
-  const format = useFormatter();
   const { openTask } = useTaskSheet();
-  const late = !finished(sub.status) && sub.endDate < today;
-  const nod = workingDaysInclusive(sub.startDate, sub.endDate);
-  const day = (d: string) =>
-    format.dateTime(new Date(`${d}T00:00:00+05:30`), { day: "numeric", month: "short" });
   return (
     <li className={cn("flex items-start gap-2 px-3 py-2", dim && "opacity-50")}>
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2">
           <span className="font-medium [overflow-wrap:anywhere]">{sub.title}</span>
-          <StatusPill status={sub.status} />
-          {late && <span className="text-xs font-bold text-red">{t("late")}</span>}
+          <StatusTag level="sub" id={sub.id} status={sub.status} canEdit={canEdit} />
         </p>
-        <p className="text-xs text-muted">
-          {names[sub.ownerId] ?? "—"} · {sub.startDate ? day(sub.startDate) : "—"} →{" "}
-          {day(sub.endDate)}
-          {nod !== null && ` · ${t("nod", { count: nod })}`}
-        </p>
+        <p className="text-xs font-medium text-text">{names[sub.ownerId] ?? "—"}</p>
+        <DatesLine
+          start={sub.startDate}
+          end={sub.endDate}
+          createdAt={sub.createdAt}
+          finished={finished(sub.status)}
+          today={today}
+        />
       </div>
       <Button
         variant="ghost"

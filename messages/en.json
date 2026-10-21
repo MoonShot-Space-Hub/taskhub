@@ -1362,6 +1362,10 @@
     "ed": "End date (ED)",
     "nodLong": "{count, plural, one {# working day} other {# working days}} (NOD, Mon–Sat)",
     "nodHint": "NOD (number of working days) is counted from the dates.",
-    "subTaskHint": "The person gets this as a task with a reminder."
+    "subTaskHint": "The person gets this as a task with a reminder.",
+    "changeStatus": "Status: {status}. Tap to change",
+    "noStart": "no start date",
+    "noEnd": "no end date",
+    "addedOn": "added {date}"
   }
 }
