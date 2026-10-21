@@ -1366,6 +1366,8 @@
     "changeStatus": "Status: {status}. Tap to change",
     "noStart": "no start date",
     "noEnd": "no end date",
-    "addedOn": "added {date}"
+    "addedOn": "added {date}",
+    "levelProject": "Project",
+    "levelTask": "Task"
   }
 }

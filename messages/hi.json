@@ -1366,6 +1366,8 @@
     "changeStatus": "स्थिति: {status}. बदलने के लिए दबाएँ",
     "noStart": "शुरुआत की तारीख नहीं",
     "noEnd": "आख़िरी तारीख नहीं",
-    "addedOn": "{date} को जोड़ा"
+    "addedOn": "{date} को जोड़ा",
+    "levelProject": "प्रोजेक्ट",
+    "levelTask": "काम"
   }
 }
