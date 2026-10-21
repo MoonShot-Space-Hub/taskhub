@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChevronDown } from "lucide-react";
+import { CalendarDays, Check, ChevronDown } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -55,36 +55,63 @@ export function StatusTag({
   if (!canEdit) return <span className={cn(pill, STATUS_TONE[status])}>{ts(status)}</span>;
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-1">
+    <span className="relative inline-flex self-start">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
+        aria-haspopup="listbox"
         aria-label={t("changeStatus", { status: ts(current) })}
-        className={cn(pill, "min-h-7", STATUS_TONE[current])}
+        className={cn(pill, "min-h-8 px-2.5", STATUS_TONE[current])}
       >
         {ts(current)}
-        <ChevronDown className="size-3" aria-hidden />
+        <ChevronDown
+          className={cn("size-3.5 transition-transform", open && "rotate-180")}
+          aria-hidden
+        />
       </button>
-      {open &&
-        STATUS_ORDER.filter((s) => s !== current).map((s) => (
+      {open && (
+        <>
+          {/* Tap anywhere else to close. */}
           <button
-            key={s}
             type="button"
-            disabled={pending}
-            onClick={() => {
-              setOpen(false);
-              setShown(s);
-              startTransition(async () => {
-                const result = await setProjectStatusAction(level, id, s);
-                if (!result.ok) toast.error(te("generic"));
-              });
-            }}
-            className={cn(pill, "min-h-7 opacity-80 hover:opacity-100", STATUS_TONE[s])}
+            className="fixed inset-0 z-20 cursor-default"
+            aria-label={t("cancel")}
+            onClick={() => setOpen(false)}
+          />
+          <span
+            role="listbox"
+            className="absolute top-full left-0 z-30 mt-1 flex w-44 flex-col gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg"
           >
-            {ts(s)}
-          </button>
-        ))}
+            {STATUS_ORDER.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="option"
+                aria-selected={s === current}
+                disabled={pending}
+                onClick={() => {
+                  setOpen(false);
+                  if (s === current) return;
+                  setShown(s);
+                  startTransition(async () => {
+                    const result = await setProjectStatusAction(level, id, s);
+                    if (!result.ok) toast.error(te("generic"));
+                  });
+                }}
+                className={cn(
+                  "flex min-h-9 items-center justify-between rounded-lg border px-2.5 text-left text-sm font-semibold",
+                  STATUS_TONE[s],
+                  s === current && "ring-2 ring-ink/40",
+                )}
+              >
+                {ts(s)}
+                {s === current && <Check className="size-4" aria-hidden />}
+              </button>
+            ))}
+          </span>
+        </>
+      )}
     </span>
   );
 }

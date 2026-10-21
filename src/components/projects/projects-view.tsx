@@ -190,6 +190,31 @@ export function ProjectsView({
   );
 }
 
+/** A small progress bar with "x of y done" (in words, not only colour). */
+function Progress({ done, total, tone }: { done: number; total: number; tone: string }) {
+  const t = useTranslations("projects");
+  if (total === 0) return null;
+  return (
+    <span className="flex items-center gap-2">
+      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden>
+        <span
+          className={cn("block h-full rounded-full", tone)}
+          style={{ width: `${Math.round((done / total) * 100)}%` }}
+        />
+      </span>
+      <span className="shrink-0 text-xs font-semibold text-muted tabular-nums">
+        {t("doneOf", { done, total })}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * One project as a tree:
+ *   PROJECT (blue band)
+ *    ├── Task (blue line)
+ *    │     ├── Sub task (green line)
+ */
 function ProjectCard({
   project,
   canEdit,
@@ -218,31 +243,30 @@ function ProjectCard({
     .filter((d): d is string => Boolean(d))
     .sort();
   const ends = subs.map((s) => s.endDate).sort();
+
   return (
-    <li
-      className={cn(
-        "flex flex-col gap-3 rounded-2xl border bg-surface",
-        open ? "border-ink/40 p-4" : "border-line",
-      )}
-    >
+    <li className="overflow-hidden rounded-2xl border border-l-[6px] border-line border-l-ink bg-surface">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className={cn(
-          "flex w-full items-start gap-2 rounded-2xl text-left",
-          !open && "p-4 hover:bg-sunken",
-        )}
+        className="flex w-full items-start gap-2 p-3 text-left hover:bg-sunken/60 sm:p-4"
       >
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold text-muted">#{project.srNo}</span>
-            <span className="text-lg font-semibold [overflow-wrap:anywhere]">{project.name}</span>
-            <StatusPill status={project.status} />
+          <span className="flex items-center gap-2">
+            <span className="rounded-md bg-ink px-1.5 py-0.5 text-xs font-bold text-ink-foreground">
+              #{project.srNo}
+            </span>
+            <span className="text-xs font-semibold tracking-wide text-ink uppercase">
+              {t("levelProject")}
+            </span>
           </span>
-          <span className="mt-1 block text-sm text-muted">
+          <span className="mt-1 block text-lg leading-snug font-bold [overflow-wrap:anywhere]">
+            {project.name}
+          </span>
+          <span className="mt-0.5 block text-sm text-muted">
             {[
-              project.ownerId ? t("ownerValue", { name: names[project.ownerId] ?? "—" }) : "",
+              project.ownerId ? names[project.ownerId] : "",
               t("taskCount", { count: project.tasks.length }),
             ]
               .filter(Boolean)
@@ -256,19 +280,9 @@ function ProjectCard({
             finished={finished(project.status)}
             today={today}
           />
-          {live > 0 && (
-            <span className="mt-2 flex items-center gap-2">
-              <span className="h-2 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden>
-                <span
-                  className="block h-full bg-green"
-                  style={{ width: `${Math.round((done / live) * 100)}%` }}
-                />
-              </span>
-              <span className="text-xs font-semibold text-muted tabular-nums">
-                {t("doneOf", { done, total: live })}
-              </span>
-            </span>
-          )}
+          <span className="mt-2 block">
+            <Progress done={done} total={live} tone="bg-ink" />
+          </span>
         </span>
         <ChevronDown
           className={cn(
@@ -279,33 +293,38 @@ function ProjectCard({
         />
       </button>
 
+      <div className="flex items-center gap-2 border-t border-line px-3 py-2 sm:px-4">
+        <StatusTag level="project" id={project.id} status={project.status} canEdit={canEdit} />
+        {open && canEdit && (
+          <span className="ml-auto flex">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => onForm({ mode: "project", project })}
+              aria-label={t("editProject")}
+            >
+              <Pencil />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => setConfirmArchive(true)}
+              aria-label={t("archive")}
+            >
+              <Archive />
+            </Button>
+          </span>
+        )}
+      </div>
+
       {open && (
-        <>
-          <p className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-semibold">{t("status")}:</span>
-            <StatusTag level="project" id={project.id} status={project.status} canEdit={canEdit} />
-          </p>
-          {project.details && <p className="text-sm whitespace-pre-wrap">{project.details}</p>}
-          {canEdit && (
-            <div className="flex flex-wrap gap-1.5">
-              <Button size="sm" onClick={() => onForm({ mode: "task", projectId: project.id })}>
-                <Plus /> {t("addTask")}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => onForm({ mode: "project", project })}
-              >
-                <Pencil /> {t("editProject")}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setConfirmArchive(true)}>
-                <Archive /> {t("archive")}
-              </Button>
-            </div>
+        <div className="flex flex-col gap-3 border-t border-line px-3 pt-3 pb-4 sm:px-4">
+          {project.details && (
+            <p className="text-sm whitespace-pre-wrap text-muted">{project.details}</p>
           )}
           {confirmArchive && (
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-red/40 p-3">
-              <p className="w-full">{t("archiveConfirm")}</p>
+              <p className="w-full text-sm">{t("archiveConfirm")}</p>
               <Button
                 size="sm"
                 variant="danger"
@@ -325,10 +344,11 @@ function ProjectCard({
             </div>
           )}
 
+          {/* Tasks hang from the project on a blue line. */}
           {project.tasks.length === 0 ? (
             <p className="text-sm text-muted">{t("noTasks")}</p>
           ) : (
-            <ol className="flex flex-col gap-3">
+            <ol className="ml-1 flex flex-col gap-4 border-l-2 border-ink/40 pl-3 sm:ml-2 sm:pl-4">
               {project.tasks.map((task, i) => (
                 <TaskBlock
                   key={task.id}
@@ -344,7 +364,14 @@ function ProjectCard({
               ))}
             </ol>
           )}
-        </>
+          {canEdit && (
+            <div>
+              <Button size="sm" onClick={() => onForm({ mode: "task", projectId: project.id })}>
+                <Plus /> {t("addTask")}
+              </Button>
+            </div>
+          )}
+        </div>
       )}
     </li>
   );
@@ -371,28 +398,40 @@ function TaskBlock({
 }) {
   const t = useTranslations("projects");
   const done = task.subTasks.filter((s) => s.status === "done").length;
+  const live = task.subTasks.filter((s) => s.status !== "cancelled").length;
   const subStarts = task.subTasks
     .map((s) => s.startDate)
     .filter((d): d is string => Boolean(d))
     .sort();
   const subEnds = task.subTasks.map((s) => s.endDate).sort();
   return (
-    <li className="rounded-xl border border-line">
-      <div className="flex items-start gap-2 border-b border-line bg-sunken/50 px-3 py-2">
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 font-semibold">
-            <span className="text-muted">{number}.</span>
-            <span className="[overflow-wrap:anywhere]">{task.title}</span>
-            <StatusTag level="task" id={task.id} status={task.status} canEdit={canEdit} />
-          </p>
-          <p className="text-xs text-muted">
-            {[
-              task.ownerId ? t("ownerValue", { name: names[task.ownerId] ?? "—" }) : "",
-              task.subTasks.length ? t("doneOf", { done, total: task.subTasks.length }) : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+    <li className="relative">
+      {/* ├── branch from the project line */}
+      <span className="absolute top-6 -left-3 h-0.5 w-3 bg-ink/40 sm:-left-4 sm:w-4" aria-hidden />
+      <div className="rounded-xl border border-ink/25 bg-ink/[0.04]">
+        <div className="flex items-start gap-1 px-3 pt-2.5 pb-1">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold tracking-wide text-ink uppercase">
+              {t("levelTask")} {number}
+            </p>
+            <p className="leading-snug font-semibold [overflow-wrap:anywhere]">{task.title}</p>
+            {task.ownerId && (
+              <p className="text-xs font-semibold text-text">{names[task.ownerId] ?? "—"}</p>
+            )}
+          </div>
+          {canEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9"
+              onClick={() => onForm({ mode: "task", projectId, task })}
+              aria-label={t("editTask", { task: task.title })}
+            >
+              <Pencil />
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-col gap-1.5 px-3 pb-2.5">
           <DatesLine
             start={task.startDate ?? subStarts[0] ?? null}
             end={task.endDate ?? subEnds[subEnds.length - 1] ?? null}
@@ -400,41 +439,38 @@ function TaskBlock({
             finished={finished(task.status)}
             today={today}
           />
+          <StatusTag level="task" id={task.id} status={task.status} canEdit={canEdit} />
+          <Progress done={done} total={live} tone="bg-green" />
         </div>
-        {canEdit && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => onForm({ mode: "task", projectId, task })}
-            aria-label={t("editTask", { task: task.title })}
-          >
-            <Pencil />
-          </Button>
-        )}
       </div>
-      <ul className="divide-y divide-line">
-        {task.subTasks.map((s) => (
-          <SubTaskRow
-            key={s.id}
-            sub={s}
-            canEdit={canEdit}
-            names={names}
-            today={today}
-            dim={Boolean(highlight) && s.ownerId !== highlight}
-            onEdit={() => onForm({ mode: "sub", projectTaskId: task.id, sub: s })}
-          />
-        ))}
-      </ul>
-      {canEdit && (
-        <div className="px-3 py-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => onForm({ mode: "sub", projectTaskId: task.id })}
-          >
-            <Plus /> {t("addSubTask")}
-          </Button>
-        </div>
+
+      {/* Sub tasks hang from the task on a green line. */}
+      {(task.subTasks.length > 0 || canEdit) && (
+        <ul className="mt-2 ml-3 flex flex-col gap-2 border-l-2 border-green/50 pl-3">
+          {task.subTasks.map((s) => (
+            <SubTaskRow
+              key={s.id}
+              sub={s}
+              canEdit={canEdit}
+              names={names}
+              today={today}
+              dim={Boolean(highlight) && s.ownerId !== highlight}
+              onEdit={() => onForm({ mode: "sub", projectTaskId: task.id, sub: s })}
+            />
+          ))}
+          {canEdit && (
+            <li className="relative">
+              <span className="absolute top-1/2 -left-3 h-0.5 w-3 bg-green/50" aria-hidden />
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onForm({ mode: "sub", projectTaskId: task.id })}
+              >
+                <Plus /> {t("addSubTask")}
+              </Button>
+            </li>
+          )}
+        </ul>
       )}
     </li>
   );
@@ -458,39 +494,47 @@ function SubTaskRow({
   const t = useTranslations("projects");
   const { openTask } = useTaskSheet();
   return (
-    <li className={cn("flex items-start gap-2 px-3 py-2", dim && "opacity-50")}>
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2">
-          <span className="font-medium [overflow-wrap:anywhere]">{sub.title}</span>
+    <li className={cn("relative", dim && "opacity-50")}>
+      {/* └── branch from the task line */}
+      <span className="absolute top-5 -left-3 h-0.5 w-3 bg-green/50" aria-hidden />
+      <div className="rounded-lg border border-l-4 border-line border-l-green/60 bg-surface">
+        <div className="flex items-start gap-1 pt-2 pr-1 pl-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm leading-snug font-medium [overflow-wrap:anywhere]">{sub.title}</p>
+            <p className="text-xs font-semibold text-text">{names[sub.ownerId] ?? "—"}</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-9"
+            onClick={() => openTask(sub.id)}
+            aria-label={t("openTask", { task: sub.title })}
+          >
+            <ExternalLink />
+          </Button>
+          {canEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9"
+              onClick={onEdit}
+              aria-label={t("editSubTask", { task: sub.title })}
+            >
+              <Pencil />
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-col gap-1.5 px-3 pb-2">
+          <DatesLine
+            start={sub.startDate}
+            end={sub.endDate}
+            createdAt={sub.createdAt}
+            finished={finished(sub.status)}
+            today={today}
+          />
           <StatusTag level="sub" id={sub.id} status={sub.status} canEdit={canEdit} />
-        </p>
-        <p className="text-xs font-medium text-text">{names[sub.ownerId] ?? "—"}</p>
-        <DatesLine
-          start={sub.startDate}
-          end={sub.endDate}
-          createdAt={sub.createdAt}
-          finished={finished(sub.status)}
-          today={today}
-        />
+        </div>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => openTask(sub.id)}
-        aria-label={t("openTask", { task: sub.title })}
-      >
-        <ExternalLink />
-      </Button>
-      {canEdit && (
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onEdit}
-          aria-label={t("editSubTask", { task: sub.title })}
-        >
-          <Pencil />
-        </Button>
-      )}
     </li>
   );
 }
