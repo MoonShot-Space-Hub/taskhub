@@ -96,6 +96,8 @@ test("downloads, tool logins and My Notes need signing in", async ({ request }) 
     "/print/notes",
     "/api/notes/files/00000000-0000-0000-0000-000000000000",
     "/messages/starred",
+    "/tasks/projects",
+    "/api/projects/export",
   ]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(307);
