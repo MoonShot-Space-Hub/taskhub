@@ -1,0 +1,40 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { z } from "zod";
+import { getCurrentEmployee } from "@/lib/session";
+import {
+  archiveProject,
+  archiveProjectTask,
+  saveProject,
+  saveProjectTask,
+  saveSubTask,
+  type projectInput,
+  type projectTaskInput,
+  type subTaskInput,
+} from "@/server/projects";
+
+function refresh<T extends { ok: boolean }>(result: T): T {
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function saveProjectAction(input: z.input<typeof projectInput>) {
+  return refresh(await saveProject(await getCurrentEmployee(), input));
+}
+
+export async function archiveProjectAction(projectId: string) {
+  return refresh(await archiveProject(await getCurrentEmployee(), projectId));
+}
+
+export async function saveProjectTaskAction(input: z.input<typeof projectTaskInput>) {
+  return refresh(await saveProjectTask(await getCurrentEmployee(), input));
+}
+
+export async function archiveProjectTaskAction(id: string) {
+  return refresh(await archiveProjectTask(await getCurrentEmployee(), id));
+}
+
+export async function saveSubTaskAction(input: z.input<typeof subTaskInput>) {
+  return refresh(await saveSubTask(await getCurrentEmployee(), input));
+}

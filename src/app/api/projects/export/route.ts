@@ -1,0 +1,82 @@
+import { NextResponse } from "next/server";
+import { getTranslations } from "next-intl/server";
+import { workingDaysInclusive } from "@/lib/projects";
+import { getCurrentEmployee } from "@/lib/session";
+import { buildXlsx } from "@/lib/xlsx";
+import { loadDirectory } from "@/server/directory";
+import { loadProjects } from "@/server/projects";
+
+/**
+ * Excel of Projects in the AI Automation team's own column order:
+ *   Projects: SR NO · PROJECT · TASKS · OWNER · STATUS
+ *   Work:     TEAM · DATE · SR NO · PROJECT · TASKS · SUB TASKS · SD · ED · NOD · STATUS · DONE BY
+ */
+export async function GET() {
+  const me = await getCurrentEmployee();
+  const { canSee, teamId, projects } = await loadProjects(me);
+  if (!canSee) return new NextResponse(null, { status: 404 });
+  const ts = await getTranslations("status");
+  const { teams, people } = await loadDirectory();
+  const name = (id: string | null) => (id ? (people.find((p) => p.id === id)?.name ?? "") : "");
+  const teamName = teams.find((x) => x.id === teamId)?.name ?? "";
+
+  const projectRows = projects.flatMap((p) =>
+    p.tasks.length
+      ? p.tasks.map((task) => [
+          p.srNo,
+          p.name,
+          task.title,
+          name(task.ownerId || p.ownerId),
+          ts(task.status),
+        ])
+      : [[p.srNo, p.name, "", name(p.ownerId), ts(p.status)]],
+  );
+  const workRows = projects.flatMap((p) =>
+    p.tasks.flatMap((task) =>
+      task.subTasks.map((s) => [
+        teamName,
+        s.createdAt.slice(0, 10),
+        p.srNo,
+        p.name,
+        task.title,
+        s.title,
+        s.startDate ?? "",
+        s.endDate,
+        workingDaysInclusive(s.startDate, s.endDate),
+        ts(s.status),
+        name(s.ownerId),
+      ]),
+    ),
+  );
+
+  const bytes = buildXlsx([
+    { name: "Projects", rows: [["SR NO", "PROJECT", "TASKS", "OWNER", "STATUS"], ...projectRows] },
+    {
+      name: "Work",
+      rows: [
+        [
+          "TEAM",
+          "DATE",
+          "SR NO",
+          "PROJECT",
+          "TASKS",
+          "SUB TASKS",
+          "SD",
+          "ED",
+          "NOD",
+          "STATUS",
+          "DONE BY",
+        ],
+        ...workRows,
+      ],
+    },
+  ]);
+  const today = new Date().toISOString().slice(0, 10);
+  return new NextResponse(bytes as unknown as BodyInit, {
+    headers: {
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="TaskHub-Projects-${today}.xlsx"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}

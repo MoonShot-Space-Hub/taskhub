@@ -1,0 +1,385 @@
+import "server-only";
+import { z } from "zod";
+import { istDate } from "@/lib/dates";
+import { taskLink } from "@/lib/notifications";
+import { canSeeProjects, isProjectsMember } from "@/lib/projects";
+import type { CurrentEmployee } from "@/lib/session";
+import { createServiceClient } from "@/lib/supabase/admin";
+import { notify } from "./notify";
+import { loadPeopleFacts } from "./people-facts";
+
+/**
+ * Projects (AI Automation): Project → Tasks → Sub tasks. Sub tasks are real tasks
+ * (tasks.project_task_id), so they show in the person's Tasks tab, get reminders and
+ * "Mark done" updates the project. Only the projects team writes; the Manager, Admins
+ * and the Super Admin can read. Writes: zod → rules → service-role client (actor header).
+ */
+
+export type ProjectError =
+  "notAllowed" | "notFound" | "titleRequired" | "personRequired" | "dates" | "generic";
+export type ProjectResult = { ok: true; id?: string } | { ok: false; error: ProjectError };
+
+type Db = ReturnType<typeof createServiceClient>;
+const uuid = z.uuid();
+const STATUSES = ["not_started", "in_progress", "blocked", "on_hold", "done", "cancelled"] as const;
+export type ProjectStatus = (typeof STATUSES)[number];
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export async function projectsTeamId(db: Db): Promise<string | null> {
+  const { data } = await db
+    .from("app_settings")
+    .select("value")
+    .eq("key", "projects_team")
+    .maybeSingle<{ value: string }>();
+  return typeof data?.value === "string" && uuid.safeParse(data.value).success ? data.value : null;
+}
+
+/** The actor may write, and every named person is in the projects team. */
+async function check(db: Db, actor: CurrentEmployee, people: (string | null)[]) {
+  const teamId = await projectsTeamId(db);
+  if (!isProjectsMember(actor, teamId)) return { ok: false as const, error: "notAllowed" as const };
+  const ids = people.filter((x): x is string => Boolean(x));
+  if (ids.length) {
+    const facts = await loadPeopleFacts(db, ids);
+    if (ids.some((id) => !facts.get(id) || !isProjectsMember(facts.get(id)!, teamId))) {
+      return { ok: false as const, error: "personRequired" as const };
+    }
+  }
+  return { ok: true as const, teamId: teamId! };
+}
+
+function fail(what: string, message?: string): { ok: false; error: ProjectError } {
+  console.error(`Could not ${what}:`, message);
+  return { ok: false, error: "generic" };
+}
+
+function firstError(error: z.ZodError): ProjectError {
+  const message = error.issues[0]?.message;
+  return message === "titleRequired" || message === "personRequired" ? message : "generic";
+}
+
+// ---------------------------------------------------------------------------
+// Project
+// ---------------------------------------------------------------------------
+
+export const projectInput = z.object({
+  id: uuid.nullable().default(null),
+  name: z.string().trim().min(1, "titleRequired").max(200),
+  details: z.string().trim().max(2000).default(""),
+  ownerId: uuid.nullable().default(null),
+  status: z.enum(STATUSES).default("not_started"),
+});
+
+export async function saveProject(
+  actor: CurrentEmployee,
+  raw: z.input<typeof projectInput>,
+): Promise<ProjectResult> {
+  const parsed = projectInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const input = parsed.data;
+  const db = createServiceClient(actor.id);
+  const allowed = await check(db, actor, [input.ownerId]);
+  if (!allowed.ok) return allowed;
+  const row = {
+    name: input.name,
+    details: input.details,
+    owner_id: input.ownerId,
+    status: input.status,
+  };
+  const { data, error } = input.id
+    ? await db
+        .from("projects")
+        .update(row)
+        .eq("id", input.id)
+        .is("archived_at", null)
+        .select("id")
+        .maybeSingle<{ id: string }>()
+    : await db
+        .from("projects")
+        .insert({ ...row, created_by: actor.id })
+        .select("id")
+        .single<{ id: string }>();
+  if (error) return fail("save project", error.message);
+  if (!data) return { ok: false, error: "notFound" };
+  return { ok: true, id: data.id };
+}
+
+export async function archiveProject(
+  actor: CurrentEmployee,
+  projectId: string,
+): Promise<ProjectResult> {
+  if (!uuid.safeParse(projectId).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const allowed = await check(db, actor, []);
+  if (!allowed.ok) return allowed;
+  const { data } = await db
+    .from("projects")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", projectId)
+    .is("archived_at", null)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+// ---------------------------------------------------------------------------
+// Task of a project
+// ---------------------------------------------------------------------------
+
+export const projectTaskInput = z.object({
+  id: uuid.nullable().default(null),
+  projectId: uuid,
+  title: z.string().trim().min(1, "titleRequired").max(300),
+  ownerId: uuid.nullable().default(null),
+  status: z.enum(STATUSES).default("not_started"),
+});
+
+export async function saveProjectTask(
+  actor: CurrentEmployee,
+  raw: z.input<typeof projectTaskInput>,
+): Promise<ProjectResult> {
+  const parsed = projectTaskInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const input = parsed.data;
+  const db = createServiceClient(actor.id);
+  const allowed = await check(db, actor, [input.ownerId]);
+  if (!allowed.ok) return allowed;
+  const { data: project } = await db
+    .from("projects")
+    .select("id")
+    .eq("id", input.projectId)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (!project) return { ok: false, error: "notFound" };
+
+  const row = { title: input.title, owner_id: input.ownerId, status: input.status };
+  if (input.id) {
+    const { data, error } = await db
+      .from("project_tasks")
+      .update(row)
+      .eq("id", input.id)
+      .eq("project_id", input.projectId)
+      .select("id");
+    if (error) return fail("save project task", error.message);
+    return data?.length ? { ok: true, id: input.id } : { ok: false, error: "notFound" };
+  }
+  const { count } = await db
+    .from("project_tasks")
+    .select("id", { count: "exact", head: true })
+    .eq("project_id", input.projectId);
+  const { data, error } = await db
+    .from("project_tasks")
+    .insert({ ...row, project_id: input.projectId, position: count ?? 0, created_by: actor.id })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !data) return fail("add project task", error?.message);
+  return { ok: true, id: data.id };
+}
+
+export async function archiveProjectTask(
+  actor: CurrentEmployee,
+  id: string,
+): Promise<ProjectResult> {
+  if (!uuid.safeParse(id).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const allowed = await check(db, actor, []);
+  if (!allowed.ok) return allowed;
+  const { data } = await db
+    .from("project_tasks")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("archived_at", null)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+// ---------------------------------------------------------------------------
+// Sub task = a real task (person, start date SD, end date ED, status)
+// ---------------------------------------------------------------------------
+
+export const subTaskInput = z.object({
+  id: uuid.nullable().default(null),
+  projectTaskId: uuid,
+  title: z.string().trim().min(1, "titleRequired").max(300),
+  ownerId: z.uuid("personRequired"),
+  startDate: isoDate,
+  endDate: isoDate,
+  status: z.enum(STATUSES).default("not_started"),
+});
+
+export async function saveSubTask(
+  actor: CurrentEmployee,
+  raw: z.input<typeof subTaskInput>,
+): Promise<ProjectResult> {
+  const parsed = subTaskInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const input = parsed.data;
+  if (input.endDate < input.startDate) return { ok: false, error: "dates" };
+  const db = createServiceClient(actor.id);
+  const allowed = await check(db, actor, [input.ownerId]);
+  if (!allowed.ok) return allowed;
+
+  const { data: parent } = await db
+    .from("project_tasks")
+    .select("id, title, project:projects!inner(name, archived_at)")
+    .eq("id", input.projectTaskId)
+    .is("archived_at", null)
+    .maybeSingle<{
+      id: string;
+      title: string;
+      project: { name: string; archived_at: string | null };
+    }>();
+  if (!parent || parent.project.archived_at) return { ok: false, error: "notFound" };
+
+  const row = {
+    title: input.title,
+    owner_id: input.ownerId,
+    team_id: allowed.teamId,
+    start_date: input.startDate,
+    due_date: input.endDate,
+    status: input.status,
+  };
+
+  if (input.id) {
+    const { data: before } = await db
+      .from("tasks")
+      .select("id, owner_id, project_task_id")
+      .eq("id", input.id)
+      .maybeSingle<{ id: string; owner_id: string; project_task_id: string | null }>();
+    if (!before || before.project_task_id !== input.projectTaskId)
+      return { ok: false, error: "notFound" };
+    const { error } = await db.from("tasks").update(row).eq("id", input.id);
+    if (error) return fail("save sub task", error.message);
+    if (before.owner_id !== input.ownerId) {
+      await notify(db, actor.id, [
+        {
+          to: input.ownerId,
+          kind: "task_assigned",
+          link: taskLink(input.id),
+          params: { from: actor.name, task: input.title, date: input.endDate },
+        },
+      ]);
+    }
+    return { ok: true, id: input.id };
+  }
+
+  if (input.endDate < istDate()) return { ok: false, error: "dates" };
+  const { data, error } = await db
+    .from("tasks")
+    .insert({
+      ...row,
+      created_by: actor.id,
+      project_task_id: input.projectTaskId,
+      details: `${parent.project.name} › ${parent.title}`,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !data) return fail("add sub task", error?.message);
+  if (input.ownerId !== actor.id) {
+    await notify(db, actor.id, [
+      {
+        to: input.ownerId,
+        kind: "task_assigned",
+        link: taskLink(data.id),
+        params: { from: actor.name, task: input.title, date: input.endDate },
+      },
+    ]);
+  }
+  return { ok: true, id: data.id };
+}
+
+// ---------------------------------------------------------------------------
+// Read (after the permission check; sub tasks of every person in the team)
+// ---------------------------------------------------------------------------
+
+export type SubTask = {
+  id: string;
+  code: string;
+  title: string;
+  ownerId: string;
+  startDate: string | null;
+  endDate: string;
+  status: ProjectStatus;
+  createdAt: string;
+};
+export type ProjectTask = {
+  id: string;
+  title: string;
+  ownerId: string | null;
+  status: ProjectStatus;
+  subTasks: SubTask[];
+};
+export type Project = {
+  id: string;
+  srNo: number;
+  name: string;
+  details: string;
+  ownerId: string | null;
+  status: ProjectStatus;
+  createdAt: string;
+  tasks: ProjectTask[];
+};
+
+export async function loadProjects(
+  me: CurrentEmployee,
+): Promise<{ canSee: boolean; canEdit: boolean; teamId: string | null; projects: Project[] }> {
+  const db = createServiceClient(me.id);
+  const teamId = await projectsTeamId(db);
+  if (!canSeeProjects(me, teamId)) return { canSee: false, canEdit: false, teamId, projects: [] };
+
+  const [{ data: projects }, { data: tasks }, { data: subs }] = await Promise.all([
+    db
+      .from("projects")
+      .select("id, sr_no, name, details, owner_id, status, created_at")
+      .is("archived_at", null)
+      .order("sr_no"),
+    db
+      .from("project_tasks")
+      .select("id, project_id, title, owner_id, status, position")
+      .is("archived_at", null)
+      .order("position"),
+    db
+      .from("tasks")
+      .select(
+        "id, code, title, owner_id, start_date, due_date, status, created_at, project_task_id",
+      )
+      .not("project_task_id", "is", null)
+      .neq("status", "cancelled")
+      .order("start_date", { nullsFirst: true })
+      .limit(5000),
+  ]);
+
+  return {
+    canSee: true,
+    canEdit: isProjectsMember(me, teamId),
+    teamId,
+    projects: (projects ?? []).map((p) => ({
+      id: p.id as string,
+      srNo: Number(p.sr_no),
+      name: p.name as string,
+      details: p.details as string,
+      ownerId: p.owner_id as string | null,
+      status: p.status as ProjectStatus,
+      createdAt: p.created_at as string,
+      tasks: (tasks ?? [])
+        .filter((t) => t.project_id === p.id)
+        .map((t) => ({
+          id: t.id as string,
+          title: t.title as string,
+          ownerId: t.owner_id as string | null,
+          status: t.status as ProjectStatus,
+          subTasks: (subs ?? [])
+            .filter((s) => s.project_task_id === t.id)
+            .map((s) => ({
+              id: s.id as string,
+              code: s.code as string,
+              title: s.title as string,
+              ownerId: s.owner_id as string,
+              startDate: s.start_date as string | null,
+              endDate: s.due_date as string,
+              status: s.status as ProjectStatus,
+              createdAt: s.created_at as string,
+            })),
+        })),
+    })),
+  };
+}
