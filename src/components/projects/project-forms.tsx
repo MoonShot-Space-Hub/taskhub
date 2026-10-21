@@ -121,6 +121,42 @@ function StatusSelect({
   );
 }
 
+/** Start / end date pickers with the working days (NOD) under them. */
+function DatesFields({
+  start,
+  end,
+  onStart,
+  onEnd,
+}: {
+  start: string;
+  end: string;
+  onStart: (v: string) => void;
+  onEnd: (v: string) => void;
+}) {
+  const t = useTranslations("projects");
+  const nod = workingDaysInclusive(start || null, end || null);
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label={t("sd")}>
+          <Input type="date" value={start} onChange={(e) => onStart(e.target.value)} />
+        </Field>
+        <Field label={t("ed")}>
+          <Input
+            type="date"
+            min={start || undefined}
+            value={end}
+            onChange={(e) => onEnd(e.target.value)}
+          />
+        </Field>
+      </div>
+      <p className="-mt-2 text-sm text-muted">
+        {nod !== null ? t("nodLong", { count: nod }) : t("nodHint")}
+      </p>
+    </>
+  );
+}
+
 function ProjectForm({
   project,
   team,
@@ -134,6 +170,8 @@ function ProjectForm({
   const [name, setName] = useState(project?.name ?? "");
   const [details, setDetails] = useState(project?.details ?? "");
   const [ownerId, setOwnerId] = useState(project?.ownerId ?? "");
+  const [startDate, setStartDate] = useState(project?.startDate ?? "");
+  const [endDate, setEndDate] = useState(project?.endDate ?? "");
   const [status, setStatus] = useState<ProjectStatus>(project?.status ?? "not_started");
   const { error, pending, run } = useSave(onClose);
   return (
@@ -153,6 +191,8 @@ function ProjectForm({
               details,
               ownerId: ownerId || null,
               status,
+              startDate: startDate || null,
+              endDate: endDate || null,
             }),
           );
         }}
@@ -172,6 +212,7 @@ function ProjectForm({
         <Field label={t("status")}>
           <StatusSelect value={status} onChange={setStatus} />
         </Field>
+        <DatesFields start={startDate} end={endDate} onStart={setStartDate} onEnd={setEndDate} />
         <Field label={t("details")}>
           <Textarea value={details} maxLength={2000} onChange={(e) => setDetails(e.target.value)} />
         </Field>
@@ -198,6 +239,8 @@ function TaskForm({
   const t = useTranslations("projects");
   const [title, setTitle] = useState(task?.title ?? "");
   const [ownerId, setOwnerId] = useState(task?.ownerId ?? "");
+  const [startDate, setStartDate] = useState(task?.startDate ?? "");
+  const [endDate, setEndDate] = useState(task?.endDate ?? "");
   const [status, setStatus] = useState<ProjectStatus>(task?.status ?? "not_started");
   const [confirmArchive, setConfirmArchive] = useState(false);
   const { error, pending, run } = useSave(onClose);
@@ -218,6 +261,8 @@ function TaskForm({
               title,
               ownerId: ownerId || null,
               status,
+              startDate: startDate || null,
+              endDate: endDate || null,
             }),
           );
         }}
@@ -237,6 +282,7 @@ function TaskForm({
         <Field label={t("status")}>
           <StatusSelect value={status} onChange={setStatus} />
         </Field>
+        <DatesFields start={startDate} end={endDate} onStart={setStartDate} onEnd={setEndDate} />
         {error && <ErrorText>{error}</ErrorText>}
         <Button type="submit" size="lg" block disabled={pending || !title.trim()}>
           <Save /> {t("save")}

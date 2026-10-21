@@ -8,7 +8,7 @@ import { loadProjects } from "@/server/projects";
 
 /**
  * Excel of Projects in the AI Automation team's own column order:
- *   Projects: SR NO · PROJECT · TASKS · OWNER · STATUS
+ *   Projects: SR NO · PROJECT · TASKS · OWNER · STATUS · SD · ED · NOD · DATE
  *   Work:     TEAM · DATE · SR NO · PROJECT · TASKS · SUB TASKS · SD · ED · NOD · STATUS · DONE BY
  */
 export async function GET() {
@@ -28,8 +28,24 @@ export async function GET() {
           task.title,
           name(task.ownerId || p.ownerId),
           ts(task.status),
+          task.startDate ?? "",
+          task.endDate ?? "",
+          workingDaysInclusive(task.startDate, task.endDate),
+          task.createdAt.slice(0, 10),
         ])
-      : [[p.srNo, p.name, "", name(p.ownerId), ts(p.status)]],
+      : [
+          [
+            p.srNo,
+            p.name,
+            "",
+            name(p.ownerId),
+            ts(p.status),
+            p.startDate ?? "",
+            p.endDate ?? "",
+            workingDaysInclusive(p.startDate, p.endDate),
+            p.createdAt.slice(0, 10),
+          ],
+        ],
   );
   const workRows = projects.flatMap((p) =>
     p.tasks.flatMap((task) =>
@@ -50,7 +66,13 @@ export async function GET() {
   );
 
   const bytes = buildXlsx([
-    { name: "Projects", rows: [["SR NO", "PROJECT", "TASKS", "OWNER", "STATUS"], ...projectRows] },
+    {
+      name: "Projects",
+      rows: [
+        ["SR NO", "PROJECT", "TASKS", "OWNER", "STATUS", "SD", "ED", "NOD", "DATE"],
+        ...projectRows,
+      ],
+    },
     {
       name: "Work",
       rows: [

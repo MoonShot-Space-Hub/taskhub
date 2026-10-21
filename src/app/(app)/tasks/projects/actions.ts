@@ -9,6 +9,8 @@ import {
   saveProject,
   saveProjectTask,
   saveSubTask,
+  setProjectStatus,
+  type ProjectStatus,
   type projectInput,
   type projectTaskInput,
   type subTaskInput,
@@ -37,4 +39,12 @@ export async function archiveProjectTaskAction(id: string) {
 
 export async function saveSubTaskAction(input: z.input<typeof subTaskInput>) {
   return refresh(await saveSubTask(await getCurrentEmployee(), input));
+}
+
+export async function setProjectStatusAction(
+  level: "project" | "task" | "sub",
+  id: string,
+  status: ProjectStatus,
+) {
+  return refresh(await setProjectStatus(await getCurrentEmployee(), level, id, status));
 }

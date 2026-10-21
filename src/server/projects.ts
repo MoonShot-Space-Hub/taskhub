@@ -68,7 +68,12 @@ export const projectInput = z.object({
   details: z.string().trim().max(2000).default(""),
   ownerId: uuid.nullable().default(null),
   status: z.enum(STATUSES).default("not_started"),
+  startDate: isoDate.nullable().default(null),
+  endDate: isoDate.nullable().default(null),
 });
+
+const datesOk = (d: { startDate: string | null; endDate: string | null }) =>
+  !d.startDate || !d.endDate || d.endDate >= d.startDate;
 
 export async function saveProject(
   actor: CurrentEmployee,
@@ -77,6 +82,7 @@ export async function saveProject(
   const parsed = projectInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const input = parsed.data;
+  if (!datesOk(input)) return { ok: false, error: "dates" };
   const db = createServiceClient(actor.id);
   const allowed = await check(db, actor, [input.ownerId]);
   if (!allowed.ok) return allowed;
@@ -85,6 +91,8 @@ export async function saveProject(
     details: input.details,
     owner_id: input.ownerId,
     status: input.status,
+    start_date: input.startDate,
+    end_date: input.endDate,
   };
   const { data, error } = input.id
     ? await db
@@ -131,6 +139,8 @@ export const projectTaskInput = z.object({
   title: z.string().trim().min(1, "titleRequired").max(300),
   ownerId: uuid.nullable().default(null),
   status: z.enum(STATUSES).default("not_started"),
+  startDate: isoDate.nullable().default(null),
+  endDate: isoDate.nullable().default(null),
 });
 
 export async function saveProjectTask(
@@ -151,7 +161,14 @@ export async function saveProjectTask(
     .maybeSingle();
   if (!project) return { ok: false, error: "notFound" };
 
-  const row = { title: input.title, owner_id: input.ownerId, status: input.status };
+  if (!datesOk(input)) return { ok: false, error: "dates" };
+  const row = {
+    title: input.title,
+    owner_id: input.ownerId,
+    status: input.status,
+    start_date: input.startDate,
+    end_date: input.endDate,
+  };
   if (input.id) {
     const { data, error } = await db
       .from("project_tasks")
@@ -288,6 +305,32 @@ export async function saveSubTask(
 }
 
 // ---------------------------------------------------------------------------
+// One-tap status tag (project, task or sub task)
+// ---------------------------------------------------------------------------
+
+export async function setProjectStatus(
+  actor: CurrentEmployee,
+  level: "project" | "task" | "sub",
+  id: string,
+  status: ProjectStatus,
+): Promise<ProjectResult> {
+  if (!uuid.safeParse(id).success || !STATUSES.includes(status))
+    return { ok: false, error: "generic" };
+  const db = createServiceClient(actor.id);
+  const allowed = await check(db, actor, []);
+  if (!allowed.ok) return allowed;
+  const query =
+    level === "project"
+      ? db.from("projects").update({ status }).eq("id", id).is("archived_at", null)
+      : level === "task"
+        ? db.from("project_tasks").update({ status }).eq("id", id).is("archived_at", null)
+        : db.from("tasks").update({ status }).eq("id", id).not("project_task_id", "is", null);
+  const { data, error } = await query.select("id");
+  if (error) return fail("change status", error.message);
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+// ---------------------------------------------------------------------------
 // Read (after the permission check; sub tasks of every person in the team)
 // ---------------------------------------------------------------------------
 
@@ -306,6 +349,9 @@ export type ProjectTask = {
   title: string;
   ownerId: string | null;
   status: ProjectStatus;
+  startDate: string | null;
+  endDate: string | null;
+  createdAt: string;
   subTasks: SubTask[];
 };
 export type Project = {
@@ -315,6 +361,8 @@ export type Project = {
   details: string;
   ownerId: string | null;
   status: ProjectStatus;
+  startDate: string | null;
+  endDate: string | null;
   createdAt: string;
   tasks: ProjectTask[];
 };
@@ -329,12 +377,12 @@ export async function loadProjects(
   const [{ data: projects }, { data: tasks }, { data: subs }] = await Promise.all([
     db
       .from("projects")
-      .select("id, sr_no, name, details, owner_id, status, created_at")
+      .select("id, sr_no, name, details, owner_id, status, start_date, end_date, created_at")
       .is("archived_at", null)
       .order("sr_no"),
     db
       .from("project_tasks")
-      .select("id, project_id, title, owner_id, status, position")
+      .select("id, project_id, title, owner_id, status, position, start_date, end_date, created_at")
       .is("archived_at", null)
       .order("position"),
     db
@@ -359,6 +407,8 @@ export async function loadProjects(
       details: p.details as string,
       ownerId: p.owner_id as string | null,
       status: p.status as ProjectStatus,
+      startDate: p.start_date as string | null,
+      endDate: p.end_date as string | null,
       createdAt: p.created_at as string,
       tasks: (tasks ?? [])
         .filter((t) => t.project_id === p.id)
@@ -367,6 +417,9 @@ export async function loadProjects(
           title: t.title as string,
           ownerId: t.owner_id as string | null,
           status: t.status as ProjectStatus,
+          startDate: t.start_date as string | null,
+          endDate: t.end_date as string | null,
+          createdAt: t.created_at as string,
           subTasks: (subs ?? [])
             .filter((s) => s.project_task_id === t.id)
             .map((s) => ({
