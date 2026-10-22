@@ -1340,9 +1340,9 @@
     "doneOf": "{total} में से {done} पूरे",
     "addTask": "काम जोड़ें",
     "editProject": "प्रोजेक्ट बदलें",
-    "archive": "आर्काइव करें",
-    "archiveConfirm": "यह प्रोजेक्ट आर्काइव करें? कुछ भी डिलीट नहीं होता।",
-    "archiveYes": "हाँ, आर्काइव करें",
+    "archive": "प्रोजेक्ट डिलीट करें",
+    "archiveConfirm": "यह प्रोजेक्ट डिलीट करें? यह आर्काइव में जाएगा और वहाँ से वापस लाया जा सकता है।",
+    "archiveYes": "हाँ, डिलीट करें",
     "cancel": "रद्द करें",
     "noTasks": "अभी कोई काम नहीं।",
     "editTask": "{task} काम बदलें",
@@ -1367,8 +1367,8 @@
     "save": "सेव करें",
     "editTaskTitle": "काम बदलें",
     "taskName": "काम",
-    "archiveTaskConfirm": "यह काम आर्काइव करें? उप-काम हर व्यक्ति के Tasks में रहेंगे।",
-    "archiveTask": "यह काम आर्काइव करें",
+    "archiveTaskConfirm": "यह काम डिलीट करें? यह आर्काइव में जाएगा और वापस लाया जा सकता है। इसके उप-काम हर व्यक्ति के Tasks में रहेंगे।",
+    "archiveTask": "यह काम डिलीट करें",
     "editSubTaskTitle": "उप-काम बदलें",
     "subTaskName": "उप-काम",
     "doneBy": "कौन करेगा",
@@ -1411,7 +1411,11 @@
       "ed": "ED",
       "nod": "NOD",
       "status": "स्थिति"
-    }
+    },
+    "pagesLabel": "पेज",
+    "prevPage": "पिछला",
+    "nextPage": "अगला",
+    "pageOf": "पेज {page} / {pages}"
   },
   "purge": {
     "delete": "हमेशा के लिए हटाएँ",

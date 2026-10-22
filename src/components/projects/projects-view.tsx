@@ -1,8 +1,9 @@
 "use client";
 
 import {
-  Archive,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   LayoutList,
@@ -10,6 +11,7 @@ import {
   Plus,
   Search,
   Table2,
+  Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore, useTransition } from "react";
@@ -53,6 +55,9 @@ function readView(): "cards" | "table" {
   }
 }
 
+/** Projects per page (owner: 10). */
+const PAGE_SIZE = 10;
+
 const finished = (s: ProjectStatus) => s === "done" || s === "cancelled";
 
 function allSubs(p: Project) {
@@ -80,6 +85,7 @@ export function ProjectsView({
   const [person, setPerson] = useState("");
   const [show, setShow] = useState<"open" | "done" | "all">("open");
   const [form, setForm] = useState<FormState>(null);
+  const [page, setPage] = useState(0);
   // Cards (tree) or Table (like the team's Excel). Remembered on this device.
   const view = useSyncExternalStore(subscribeView, readView, () => "cards" as const);
   const chooseView = (v: "cards" | "table") => {
@@ -112,6 +118,14 @@ export function ProjectsView({
       )
     );
   });
+
+  const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const current = Math.min(page, pages - 1); // filters can shrink the list
+  const pageItems = visible.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  const goTo = (n: number) => {
+    setPage(n);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const subs = projects.filter((p) => !finished(p.status)).flatMap(allSubs);
   const openSubs = subs.filter((s) => !finished(s.status));
@@ -231,7 +245,7 @@ export function ProjectsView({
         </p>
       ) : view === "table" ? (
         <ProjectsTable
-          projects={visible}
+          projects={pageItems}
           canEdit={canEdit}
           team={team}
           names={names}
@@ -240,7 +254,7 @@ export function ProjectsView({
         />
       ) : (
         <ul className="grid items-start gap-2 2xl:grid-cols-2">
-          {visible.map((p) => (
+          {pageItems.map((p) => (
             <ProjectCard
               key={p.id}
               project={p}
@@ -252,6 +266,33 @@ export function ProjectsView({
             />
           ))}
         </ul>
+      )}
+
+      {pages > 1 && (
+        <nav
+          aria-label={t("pagesLabel")}
+          className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-2"
+        >
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={current === 0}
+            onClick={() => goTo(current - 1)}
+          >
+            <ChevronLeft /> {t("prevPage")}
+          </Button>
+          <span className="text-sm font-semibold text-muted tabular-nums">
+            {t("pageOf", { page: current + 1, pages })}
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={current >= pages - 1}
+            onClick={() => goTo(current + 1)}
+          >
+            {t("nextPage")} <ChevronRight />
+          </Button>
+        </nav>
       )}
 
       <ProjectForms form={form} team={team} today={today} onClose={() => setForm(null)} />
@@ -362,65 +403,68 @@ function ProjectCard({
         />
       </button>
 
-      <div className="flex items-center gap-2 border-t border-line px-3 py-2 sm:px-4">
+      <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2 sm:px-4">
         <StatusTag level="project" id={project.id} status={project.status} canEdit={canEdit} />
-        {!open && canEdit && (
-          <Button
-            size="sm"
-            variant="secondary"
-            className="ml-auto"
-            onClick={() => onForm({ mode: "task", projectId: project.id })}
-          >
-            <Plus /> {t("addTask")}
-          </Button>
-        )}
-        {open && canEdit && (
-          <span className="ml-auto flex">
+        {canEdit && (
+          <span className="ml-auto flex items-center gap-1">
+            {!open && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onForm({ mode: "task", projectId: project.id })}
+              >
+                <Plus /> {t("addTask")}
+              </Button>
+            )}
             <Button
               size="icon"
               variant="ghost"
               onClick={() => onForm({ mode: "project", project })}
               aria-label={t("editProject")}
+              title={t("editProject")}
             >
               <Pencil />
             </Button>
             <Button
               size="icon"
               variant="ghost"
+              className="text-red"
               onClick={() => setConfirmArchive(true)}
               aria-label={t("archive")}
+              title={t("archive")}
             >
-              <Archive />
+              <Trash2 />
             </Button>
           </span>
         )}
       </div>
 
+      {confirmArchive && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-red/40 bg-red/5 px-3 py-3 sm:px-4">
+          <p className="w-full text-sm">{t("archiveConfirm")}</p>
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                const r = await archiveProjectAction(project.id);
+                if (!r.ok) toast.error(te("generic"));
+              })
+            }
+          >
+            <Trash2 /> {t("archiveYes")}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setConfirmArchive(false)}>
+            {t("cancel")}
+          </Button>
+        </div>
+      )}
+
       {open && (
         <div className="flex flex-col gap-3 border-t border-line px-3 pt-3 pb-4 sm:px-4">
           {project.details && (
             <p className="text-sm whitespace-pre-wrap text-muted">{project.details}</p>
-          )}
-          {confirmArchive && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-red/40 p-3">
-              <p className="w-full text-sm">{t("archiveConfirm")}</p>
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={pending}
-                onClick={() =>
-                  startTransition(async () => {
-                    const r = await archiveProjectAction(project.id);
-                    if (!r.ok) toast.error(te("generic"));
-                  })
-                }
-              >
-                <Archive /> {t("archiveYes")}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setConfirmArchive(false)}>
-                {t("cancel")}
-              </Button>
-            </div>
           )}
 
           {/* Tasks hang from the project on a blue line. */}

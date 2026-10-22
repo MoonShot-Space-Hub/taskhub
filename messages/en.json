@@ -1340,9 +1340,9 @@
     "doneOf": "{done} of {total} done",
     "addTask": "Add task",
     "editProject": "Edit project",
-    "archive": "Archive",
-    "archiveConfirm": "Archive this project? It can be found again later; nothing is deleted.",
-    "archiveYes": "Yes, archive",
+    "archive": "Delete project",
+    "archiveConfirm": "Delete this project? It moves to Archive and can be brought back from there.",
+    "archiveYes": "Yes, delete",
     "cancel": "Cancel",
     "noTasks": "No tasks yet.",
     "editTask": "Edit task {task}",
@@ -1367,8 +1367,8 @@
     "save": "Save",
     "editTaskTitle": "Edit task",
     "taskName": "Task",
-    "archiveTaskConfirm": "Archive this task? Its sub tasks stay in each person's Tasks.",
-    "archiveTask": "Archive this task",
+    "archiveTaskConfirm": "Delete this task? It moves to Archive and can be brought back. Its sub tasks stay in each person's Tasks.",
+    "archiveTask": "Delete this task",
     "editSubTaskTitle": "Edit sub task",
     "subTaskName": "Sub task",
     "doneBy": "Done by",
@@ -1411,7 +1411,11 @@
       "ed": "ED",
       "nod": "NOD",
       "status": "Status"
-    }
+    },
+    "pagesLabel": "Pages",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "pageOf": "Page {page} of {pages}"
   },
   "purge": {
     "delete": "Delete forever",
