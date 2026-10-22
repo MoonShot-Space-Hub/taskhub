@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { CHAT_BUCKET } from "@/lib/chat-files";
 import { canPostAnnouncement } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
@@ -152,7 +153,38 @@ export async function editMessage(
   return error ? { ok: false, error: "generic" } : { ok: true };
 }
 
-/** Hide a message only for me (never deleted for anyone). */
+/**
+ * "Delete for everyone", like WhatsApp: only my own messages. It stays in its place as
+ * "This message was deleted"; its text and file are removed (delete_my_message).
+ */
+export async function deleteForEveryone(
+  actor: CurrentEmployee,
+  messageId: string,
+): Promise<ChatResult> {
+  const db = createServiceClient(actor.id);
+  const message = await loadMessage(db, messageId);
+  if (!message || message.sender_id !== actor.id || message.kind !== "text") {
+    return { ok: false, error: "notAllowed" };
+  }
+  const { data, error } = await db.rpc("delete_my_message", {
+    p_message: messageId,
+    p_actor: actor.id,
+  });
+  if (error) {
+    console.error("Could not delete message:", error.message);
+    return { ok: false, error: "generic" };
+  }
+  const paths = ((data ?? []) as (string | Record<string, string>)[])
+    .map((r) => (typeof r === "string" ? r : Object.values(r)[0]))
+    .filter((p): p is string => Boolean(p));
+  if (paths.length) {
+    const { error: storageError } = await db.storage.from(CHAT_BUCKET).remove(paths);
+    if (storageError) console.error("Could not remove stored files:", storageError.message);
+  }
+  return { ok: true };
+}
+
+/** "Delete for me": hides any message only for me. */
 export async function hideForMe(actor: CurrentEmployee, messageId: string): Promise<ChatResult> {
   const db = createServiceClient(actor.id);
   const message = await loadMessage(db, messageId);

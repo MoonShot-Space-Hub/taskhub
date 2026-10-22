@@ -2,20 +2,21 @@
 
 import {
   ArrowLeft,
+  Ban,
   Check,
-  Clock3,
-  Forward,
-  MoreHorizontal,
-  Search,
-  Star,
   CheckCheck,
+  Clock3,
   FileText,
+  Forward,
   Mic,
+  MoreHorizontal,
   Paperclip,
   Reply,
+  Search,
   Send,
   SmilePlus,
   Square,
+  Star,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -24,6 +25,7 @@ import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   editMessageAction,
+  deleteForEveryoneAction,
   hideForMeAction,
   markReadAction,
   prepareUploadAction,
@@ -31,7 +33,6 @@ import {
   toggleReactionAction,
   toggleStarAction,
 } from "@/app/(app)/messages/actions";
-import { DeleteForever } from "@/components/delete-forever";
 import { ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { ErrorText } from "@/components/ui/field";
@@ -71,8 +72,6 @@ type Props = {
   canPost: boolean;
   /** Group photo (a chat file), if any. */
   photoFileId?: string | null;
-  /** Super Admin: delete a message for everyone. */
-  canPurge?: boolean;
 };
 
 type DbMessage = {
@@ -84,6 +83,7 @@ type DbMessage = {
   reply_to: string | null;
   mentions: string[] | null;
   file_id: string | null;
+  deleted_at?: string | null;
 };
 
 function applyReaction(reactions: Reaction[], emoji: string, who: string, on: boolean): Reaction[] {
@@ -94,6 +94,19 @@ function applyReaction(reactions: Reaction[], emoji: string, who: string, on: bo
     return { emoji: e, by: on ? [...rest, who] : rest };
   }).filter((r) => r.by.length > 0);
 }
+
+/** How a message looks after "Delete for everyone". */
+const asDeleted = (m: ChatMessage): ChatMessage => ({
+  ...m,
+  body: "",
+  file: null,
+  mentions: [],
+  reactions: [],
+  edited: false,
+  starred: false,
+  forwarded: false,
+  deleted: true,
+});
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const fileUrl = (f: ChatFile, download = false) =>
@@ -116,7 +129,6 @@ export function ChatView({
   members,
   canPost,
   photoFileId = null,
-  canPurge = false,
 }: Props) {
   const t = useTranslations("messages");
   const tg = useTranslations("groups");
@@ -242,6 +254,21 @@ export function ChatView({
         (payload) => {
           const r = payload.new as { employee_id: string; last_read_at: string | null };
           setReadAt((map) => ({ ...map, [r.employee_id]: r.last_read_at }));
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "messages",
+          filter: `conversation_id=eq.${conversationId}`,
+        },
+        (payload) => {
+          // "Delete for everyone" by its sender.
+          const m = payload.new as DbMessage;
+          if (!m.deleted_at) return;
+          setMessages((list) => list.map((x) => (x.id === m.id ? asDeleted(x) : x)));
         },
       )
       .on(
@@ -635,6 +662,7 @@ export function ChatView({
   }
 
   const snippet = (m: ChatMessage) => {
+    if (m.deleted) return t("deletedMessage");
     const base =
       m.body ||
       (m.file
@@ -835,6 +863,13 @@ export function ChatView({
                         </span>
                       </a>
                     )}
+                    {m.deleted && (
+                      <span className="inline-flex items-center gap-1.5 italic opacity-70">
+                        <Ban className="size-4" aria-hidden />
+                        {mine ? t("youDeleted") : t("deletedMessage")}
+                        <span className="inline-block w-12" aria-hidden />
+                      </span>
+                    )}
                     {m.file && renderFile(m.file)}
                     {m.body && (
                       <span className="break-words whitespace-pre-wrap">
@@ -913,7 +948,7 @@ export function ChatView({
                   )}
 
                   <span className="flex flex-wrap items-center gap-0.5 px-1 text-xs text-muted opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
-                    {canPost && (
+                    {canPost && !m.deleted && (
                       <button
                         type="button"
                         onClick={() => {
@@ -925,15 +960,17 @@ export function ChatView({
                         <Reply className="size-3.5" aria-hidden /> {t("reply")}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setReactFor(reactFor === m.id ? null : m.id)}
-                      aria-expanded={reactFor === m.id}
-                      aria-label={t("react")}
-                      className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5"
-                    >
-                      <SmilePlus className="size-4" aria-hidden />
-                    </button>
+                    {!m.deleted && (
+                      <button
+                        type="button"
+                        onClick={() => setReactFor(reactFor === m.id ? null : m.id)}
+                        aria-expanded={reactFor === m.id}
+                        aria-label={t("react")}
+                        className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5"
+                      >
+                        <SmilePlus className="size-4" aria-hidden />
+                      </button>
+                    )}
                     {!m.id.startsWith("tmp-") && (
                       <button
                         type="button"
@@ -999,18 +1036,23 @@ export function ChatView({
                         setMessages((list) => list.filter((x) => x.id !== m.id));
                         void hideForMeAction(m.id);
                       }}
-                      purgeSlot={
-                        canPurge ? (
-                          <DeleteForever
-                            kind="message"
-                            id={m.id}
-                            name={(m.body || m.file?.name || "").slice(0, 40)}
-                            onDone={() => {
+                      onDeleteForEveryone={
+                        mine && m.kind === "text"
+                          ? () => {
                               setMoreFor(null);
-                              setMessages((list) => list.filter((x) => x.id !== m.id));
-                            }}
-                          />
-                        ) : null
+                              const before = m;
+                              setMessages((list) =>
+                                list.map((x) => (x.id === m.id ? asDeleted(x) : x)),
+                              );
+                              void deleteForEveryoneAction(m.id).then((r) => {
+                                if (r.ok) return;
+                                toast.error(te("generic"));
+                                setMessages((list) =>
+                                  list.map((x) => (x.id === before.id ? before : x)),
+                                );
+                              });
+                            }
+                          : undefined
                       }
                     />
                   )}

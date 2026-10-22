@@ -45,7 +45,6 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
       otherLastSeen={people.find((p) => p.id === other)?.lastSeenAt ?? null}
       initialReadAt={conversation.readAt}
       photoFileId={conversation.photoFileId}
-      canPurge={me.accessLevel === "SUPER_ADMIN"}
       title={title}
       subtitle={subtitle}
       initialMessages={conversation.messages}

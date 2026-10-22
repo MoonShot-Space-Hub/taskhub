@@ -73,6 +73,8 @@ export type ChatMessage = {
   edited?: boolean;
   starred?: boolean;
   forwarded?: boolean;
+  /** "This message was deleted" (by its sender). */
+  deleted?: boolean;
 };
 
 /** Groups live reactions per emoji, in a fixed order. */
@@ -108,7 +110,7 @@ export async function loadConversation(conversationId: string) {
     supabase
       .from("messages")
       .select(
-        "id, sender_id, body, kind, created_at, reply_to, mentions, forwarded, file:files(id, name, mime, size)",
+        "id, sender_id, body, kind, created_at, reply_to, mentions, forwarded, deleted_at, file:files(id, name, mime, size)",
       )
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
@@ -174,6 +176,7 @@ export async function loadConversation(conversationId: string) {
         reply_to: string | null;
         mentions: string[] | null;
         forwarded: boolean;
+        deleted_at: string | null;
         file: ChatFile | null;
       }[]
     )
@@ -186,6 +189,7 @@ export async function loadConversation(conversationId: string) {
         edited: latestEdit.has(m.id),
         starred: starred.has(m.id),
         forwarded: m.forwarded,
+        deleted: Boolean(m.deleted_at),
         kind: m.kind,
         createdAt: m.created_at,
         replyTo: m.reply_to,

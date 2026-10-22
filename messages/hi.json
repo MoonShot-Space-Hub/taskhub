@@ -169,7 +169,7 @@
     "readBy": "{count, plural, =0 {अभी किसी ने नहीं पढ़ा} other {# लोगों ने पढ़ा}}",
     "notReadYet": "{count, plural, other {# लोगों ने अभी नहीं पढ़ा}}",
     "close": "बंद करें",
-    "hideForMe": "मेरे लिए छिपाएँ",
+    "hideForMe": "मेरे लिए डिलीट करें",
     "copied": "कॉपी हो गया",
     "copyFailed": "कॉपी नहीं हुआ",
     "searchInChat": "इस चैट में खोजें",
@@ -186,7 +186,13 @@
     "unmute": "अनम्यूट करें",
     "muted": "म्यूट है",
     "archive": "आर्काइव करें",
-    "unarchive": "आर्काइव से निकालें"
+    "unarchive": "आर्काइव से निकालें",
+    "delete": "डिलीट",
+    "deleteTitle": "मैसेज डिलीट करें?",
+    "deleteForEveryone": "सबके लिए डिलीट करें",
+    "deletedMessage": "यह मैसेज डिलीट कर दिया गया",
+    "youDeleted": "आपने यह मैसेज डिलीट किया",
+    "cancel": "रद्द करें"
   },
   "askTeam": {
     "title": "दूसरी टीम से पूछें",

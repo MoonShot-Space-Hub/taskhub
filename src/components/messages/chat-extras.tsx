@@ -1,6 +1,18 @@
 "use client";
 
-import { Copy, EyeOff, Forward, Info, Pencil, Pin, Search, Send, Star, X } from "lucide-react";
+import {
+  Copy,
+  EyeOff,
+  Forward,
+  Info,
+  Pencil,
+  Pin,
+  Search,
+  Send,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -15,7 +27,11 @@ import { conversationTitle } from "./conversation-list";
 const itemClass =
   "inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken";
 
-/** "More" for one message: copy, forward, star, edit, info, make task, hide for me. */
+/**
+ * "More" for one message: copy, forward, star, edit, info, make task, delete.
+ * Delete works like WhatsApp: "Delete for everyone" only on my own messages,
+ * "Delete for me" on any message.
+ */
 export function MessageMoreMenu({
   message,
   mine,
@@ -27,7 +43,7 @@ export function MessageMoreMenu({
   onInfo,
   onMakeTask,
   onHide,
-  purgeSlot,
+  onDeleteForEveryone,
 }: {
   message: ChatMessage;
   mine: boolean;
@@ -39,10 +55,47 @@ export function MessageMoreMenu({
   onInfo: () => void;
   onMakeTask: () => void;
   onHide: () => void;
-  /** Super Admin: "Delete for everyone". */
-  purgeSlot?: React.ReactNode;
+  /** Only for my own messages. */
+  onDeleteForEveryone?: () => void;
 }) {
   const t = useTranslations("messages");
+  const [askDelete, setAskDelete] = useState(false);
+
+  if (askDelete || message.deleted) {
+    return (
+      <div
+        role="menu"
+        aria-label={t("deleteTitle")}
+        className="mt-1 flex max-w-xs flex-col gap-1.5 rounded-2xl border border-line bg-surface p-2 shadow-md"
+      >
+        <p className="px-1 text-sm font-semibold">{t("deleteTitle")}</p>
+        {onDeleteForEveryone && !message.deleted && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={onDeleteForEveryone}
+            className={`${itemClass} text-red`}
+          >
+            <Trash2 className="size-4" aria-hidden /> {t("deleteForEveryone")}
+          </button>
+        )}
+        <button type="button" role="menuitem" onClick={onHide} className={`${itemClass} text-red`}>
+          <EyeOff className="size-4" aria-hidden /> {t("hideForMe")}
+        </button>
+        {askDelete && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => setAskDelete(false)}
+            className={itemClass}
+          >
+            {t("cancel")}
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       role="menu"
@@ -73,10 +126,14 @@ export function MessageMoreMenu({
       <button type="button" role="menuitem" onClick={onMakeTask} className={itemClass}>
         <Pin className="size-4" aria-hidden /> {t("makeTask")}
       </button>
-      <button type="button" role="menuitem" onClick={onHide} className={`${itemClass} text-red`}>
-        <EyeOff className="size-4" aria-hidden /> {t("hideForMe")}
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => setAskDelete(true)}
+        className={`${itemClass} text-red`}
+      >
+        <Trash2 className="size-4" aria-hidden /> {t("delete")}
       </button>
-      {purgeSlot}
     </div>
   );
 }

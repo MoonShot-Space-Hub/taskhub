@@ -31,16 +31,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F6F7F9" },
-    { media: "(prefers-color-scheme: dark)", color: "#11141B" },
-  ],
+  themeColor: "#FFFFFF",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   const savedTheme = (await cookies()).get(THEME_COOKIE)?.value;
-  const theme = isTheme(savedTheme) && savedTheme !== "auto" ? savedTheme : undefined;
+  // Light unless the person picked Dark, or Auto (follow the phone), in Me.
+  const saved = isTheme(savedTheme) ? savedTheme : "light";
+  const theme = saved === "auto" ? undefined : saved;
 
   return (
     <html lang={locale} data-theme={theme} className={`h-full antialiased ${montserrat.variable}`}>

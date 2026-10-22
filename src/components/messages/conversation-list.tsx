@@ -198,7 +198,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                 (id) => (id === meId ? t("you") : (names.people[id] ?? "—")),
                 (key, values) => tg(key as "sys.created", values),
               )
-            : c.lastBody || filePart;
+            : c.lastBody || filePart || (c.lastMessageAt ? `🚫 ${t("deletedMessage")}` : "");
           const who =
             !event && !mineLast && c.kind !== "dm" && c.lastSenderId
               ? `${(names.people[c.lastSenderId] ?? "").split(" ")[0]}: `

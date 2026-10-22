@@ -15,6 +15,7 @@ import {
 } from "@/server/messages";
 import { prepareChatUpload } from "@/server/chat-files";
 import {
+  deleteForEveryone,
   editMessage,
   forwardMessage,
   hideForMe,
@@ -170,6 +171,12 @@ export async function toggleStarAction(messageId: string) {
 
 export async function editMessageAction(messageId: string, body: string) {
   return editMessage(await getCurrentEmployee(), messageId, body);
+}
+
+export async function deleteForEveryoneAction(messageId: string) {
+  const result = await deleteForEveryone(await getCurrentEmployee(), messageId);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
 }
 
 export async function hideForMeAction(messageId: string) {
