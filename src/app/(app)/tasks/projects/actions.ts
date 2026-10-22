@@ -8,6 +8,7 @@ import {
   archiveProjectTask,
   saveProject,
   saveProjectTask,
+  restoreProjectItem,
   saveSubTask,
   setProjectStatus,
   type ProjectStatus,
@@ -47,4 +48,8 @@ export async function setProjectStatusAction(
   status: ProjectStatus,
 ) {
   return refresh(await setProjectStatus(await getCurrentEmployee(), level, id, status));
+}
+
+export async function restoreProjectItemAction(level: "project" | "task", id: string) {
+  return refresh(await restoreProjectItem(await getCurrentEmployee(), level, id));
 }

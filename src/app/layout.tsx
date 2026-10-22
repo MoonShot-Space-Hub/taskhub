@@ -3,9 +3,18 @@ import { cookies } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Montserrat } from "next/font/google";
 import { Toaster } from "sonner";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
 import "./globals.css";
+
+// Owner (2026-10-22): Montserrat for the whole app (self-hosted by Next.js, no Google
+// requests from phones). Marathi / Hindi letters fall back to Noto Sans Devanagari.
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-montserrat",
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("app");
@@ -34,7 +43,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const theme = isTheme(savedTheme) && savedTheme !== "auto" ? savedTheme : undefined;
 
   return (
-    <html lang={locale} data-theme={theme} className="h-full antialiased">
+    <html lang={locale} data-theme={theme} className={`h-full antialiased ${montserrat.variable}`}>
       <body className="min-h-full">
         <NextIntlClientProvider>
           {children}

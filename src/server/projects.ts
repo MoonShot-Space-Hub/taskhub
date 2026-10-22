@@ -304,6 +304,25 @@ export async function saveSubTask(
   return { ok: true, id: data.id };
 }
 
+/** Bring an archived project or project task back. */
+export async function restoreProjectItem(
+  actor: CurrentEmployee,
+  level: "project" | "task",
+  id: string,
+): Promise<ProjectResult> {
+  if (!uuid.safeParse(id).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const allowed = await check(db, actor, []);
+  if (!allowed.ok) return allowed;
+  const { data } = await db
+    .from(level === "project" ? "projects" : "project_tasks")
+    .update({ archived_at: null })
+    .eq("id", id)
+    .not("archived_at", "is", null)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
 // ---------------------------------------------------------------------------
 // One-tap status tag (project, task or sub task)
 // ---------------------------------------------------------------------------
@@ -367,14 +386,35 @@ export type Project = {
   tasks: ProjectTask[];
 };
 
-export async function loadProjects(
-  me: CurrentEmployee,
-): Promise<{ canSee: boolean; canEdit: boolean; teamId: string | null; projects: Project[] }> {
+export type ArchivedProjectItem = {
+  level: "project" | "task";
+  id: string;
+  name: string;
+  /** For a task: its project. */
+  parent: string;
+  archivedAt: string;
+};
+
+export async function loadProjects(me: CurrentEmployee): Promise<{
+  canSee: boolean;
+  canEdit: boolean;
+  teamId: string | null;
+  projects: Project[];
+  archived: ArchivedProjectItem[];
+}> {
   const db = createServiceClient(me.id);
   const teamId = await projectsTeamId(db);
-  if (!canSeeProjects(me, teamId)) return { canSee: false, canEdit: false, teamId, projects: [] };
+  if (!canSeeProjects(me, teamId)) {
+    return { canSee: false, canEdit: false, teamId, projects: [], archived: [] };
+  }
 
-  const [{ data: projects }, { data: tasks }, { data: subs }] = await Promise.all([
+  const [
+    { data: projects },
+    { data: tasks },
+    { data: subs },
+    { data: oldProjects },
+    { data: oldTasks },
+  ] = await Promise.all([
     db
       .from("projects")
       .select("id, sr_no, name, details, owner_id, status, start_date, end_date, created_at")
@@ -394,12 +434,41 @@ export async function loadProjects(
       .neq("status", "cancelled")
       .order("start_date", { nullsFirst: true })
       .limit(5000),
+    db
+      .from("projects")
+      .select("id, sr_no, name, archived_at")
+      .not("archived_at", "is", null)
+      .order("archived_at", { ascending: false })
+      .limit(500),
+    db
+      .from("project_tasks")
+      .select("id, title, archived_at, project:projects!inner(name, archived_at)")
+      .not("archived_at", "is", null)
+      .is("project.archived_at", null)
+      .order("archived_at", { ascending: false })
+      .limit(500),
   ]);
 
   return {
     canSee: true,
     canEdit: isProjectsMember(me, teamId),
     teamId,
+    archived: [
+      ...(oldProjects ?? []).map((p) => ({
+        level: "project" as const,
+        id: p.id as string,
+        name: `#${p.sr_no} ${p.name as string}`,
+        parent: "",
+        archivedAt: p.archived_at as string,
+      })),
+      ...(oldTasks ?? []).map((x) => ({
+        level: "task" as const,
+        id: x.id as string,
+        name: x.title as string,
+        parent: (x.project as unknown as { name: string }).name,
+        archivedAt: x.archived_at as string,
+      })),
+    ],
     projects: (projects ?? []).map((p) => ({
       id: p.id as string,
       srNo: Number(p.sr_no),

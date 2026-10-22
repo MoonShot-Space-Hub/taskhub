@@ -1,0 +1,55 @@
+import "server-only";
+import { z } from "zod";
+import { CHAT_BUCKET } from "@/lib/chat-files";
+import type { CurrentEmployee } from "@/lib/session";
+import { createServiceClient } from "@/lib/supabase/admin";
+
+/**
+ * "Delete forever" — Super Admin only (owner, 2026-10-21). Everything else in the app
+ * still archives instead of deleting. The database functions purge_* refuse anything
+ * that is not archived (chat messages excepted) and return stored files that nobody
+ * uses any more; those are removed from storage here.
+ */
+
+export type PurgeKind = "tool" | "toolAccount" | "project" | "projectTask" | "note" | "message";
+export type PurgeResult =
+  { ok: true } | { ok: false; error: "notAllowed" | "notFound" | "generic" };
+
+const FUNCTIONS: Record<PurgeKind, { fn: string; arg: string; returnsFiles: boolean }> = {
+  tool: { fn: "purge_tool", arg: "p_tool", returnsFiles: false },
+  toolAccount: { fn: "purge_tool_account", arg: "p_account", returnsFiles: false },
+  project: { fn: "purge_project", arg: "p_id", returnsFiles: false },
+  projectTask: { fn: "purge_project_task", arg: "p_id", returnsFiles: false },
+  note: { fn: "purge_note", arg: "p_note", returnsFiles: true },
+  message: { fn: "purge_message", arg: "p_message", returnsFiles: true },
+};
+
+export function canPurge(actor: Pick<CurrentEmployee, "accessLevel" | "active">) {
+  return actor.active && actor.accessLevel === "SUPER_ADMIN";
+}
+
+export async function purge(
+  actor: CurrentEmployee,
+  kind: PurgeKind,
+  id: string,
+): Promise<PurgeResult> {
+  if (!canPurge(actor)) return { ok: false, error: "notAllowed" };
+  if (!FUNCTIONS[kind] || !z.uuid().safeParse(id).success) return { ok: false, error: "notFound" };
+  const { fn, arg, returnsFiles } = FUNCTIONS[kind];
+  const db = createServiceClient(actor.id);
+  const { data, error } = await db.rpc(fn, { [arg]: id });
+  if (error) {
+    console.error(`Could not delete ${kind}:`, error.message);
+    return { ok: false, error: error.code === "P0001" ? "notFound" : "generic" };
+  }
+  if (returnsFiles) {
+    const paths = ((data ?? []) as (string | { [k: string]: string })[])
+      .map((r) => (typeof r === "string" ? r : Object.values(r)[0]))
+      .filter((p): p is string => Boolean(p));
+    if (paths.length) {
+      const { error: storageError } = await db.storage.from(CHAT_BUCKET).remove(paths);
+      if (storageError) console.error("Could not remove stored files:", storageError.message);
+    }
+  }
+  return { ok: true };
+}
