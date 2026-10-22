@@ -213,28 +213,30 @@
     "themeAuto": "Auto",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "people": "People",
-    "peopleHint": "Everyone in the company, by team.",
+    "people": "Members",
+    "peopleHint": "Everyone in the company, by department — HOD first.",
     "lead": "HOD",
     "admin": "Admin",
-    "adminHint": "People, access and settings",
+    "adminHint": "Members, access and settings",
     "signOut": "Sign out",
     "changePassword": "Change my password",
     "changePasswordHint": "Pick a new password for signing in",
     "saved": "Saved",
     "tools": "Tools & Credentials",
-    "toolsHint": "All company tools, accounts and logins"
+    "toolsHint": "All company tools, accounts and logins",
+    "searchMembers": "Search name, email or department",
+    "noMembers": "Nobody matches"
   },
   "admin": {
     "title": "Admin",
-    "people": "People",
-    "peopleHint": "Add people, switch them off, set access and team leads",
+    "people": "Members",
+    "peopleHint": "Add members, switch them off, set access and HODs",
     "import": "Import team from CSV",
     "importHint": "Add or update many people from a file",
     "laterHint": "AI settings, storage and usage come in later updates."
   },
   "people": {
-    "title": "People",
+    "title": "Members",
     "count": "{count, plural, one {# person} other {# people}}",
     "add": "Add person",
     "searchPlaceholder": "Search by name or email",
@@ -434,7 +436,7 @@
     "teamProgress": "Team progress",
     "needsAttention": "Needs attention",
     "nothingUrgent": "Nothing overdue or blocked.",
-    "peopleAccess": "People & access",
+    "peopleAccess": "Members & access",
     "neverSignedIn": "Never signed in",
     "inactive": "Not active for 3+ days",
     "noTasks": "No open tasks",
@@ -726,7 +728,7 @@
       "notAllowed": "Only group admins, HODs and leaders can do this.",
       "notFound": "This person or group is not there any more.",
       "nameRequired": "Please write a group name.",
-      "teamMember": "This person is in the team, so they stay. Change their team in People instead.",
+      "teamMember": "This person is in the team, so they stay. Change their team in Members instead.",
       "generic": "Something went wrong. Please try again."
     }
   },
@@ -1368,6 +1370,24 @@
     "noEnd": "no end date",
     "addedOn": "added {date}",
     "levelProject": "Project",
-    "levelTask": "Task"
+    "levelTask": "Task",
+    "archiveTitle": "Archive ({count})",
+    "hide": "Hide",
+    "open": "Open",
+    "restore": "Restore",
+    "restored": "Restored"
+  },
+  "purge": {
+    "delete": "Delete forever",
+    "deleteName": "Delete {name} forever",
+    "sure": "Delete “{name}” forever? This can't be undone.",
+    "yes": "Yes, delete forever",
+    "cancel": "Cancel",
+    "deleted": "Deleted forever",
+    "errors": {
+      "notAllowed": "Only the Super Admin can delete forever",
+      "notFound": "Not found — only archived items can be deleted",
+      "generic": "Could not delete. Please try again."
+    }
   }
 }

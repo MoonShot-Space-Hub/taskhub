@@ -31,6 +31,7 @@ import {
   toggleReactionAction,
   toggleStarAction,
 } from "@/app/(app)/messages/actions";
+import { DeleteForever } from "@/components/delete-forever";
 import { ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { ErrorText } from "@/components/ui/field";
@@ -70,6 +71,8 @@ type Props = {
   canPost: boolean;
   /** Group photo (a chat file), if any. */
   photoFileId?: string | null;
+  /** Super Admin: delete a message for everyone. */
+  canPurge?: boolean;
 };
 
 type DbMessage = {
@@ -113,6 +116,7 @@ export function ChatView({
   members,
   canPost,
   photoFileId = null,
+  canPurge = false,
 }: Props) {
   const t = useTranslations("messages");
   const tg = useTranslations("groups");
@@ -995,6 +999,19 @@ export function ChatView({
                         setMessages((list) => list.filter((x) => x.id !== m.id));
                         void hideForMeAction(m.id);
                       }}
+                      purgeSlot={
+                        canPurge ? (
+                          <DeleteForever
+                            kind="message"
+                            id={m.id}
+                            name={(m.body || m.file?.name || "").slice(0, 40)}
+                            onDone={() => {
+                              setMoreFor(null);
+                              setMessages((list) => list.filter((x) => x.id !== m.id));
+                            }}
+                          />
+                        ) : null
+                      }
                     />
                   )}
 

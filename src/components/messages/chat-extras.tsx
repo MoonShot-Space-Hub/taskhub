@@ -27,6 +27,7 @@ export function MessageMoreMenu({
   onInfo,
   onMakeTask,
   onHide,
+  purgeSlot,
 }: {
   message: ChatMessage;
   mine: boolean;
@@ -38,6 +39,8 @@ export function MessageMoreMenu({
   onInfo: () => void;
   onMakeTask: () => void;
   onHide: () => void;
+  /** Super Admin: "Delete for everyone". */
+  purgeSlot?: React.ReactNode;
 }) {
   const t = useTranslations("messages");
   return (
@@ -73,6 +76,7 @@ export function MessageMoreMenu({
       <button type="button" role="menuitem" onClick={onHide} className={`${itemClass} text-red`}>
         <EyeOff className="size-4" aria-hidden /> {t("hideForMe")}
       </button>
+      {purgeSlot}
     </div>
   );
 }

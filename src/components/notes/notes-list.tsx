@@ -23,6 +23,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createNoteAction, shareNoteAction } from "@/app/(app)/notes/actions";
 import { AudioPlayer } from "@/components/audio-player";
+import { DeleteForever } from "@/components/delete-forever";
 import { ChatPickerSheet } from "@/components/messages/chat-extras";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -297,11 +298,14 @@ export function NotesList({
   archived,
   links,
   autoRecord,
+  canPurge = false,
 }: {
   notes: Note[];
   archived: NoteSummary[];
   links: NoteLink[];
   autoRecord: boolean;
+  /** Super Admin: "Delete forever" on archived notes. */
+  canPurge?: boolean;
 }) {
   const t = useTranslations("notes");
   const format = useFormatter();
@@ -353,10 +357,10 @@ export function NotesList({
       {showArchived ? (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
           {archived.map((n) => (
-            <li key={n.id}>
+            <li key={n.id} className="flex flex-wrap items-center gap-2 pr-3">
               <Link
                 href={`/notes/${n.id}`}
-                className="flex min-h-12 flex-col justify-center px-4 py-2 hover:bg-sunken"
+                className="flex min-h-12 min-w-0 flex-1 flex-col justify-center px-4 py-2 hover:bg-sunken"
               >
                 <span className="truncate font-medium">
                   {n.title || n.snippet || t("untitled")}
@@ -365,6 +369,9 @@ export function NotesList({
                   {format.dateTime(new Date(n.updatedAt), { day: "numeric", month: "short" })}
                 </span>
               </Link>
+              {canPurge && (
+                <DeleteForever kind="note" id={n.id} name={n.title || n.snippet || t("untitled")} />
+              )}
             </li>
           ))}
         </ul>

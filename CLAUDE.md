@@ -142,7 +142,10 @@ One place: `src/lib/permissions.ts`, mirrored by Row Level Security.
    picker). Priority optional, default Medium.
 3. Nothing is ever deleted: no delete buttons, endpoints or SQL for tasks, people, messages,
    comments, history, files, notifications. Tasks "Cancelled", people "switched off", files
-   "archived". Enforce with database triggers.
+   "archived". Enforce with database triggers. **Only exception (owner, 2026-10-21):** the
+   Super Admin may "Delete forever" archived tools / tool accounts, archived projects / project
+   tasks, archived notes (with their files) and any chat message — only through the
+   `purge_*` database functions (service role, after `canPurge`).
 4. Permissions enforced on the server (`src/lib/permissions.ts`) AND by Supabase RLS. Never trust
    the client or the AI.
 5. Every task change lands in an append-only `task_history` (who, when, old → new), written by a

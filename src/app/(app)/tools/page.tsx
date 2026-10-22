@@ -177,7 +177,7 @@ export default async function ToolsPage() {
         defaultTeamId={toolsTeamId ?? me.mainTeamId}
       />
 
-      {keeper && <ArchiveSection items={archived} />}
+      {keeper && <ArchiveSection items={archived} canPurge={me.accessLevel === "SUPER_ADMIN"} />}
 
       {seePrices && totalMonthly > 0 && (
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">

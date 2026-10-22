@@ -7,13 +7,21 @@ import { toast } from "sonner";
 import { restoreAccountAction, restoreToolAction } from "@/app/(app)/tools/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
+import { DeleteForever } from "@/components/delete-forever";
 import type { ArchivedItem } from "@/server/tool-queries";
 
 /**
  * Archive (AI Automation, Devang, Admins): archived tools and accounts, with a search
  * box and "Restore". Nothing is ever deleted, so everything can come back from here.
  */
-export function ArchiveSection({ items }: { items: ArchivedItem[] }) {
+export function ArchiveSection({
+  items,
+  canPurge = false,
+}: {
+  items: ArchivedItem[];
+  /** Super Admin: "Delete forever". */
+  canPurge?: boolean;
+}) {
   const t = useTranslations("tools");
   const te = useTranslations("errors");
   const format = useFormatter();
@@ -74,7 +82,10 @@ export function ArchiveSection({ items }: { items: ArchivedItem[] }) {
           ) : (
             <ul className="max-h-[32rem] divide-y divide-line overflow-y-auto">
               {shown.map((item) => (
-                <li key={`${item.kind}-${item.id}`} className="flex items-center gap-3 py-2">
+                <li
+                  key={`${item.kind}-${item.id}`}
+                  className="flex flex-wrap items-center gap-2 py-2"
+                >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{item.name}</span>
                     <span className="block truncate text-xs text-muted">
@@ -85,9 +96,21 @@ export function ArchiveSection({ items }: { items: ArchivedItem[] }) {
                       })}
                     </span>
                   </span>
-                  <Button variant="secondary" disabled={pending} onClick={() => restore(item)}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={pending}
+                    onClick={() => restore(item)}
+                  >
                     <ArchiveRestore /> {t("restore")}
                   </Button>
+                  {canPurge && (
+                    <DeleteForever
+                      kind={item.kind === "tool" ? "tool" : "toolAccount"}
+                      id={item.id}
+                      name={item.name}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

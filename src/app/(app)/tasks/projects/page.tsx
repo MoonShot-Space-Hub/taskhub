@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
+import { ProjectsArchive } from "@/components/projects/projects-archive";
 import { ProjectsView } from "@/components/projects/projects-view";
 import { istDate } from "@/lib/dates";
 import { getCurrentEmployee } from "@/lib/session";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ProjectsPage() {
   const me = await getCurrentEmployee();
   const t = await getTranslations("tasks");
-  const [{ canSee, canEdit, teamId, projects }, { people }] = await Promise.all([
+  const [{ canSee, canEdit, teamId, projects, archived }, { people }] = await Promise.all([
     loadProjects(me),
     loadDirectory(),
   ]);
@@ -49,6 +50,13 @@ export default async function ProjectsPage() {
         today={istDate()}
         meId={me.id}
       />
+      <div className="mt-4">
+        <ProjectsArchive
+          items={archived}
+          canEdit={canEdit}
+          canPurge={me.accessLevel === "SUPER_ADMIN"}
+        />
+      </div>
     </>
   );
 }
