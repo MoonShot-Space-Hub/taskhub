@@ -239,7 +239,7 @@ export function ProjectsView({
           onForm={setForm}
         />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="grid items-start gap-2 2xl:grid-cols-2">
           {visible.map((p) => (
             <ProjectCard
               key={p.id}
@@ -364,6 +364,16 @@ function ProjectCard({
 
       <div className="flex items-center gap-2 border-t border-line px-3 py-2 sm:px-4">
         <StatusTag level="project" id={project.id} status={project.status} canEdit={canEdit} />
+        {!open && canEdit && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="ml-auto"
+            onClick={() => onForm({ mode: "task", projectId: project.id })}
+          >
+            <Plus /> {t("addTask")}
+          </Button>
+        )}
         {open && canEdit && (
           <span className="ml-auto flex">
             <Button

@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { setProjectStatusAction } from "@/app/(app)/tasks/projects/actions";
+import { useWorkCalendar } from "@/components/work-calendar-provider";
 import { workingDaysInclusive } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 import type { ProjectStatus } from "@/server/projects";
@@ -136,7 +137,8 @@ export function DatesLine({
   const format = useFormatter();
   const day = (d: string) =>
     format.dateTime(new Date(`${d}T00:00:00+05:30`), { day: "numeric", month: "short" });
-  const nod = workingDaysInclusive(start, end);
+  const calendar = useWorkCalendar();
+  const nod = workingDaysInclusive(start, end, calendar);
   const late = !finished && Boolean(end) && end! < today;
   return (
     <span

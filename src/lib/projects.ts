@@ -1,4 +1,3 @@
-import { addDays, weekday, workingDaysBetween } from "./dates";
 import type { Person } from "./permissions";
 
 /**
@@ -24,13 +23,5 @@ export function canSeeProjects(actor: Person, projectsTeamId: string | null): bo
   );
 }
 
-/** NOD: working days (Mon–Sat) from start date to end date, both counted. */
-export function workingDaysInclusive(start: string | null, end: string | null): number | null {
-  if (!start || !end || end < start) return null;
-  return (weekday(start) === 0 ? 0 : 1) + workingDaysBetween(start, end);
-}
-
-/** First working day on or after the date (Sundays move to Monday). */
-export function nextWorkingDay(date: string): string {
-  return weekday(date) === 0 ? addDays(date, 1) : date;
-}
+/** NOD and next working day come from the work calendar (src/lib/workdays.ts). */
+export { nextWorkingDay, workingDaysInclusive } from "./workdays";
