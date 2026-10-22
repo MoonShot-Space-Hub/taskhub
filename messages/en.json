@@ -225,7 +225,9 @@
     "tools": "Tools & Credentials",
     "toolsHint": "All company tools, accounts and logins",
     "searchMembers": "Search name, email or department",
-    "noMembers": "Nobody matches"
+    "noMembers": "Nobody matches",
+    "sops": "SOPs",
+    "sopsHint": "How we do things, by department"
   },
   "admin": {
     "title": "Admin",
@@ -233,7 +235,9 @@
     "peopleHint": "Add members, switch them off, set access and HODs",
     "import": "Import team from CSV",
     "importHint": "Add or update many people from a file",
-    "laterHint": "AI settings, storage and usage come in later updates."
+    "laterHint": "AI settings, storage and usage come in later updates.",
+    "storage": "Storage",
+    "storageHint": "Space used by files, notes and recordings"
   },
   "people": {
     "title": "Members",
@@ -1389,5 +1393,69 @@
       "notFound": "Not found — only archived items can be deleted",
       "generic": "Could not delete. Please try again."
     }
+  },
+  "sops": {
+    "title": "SOPs",
+    "intro": "Standard ways of working: company-wide and for each department.",
+    "add": "New SOP",
+    "editTitle": "Edit SOP",
+    "search": "Search SOPs",
+    "department": "Department",
+    "companyWide": "Company-wide",
+    "all": "All",
+    "empty": "No SOPs yet.",
+    "noMatch": "No SOP matches",
+    "archived": "Archived ({count})",
+    "backToSops": "Back to SOPs",
+    "versionLine": "Version {version} · {date} · {name}",
+    "noText": "No steps written yet.",
+    "openLink": "Open link",
+    "openPdf": "Open PDF",
+    "download": "Download",
+    "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedToast": "SOP archived",
+    "restored": "SOP restored",
+    "sopTitle": "Title",
+    "steps": "Steps",
+    "stepsPlaceholder": "1. …\n2. …\n3. …",
+    "link": "Link (Google Doc, video…)",
+    "pdf": "PDF (up to 15 MB)",
+    "choosePdf": "Choose PDF",
+    "pdfKept": "The saved PDF stays unless you choose a new one.",
+    "versionHint": "Saving makes this version {version}.",
+    "save": "Save",
+    "saved": "SOP saved",
+    "errors": {
+      "notAllowed": "Only the HOD, HR Admins, Admins and the Super Admin can change SOPs",
+      "notFound": "SOP not found",
+      "titleRequired": "Write a title",
+      "linkInvalid": "The link must start with https:// or http://",
+      "fileTooBig": "PDF too big — up to 15 MB",
+      "fileType": "Only PDF files",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "storage": {
+    "title": "Storage",
+    "intro": "Space used by chat photos / voice / files, notes and recordings, and SOP PDFs.",
+    "ofLimit": "of {limit}",
+    "summary": "{percent}% used · {files, plural, one {# file} other {# files}}",
+    "limitLabel": "Plan size (GB)",
+    "limitSaved": "Saved",
+    "limitInvalid": "Enter a number of GB",
+    "save": "Save",
+    "byKind": "By kind",
+    "byPerson": "By person",
+    "kinds": {
+      "chat": "Chat files",
+      "notes": "Notes & recordings",
+      "sops": "SOP PDFs"
+    },
+    "files": "{count, plural, one {# file} other {# files}}",
+    "split": "chat {chat} · notes {notes}",
+    "unknown": "Not known",
+    "nothing": "No files yet."
   }
 }

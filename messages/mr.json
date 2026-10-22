@@ -225,7 +225,9 @@
     "tools": "टूल्स आणि लॉगिन",
     "toolsHint": "कंपनीचे सर्व टूल्स, अकाउंट आणि लॉगिन",
     "searchMembers": "नाव, ईमेल किंवा विभाग शोधा",
-    "noMembers": "कोणीही जुळत नाही"
+    "noMembers": "कोणीही जुळत नाही",
+    "sops": "SOP",
+    "sopsHint": "आपण काम कसे करतो, विभागानुसार"
   },
   "admin": {
     "title": "ॲडमिन",
@@ -233,7 +235,9 @@
     "peopleHint": "सदस्य जोडा, बंद करा, परवानगी आणि HOD ठरवा",
     "import": "CSV मधून टीम आणा",
     "importHint": "एका फाइलमधून अनेक लोक जोडा किंवा बदला",
-    "laterHint": "AI सेटिंग्ज, स्टोरेज आणि वापर पुढच्या अपडेटमध्ये येतील."
+    "laterHint": "AI सेटिंग्ज, स्टोरेज आणि वापर पुढच्या अपडेटमध्ये येतील.",
+    "storage": "स्टोरेज",
+    "storageHint": "फाइल्स, नोट्स आणि रेकॉर्डिंगने वापरलेली जागा"
   },
   "people": {
     "title": "सदस्य",
@@ -1389,5 +1393,69 @@
       "notFound": "सापडले नाही — फक्त संग्रहित गोष्टी हटवता येतात",
       "generic": "हटवता आले नाही. पुन्हा प्रयत्न करा."
     }
+  },
+  "sops": {
+    "title": "SOP",
+    "intro": "काम करण्याच्या ठरलेल्या पद्धती: संपूर्ण कंपनीसाठी आणि प्रत्येक विभागासाठी.",
+    "add": "नवीन SOP",
+    "editTitle": "SOP बदला",
+    "search": "SOP शोधा",
+    "department": "विभाग",
+    "companyWide": "संपूर्ण कंपनी",
+    "all": "सर्व",
+    "empty": "अजून SOP नाहीत.",
+    "noMatch": "जुळणारी SOP नाही",
+    "archived": "संग्रहित ({count})",
+    "backToSops": "SOP कडे परत",
+    "versionLine": "आवृत्ती {version} · {date} · {name}",
+    "noText": "अजून पायऱ्या लिहिलेल्या नाहीत.",
+    "openLink": "लिंक उघडा",
+    "openPdf": "PDF उघडा",
+    "download": "डाउनलोड",
+    "edit": "बदला",
+    "archive": "संग्रहित करा",
+    "restore": "परत आणा",
+    "archivedToast": "SOP संग्रहित केली",
+    "restored": "SOP परत आणली",
+    "sopTitle": "शीर्षक",
+    "steps": "पायऱ्या",
+    "stepsPlaceholder": "1. …\n2. …\n3. …",
+    "link": "लिंक (Google Doc, व्हिडिओ…)",
+    "pdf": "PDF (15 MB पर्यंत)",
+    "choosePdf": "PDF निवडा",
+    "pdfKept": "नवीन निवडली नाही तर सेव्ह केलेली PDF राहते.",
+    "versionHint": "सेव्ह केल्यावर ही आवृत्ती {version} होईल.",
+    "save": "सेव्ह करा",
+    "saved": "SOP सेव्ह झाली",
+    "errors": {
+      "notAllowed": "फक्त HOD, HR ॲडमिन, ॲडमिन आणि सुपर ॲडमिन SOP बदलू शकतात",
+      "notFound": "SOP सापडली नाही",
+      "titleRequired": "शीर्षक लिहा",
+      "linkInvalid": "लिंक https:// किंवा http:// ने सुरू व्हायला हवी",
+      "fileTooBig": "PDF खूप मोठी — 15 MB पर्यंत",
+      "fileType": "फक्त PDF फाइल्स",
+      "generic": "काहीतरी चुकले. पुन्हा प्रयत्न करा."
+    }
+  },
+  "storage": {
+    "title": "स्टोरेज",
+    "intro": "चॅट फोटो / आवाज / फाइल्स, नोट्स आणि रेकॉर्डिंग, आणि SOP PDF ने वापरलेली जागा.",
+    "ofLimit": "{limit} पैकी",
+    "summary": "{percent}% वापरले · {files, plural, other {# फाइल्स}}",
+    "limitLabel": "प्लॅनची जागा (GB)",
+    "limitSaved": "सेव्ह झाले",
+    "limitInvalid": "GB ची संख्या लिहा",
+    "save": "सेव्ह करा",
+    "byKind": "प्रकारानुसार",
+    "byPerson": "व्यक्तीनुसार",
+    "kinds": {
+      "chat": "चॅट फाइल्स",
+      "notes": "नोट्स आणि रेकॉर्डिंग",
+      "sops": "SOP PDF"
+    },
+    "files": "{count, plural, other {# फाइल्स}}",
+    "split": "चॅट {chat} · नोट्स {notes}",
+    "unknown": "माहीत नाही",
+    "nothing": "अजून फाइल्स नाहीत."
   }
 }
