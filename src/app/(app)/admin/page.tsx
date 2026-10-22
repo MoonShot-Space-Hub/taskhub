@@ -1,8 +1,9 @@
-import { ArrowLeft, ChevronRight, FileUp, Users } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileUp, HardDrive, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
+import { getCurrentEmployee } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("admin"))("title") };
@@ -14,6 +15,17 @@ export default async function AdminPage() {
   const items = [
     { href: "/admin/people", icon: <Users />, title: t("people"), hint: t("peopleHint") },
     { href: "/admin/import", icon: <FileUp />, title: t("import"), hint: t("importHint") },
+    // Space usage: Super Admin only.
+    ...((await getCurrentEmployee()).accessLevel === "SUPER_ADMIN"
+      ? [
+          {
+            href: "/admin/storage",
+            icon: <HardDrive />,
+            title: t("storage"),
+            hint: t("storageHint"),
+          },
+        ]
+      : []),
   ];
 
   return (
