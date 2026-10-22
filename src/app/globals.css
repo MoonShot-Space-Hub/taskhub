@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Dark mode follows the phone unless the person picked Light or Dark in Me. */
+/* Light by default; Dark, or Auto (follow the phone), can be picked in Me. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ---------------------------------------------------------------------------

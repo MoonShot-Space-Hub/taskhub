@@ -169,7 +169,7 @@
     "readBy": "{count, plural, =0 {Read by nobody yet} one {Read by # person} other {Read by # people}}",
     "notReadYet": "{count, plural, one {# person has not read it} other {# people have not read it}}",
     "close": "Close",
-    "hideForMe": "Hide for me",
+    "hideForMe": "Delete for me",
     "copied": "Copied",
     "copyFailed": "Could not copy",
     "searchInChat": "Search in this chat",
@@ -186,7 +186,13 @@
     "unmute": "Unmute",
     "muted": "Muted",
     "archive": "Archive",
-    "unarchive": "Unarchive"
+    "unarchive": "Unarchive",
+    "delete": "Delete",
+    "deleteTitle": "Delete message?",
+    "deleteForEveryone": "Delete for everyone",
+    "deletedMessage": "This message was deleted",
+    "youDeleted": "You deleted this message",
+    "cancel": "Cancel"
   },
   "askTeam": {
     "title": "Ask another team",

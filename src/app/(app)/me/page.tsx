@@ -101,7 +101,7 @@ export default async function MePage() {
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-6">
             <LanguagePicker />
-            <ThemePicker current={isTheme(savedTheme) ? savedTheme : "auto"} />
+            <ThemePicker current={isTheme(savedTheme) ? savedTheme : "light"} />
           </Card>
 
           <PhoneAlerts publicKey={vapidPublicKey()} />
