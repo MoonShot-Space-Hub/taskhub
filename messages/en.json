@@ -1379,7 +1379,14 @@
     "hide": "Hide",
     "open": "Open",
     "restore": "Restore",
-    "restored": "Restored"
+    "restored": "Restored",
+    "homeTitle": "AI Automation projects",
+    "seeAll": "See all",
+    "homeDone": "Done",
+    "homePending": "Pending",
+    "homeLate": "Late",
+    "lateCount": "{count} late",
+    "donePending": "{done} done · {pending} pending"
   },
   "purge": {
     "delete": "Delete forever",

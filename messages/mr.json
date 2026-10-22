@@ -1379,7 +1379,14 @@
     "hide": "लपवा",
     "open": "उघडा",
     "restore": "परत आणा",
-    "restored": "परत आणले"
+    "restored": "परत आणले",
+    "homeTitle": "AI Automation प्रोजेक्ट्स",
+    "seeAll": "सर्व पहा",
+    "homeDone": "पूर्ण",
+    "homePending": "बाकी",
+    "homeLate": "उशीर",
+    "lateCount": "{count} उशिरा",
+    "donePending": "{done} पूर्ण · {pending} बाकी"
   },
   "purge": {
     "delete": "कायमचे हटवा",

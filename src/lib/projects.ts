@@ -16,11 +16,11 @@ export function isProjectsMember(actor: Person, projectsTeamId: string | null): 
   );
 }
 
-/** Sees projects: the team, plus the Manager, Admins and the Super Admin (read-only). */
+/** Sees projects: the team, plus Admins and Super Admins (read-only). Not the Manager. */
 export function canSeeProjects(actor: Person, projectsTeamId: string | null): boolean {
   return (
     isProjectsMember(actor, projectsTeamId) ||
-    (actor.active && ["MANAGER", "FOUNDER", "SUPER_ADMIN"].includes(actor.accessLevel))
+    (actor.active && ["FOUNDER", "SUPER_ADMIN"].includes(actor.accessLevel))
   );
 }
 

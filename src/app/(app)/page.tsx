@@ -5,6 +5,7 @@ import { ApprovalsList } from "@/components/dashboard/approvals-list";
 import { TeamRequests } from "@/components/dashboard/team-requests";
 import { BellLink } from "@/components/notifications/alerts-provider";
 import { NotesCard } from "@/components/notes/notes-list";
+import { ProjectsCard } from "@/components/projects/projects-card";
 import { RoutineCard } from "@/components/planner/routine-card";
 import { TeamRoutine } from "@/components/planner/team-routine";
 import { TodayCard } from "@/components/planner/today-card";
@@ -29,6 +30,7 @@ import { istToIso } from "@/lib/when";
 import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
 import { loadMeetings } from "@/server/meetings";
 import { loadMyLinks, loadMyNotes } from "@/server/notes";
+import { loadProjects } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadMyRoutine, loadTeamRoutine, type PersonRoutine } from "@/server/routine-queries";
 import {
@@ -65,6 +67,7 @@ export default async function HomePage() {
     toolsTeam,
     notes,
     links,
+    projectsData,
   ] = await Promise.all([
     loadVisibleTasks(),
     loadDirectory(),
@@ -94,6 +97,7 @@ export default async function HomePage() {
     supabase.from("app_settings").select("value").eq("key", "tools_team").maybeSingle(),
     loadMyNotes(),
     loadMyLinks(),
+    loadProjects(me),
   ]);
   const approverId = (approver.data as string | null) ?? null;
 
@@ -233,6 +237,7 @@ export default async function HomePage() {
           meId={me.id}
         />
         <NotesCard notes={notes} links={links} />
+        {projectsData.canSee && <ProjectsCard projects={projectsData.projects} today={today} />}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">

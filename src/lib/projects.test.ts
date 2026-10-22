@@ -23,8 +23,8 @@ describe("projects access", () => {
     expect(isProjectsMember(person("MEMBER", ["content"], ["ai"]), "ai")).toBe(true);
     expect(isProjectsMember(person("MANAGER", ["management"]), "ai")).toBe(false);
   });
-  it("Manager, Admins and Super Admin only see; others see nothing", () => {
-    expect(canSeeProjects(person("MANAGER", ["management"]), "ai")).toBe(true);
+  it("Admins and Super Admin only see; the Manager and others see nothing", () => {
+    expect(canSeeProjects(person("MANAGER", ["management"]), "ai")).toBe(false);
     expect(canSeeProjects(person("FOUNDER", ["management"]), "ai")).toBe(true);
     expect(canSeeProjects(person("SUPER_ADMIN", ["management"]), "ai")).toBe(true);
     expect(canSeeProjects(person("ADMIN", ["admin"]), "ai")).toBe(false);

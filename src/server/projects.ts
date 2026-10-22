@@ -11,7 +11,7 @@ import { loadPeopleFacts } from "./people-facts";
 /**
  * Projects (AI Automation): Project → Tasks → Sub tasks. Sub tasks are real tasks
  * (tasks.project_task_id), so they show in the person's Tasks tab, get reminders and
- * "Mark done" updates the project. Only the projects team writes; the Manager, Admins
+ * "Mark done" updates the project. Only the projects team writes; Admins
  * and the Super Admin can read. Writes: zod → rules → service-role client (actor header).
  */
 

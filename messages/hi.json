@@ -1379,7 +1379,14 @@
     "hide": "छिपाएँ",
     "open": "खोलें",
     "restore": "वापस लाएँ",
-    "restored": "वापस आ गया"
+    "restored": "वापस आ गया",
+    "homeTitle": "AI Automation प्रोजेक्ट्स",
+    "seeAll": "सब देखें",
+    "homeDone": "पूरे",
+    "homePending": "बाकी",
+    "homeLate": "देर",
+    "lateCount": "{count} देर से",
+    "donePending": "{done} पूरे · {pending} बाकी"
   },
   "purge": {
     "delete": "हमेशा के लिए हटाएँ",
