@@ -1386,7 +1386,24 @@
     "homePending": "Pending",
     "homeLate": "Late",
     "lateCount": "{count} late",
-    "donePending": "{done} done · {pending} pending"
+    "donePending": "{done} done · {pending} pending",
+    "viewLabel": "View",
+    "views": {
+      "cards": "Cards",
+      "table": "Table"
+    },
+    "noSubTasks": "No sub tasks yet",
+    "col": {
+      "sr": "SR NO",
+      "project": "Project",
+      "task": "Tasks",
+      "subTask": "Sub tasks",
+      "doneBy": "Done by",
+      "sd": "SD",
+      "ed": "ED",
+      "nod": "NOD",
+      "status": "Status"
+    }
   },
   "purge": {
     "delete": "Delete forever",

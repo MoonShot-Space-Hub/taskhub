@@ -1,8 +1,18 @@
 "use client";
 
-import { Archive, ChevronDown, Download, ExternalLink, Pencil, Plus, Search } from "lucide-react";
+import {
+  Archive,
+  ChevronDown,
+  Download,
+  ExternalLink,
+  LayoutList,
+  Pencil,
+  Plus,
+  Search,
+  Table2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 import { archiveProjectAction } from "@/app/(app)/tasks/projects/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
@@ -11,6 +21,7 @@ import { Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import type { Project, ProjectStatus, ProjectTask, SubTask } from "@/server/projects";
 import { ProjectForms, type FormState } from "./project-forms";
+import { ProjectsTable } from "./projects-table";
 import { DatesLine, STATUS_TONE, StatusTag } from "./status-tag";
 
 /** Status in words (colour is only a help). */
@@ -26,6 +37,20 @@ export function StatusPill({ status }: { status: ProjectStatus }) {
       {ts(status)}
     </span>
   );
+}
+
+const VIEW_KEY = "projects-view";
+const viewListeners = new Set<() => void>();
+function subscribeView(fn: () => void) {
+  viewListeners.add(fn);
+  return () => viewListeners.delete(fn);
+}
+function readView(): "cards" | "table" {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards";
+  } catch {
+    return "cards";
+  }
 }
 
 const finished = (s: ProjectStatus) => s === "done" || s === "cancelled";
@@ -55,6 +80,16 @@ export function ProjectsView({
   const [person, setPerson] = useState("");
   const [show, setShow] = useState<"open" | "done" | "all">("open");
   const [form, setForm] = useState<FormState>(null);
+  // Cards (tree) or Table (like the team's Excel). Remembered on this device.
+  const view = useSyncExternalStore(subscribeView, readView, () => "cards" as const);
+  const chooseView = (v: "cards" | "table") => {
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // Private mode: the choice is just not remembered.
+    }
+    viewListeners.forEach((fn) => fn());
+  };
 
   const q = query.trim().toLowerCase();
   const visible = projects.filter((p) => {
@@ -134,6 +169,31 @@ export function ProjectsView({
       </label>
 
       <div className="flex flex-wrap items-center gap-2">
+        <div
+          className="inline-flex rounded-xl bg-sunken p-1"
+          role="group"
+          aria-label={t("viewLabel")}
+        >
+          {(["cards", "table"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={view === k}
+              onClick={() => chooseView(k)}
+              className={cn(
+                "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold",
+                view === k ? "bg-surface text-ink shadow-xs" : "text-muted",
+              )}
+            >
+              {k === "cards" ? (
+                <LayoutList className="size-4" aria-hidden />
+              ) : (
+                <Table2 className="size-4" aria-hidden />
+              )}
+              {t(`views.${k}`)}
+            </button>
+          ))}
+        </div>
         <div className="inline-flex rounded-xl bg-sunken p-1" role="group" aria-label={t("show")}>
           {(["open", "done", "all"] as const).map((k) => (
             <button
@@ -169,6 +229,15 @@ export function ProjectsView({
         <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-muted">
           {projects.length === 0 ? t("empty") : t("noMatch")}
         </p>
+      ) : view === "table" ? (
+        <ProjectsTable
+          projects={visible}
+          canEdit={canEdit}
+          team={team}
+          names={names}
+          today={today}
+          onForm={setForm}
+        />
       ) : (
         <ul className="flex flex-col gap-2">
           {visible.map((p) => (

@@ -1386,7 +1386,24 @@
     "homePending": "बाकी",
     "homeLate": "उशीर",
     "lateCount": "{count} उशिरा",
-    "donePending": "{done} पूर्ण · {pending} बाकी"
+    "donePending": "{done} पूर्ण · {pending} बाकी",
+    "viewLabel": "दृश्य",
+    "views": {
+      "cards": "कार्ड",
+      "table": "टेबल"
+    },
+    "noSubTasks": "अजून उप-कामे नाहीत",
+    "col": {
+      "sr": "क्र.",
+      "project": "प्रोजेक्ट",
+      "task": "कामे",
+      "subTask": "उप-कामे",
+      "doneBy": "कोण करणार",
+      "sd": "SD",
+      "ed": "ED",
+      "nod": "NOD",
+      "status": "स्थिती"
+    }
   },
   "purge": {
     "delete": "कायमचे हटवा",
