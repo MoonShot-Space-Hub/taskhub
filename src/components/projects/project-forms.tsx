@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
+import { useWorkCalendar } from "@/components/work-calendar-provider";
 import { workingDaysInclusive } from "@/lib/projects";
 import type { Project, ProjectStatus, ProjectTask, SubTask } from "@/server/projects";
 
@@ -134,7 +135,8 @@ function DatesFields({
   onEnd: (v: string) => void;
 }) {
   const t = useTranslations("projects");
-  const nod = workingDaysInclusive(start || null, end || null);
+  const calendar = useWorkCalendar();
+  const nod = workingDaysInclusive(start || null, end || null, calendar);
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
@@ -335,7 +337,8 @@ function SubTaskForm({
   const [endDate, setEndDate] = useState(sub?.endDate ?? "");
   const [status, setStatus] = useState<ProjectStatus>(sub?.status ?? "not_started");
   const { error, pending, run } = useSave(onClose);
-  const nod = workingDaysInclusive(startDate || null, endDate || null);
+  const calendar = useWorkCalendar();
+  const nod = workingDaysInclusive(startDate || null, endDate || null, calendar);
   return (
     <Sheet
       open

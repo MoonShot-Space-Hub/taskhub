@@ -1,5 +1,7 @@
 import "server-only";
-import { addDays, weekday } from "@/lib/dates";
+import { isWorkingDay } from "@/lib/workdays";
+import { loadWorkCalendar } from "./work-calendar";
+import { addDays } from "@/lib/dates";
 import type { Alert } from "@/lib/notifications";
 import { periodKey, showsOn, type Frequency } from "@/lib/routine";
 import { createServiceClient } from "@/lib/supabase/admin";
@@ -27,7 +29,8 @@ export async function runTick(now = new Date()) {
   report.toolRenewals = tools.renewals;
 
   const { date, time } = isoToIst(now.toISOString());
-  const workingDay = weekday(date) !== 0;
+  // Working day from the work calendar (Mon–Fri + working Saturdays, minus holidays).
+  const workingDay = isWorkingDay(date, await loadWorkCalendar(db));
   if (
     workingDay &&
     time >= "09:30" &&

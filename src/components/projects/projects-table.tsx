@@ -10,6 +10,7 @@ import {
   saveSubTaskAction,
   setProjectStatusAction,
 } from "@/app/(app)/tasks/projects/actions";
+import { useWorkCalendar } from "@/components/work-calendar-provider";
 import { workingDaysInclusive } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 import type { Project, ProjectStatus, ProjectTask, SubTask } from "@/server/projects";
@@ -182,6 +183,7 @@ export function ProjectsTable({
 }) {
   const t = useTranslations("projects");
   const ts = useTranslations("status");
+  const calendar = useWorkCalendar();
   const statusOptions = STATUS_ORDER.map((s) => ({ value: s, label: ts(s) }));
   const people = team.map((p) => ({ value: p.id, label: p.name }));
 
@@ -369,7 +371,7 @@ export function ProjectsTable({
                           )}
                         </td>
                         <td className={cn(cell, "text-center tabular-nums")}>
-                          {workingDaysInclusive(s.startDate, s.endDate) ?? "—"}
+                          {workingDaysInclusive(s.startDate, s.endDate, calendar) ?? "—"}
                         </td>
                         <td className={cn(cell, "min-w-[8rem]")}>
                           <SelectCell

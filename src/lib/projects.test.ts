@@ -33,12 +33,13 @@ describe("projects access", () => {
   });
 });
 
-describe("NOD (working days Mon–Sat, both days counted)", () => {
+describe("NOD (working days Mon–Fri by default, both days counted)", () => {
   it("counts", () => {
     expect(workingDaysInclusive("2026-10-19", "2026-10-19")).toBe(1); // Mon
-    expect(workingDaysInclusive("2026-10-19", "2026-10-24")).toBe(6); // Mon–Sat
-    expect(workingDaysInclusive("2026-10-19", "2026-10-26")).toBe(7); // skips Sunday
+    expect(workingDaysInclusive("2026-10-19", "2026-10-24")).toBe(5); // Mon–Sat, Saturday off
+    expect(workingDaysInclusive("2026-10-19", "2026-10-26")).toBe(6); // skips the weekend
     expect(workingDaysInclusive("2026-10-25", "2026-10-26")).toBe(1); // Sun–Mon
+    expect(workingDaysInclusive("2026-10-19", "2026-10-24", { "2026-10-24": "working" })).toBe(6);
   });
   it("needs both dates in order", () => {
     expect(workingDaysInclusive(null, "2026-10-19")).toBeNull();

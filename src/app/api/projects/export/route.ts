@@ -5,6 +5,7 @@ import { getCurrentEmployee } from "@/lib/session";
 import { buildXlsx } from "@/lib/xlsx";
 import { loadDirectory } from "@/server/directory";
 import { loadProjects } from "@/server/projects";
+import { loadWorkCalendar } from "@/server/work-calendar";
 
 /**
  * Excel of Projects in the AI Automation team's own column order:
@@ -16,7 +17,7 @@ export async function GET() {
   const { canSee, teamId, projects } = await loadProjects(me);
   if (!canSee) return new NextResponse(null, { status: 404 });
   const ts = await getTranslations("status");
-  const { teams, people } = await loadDirectory();
+  const [{ teams, people }, calendar] = await Promise.all([loadDirectory(), loadWorkCalendar()]);
   const name = (id: string | null) => (id ? (people.find((p) => p.id === id)?.name ?? "") : "");
   const teamName = teams.find((x) => x.id === teamId)?.name ?? "";
 
@@ -30,7 +31,7 @@ export async function GET() {
           ts(task.status),
           task.startDate ?? "",
           task.endDate ?? "",
-          workingDaysInclusive(task.startDate, task.endDate),
+          workingDaysInclusive(task.startDate, task.endDate, calendar),
           task.createdAt.slice(0, 10),
         ])
       : [
@@ -42,7 +43,7 @@ export async function GET() {
             ts(p.status),
             p.startDate ?? "",
             p.endDate ?? "",
-            workingDaysInclusive(p.startDate, p.endDate),
+            workingDaysInclusive(p.startDate, p.endDate, calendar),
             p.createdAt.slice(0, 10),
           ],
         ],
@@ -58,7 +59,7 @@ export async function GET() {
         s.title,
         s.startDate ?? "",
         s.endDate,
-        workingDaysInclusive(s.startDate, s.endDate),
+        workingDaysInclusive(s.startDate, s.endDate, calendar),
         ts(s.status),
         name(s.ownerId),
       ]),

@@ -227,7 +227,9 @@
     "searchMembers": "Search name, email or department",
     "noMembers": "Nobody matches",
     "sops": "SOPs",
-    "sopsHint": "How we do things, by department"
+    "sopsHint": "How we do things, by department",
+    "workCalendar": "Work calendar",
+    "workCalendarHint": "Working Saturdays and holidays"
   },
   "admin": {
     "title": "Admin",
@@ -242,13 +244,13 @@
   "people": {
     "title": "Members",
     "count": "{count, plural, one {# person} other {# people}}",
-    "add": "Add person",
+    "add": "Add employee",
     "searchPlaceholder": "Search by name or email",
     "switchedOff": "Switched off",
     "neverSignedIn": "Never signed in",
     "hidden": "Hidden",
     "editTitle": "Edit {name}",
-    "addTitle": "Add a person",
+    "addTitle": "Add an employee",
     "name": "Full name",
     "email": "Email",
     "employeeCode": "Employee ID (optional)",
@@ -259,8 +261,8 @@
     "nobody": "Nobody",
     "leadOf": "Team lead of",
     "leadHint": "Team leads see and assign their team's tasks and approve “need more time”.",
-    "active": "Can sign in",
-    "activeHint": "Switch off when someone leaves. Their tasks and messages are kept.",
+    "active": "Working here — untick to remove (switch off)",
+    "activeHint": "Turn this off to remove someone who has left. Their tasks and messages are kept, and they can be turned on again.",
     "notes": "Notes (optional)",
     "password": "Password",
     "passwordHintNew": "Give this password to the person. At least 8 characters.",
@@ -1481,5 +1483,33 @@
     "split": "chat {chat} · notes {notes}",
     "unknown": "Not known",
     "nothing": "No files yet."
+  },
+  "workCalendar": {
+    "title": "Work calendar",
+    "intro": "Monday to Friday are working days; Saturday and Sunday are off, except the days marked here.",
+    "introEdit": "Monday to Friday are working days; Saturday and Sunday are off. Tap a day to make it a working day (e.g. a working Saturday) or a holiday.",
+    "prev": "Previous month",
+    "next": "Next month",
+    "workingCount": "{count, plural, one {# working day} other {# working days}} this month",
+    "weekdays": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "0": "Sun"
+    },
+    "work": "Work",
+    "off": "Off",
+    "holiday": "Holiday",
+    "workingSaturday": "Working day",
+    "note": "Note",
+    "notePlaceholder": "e.g. Diwali, or Working Saturday for the launch",
+    "makeWorking": "Make it a working day",
+    "makeHoliday": "Make it a holiday",
+    "makeNormal": "Back to normal",
+    "cancel": "Cancel",
+    "saved": "Saved"
   }
 }

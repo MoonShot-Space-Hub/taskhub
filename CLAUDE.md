@@ -7,6 +7,8 @@
 
 ## Current status
 
+- **Work calendar** (`work_calendar`, `src/lib/workdays.ts`): Mon–Fri working, Sat/Sun off, rows
+  override (working Saturday / holiday). Used for NOD, due chips and morning/evening alerts.
 - **Current phase:** Tools & Credentials (one company page, many accounts per tool, sheet
   import) on branch `tools-credentials`. Earlier: chat extras, My Notes (+ link buttons, Notes
   tab), groups, history — merged and live.

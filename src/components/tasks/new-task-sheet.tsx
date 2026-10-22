@@ -9,7 +9,9 @@ import { assignablePeopleAction, createTaskAction } from "@/app/(app)/tasks/acti
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
+import { useWorkCalendar } from "@/components/work-calendar-provider";
 import { dueDateChips } from "@/lib/dates";
+import { workingDueChips } from "@/lib/workdays";
 import { PRIORITIES, type Priority } from "@/lib/tasks/model";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { cn } from "@/lib/utils";
@@ -28,7 +30,8 @@ export function NewTaskSheet({
   const tr = useTranslations("repeat");
   const te = useTranslations("errors");
   const { meId, names } = useTaskSheet();
-  const chips = dueDateChips();
+  const calendar = useWorkCalendar();
+  const chips = workingDueChips(dueDateChips().today, calendar);
 
   const [people, setPeople] = useState<{ id: string; name: string; teamId: string }[] | null>(null);
   const [title, setTitle] = useState(options.title ?? "");
