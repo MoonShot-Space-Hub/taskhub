@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ClearSavedScreens } from "@/components/clear-saved-screens";
 import { getTranslations } from "next-intl/server";
-import { LanguagePicker } from "@/components/language-picker";
 import { safeNextPath } from "@/lib/site-url";
 import { SignInForm } from "./sign-in-form";
 
@@ -31,8 +30,6 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       )}
 
       <SignInForm next={safeNextPath(typeof next === "string" ? next : null)} />
-
-      <LanguagePicker />
     </main>
   );
 }

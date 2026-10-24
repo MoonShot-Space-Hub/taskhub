@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AiLabel } from "@/components/ai-label";
-import { LanguagePicker } from "@/components/language-picker";
 import { Stamp, TASK_STATUSES, type TaskStatus } from "@/components/stamp";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -33,8 +32,6 @@ export function DesignPreview() {
 
   return (
     <div className="mt-6 flex flex-col gap-4">
-      <LanguagePicker />
-
       <Card>
         <CardTitle>{t("colours")}</CardTitle>
         <ul className="mt-3 grid grid-cols-3 gap-3">

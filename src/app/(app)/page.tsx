@@ -1,4 +1,4 @@
-import { KeyRound, MessageCircle } from "lucide-react";
+import { BookOpen, ChevronRight, KeyRound, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
@@ -229,6 +229,20 @@ export default async function HomePage() {
         </li>
       </ul>
 
+      <Link
+        href="/sops"
+        className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken lg:hidden"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
+          <BookOpen className="size-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{d("sopsTitle")}</span>
+          <span className="block text-sm text-muted">{d("sopsHint")}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+      </Link>
+
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <RoutineCard items={routine} />
         <TodayCard
@@ -245,7 +259,7 @@ export default async function HomePage() {
           {myToday.length === 0 ? (
             <p className="px-4 py-4 text-muted">{d("myWorkEmpty")}</p>
           ) : (
-            <ul className="divide-y divide-line">
+            <ul className="flex flex-col gap-2 p-3">
               {myToday.slice(0, 8).map((task) => (
                 <li key={task.id}>
                   <TaskItem task={task} showOwner={false} />
@@ -406,7 +420,7 @@ function teamRows(
 async function AttentionList({ tasks, empty }: { tasks: TaskRow[]; empty: string }) {
   if (tasks.length === 0) return <p className="px-4 py-4 text-muted">{empty}</p>;
   return (
-    <ul className="divide-y divide-line">
+    <ul className="flex flex-col gap-2 p-3">
       {tasks.map((task) => (
         <li key={task.id}>
           <TaskItem task={task} />

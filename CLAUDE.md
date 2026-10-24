@@ -155,7 +155,8 @@ One place: `src/lib/permissions.ts`, mirrored by Row Level Security.
 5. Every task change lands in an append-only `task_history` (who, when, old → new), written by a
    database trigger using actor headers sent by the server; manual dashboard edits recorded as
    "Manual".
-6. All UI text in English, Marathi, Hindi (next-intl).
+6. All UI text in English (next-intl, `messages/en.json`). **Owner, 2026-10-24:** Marathi and
+   Hindi removed; English only.
 7. India time (Asia/Kolkata) for business dates and schedules.
 8. No secrets in code, git, logs or chat. Keys only in `.env.local` (git-ignored) and Vercel env
    vars. Provide `.env.example`. Never ask the owner to paste a key into chat — say which env var
@@ -321,9 +322,11 @@ ready, morning list, evening check-in, escalation, Monday report, follow-ups, da
 
 ## Design
 
-- Colours: ink `#23408E`, paper `#F6F7F9`, surface `#FFFFFF`, text `#1F2633`, muted `#5B6474`,
-  line `#DCE0E7`, haldi `#A86F08` (due today), red `#B8322A` (overdue/blocked), green `#2F7A4D`
-  (done) + dark mode.
+- Colours (owner, 2026-10-24: white + green): ink/main `#047857`, paper `#F7F8FA`, surface
+  `#FFFFFF`, text `#111827`, muted `#6B7280`, line `#E5E7EB`, haldi `#B45309` (due today), red
+  `#DC2626` (overdue/blocked), green `#047857` (done) + dark mode. Light is the default theme.
+- Task lists are cards (grid on desktop), not rows. SOPs: own item in the desktop side menu,
+  a card on Home on phones.
 - System font stack ending with "Noto Sans Devanagari", "Nirmala UI".
 - Signature: **rubber-stamp task status** (double border, -5° tilt, animates on change) — only for
   task status.

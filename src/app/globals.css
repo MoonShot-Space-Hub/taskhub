@@ -4,21 +4,21 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ---------------------------------------------------------------------------
-   MK TaskHub design tokens
+   MK TaskHub design tokens · white + green (owner, 2026-10-24)
    --------------------------------------------------------------------------- */
 :root {
-  --ink: #23408e;
+  --ink: #047857;
   --ink-foreground: #ffffff;
-  --paper: #f6f7f9;
+  --paper: #f7f8fa;
   --surface: #ffffff;
-  --surface-sunken: #eef0f4;
-  --text: #1f2633;
-  --muted: #5b6474;
-  --line: #dce0e7;
-  --haldi: #a86f08;
-  --red: #b8322a;
-  --green: #2f7a4d;
-  --focus: #23408e;
+  --surface-sunken: #f1f3f5;
+  --text: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --haldi: #b45309;
+  --red: #dc2626;
+  --green: #047857;
+  --focus: #047857;
   --chat-bg: #efeae2;
   --bubble-mine: #d9fdd3;
   --bubble-other: #ffffff;
@@ -30,18 +30,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ink: #8fa8f0;
-    --ink-foreground: #0d1220;
-    --paper: #11141b;
-    --surface: #1a1f29;
-    --surface-sunken: #141820;
-    --text: #e8ebf1;
-    --muted: #a3abba;
-    --line: #2c3341;
-    --haldi: #e0a93a;
-    --red: #ef7a70;
-    --green: #5dbb86;
-    --focus: #8fa8f0;
+    --ink: #34d399;
+    --ink-foreground: #052e23;
+    --paper: #0b1215;
+    --surface: #121a1f;
+    --surface-sunken: #0e1519;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --line: #243038;
+    --haldi: #fbbf24;
+    --red: #f87171;
+    --green: #34d399;
+    --focus: #34d399;
     --chat-bg: #0b141a;
     --bubble-mine: #005c4b;
     --bubble-other: #202c33;
@@ -53,18 +53,18 @@
 }
 
 :root[data-theme="dark"] {
-  --ink: #8fa8f0;
-  --ink-foreground: #0d1220;
-  --paper: #11141b;
-  --surface: #1a1f29;
-  --surface-sunken: #141820;
-  --text: #e8ebf1;
-  --muted: #a3abba;
-  --line: #2c3341;
-  --haldi: #e0a93a;
-  --red: #ef7a70;
-  --green: #5dbb86;
-  --focus: #8fa8f0;
+  --ink: #34d399;
+  --ink-foreground: #052e23;
+  --paper: #0b1215;
+  --surface: #121a1f;
+  --surface-sunken: #0e1519;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --line: #243038;
+  --haldi: #fbbf24;
+  --red: #f87171;
+  --green: #34d399;
+  --focus: #34d399;
   --chat-bg: #0b141a;
   --bubble-mine: #005c4b;
   --bubble-other: #202c33;
