@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { CalendarDays, ListChecks, Repeat } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Stamp } from "@/components/stamp";
 import { istDate } from "@/lib/dates";
@@ -8,14 +8,29 @@ import { isOverdue, type Group, type TaskRow } from "@/lib/tasks/model";
 import { cn } from "@/lib/utils";
 import { useTaskSheet } from "./task-sheet-provider";
 
-/** One task line: title, who / from whom, date and the status stamp. Tap opens it. */
+/** First letters of a name, for the small round avatar. */
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/**
+ * One task as a card: code, priority and status stamp on top, the title, then the due
+ * date and who it is for. A coloured left edge helps (red late, amber today, green done),
+ * but the words always say it too. Tap opens it.
+ */
 export function TaskItem({ task, showOwner = true }: { task: TaskRow; showOwner?: boolean }) {
   const t = useTranslations("taskList");
   const format = useFormatter();
   const { openTask, names, meId } = useTaskSheet();
   const today = istDate();
   const late = isOverdue(task, today);
-  const dueToday = task.dueDate === today && !late && task.status !== "done";
+  const done = task.status === "done";
+  const dueToday = task.dueDate === today && !late && !done;
   const date = format.dateTime(new Date(`${task.dueDate}T00:00:00+05:30`), {
     day: "numeric",
     month: "short",
@@ -28,69 +43,99 @@ export function TaskItem({ task, showOwner = true }: { task: TaskRow; showOwner?
     <button
       type="button"
       onClick={() => openTask(task.id)}
-      className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-sunken"
+      className={cn(
+        "flex h-full w-full flex-col gap-3 rounded-2xl border border-l-4 border-line bg-surface p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ink",
+        late
+          ? "border-l-red"
+          : dueToday
+            ? "border-l-haldi"
+            : done
+              ? "border-l-green"
+              : "border-l-line",
+      )}
     >
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
+      <span className="flex items-start gap-2">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-xs font-semibold text-muted">
+          <span className="rounded-md bg-sunken px-1.5 py-0.5 tabular-nums">{task.code}</span>
           {task.priority === "high" && (
-            <span className="size-2.5 shrink-0 rounded-full bg-red" title={t("high")}>
-              <span className="sr-only">{t("high")}</span>
-            </span>
+            <span className="rounded-md bg-red/10 px-1.5 py-0.5 text-red">{t("high")}</span>
           )}
-          <span className="truncate font-semibold">{task.title}</span>
-        </span>
-        <span className="mt-0.5 block truncate text-sm text-muted">
-          {task.code}
           {task.repeat !== "none" && (
-            <span title={t("repeats")}>
-              {" "}
-              🔁<span className="sr-only">{t("repeats")}</span>
+            <span className="inline-flex items-center gap-1 rounded-md bg-sunken px-1.5 py-0.5">
+              <Repeat className="size-3" aria-hidden /> {t("repeats")}
             </span>
           )}
-          {task.stepsTotal > 0 && ` · ☑ ${task.stepsDone}/${task.stepsTotal}`}
-          {showOwner && who && ` · ${who}`}
-          {from && ` · ${t("from", { name: from })}`}
+        </span>
+        {/* A little room so the tilted stamp stays inside the card. */}
+        <span className="shrink-0 pt-1 pr-1">
+          <Stamp status={task.status} />
         </span>
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-1.5">
-        <Stamp status={task.status} />
+
+      <span className="line-clamp-2 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
+        {task.title}
+      </span>
+
+      <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line pt-3 text-sm">
         <span
           className={cn(
-            "text-sm font-medium",
+            "inline-flex items-center gap-1.5 font-semibold",
             late ? "text-red" : dueToday ? "text-haldi" : "text-muted",
           )}
         >
-          {t("due", { date })}
+          <CalendarDays className="size-4" aria-hidden />
+          {late ? t("lateSince", { date }) : dueToday ? t("dueToday") : t("due", { date })}
         </span>
+        {task.stepsTotal > 0 && (
+          <span className="inline-flex items-center gap-1 text-muted">
+            <ListChecks className="size-4" aria-hidden />
+            {task.stepsDone}/{task.stepsTotal}
+          </span>
+        )}
+        {showOwner && who && (
+          <span className="ml-auto inline-flex min-w-0 items-center gap-1.5 text-muted">
+            <span
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink/10 text-[10px] font-bold text-ink"
+              aria-hidden
+            >
+              {initials(who)}
+            </span>
+            <span className="truncate">{who}</span>
+          </span>
+        )}
       </span>
-      <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+      {from && <span className="-mt-1.5 text-xs text-muted">{t("from", { name: from })}</span>}
     </button>
   );
 }
 
+/** Groups (Overdue, Due today, …), each a heading with its cards in a grid. */
 export function TaskGroups({ groups }: { groups: { group: Group; tasks: TaskRow[] }[] }) {
   const t = useTranslations("taskList");
   if (groups.length === 0) {
     return (
-      <p className="rounded-2xl border border-line bg-surface p-6 text-center text-muted">
+      <p className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-muted">
         {t("empty")}
       </p>
     );
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       {groups.map(({ group, tasks }) => (
-        <section key={group} className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <section key={group} aria-labelledby={`group-${group}`}>
           <h2
+            id={`group-${group}`}
             className={cn(
-              "border-b border-line px-4 py-2.5 font-semibold",
-              group === "overdue" && "text-red",
-              group === "today" && "text-haldi",
+              "mb-3 flex items-center gap-2 text-sm font-bold tracking-wide uppercase",
+              group === "overdue" ? "text-red" : group === "today" ? "text-haldi" : "text-muted",
             )}
           >
-            {t(`groups.${group}`)} <span className="font-normal text-muted">({tasks.length})</span>
+            {t(`groups.${group}`)}
+            <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted tabular-nums">
+              {tasks.length}
+            </span>
           </h2>
-          <ul className="divide-y divide-line">
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {tasks.map((task) => (
               <li key={task.id}>
                 <TaskItem task={task} />

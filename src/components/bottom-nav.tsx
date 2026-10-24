@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckSquare, House, MessageCircle, NotebookPen, UserRound } from "lucide-react";
+import { BookOpen, CheckSquare, House, MessageCircle, NotebookPen, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -25,10 +25,7 @@ function useActiveTab() {
       : pathname === href ||
         pathname.startsWith(`${href}/`) ||
         (key === "notes" && pathname.startsWith("/routine")) ||
-        (key === "me" &&
-          (pathname.startsWith("/admin") ||
-            pathname.startsWith("/tools") ||
-            pathname.startsWith("/sops"))) ||
+        (key === "me" && (pathname.startsWith("/admin") || pathname.startsWith("/tools"))) ||
         (key === "tasks" && pathname.startsWith("/meetings"));
 }
 
@@ -120,6 +117,24 @@ export function SideNav({ name, email, unread }: { name: string; email: string; 
             );
           })}
         </ul>
+        {/* SOPs: its own place on computers (phones open it from a card on Home). */}
+        <p className="mt-6 mb-2 px-4 text-xs font-bold tracking-wide text-muted uppercase">
+          {t("library")}
+        </p>
+        <Link
+          href="/sops"
+          prefetch
+          aria-current={isActive("/sops", "sops") ? "page" : undefined}
+          className={cn(
+            "flex min-h-12 items-center gap-3 rounded-xl border-l-4 px-4 text-base font-semibold",
+            isActive("/sops", "sops")
+              ? "border-ink bg-ink/10 text-ink"
+              : "border-transparent text-muted hover:bg-sunken hover:text-text",
+          )}
+        >
+          <BookOpen className="size-5" aria-hidden />
+          {t("sops")}
+        </Link>
       </nav>
       <div className="border-t border-line px-5 py-4">
         <p className="truncate font-semibold">{name}</p>

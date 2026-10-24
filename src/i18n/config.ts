@@ -1,4 +1,5 @@
-export const LOCALES = ["en", "mr", "hi"] as const;
+// English only (owner, 2026-10-24: Marathi and Hindi removed).
+export const LOCALES = ["en"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 
@@ -12,6 +13,4 @@ export function isLocale(value: unknown): value is Locale {
 /** Calendar locales with Indian digits/month names where available. */
 export const DATE_LOCALE: Record<Locale, string> = {
   en: "en-IN",
-  mr: "mr-IN",
-  hi: "hi-IN",
 };

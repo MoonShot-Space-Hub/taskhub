@@ -31,7 +31,9 @@
     "messages": "Messages",
     "me": "Me",
     "main": "Main menu",
-    "notes": "Notes"
+    "notes": "Notes",
+    "sops": "SOPs",
+    "library": "Library"
   },
   "status": {
     "not_started": "Not started",
@@ -327,9 +329,11 @@
     "due": "By {date}",
     "doneOn": "Done {date}",
     "from": "from {name}",
-    "high": "High priority",
+    "high": "High",
     "readOnly": "You can see your team's tasks and comment on them.",
-    "repeats": "Repeats"
+    "repeats": "Repeats",
+    "lateSince": "Late · was due {date}",
+    "dueToday": "Due today"
   },
   "priority": {
     "low": "Low",
@@ -470,7 +474,9 @@
     "teamRoutine": "Routine today",
     "routineByTeam": "Routine today, by team",
     "toolRequests": "{count, plural, one {# login request is waiting for you} other {# login requests are waiting for you}}",
-    "toolRequestsGo": "Answer"
+    "toolRequestsGo": "Answer",
+    "sopsTitle": "SOPs",
+    "sopsHint": "How we do things, by department"
   },
   "alerts": {
     "title": "Alerts",

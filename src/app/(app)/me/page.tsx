@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   CalendarDays,
   ChevronRight,
   KeyRound,
@@ -13,7 +12,6 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { signOut } from "@/app/actions/auth";
-import { LanguagePicker } from "@/components/language-picker";
 import { PhoneAlerts } from "@/components/notifications/phone-alerts";
 import { ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
@@ -78,7 +76,6 @@ export default async function MePage() {
               title={t("people")}
               hint={t("peopleHint")}
             />
-            <MenuLink href="/sops" icon={<BookOpen />} title={t("sops")} hint={t("sopsHint")} />
             <MenuLink
               href="/me/calendar"
               icon={<CalendarDays />}
@@ -100,7 +97,6 @@ export default async function MePage() {
 
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-6">
-            <LanguagePicker />
             <ThemePicker current={isTheme(savedTheme) ? savedTheme : "light"} />
           </Card>
 
