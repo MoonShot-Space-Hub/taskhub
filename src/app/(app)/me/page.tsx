@@ -1,12 +1,4 @@
-import {
-  CalendarDays,
-  ChevronRight,
-  KeyRound,
-  LogOut,
-  Shield,
-  Users,
-  Wrench,
-} from "lucide-react";
+import { CalendarDays, ChevronRight, KeyRound, LogOut, Shield, Users, Wrench } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
