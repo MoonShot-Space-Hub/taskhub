@@ -27,15 +27,11 @@ test("signed-out visitors are sent to sign-in with email and password", async ({
   await expect(page.getByText("Ask your admin to set a new one")).toBeVisible();
 });
 
-test("the sign-in page switches to Marathi and Hindi", async ({ page }) => {
+test("the sign-in page is English only, with no language buttons", async ({ page }) => {
   await page.goto("/sign-in");
-  await page.getByRole("button", { name: "मराठी" }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "mr");
-  await expect(page.getByRole("button", { name: "साइन इन करा" })).toBeVisible();
-
-  await page.getByRole("button", { name: "हिन्दी" }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
-  await expect(page.getByRole("button", { name: "साइन इन करें" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("button", { name: "मराठी" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "हिन्दी" })).toHaveCount(0);
 });
 
 test("buttons and fields on the sign-in page are at least 44px tall", async ({ page }) => {
