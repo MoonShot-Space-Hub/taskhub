@@ -5,6 +5,7 @@ import { taskLink } from "@/lib/notifications";
 import { canSeeProjects, isProjectsMember, subTaskAction } from "@/lib/projects";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { changeStatus } from "./tasks";
@@ -476,15 +477,18 @@ export async function loadProjects(me: CurrentEmployee): Promise<{
       .select("id, project_id, title, owner_id, status, position, start_date, end_date, created_at")
       .is("archived_at", null)
       .order("position"),
-    db
-      .from("tasks")
-      .select(
-        "id, code, title, owner_id, start_date, due_date, status, created_at, project_task_id",
-      )
-      .not("project_task_id", "is", null)
-      .neq("status", "cancelled")
-      .order("start_date", { nullsFirst: true })
-      .limit(5000),
+    fetchAll((from, to) =>
+      db
+        .from("tasks")
+        .select(
+          "id, code, title, owner_id, start_date, due_date, status, created_at, project_task_id",
+        )
+        .not("project_task_id", "is", null)
+        .neq("status", "cancelled")
+        .order("start_date", { nullsFirst: true })
+        .order("id")
+        .range(from, to),
+    ).then((data) => ({ data })),
     db
       .from("projects")
       .select("id, sr_no, name, archived_at")

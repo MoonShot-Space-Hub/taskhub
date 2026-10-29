@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { DATE_LOCALE, DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
@@ -153,13 +154,16 @@ async function pushTo(db: Db, alerts: ReadyAlert[]) {
 /** Unread bell items per person, for the number on the app icon. */
 async function unreadCounts(db: Db, ids: string[]) {
   const counts = new Map<string, number>();
-  const { data } = await db
-    .from("notifications")
-    .select("employee_id")
-    .in("employee_id", ids)
-    .is("read_at", null)
-    .limit(5000);
-  for (const row of data ?? []) {
+  const data = await fetchAll((from, to) =>
+    db
+      .from("notifications")
+      .select("id, employee_id")
+      .in("employee_id", ids)
+      .is("read_at", null)
+      .order("id")
+      .range(from, to),
+  );
+  for (const row of data) {
     const id = row.employee_id as string;
     counts.set(id, (counts.get(id) ?? 0) + 1);
   }

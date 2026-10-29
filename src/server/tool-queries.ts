@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
 
 /** Tool reads through the signed-in person's session (Row Level Security decides). */
@@ -100,14 +101,24 @@ export async function loadTools(): Promise<{
       .select("id, tool_id, employee_id, status, reason, requested_at, expires_at, decision_note")
       .order("requested_at", { ascending: false })
       .limit(3000),
-    supabase.from("tool_reveals").select("tool_id").gte("created_at", since).limit(10000),
+    fetchAll((from, to) =>
+      supabase
+        .from("tool_reveals")
+        .select("id, tool_id")
+        .gte("created_at", since)
+        .order("id")
+        .range(from, to),
+    ).then((data) => ({ data })),
     supabase.from("app_settings").select("value").eq("key", "tools_team").maybeSingle(),
     // Row Level Security: only keepers and leaders get rows.
-    supabase
-      .from("tool_account_events")
-      .select("id, account_id, employee_id, kind, old_value, new_value, note, created_at")
-      .order("created_at", { ascending: false })
-      .limit(5000),
+    fetchAll((from, to) =>
+      supabase
+        .from("tool_account_events")
+        .select("id, account_id, employee_id, kind, old_value, new_value, note, created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ).then((data) => ({ data })),
     supabase.from("tool_teams").select("tool_id, team_id").is("removed_at", null).limit(5000),
     supabase
       .from("tool_account_people")
