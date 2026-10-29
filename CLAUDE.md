@@ -9,9 +9,16 @@
 
 - **Work calendar** (`work_calendar`, `src/lib/workdays.ts`): Mon–Fri working, Sat/Sun off, rows
   override (working Saturday / holiday). Used for NOD, due chips and morning/evening alerts.
-- **Current phase:** Tools & Credentials (one company page, many accounts per tool, sheet
-  import) on branch `tools-credentials`. Earlier: chat extras, My Notes (+ link buttons, Notes
-  tab), groups, history — merged and live.
+- **Current phase:** Version 1.1 fixes on branch `v1.1-fixes` (owner approved the V2 audit
+  "BUILD" on 2026-10-29; artifact "TaskHub V2 plan"). Roadmap 1.2 task views → 1.3 search +
+  Inbox → 1.4 projects for all → 1.5 channels/threads → 1.6 docs → 1.7 department workflows →
+  2.0 AI. One module per PR; change log in [docs/changelog.md](docs/changelog.md).
+- **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
+  (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
+- **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
+  change (`src/lib/live-relevance.ts`); other screens catch up when opened.
+- **Daily jobs:** `runDaily` (jobs.ts) marks a run succeeded only after it finishes; failed or
+  stuck (15 min) runs are retried by the next tick.
 - **My Notes are private:** RLS owner-only on `notes` / `note_files`; files via
   `/api/notes/files/<id>`; sharing to a chat adds a `files` row for that chat (same storage path).
 - **Tools & Credentials** (`/tools`, one company page run by AI Automation): `tools` → many
@@ -24,7 +31,7 @@
 - **Chat files:** private bucket `chat-files`, opened via `/api/files/<id>` (5-minute links).
 - **Groups:** rules in `groupPowers()` (permissions.ts); group changes are `kind = 'system'` messages
   with JSON bodies (`src/lib/system-event.ts`); "All HODs" = `conversations.system_key = 'hods'`.
-- **Next:** department trackers — the owner is collecting each team's choices with a form
+- **Then:** department trackers — the owner is collecting each team's choices with a form
   (artifact "TaskHub Tracker Choices"); build them once answers are in. Then Phase 4 (files) etc.
 - Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads) ·
   FOUNDER is shown as "Admin" (Vishal, Meghana); Super Admin = Harsh.
