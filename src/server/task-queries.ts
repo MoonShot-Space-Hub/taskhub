@@ -108,7 +108,7 @@ export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null>
       .select("id, actor_id, actor_label, field, old_value, new_value, created_at")
       .eq("task_id", taskId)
       .order("id", { ascending: false })
-      .limit(50),
+      .limit(200),
     supabase
       .from("approvals")
       .select("id, requested_due_date, message")

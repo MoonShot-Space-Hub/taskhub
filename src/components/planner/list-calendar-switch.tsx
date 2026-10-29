@@ -1,4 +1,4 @@
-import { CalendarDays, FolderKanban, History, List } from "lucide-react";
+import { CalendarDays, Columns3, FolderKanban, History, List, Table2 } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { canSeeProjects } from "@/lib/projects";
@@ -6,11 +6,16 @@ import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-/** Tasks tab: List | Calendar | History (| Projects for the AI Automation team and leaders). */
+/**
+ * Tasks tab: List | Board | Table | Calendar | History (| Projects for the AI Automation
+ * team and leaders). `query` keeps the task filters when switching List / Board / Table.
+ */
 export async function ListCalendarSwitch({
   current,
+  query = "",
 }: {
-  current: "list" | "calendar" | "history" | "projects";
+  current: "list" | "board" | "table" | "calendar" | "history" | "projects";
+  query?: string;
 }) {
   const t = await getTranslations("planner");
   const me = await getCurrentEmployee();
@@ -41,7 +46,9 @@ export async function ListCalendarSwitch({
   );
   return (
     <nav aria-label={t("viewSwitch")} className="inline-flex flex-wrap rounded-xl bg-sunken p-1">
-      {item("list", "/tasks", List)}
+      {item("list", `/tasks${query ? `?${query}` : ""}`, List)}
+      {item("board", `/tasks?${query ? `${query}&` : ""}layout=board`, Columns3)}
+      {item("table", `/tasks?${query ? `${query}&` : ""}layout=table`, Table2)}
       {item("calendar", "/tasks/calendar", CalendarDays)}
       {item("history", "/tasks/history", History)}
       {showProjects && item("projects", "/tasks/projects", FolderKanban)}

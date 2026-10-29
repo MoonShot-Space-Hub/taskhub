@@ -336,7 +336,22 @@
     "readOnly": "You can see your team's tasks and comment on them.",
     "repeats": "Repeats",
     "lateSince": "Late · was due {date}",
-    "dueToday": "Due today"
+    "dueToday": "Due today",
+    "late": "late",
+    "boardHint": "Drag a card to another column to change its status.",
+    "columnEmpty": "Nothing here.",
+    "cannotMove": "A task can't go back to Not started. Open it to change it.",
+    "sortBy": "Sort by",
+    "columns": {
+      "code": "No.",
+      "title": "Task",
+      "owner": "Who",
+      "team": "Team",
+      "due": "By when",
+      "priority": "Priority",
+      "status": "Status",
+      "updated": "Last update"
+    }
   },
   "priority": {
     "low": "Low",
@@ -397,6 +412,7 @@
     "save": "Save",
     "saved": "Saved.",
     "comments": "Comments",
+    "activity": "Activity",
     "noComments": "No comments yet.",
     "commentPlaceholder": "Write a comment",
     "history": "History",
@@ -843,8 +859,10 @@
     "join": "Join",
     "reminder": "Reminder",
     "list": "List",
+    "board": "Board",
+    "table": "Table",
     "calendar": "Calendar",
-    "viewSwitch": "List or calendar",
+    "viewSwitch": "How to show tasks",
     "prevWeek": "Previous week",
     "nextWeek": "Next week",
     "thisWeek": "This week",
