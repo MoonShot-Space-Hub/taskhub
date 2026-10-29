@@ -9,11 +9,14 @@ import { loadTaskDetail, type TaskDetail } from "@/server/task-queries";
 import {
   addComment,
   addStep,
+  archiveTaskFile,
+  attachTaskFile,
   askMoreTime,
   changeStatus,
   createTask,
   decideMoreTime,
   editTask,
+  prepareTaskUpload,
   removeStep,
   setStepDone,
   type StatusAction,
@@ -55,6 +58,24 @@ export async function editTaskAction(
 
 export async function addCommentAction(taskId: string, body: string) {
   return done(await addComment(await getCurrentEmployee(), taskId, body));
+}
+
+export async function prepareTaskUploadAction(
+  taskId: string,
+  file: { name: string; mime: string; size: number },
+) {
+  return prepareTaskUpload(await getCurrentEmployee(), taskId, file);
+}
+
+export async function attachTaskFileAction(
+  taskId: string,
+  file: { path: string; name: string; mime: string; size: number },
+) {
+  return done(await attachTaskFile(await getCurrentEmployee(), taskId, file));
+}
+
+export async function archiveTaskFileAction(fileId: string) {
+  return done(await archiveTaskFile(await getCurrentEmployee(), fileId));
 }
 
 export async function addStepAction(taskId: string, body: string) {

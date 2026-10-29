@@ -88,11 +88,19 @@ export type TaskDetail = {
     createdAt: string;
   }[];
   pendingMoreTime: { id: string; requestedDueDate: string; message: string } | null;
+  files: {
+    id: string;
+    name: string;
+    mime: string;
+    size: number;
+    addedBy: string;
+    createdAt: string;
+  }[];
 };
 
 export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null> {
   const supabase = await createSessionClient();
-  const [task, comments, history, approvals, steps] = await Promise.all([
+  const [task, comments, history, approvals, steps, files] = await Promise.all([
     supabase
       .from("tasks")
       .select(`${TASK_COLUMNS}, details, source`)
@@ -108,7 +116,7 @@ export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null>
       .select("id, actor_id, actor_label, field, old_value, new_value, created_at")
       .eq("task_id", taskId)
       .order("id", { ascending: false })
-      .limit(50),
+      .limit(200),
     supabase
       .from("approvals")
       .select("id, requested_due_date, message")
@@ -123,8 +131,24 @@ export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null>
       .is("removed_at", null)
       .order("position")
       .order("created_at"),
+    supabase
+      .from("task_files")
+      .select("added_by, created_at, file:files(id, name, mime, size, archived_at)")
+      .eq("task_id", taskId)
+      .order("created_at"),
   ]);
   if (!task.data) return null;
+  type FileRow = {
+    added_by: string;
+    created_at: string;
+    file: {
+      id: string;
+      name: string;
+      mime: string;
+      size: number;
+      archived_at: string | null;
+    } | null;
+  };
 
   return {
     task: { ...toTaskRow(task.data), details: task.data.details, source: task.data.source },
@@ -149,6 +173,16 @@ export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null>
       newValue: h.new_value as string | null,
       createdAt: h.created_at as string,
     })),
+    files: ((files.data ?? []) as unknown as FileRow[])
+      .filter((r) => r.file && !r.file.archived_at)
+      .map((r) => ({
+        id: r.file!.id,
+        name: r.file!.name,
+        mime: r.file!.mime,
+        size: r.file!.size,
+        addedBy: r.added_by,
+        createdAt: r.created_at,
+      })),
     pendingMoreTime: approvals.data
       ? {
           id: approvals.data.id as string,

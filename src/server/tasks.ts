@@ -1,5 +1,13 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import {
+  CHAT_BUCKET,
+  MAX_FILE_BYTES,
+  baseMime,
+  isAllowedMime,
+  safeFileName,
+} from "@/lib/chat-files";
 import { istDate } from "@/lib/dates";
 import {
   canAskMoreTime,
@@ -16,6 +24,7 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { PRIORITIES, type Priority, type TaskStatus } from "@/lib/tasks/model";
 import { REPEATS, nextDueDate, type Repeat } from "@/lib/tasks/repeat";
 import { taskLink } from "@/lib/notifications";
+import { attachedFile, uploadInput, type UploadResult } from "./chat-files";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 
@@ -547,6 +556,116 @@ export async function removeStep(actor: CurrentEmployee, stepId: string): Promis
     .update({ removed_at: new Date().toISOString() })
     .eq("id", stepId);
   return error ? fail("remove step", error.message) : { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Files on a task (photos, PDFs): anyone who may comment may add one. The browser
+// uploads straight to private storage with a one-time link; the file is recorded only
+// after it is really there. Removing = archiving (the uploader or a manager).
+// ---------------------------------------------------------------------------
+
+export async function prepareTaskUpload(
+  actor: CurrentEmployee,
+  taskId: string,
+  raw: z.input<typeof uploadInput>,
+): Promise<UploadResult> {
+  const parsed = uploadInput.safeParse(raw);
+  if (!parsed.success) {
+    return { ok: false, error: (raw.size ?? 0) > MAX_FILE_BYTES ? "fileTooBig" : "generic" };
+  }
+  if (!isAllowedMime(parsed.data.mime)) return { ok: false, error: "fileType" };
+  const db = createServiceClient(actor.id);
+  const task = await loadTaskFacts(db, taskId);
+  if (!task || !canComment(actor, task, await loadSettings(db))) {
+    return { ok: false, error: "notAllowed" };
+  }
+  const path = `tasks/${taskId}/${randomUUID()}-${safeFileName(parsed.data.name)}`;
+  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("Could not prepare task upload:", error?.message);
+    return { ok: false, error: "generic" };
+  }
+  return { ok: true, path: data.path, token: data.token };
+}
+
+export async function attachTaskFile(
+  actor: CurrentEmployee,
+  taskId: string,
+  raw: unknown,
+): Promise<TaskResult> {
+  const parsed = attachedFile.safeParse(raw);
+  if (!parsed.success || !isAllowedMime(parsed.data.mime)) return { ok: false, error: "generic" };
+  const file = parsed.data;
+  // The path must be one we handed out for this task.
+  if (!file.path.startsWith(`tasks/${taskId}/`) || file.path.includes("..")) {
+    return { ok: false, error: "notAllowed" };
+  }
+  const db = createServiceClient(actor.id);
+  const task = await loadTaskFacts(db, taskId);
+  if (!task) return { ok: false, error: "notFound" };
+  if (!canComment(actor, task, await loadSettings(db))) return { ok: false, error: "notAllowed" };
+
+  const folder = file.path.slice(0, file.path.lastIndexOf("/"));
+  const objectName = file.path.slice(file.path.lastIndexOf("/") + 1);
+  const { data: found } = await db.storage
+    .from(CHAT_BUCKET)
+    .list(folder, { search: objectName, limit: 1 });
+  if (!found?.some((o) => o.name === objectName)) return { ok: false, error: "generic" };
+
+  const { data: row, error } = await db
+    .from("files")
+    .insert({
+      provider: "supabase",
+      storage_path: file.path,
+      name: file.name,
+      mime: baseMime(file.mime),
+      size: file.size,
+      uploaded_by: actor.id,
+      team_id: task.teamId,
+      visibility: "task",
+      task_id: taskId,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !row) return fail("record task file", error?.message);
+  const { error: linkError } = await db
+    .from("task_files")
+    .insert({ task_id: taskId, file_id: row.id, added_by: actor.id });
+  if (linkError) return fail("attach task file", linkError.message);
+
+  const params = { from: actor.name, code: task.code, task: task.title, text: `📎 ${file.name}` };
+  const link = taskLink(taskId);
+  await notify(db, actor.id, [
+    { to: task.ownerId, kind: "comment", link, params },
+    { to: task.createdById, kind: "comment", link, params },
+  ]);
+  return { ok: true, id: row.id };
+}
+
+export async function archiveTaskFile(actor: CurrentEmployee, fileId: string): Promise<TaskResult> {
+  if (!z.uuid().safeParse(fileId).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const { data: file } = await db
+    .from("files")
+    .select("id, task_id, uploaded_by, archived_at")
+    .eq("id", fileId)
+    .maybeSingle<{
+      id: string;
+      task_id: string | null;
+      uploaded_by: string;
+      archived_at: string | null;
+    }>();
+  if (!file?.task_id || file.archived_at) return { ok: false, error: "notFound" };
+  const task = await loadTaskFacts(db, file.task_id);
+  if (!task) return { ok: false, error: "notFound" };
+  if (file.uploaded_by !== actor.id && !canManageTask(actor, task)) {
+    return { ok: false, error: "notAllowed" };
+  }
+  const { error } = await db
+    .from("files")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", fileId);
+  return error ? fail("archive task file", error.message) : { ok: true };
 }
 
 // ---------------------------------------------------------------------------

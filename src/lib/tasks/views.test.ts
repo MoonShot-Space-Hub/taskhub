@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import type { TaskRow } from "./model";
+import { boardColumns, boardTasks, moveAction, sortTasks } from "./views";
+
+const base: TaskRow = {
+  id: "1",
+  code: "T-00001",
+  title: "B task",
+  ownerId: "p1",
+  createdById: "p1",
+  teamId: "t1",
+  dueDate: "2026-10-30",
+  priority: "medium",
+  status: "not_started",
+  progress: 0,
+  blocker: "",
+  doneAt: null,
+  createdAt: "2026-10-01T00:00:00Z",
+  lastUpdateAt: "2026-10-01T00:00:00Z",
+  stepsTotal: 0,
+  stepsDone: 0,
+  repeat: "none",
+};
+const task = (over: Partial<TaskRow>): TaskRow => ({ ...base, ...over });
+
+describe("moveAction", () => {
+  it("maps a move to the matching button", () => {
+    expect(moveAction("not_started", "in_progress")).toBe("start");
+    expect(moveAction("blocked", "in_progress")).toBe("reopen");
+    expect(moveAction("in_progress", "done")).toBe("done");
+    expect(moveAction("in_progress", "blocked")).toBe("blocked");
+    expect(moveAction("in_progress", "on_hold")).toBe("hold");
+  });
+  it("refuses going back to Not started or staying put", () => {
+    expect(moveAction("in_progress", "not_started")).toBeNull();
+    expect(moveAction("done", "done")).toBeNull();
+  });
+});
+
+describe("board", () => {
+  it("keeps open tasks and tasks done in the last 7 days", () => {
+    const list = [
+      task({ id: "a" }),
+      task({ id: "b", status: "done", doneAt: "2026-10-27T06:00:00Z" }),
+      task({ id: "c", status: "done", doneAt: "2026-10-01T06:00:00Z" }),
+      task({ id: "d", status: "cancelled" }),
+    ];
+    expect(boardTasks(list, "2026-10-29").map((t) => t.id)).toEqual(["a", "b"]);
+  });
+  it("puts each task in its status column, soonest first", () => {
+    const cols = boardColumns([
+      task({ id: "late", dueDate: "2026-11-05" }),
+      task({ id: "soon", dueDate: "2026-10-29" }),
+      task({ id: "x", status: "blocked" }),
+    ]);
+    expect(cols.map((c) => c.status)).toEqual([
+      "not_started",
+      "in_progress",
+      "blocked",
+      "on_hold",
+      "done",
+    ]);
+    expect(cols[0]!.tasks.map((t) => t.id)).toEqual(["soon", "late"]);
+    expect(cols[2]!.tasks.map((t) => t.id)).toEqual(["x"]);
+  });
+});
+
+describe("sortTasks", () => {
+  const names = { people: { p1: "Zara", p2: "Amit" }, teams: {} };
+  const list = [
+    task({ id: "1", code: "T-00010", title: "B", ownerId: "p1", priority: "low" }),
+    task({ id: "2", code: "T-00002", title: "A", ownerId: "p2", priority: "high" }),
+  ];
+  it("sorts codes by number, not text", () => {
+    expect(sortTasks(list, "code", true, names).map((t) => t.id)).toEqual(["2", "1"]);
+  });
+  it("sorts by person name and priority, both ways", () => {
+    expect(sortTasks(list, "owner", true, names).map((t) => t.id)).toEqual(["2", "1"]);
+    expect(sortTasks(list, "priority", false, names).map((t) => t.id)).toEqual(["1", "2"]);
+  });
+  it("does not change the list it was given", () => {
+    sortTasks(list, "title", true, names);
+    expect(list.map((t) => t.id)).toEqual(["1", "2"]);
+  });
+});

@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { TaskBoard } from "@/components/tasks/task-board";
 import { AddTaskButton, TaskGroups } from "@/components/tasks/task-list";
+import { TaskTable } from "@/components/tasks/task-table";
 import { istDate } from "@/lib/dates";
 import { effectiveLevel, hasCompanyView } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { SHOW_FILTERS, groupTasks, matchesShow, type ShowFilter } from "@/lib/tasks/model";
+import { LAYOUTS, boardTasks } from "@/lib/tasks/views";
 import { cn } from "@/lib/utils";
 import { loadDirectory } from "@/server/directory";
 import { loadVisibleTasks } from "@/server/task-queries";
@@ -19,8 +22,9 @@ type View = "mine" | "team" | "all";
 
 /**
  * Tasks: Mine / My team / All (by access) · chips Open · Overdue · Blocked · Finished ·
- * team filter · grouped list. Everything is in the address, so dashboard tiles can
- * link straight to a filtered list (e.g. /tasks?view=all&show=overdue&team=…).
+ * team filter · shown as a grouped list, a Board or a Table (`layout`). Everything is in
+ * the address, so dashboard tiles can link straight to a filtered list
+ * (e.g. /tasks?view=all&show=overdue&team=…).
  */
 export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const params = await searchParams;
@@ -40,6 +44,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
   const view = pick(params.view, views, "mine");
   const show = pick(params.show, SHOW_FILTERS, "open");
+  const layout = pick(params.layout, LAYOUTS, "list");
   const teamSlug = typeof params.team === "string" ? params.team : "";
   const team = teams.find((x) => x.slug === teamSlug);
   const personId = typeof params.person === "string" ? params.person : "";
@@ -53,19 +58,23 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
     return true;
   });
   if (team) list = list.filter((task) => task.teamId === team.id);
+  // The board's "Open" also shows what was finished this week, so Done is not empty.
+  const onBoard = layout === "board" && show === "open" ? boardTasks(list, today) : null;
   list = list.filter((task) => matchesShow(task, show as ShowFilter, today));
 
-  const href = (changes: Record<string, string>) => {
+  const queryWith = (changes: Record<string, string>) => {
     const next = new URLSearchParams({
       view,
       show,
       ...(team ? { team: team.slug } : {}),
       ...(person ? { person: person.id } : {}),
+      ...(layout !== "list" ? { layout } : {}),
       ...changes,
     });
     for (const [k, v] of [...next.entries()]) if (!v) next.delete(k);
-    return `/tasks?${next.toString()}`;
+    return next.toString();
   };
+  const href = (changes: Record<string, string>) => `/tasks?${queryWith(changes)}`;
 
   const chip = (active: boolean) =>
     cn(
@@ -78,7 +87,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold lg:text-3xl">{tt("title")}</h1>
         <div className="flex items-center gap-3">
-          <ListCalendarSwitch current="list" />
+          <ListCalendarSwitch current={layout} query={queryWith({ layout: "" })} />
           <div className="hidden lg:block">
             <AddTaskButton label={t("add")} />
           </div>
@@ -147,7 +156,13 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         <p className="mb-3 text-sm text-muted">{t("readOnly")}</p>
       )}
 
-      <TaskGroups groups={groupTasks(list, today)} />
+      {layout === "board" ? (
+        <TaskBoard tasks={onBoard ?? list} />
+      ) : layout === "table" ? (
+        <TaskTable tasks={list} />
+      ) : (
+        <TaskGroups groups={groupTasks(list, today)} />
+      )}
 
       <div className="lg:hidden">
         <AddTaskButton label={t("add")} floating />
