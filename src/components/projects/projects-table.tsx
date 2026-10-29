@@ -185,6 +185,8 @@ export function ProjectsTable({
   const ts = useTranslations("status");
   const calendar = useWorkCalendar();
   const statusOptions = STATUS_ORDER.map((s) => ({ value: s, label: ts(s) }));
+  // Sub tasks are real tasks: once started they can't go back to "Not started".
+  const subStatusOptions = statusOptions.filter((o) => o.value !== "not_started");
   const people = team.map((p) => ({ value: p.id, label: p.name }));
 
   const saveProject =
@@ -283,7 +285,7 @@ export function ProjectsTable({
                         <button
                           type="button"
                           onClick={() => onForm({ mode: "task", projectId: p.id })}
-                          className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-ink hover:bg-ink/10"
+                          className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-ink hover:bg-ink/10 pointer-coarse:min-h-11"
                         >
                           <Plus className="size-3.5" aria-hidden /> {t("addTask")}
                         </button>
@@ -378,10 +380,15 @@ export function ProjectsTable({
                             value={s.status}
                             label={t("col.status")}
                             canEdit={canEdit}
-                            options={statusOptions}
+                            options={s.status === "not_started" ? statusOptions : subStatusOptions}
                             tone={STATUS_TONE[s.status]}
                             onSave={(v) => () =>
-                              setProjectStatusAction("sub", s.id, v as ProjectStatus)
+                              setProjectStatusAction(
+                                "sub",
+                                s.id,
+                                v as ProjectStatus,
+                                v === "blocked" ? (window.prompt(t("whatBlocks")) ?? "") : "",
+                              )
                             }
                           />
                         </td>
@@ -418,7 +425,7 @@ export function ProjectsTable({
                       <button
                         type="button"
                         onClick={() => onForm({ mode: "sub", projectTaskId: x.id })}
-                        className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-green hover:bg-green/10"
+                        className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-green hover:bg-green/10 pointer-coarse:min-h-11"
                       >
                         <Plus className="size-3.5" aria-hidden /> {t("addSubTask")}
                       </button>

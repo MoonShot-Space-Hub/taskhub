@@ -330,7 +330,7 @@ export function ToolCard({
                 href={tool.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:bg-sunken"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:bg-sunken pointer-coarse:min-h-11"
               >
                 <ExternalLink className="size-4" aria-hidden /> {t("openWebsite")}
               </a>

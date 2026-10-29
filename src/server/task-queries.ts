@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { addDays, istDate } from "@/lib/dates";
 import { createSessionClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Priority, TaskRow, TaskStatus } from "@/lib/tasks/model";
 import type { Repeat } from "@/lib/tasks/repeat";
 
@@ -61,14 +62,16 @@ export const loadVisibleTasks = cache(loadVisibleTasksOnce);
 async function loadVisibleTasksOnce(recentDays = 21): Promise<TaskRow[]> {
   const supabase = await createSessionClient();
   const since = new Date(`${addDays(istDate(), -recentDays)}T00:00:00+05:30`).toISOString();
-  const { data, error } = await supabase
-    .from("tasks")
-    .select(TASK_COLUMNS)
-    .or(`status.in.(not_started,in_progress,blocked,on_hold),updated_at.gte.${since}`)
-    .order("due_date")
-    .limit(5000);
-  if (error) throw new Error(error.message);
-  return (data as DbTask[]).map(toTaskRow);
+  const rows = await fetchAll((from, to) =>
+    supabase
+      .from("tasks")
+      .select(TASK_COLUMNS)
+      .or(`status.in.(not_started,in_progress,blocked,on_hold),updated_at.gte.${since}`)
+      .order("due_date")
+      .order("id")
+      .range(from, to),
+  );
+  return (rows as unknown as DbTask[]).map(toTaskRow);
 }
 
 export type TaskDetail = {

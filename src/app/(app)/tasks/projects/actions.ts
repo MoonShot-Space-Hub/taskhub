@@ -46,8 +46,9 @@ export async function setProjectStatusAction(
   level: "project" | "task" | "sub",
   id: string,
   status: ProjectStatus,
+  blocker = "",
 ) {
-  return refresh(await setProjectStatus(await getCurrentEmployee(), level, id, status));
+  return refresh(await setProjectStatus(await getCurrentEmployee(), level, id, status, blocker));
 }
 
 export async function restoreProjectItemAction(level: "project" | "task", id: string) {

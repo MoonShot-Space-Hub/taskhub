@@ -17,6 +17,7 @@ It works on phones and computers and can be installed like an app.
 | 5       | Alerts: bell list, phone/computer alerts, number on the app icon, install the app on the home screen                                                               | Done        |
 | +       | Steps inside a task, repeating tasks, chat reply / @mention / 👍                                                                                                   | Done        |
 | +       | My routine (daily / weekly / monthly), reminders, meetings, calendar                                                                                               | Done        |
+| 1.1     | Fixes: chat catches up after sleep + older messages, no 1,000-row cut-off, safer daily jobs, calmer live refresh, bigger tap targets                               | Done        |
 | 4, 6–10 | Files, AI, reports, launch                                                                                                                                         | Coming next |
 
 ## Run it on your computer

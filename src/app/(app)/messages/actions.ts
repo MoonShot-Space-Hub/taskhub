@@ -25,7 +25,7 @@ import {
   setMuted,
   toggleStar,
 } from "@/server/chat-extras";
-import { loadMyConversations } from "@/server/message-queries";
+import { loadMessagesPage, loadMyConversations } from "@/server/message-queries";
 import {
   addGroupMembers,
   leaveGroup,
@@ -221,4 +221,13 @@ export async function myChatsAction() {
     teamId: c.teamId,
     otherEmployeeId: c.otherEmployeeId,
   }));
+}
+
+/** "Load earlier messages": the page before the oldest one on screen (RLS decides). */
+export async function loadOlderMessagesAction(conversationId: string, before: string) {
+  await getCurrentEmployee();
+  if (!/^[0-9a-f-]{36}$/i.test(conversationId) || Number.isNaN(Date.parse(before))) {
+    return { messages: [], hasOlder: false, failed: true };
+  }
+  return loadMessagesPage(conversationId, before);
 }

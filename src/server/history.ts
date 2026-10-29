@@ -3,6 +3,7 @@ import { addDays, istDate, startOfWeek, weekday } from "@/lib/dates";
 import { hasCompanyView } from "@/lib/permissions";
 import { periodKey, type Frequency } from "@/lib/routine";
 import type { CurrentEmployee } from "@/lib/session";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
 import type { TaskStatus } from "@/lib/tasks/model";
 import { istToIso } from "@/lib/when";
@@ -110,21 +111,23 @@ export async function loadHistory(
 
   // --- tasks: due, finished or given in the period ---------------------------------
   if (kinds.includes("tasks")) {
-    let query = supabase
-      .from("tasks")
-      .select(
-        "id, code, title, owner_id, created_by, team_id, due_date, status, done_at, created_at",
-      )
-      .or(
-        `and(due_date.gte.${range.from},due_date.lte.${range.to}),` +
-          `and(done_at.gte.${startIso},done_at.lt.${endIso}),` +
-          `and(created_at.gte.${startIso},created_at.lt.${endIso})`,
-      )
-      .order("due_date")
-      .limit(5000);
-    if (scope === "mine") query = query.or(`owner_id.eq.${me.id},created_by.eq.${me.id}`);
-    if (scope === "team") query = query.in("team_id", myTeams.length ? myTeams : [me.mainTeamId]);
-    const { data } = await query;
+    const data = await fetchAll((from, to) => {
+      let query = supabase
+        .from("tasks")
+        .select(
+          "id, code, title, owner_id, created_by, team_id, due_date, status, done_at, created_at",
+        )
+        .or(
+          `and(due_date.gte.${range.from},due_date.lte.${range.to}),` +
+            `and(done_at.gte.${startIso},done_at.lt.${endIso}),` +
+            `and(created_at.gte.${startIso},created_at.lt.${endIso})`,
+        );
+      if (scope === "mine") query = query.or(`owner_id.eq.${me.id},created_by.eq.${me.id}`);
+      if (scope === "team") {
+        query = query.in("team_id", myTeams.length ? myTeams : [me.mainTeamId]);
+      }
+      return query.order("due_date").order("id").range(from, to);
+    });
     result.tasks = (data ?? []).map((t) => {
       const doneOn = isoDay(t.done_at as string | null);
       return {

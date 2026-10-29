@@ -32,6 +32,7 @@ import {
   sendMessageAction,
   toggleReactionAction,
   toggleStarAction,
+  loadOlderMessagesAction,
 } from "@/app/(app)/messages/actions";
 import { ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
@@ -46,6 +47,7 @@ import {
   pickRecordingType,
   recordingExt,
 } from "@/lib/chat-files";
+import { mergeMessages, sortMessages } from "@/lib/chat-merge";
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
@@ -66,6 +68,10 @@ type Props = {
   otherId: string | null;
   otherLastSeen: string | null;
   initialMessages: ChatMessage[];
+  /** There are older messages than the first page. */
+  initialHasOlder?: boolean;
+  /** The first page could not be read (shown instead of an empty chat). */
+  loadFailed?: boolean;
   /** When each member last read the chat (for ✓✓). */
   initialReadAt: Record<string, string | null>;
   members: { id: string; name: string }[];
@@ -125,6 +131,8 @@ export function ChatView({
   otherId,
   otherLastSeen,
   initialMessages,
+  initialHasOlder = false,
+  loadFailed = false,
   initialReadAt,
   members,
   canPost,
@@ -137,6 +145,16 @@ export function ChatView({
   const { names, meId, openNewTask } = useTaskSheet();
   const online = useOnline();
   const [messages, setMessages] = useState(initialMessages);
+  // A fresh copy from the server (after the phone wakes up, live refresh…) is merged
+  // into the open chat, so messages that arrived meanwhile appear without leaving it.
+  const [serverCopy, setServerCopy] = useState(initialMessages);
+  if (serverCopy !== initialMessages) {
+    setServerCopy(initialMessages);
+    setMessages((list) => mergeMessages(list, initialMessages));
+  }
+  const [hasOlder, setHasOlder] = useState(initialHasOlder);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [readAt, setReadAt] = useState(initialReadAt);
   const [typing, setTyping] = useState<Record<string, number>>({});
   const [text, setText] = useState("");
@@ -196,7 +214,7 @@ export function ChatView({
           setMessages((list) =>
             list.some((x) => x.id === m.id)
               ? list
-              : [
+              : sortMessages([
                   ...list,
                   {
                     id: m.id,
@@ -209,7 +227,7 @@ export function ChatView({
                     reactions: [],
                     file,
                   },
-                ],
+                ]),
           );
           if (m.sender_id) {
             const sender = m.sender_id;
@@ -299,11 +317,13 @@ export function ChatView({
     };
   }, [conversationId, meId]);
 
-  // Clock for "typing…" expiry and the recording timer.
+  // Clock for "typing…", the recording timer and "edit within 15 minutes": every
+  // second only while someone types or a voice note records, else once a minute.
+  const fastClock = recording !== null || Object.values(typing).some((at) => now - at < 4000);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => setNow(Date.now()), fastClock ? 1000 : 60_000);
     return () => clearInterval(id);
-  }, []);
+  }, [fastClock]);
 
   // Voice notes stop and send by themselves at 30 minutes.
   useEffect(() => {
@@ -319,9 +339,28 @@ export function ChatView({
     return () => clearTimeout(id);
   }, [recording]);
 
+  // Scroll down when a newer message arrives (not when older ones are loaded above).
+  const lastId = messages[messages.length - 1]?.id;
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length]);
+  }, [lastId]);
+
+  /** "Load earlier messages": the page before the oldest one, keeping the reader's place. */
+  async function loadOlder() {
+    const oldest = messages.find((m) => !m.id.startsWith("tmp-"));
+    if (!oldest || loadingOlder) return;
+    const box = scrollRef.current;
+    const fromBottom = box ? box.scrollHeight - box.scrollTop : 0;
+    setLoadingOlder(true);
+    const page = await loadOlderMessagesAction(conversationId, oldest.createdAt);
+    setLoadingOlder(false);
+    if (page.failed) return void toast.error(te("generic"));
+    setHasOlder(page.hasOlder);
+    setMessages((list) => mergeMessages(list, page.messages));
+    requestAnimationFrame(() => {
+      if (box) box.scrollTop = box.scrollHeight - fromBottom;
+    });
+  }
 
   // Opened from Search or Starred: jump to that message and mark it for a moment.
   useEffect(() => {
@@ -783,8 +822,32 @@ export function ChatView({
         </div>
       )}
 
-      <div data-no-pull className="flex-1 overflow-y-auto bg-chat-bg px-3 py-4 lg:px-8">
-        {messages.length === 0 && (
+      <div
+        ref={scrollRef}
+        data-no-pull
+        className="flex-1 overflow-y-auto bg-chat-bg px-3 py-4 lg:px-8"
+      >
+        {loadFailed && (
+          <p
+            role="alert"
+            className="mx-auto mb-3 max-w-sm rounded-lg border border-red/40 bg-surface px-3 py-2 text-center text-sm text-red"
+          >
+            {t("loadFailed")}
+          </p>
+        )}
+        {hasOlder && (
+          <div className="mb-3 flex justify-center">
+            <button
+              type="button"
+              onClick={() => void loadOlder()}
+              disabled={loadingOlder}
+              className="min-h-11 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink shadow-xs hover:bg-sunken disabled:opacity-60"
+            >
+              {loadingOlder ? t("loadingOlder") : t("loadOlder")}
+            </button>
+          </div>
+        )}
+        {messages.length === 0 && !loadFailed && (
           <p className="mx-auto mt-6 max-w-xs rounded-lg bg-surface/80 px-3 py-2 text-center text-sm text-muted">
             {t("empty")}
           </p>
@@ -955,7 +1018,7 @@ export function ChatView({
                           setReplyTo(m);
                           inputRef.current?.focus();
                         }}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
                       >
                         <Reply className="size-3.5" aria-hidden /> {t("reply")}
                       </button>
@@ -966,7 +1029,7 @@ export function ChatView({
                         onClick={() => setReactFor(reactFor === m.id ? null : m.id)}
                         aria-expanded={reactFor === m.id}
                         aria-label={t("react")}
-                        className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5"
+                        className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5 pointer-coarse:min-h-11"
                       >
                         <SmilePlus className="size-4" aria-hidden />
                       </button>
@@ -977,7 +1040,7 @@ export function ChatView({
                         onClick={() => setMoreFor(moreFor === m.id ? null : m.id)}
                         aria-expanded={moreFor === m.id}
                         aria-label={t("more")}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
                       >
                         <MoreHorizontal className="size-4" aria-hidden /> {t("more")}
                       </button>

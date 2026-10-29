@@ -88,37 +88,51 @@ export function groupReactions(rows: { emoji: string; employee_id: string }[]): 
     .filter((r) => r.by.length > 0);
 }
 
-export async function loadConversation(conversationId: string) {
-  const supabase = await createSessionClient();
-  const [conversation, members, messages] = await Promise.all([
-    supabase
-      .from("conversations")
-      .select("id, kind, title, team_id, photo_file_id")
-      .eq("id", conversationId)
-      .maybeSingle<{
-        id: string;
-        kind: ConversationSummary["kind"];
-        title: string;
-        team_id: string | null;
-        photo_file_id: string | null;
-      }>(),
-    supabase
-      .from("conversation_members")
-      .select("employee_id, last_read_at")
-      .eq("conversation_id", conversationId)
-      .is("left_at", null),
-    supabase
-      .from("messages")
-      .select(
-        "id, sender_id, body, kind, created_at, reply_to, mentions, forwarded, deleted_at, file:files(id, name, mime, size)",
-      )
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: false })
-      .limit(200),
-  ]);
-  if (!conversation.data) return null;
+/** How many messages one page holds (opening a chat, or "Load earlier messages"). */
+export const MESSAGE_PAGE = 100;
 
-  const ids = (messages.data ?? []).map((m) => m.id as string);
+type DbMessageRow = {
+  id: string;
+  sender_id: string | null;
+  body: string;
+  kind: string;
+  created_at: string;
+  reply_to: string | null;
+  mentions: string[] | null;
+  forwarded: boolean;
+  deleted_at: string | null;
+  file: ChatFile | null;
+};
+
+/**
+ * One page of a chat, newest first in the database, returned oldest first.
+ * `before` = only messages older than this time. `failed` = the read itself failed
+ * (shown to the person instead of an empty chat).
+ */
+export async function loadMessagesPage(
+  conversationId: string,
+  before: string | null = null,
+): Promise<{ messages: ChatMessage[]; hasOlder: boolean; failed: boolean }> {
+  const supabase = await createSessionClient();
+  let query = supabase
+    .from("messages")
+    .select(
+      "id, sender_id, body, kind, created_at, reply_to, mentions, forwarded, deleted_at, file:files(id, name, mime, size)",
+    )
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: false })
+    .limit(MESSAGE_PAGE + 1);
+  if (before) query = query.lt("created_at", before);
+  const { data, error } = await query;
+  if (error) {
+    console.error("Could not load messages:", error.message);
+    return { messages: [], hasOlder: false, failed: true };
+  }
+  const rows = (data ?? []) as unknown as DbMessageRow[];
+  const hasOlder = rows.length > MESSAGE_PAGE;
+  const page = rows.slice(0, MESSAGE_PAGE);
+
+  const ids = page.map((m) => m.id);
   const none = { data: [] as Record<string, unknown>[] };
   const [{ data: reactionRows }, { data: edits }, { data: stars }, { data: hidden }] = ids.length
     ? await Promise.all([
@@ -153,33 +167,9 @@ export async function loadConversation(conversationId: string) {
     );
 
   return {
-    id: conversation.data.id,
-    kind: conversation.data.kind,
-    title: conversation.data.title,
-    teamId: conversation.data.team_id,
-    photoFileId: conversation.data.photo_file_id,
-    memberIds: (members.data ?? []).map((m) => m.employee_id as string),
-    /** When each member last read this chat (for ✓✓). */
-    readAt: Object.fromEntries(
-      (members.data ?? []).map((m) => [
-        m.employee_id as string,
-        (m.last_read_at as string | null) ?? null,
-      ]),
-    ),
-    messages: (
-      (messages.data ?? []) as unknown as {
-        id: string;
-        sender_id: string | null;
-        body: string;
-        kind: string;
-        created_at: string;
-        reply_to: string | null;
-        mentions: string[] | null;
-        forwarded: boolean;
-        deleted_at: string | null;
-        file: ChatFile | null;
-      }[]
-    )
+    hasOlder,
+    failed: false,
+    messages: page
       .reverse()
       .filter((m) => !hiddenIds.has(m.id))
       .map((m) => ({
@@ -197,5 +187,48 @@ export async function loadConversation(conversationId: string) {
         mentions: m.mentions ?? [],
         reactions: reactionsOf(m.id),
       })) satisfies ChatMessage[],
+  };
+}
+
+export async function loadConversation(conversationId: string) {
+  const supabase = await createSessionClient();
+  const [conversation, members, page] = await Promise.all([
+    supabase
+      .from("conversations")
+      .select("id, kind, title, team_id, photo_file_id")
+      .eq("id", conversationId)
+      .maybeSingle<{
+        id: string;
+        kind: ConversationSummary["kind"];
+        title: string;
+        team_id: string | null;
+        photo_file_id: string | null;
+      }>(),
+    supabase
+      .from("conversation_members")
+      .select("employee_id, last_read_at")
+      .eq("conversation_id", conversationId)
+      .is("left_at", null),
+    loadMessagesPage(conversationId),
+  ]);
+  if (!conversation.data) return null;
+
+  return {
+    id: conversation.data.id,
+    kind: conversation.data.kind,
+    title: conversation.data.title,
+    teamId: conversation.data.team_id,
+    photoFileId: conversation.data.photo_file_id,
+    memberIds: (members.data ?? []).map((m) => m.employee_id as string),
+    /** When each member last read this chat (for ✓✓). */
+    readAt: Object.fromEntries(
+      (members.data ?? []).map((m) => [
+        m.employee_id as string,
+        (m.last_read_at as string | null) ?? null,
+      ]),
+    ),
+    messages: page.messages,
+    hasOlder: page.hasOlder,
+    loadFailed: page.failed,
   };
 }

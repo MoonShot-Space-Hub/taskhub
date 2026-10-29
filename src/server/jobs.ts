@@ -31,28 +31,85 @@ export async function runTick(now = new Date()) {
   const { date, time } = isoToIst(now.toISOString());
   // Working day from the work calendar (Mon–Fri + working Saturdays, minus holidays).
   const workingDay = isWorkingDay(date, await loadWorkCalendar(db));
-  if (
-    workingDay &&
-    time >= "09:30" &&
-    time < "12:00" &&
-    (await claimDaily(db, "routine_morning", date))
-  ) {
-    report.morning = await sendDaySummary(db, date, "morning");
+  if (workingDay && time >= "09:30" && time < "12:00") {
+    report.morning =
+      (await runDaily(db, "routine_morning", date, () => sendDaySummary(db, date, "morning"))) ??
+      "already sent";
   }
-  if (
-    workingDay &&
-    time >= "18:00" &&
-    time < "21:00" &&
-    (await claimDaily(db, "routine_evening", date))
-  ) {
-    report.evening = await sendDaySummary(db, date, "evening");
+  if (workingDay && time >= "18:00" && time < "21:00") {
+    report.evening =
+      (await runDaily(db, "routine_evening", date, () => sendDaySummary(db, date, "evening"))) ??
+      "already sent";
   }
   return report;
 }
 
-async function claimDaily(db: Db, job: string, runKey: string) {
-  const { error } = await db.from("job_runs").insert({ job, run_key: runKey, status: "succeeded" });
-  return !error; // a unique-key error means it already ran today
+/** A run that has been "running" this long is taken as crashed and may be retried. */
+const STUCK_MS = 15 * 60_000;
+
+/**
+ * Runs a once-a-day job safely:
+ * - "running" is written first (one row per job per day), so two ticks never both send;
+ * - "succeeded" only after the work is done; a failure is recorded with its reason;
+ * - a failed (or stuck) run is picked up again by the next tick, still inside its window.
+ * Returns the job's result, "skipped" (done already, or another tick has it) or "failed".
+ */
+async function runDaily<T>(
+  db: Db,
+  job: string,
+  runKey: string,
+  work: () => Promise<T>,
+): Promise<T | "skipped" | "failed"> {
+  const id = await claimDaily(db, job, runKey);
+  if (!id) return "skipped";
+  try {
+    const result = await work();
+    await db
+      .from("job_runs")
+      .update({ status: "succeeded", finished_at: new Date().toISOString(), details: { result } })
+      .eq("id", id);
+    return result;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Daily job ${job} failed:`, message);
+    await db
+      .from("job_runs")
+      .update({
+        status: "failed",
+        finished_at: new Date().toISOString(),
+        details: { error: message },
+      })
+      .eq("id", id);
+    return "failed";
+  }
+}
+
+/** Takes today's run of a job; returns its row id, or null when it is done / in hand. */
+async function claimDaily(db: Db, job: string, runKey: string): Promise<string | null> {
+  const { data: fresh } = await db
+    .from("job_runs")
+    .insert({ job, run_key: runKey, status: "running" })
+    .select("id")
+    .maybeSingle<{ id: string }>();
+  if (fresh) return fresh.id;
+
+  // Already there: take it over only if it failed, or got stuck while running.
+  const { data: row } = await db
+    .from("job_runs")
+    .select("id, status, started_at")
+    .eq("job", job)
+    .eq("run_key", runKey)
+    .maybeSingle<{ id: string; status: string; started_at: string }>();
+  if (!row || row.status === "succeeded") return null;
+  if (row.status === "running" && Date.now() - Date.parse(row.started_at) < STUCK_MS) return null;
+  const { data: taken } = await db
+    .from("job_runs")
+    .update({ status: "running", started_at: new Date().toISOString(), finished_at: null })
+    .eq("id", row.id)
+    .eq("status", row.status)
+    .eq("started_at", row.started_at) // only one tick wins the retry
+    .select("id");
+  return taken?.length ? row.id : null;
 }
 
 /** ⏰ Reminders whose time has come. Repeating ones get their next time. */

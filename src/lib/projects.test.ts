@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Person } from "./permissions";
-import { canSeeProjects, isProjectsMember, workingDaysInclusive } from "./projects";
+import { canSeeProjects, isProjectsMember, subTaskAction, workingDaysInclusive } from "./projects";
 
 const person = (
   accessLevel: Person["accessLevel"],
@@ -44,5 +44,19 @@ describe("NOD (working days Mon–Fri by default, both days counted)", () => {
   it("needs both dates in order", () => {
     expect(workingDaysInclusive(null, "2026-10-19")).toBeNull();
     expect(workingDaysInclusive("2026-10-20", "2026-10-19")).toBeNull();
+  });
+});
+
+describe("sub task status uses the normal task actions", () => {
+  it("maps each status to the task action", () => {
+    expect(subTaskAction("not_started", "in_progress")).toBe("start");
+    expect(subTaskAction("blocked", "in_progress")).toBe("reopen");
+    expect(subTaskAction("in_progress", "done")).toBe("done");
+    expect(subTaskAction("in_progress", "blocked")).toBe("blocked");
+    expect(subTaskAction("in_progress", "on_hold")).toBe("hold");
+    expect(subTaskAction("in_progress", "cancelled")).toBe("cancel");
+  });
+  it("cannot go back to Not started", () => {
+    expect(subTaskAction("in_progress", "not_started")).toBeNull();
   });
 });

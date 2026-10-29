@@ -2,11 +2,13 @@ import "server-only";
 import { z } from "zod";
 import { istDate } from "@/lib/dates";
 import { taskLink } from "@/lib/notifications";
-import { canSeeProjects, isProjectsMember } from "@/lib/projects";
+import { canSeeProjects, isProjectsMember, subTaskAction } from "@/lib/projects";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
+import { changeStatus } from "./tasks";
 
 /**
  * Projects (AI Automation): Project → Tasks → Sub tasks. Sub tasks are real tasks
@@ -16,7 +18,15 @@ import { loadPeopleFacts } from "./people-facts";
  */
 
 export type ProjectError =
-  "notAllowed" | "notFound" | "titleRequired" | "personRequired" | "dates" | "generic";
+  | "notAllowed"
+  | "notFound"
+  | "titleRequired"
+  | "personRequired"
+  | "dates"
+  | "blockerRequired"
+  | "statusNotAllowed"
+  | "taskNotAllowed"
+  | "generic";
 export type ProjectResult = { ok: true; id?: string } | { ok: false; error: ProjectError };
 
 type Db = ReturnType<typeof createServiceClient>;
@@ -221,6 +231,8 @@ export const subTaskInput = z.object({
   startDate: isoDate,
   endDate: isoDate,
   status: z.enum(STATUSES).default("not_started"),
+  /** Needed when the status becomes "Blocked" (same rule as everywhere else). */
+  blocker: z.string().trim().max(1000).default(""),
 });
 
 export async function saveSubTask(
@@ -253,19 +265,28 @@ export async function saveSubTask(
     team_id: allowed.teamId,
     start_date: input.startDate,
     due_date: input.endDate,
-    status: input.status,
   };
 
   if (input.id) {
     const { data: before } = await db
       .from("tasks")
-      .select("id, owner_id, project_task_id")
+      .select("id, owner_id, project_task_id, status")
       .eq("id", input.id)
-      .maybeSingle<{ id: string; owner_id: string; project_task_id: string | null }>();
+      .maybeSingle<{
+        id: string;
+        owner_id: string;
+        project_task_id: string | null;
+        status: ProjectStatus;
+      }>();
     if (!before || before.project_task_id !== input.projectTaskId)
       return { ok: false, error: "notFound" };
     const { error } = await db.from("tasks").update(row).eq("id", input.id);
     if (error) return fail("save sub task", error.message);
+    // A new status goes through the normal task rules (who may, reason, alerts, repeat).
+    if (input.status !== before.status) {
+      const changed = await setSubTaskStatus(actor, input.id, input.status, input.blocker);
+      if (!changed.ok) return changed;
+    }
     if (before.owner_id !== input.ownerId) {
       await notify(db, actor.id, [
         {
@@ -332,21 +353,52 @@ export async function setProjectStatus(
   level: "project" | "task" | "sub",
   id: string,
   status: ProjectStatus,
+  blocker = "",
 ): Promise<ProjectResult> {
   if (!uuid.safeParse(id).success || !STATUSES.includes(status))
     return { ok: false, error: "generic" };
+  // Sub tasks are real tasks: the person's own task rules apply, not project membership.
+  if (level === "sub") return setSubTaskStatus(actor, id, status, blocker);
   const db = createServiceClient(actor.id);
   const allowed = await check(db, actor, []);
   if (!allowed.ok) return allowed;
   const query =
     level === "project"
       ? db.from("projects").update({ status }).eq("id", id).is("archived_at", null)
-      : level === "task"
-        ? db.from("project_tasks").update({ status }).eq("id", id).is("archived_at", null)
-        : db.from("tasks").update({ status }).eq("id", id).not("project_task_id", "is", null);
+      : db.from("project_tasks").update({ status }).eq("id", id).is("archived_at", null);
   const { data, error } = await query.select("id");
   if (error) return fail("change status", error.message);
   return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+/** Change a sub task's status through changeStatus (same checks and alerts as Tasks). */
+async function setSubTaskStatus(
+  actor: CurrentEmployee,
+  id: string,
+  to: ProjectStatus,
+  blocker: string,
+): Promise<ProjectResult> {
+  const db = createServiceClient(actor.id);
+  const { data: task } = await db
+    .from("tasks")
+    .select("status, project_task_id")
+    .eq("id", id)
+    .maybeSingle<{ status: ProjectStatus; project_task_id: string | null }>();
+  if (!task?.project_task_id) return { ok: false, error: "notFound" };
+  if (task.status === to) return { ok: true };
+  const action = subTaskAction(task.status, to);
+  if (!action) return { ok: false, error: "statusNotAllowed" };
+  const result = await changeStatus(actor, id, action, blocker);
+  if (result.ok) return { ok: true };
+  return {
+    ok: false,
+    error:
+      result.error === "notAllowed"
+        ? "taskNotAllowed"
+        : result.error === "notFound" || result.error === "blockerRequired"
+          ? result.error
+          : "generic",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -425,15 +477,18 @@ export async function loadProjects(me: CurrentEmployee): Promise<{
       .select("id, project_id, title, owner_id, status, position, start_date, end_date, created_at")
       .is("archived_at", null)
       .order("position"),
-    db
-      .from("tasks")
-      .select(
-        "id, code, title, owner_id, start_date, due_date, status, created_at, project_task_id",
-      )
-      .not("project_task_id", "is", null)
-      .neq("status", "cancelled")
-      .order("start_date", { nullsFirst: true })
-      .limit(5000),
+    fetchAll((from, to) =>
+      db
+        .from("tasks")
+        .select(
+          "id, code, title, owner_id, start_date, due_date, status, created_at, project_task_id",
+        )
+        .not("project_task_id", "is", null)
+        .neq("status", "cancelled")
+        .order("start_date", { nullsFirst: true })
+        .order("id")
+        .range(from, to),
+    ).then((data) => ({ data })),
     db
       .from("projects")
       .select("id, sr_no, name, archived_at")
