@@ -1,12 +1,17 @@
 "use client";
 
 import { RefreshCw, WifiOff } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { isRelevant } from "@/lib/live-relevance";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
+/** Wait this long after a change (a burst of changes → one reload). */
+const SETTLE_MS = 700;
+/** At most one live reload this often. */
+const MIN_GAP_MS = 5_000;
 
 function subscribeOnline(onChange: () => void) {
   window.addEventListener("online", onChange);
@@ -20,7 +25,8 @@ function subscribeOnline(onChange: () => void) {
 /**
  * Keeps every screen up to date without pressing refresh:
  * - live: a task, approval, message, meeting invite or alert that this person may see
- *   changes → the screen reloads its data quietly (once, even for a burst of changes);
+ *   changes → the screen reloads its data quietly (once for a burst, at most every 5 s),
+ *   but only if this screen shows it (see `isRelevant`); otherwise it is marked stale;
  * - coming back to the app (unlocked phone, switched from WhatsApp) or back online →
  *   reload if anything may have changed;
  * - shows "No internet" while offline, and "New version – tap to update" after a deploy.
@@ -38,28 +44,59 @@ export function LiveRefresh({ meId }: { meId: string }) {
   const stale = useRef(false);
   const lastRefresh = useRef(0);
 
+  const pathname = usePathname();
+  const pathRef = useRef(pathname);
+
   const refresh = useCallback(() => {
     if (document.visibilityState !== "visible") {
       stale.current = true; // do it when the person comes back
       return;
     }
-    if (timer.current) clearTimeout(timer.current);
+    if (timer.current) return; // one is already on its way
+    const wait = Math.max(SETTLE_MS, lastRefresh.current + MIN_GAP_MS - Date.now());
     timer.current = setTimeout(() => {
+      timer.current = null;
       stale.current = false;
       lastRefresh.current = Date.now();
       router.refresh();
-    }, 700);
+    }, wait);
   }, [router]);
+
+  // Opened another screen while something changed → catch up there.
+  useEffect(() => {
+    pathRef.current = pathname;
+    if (stale.current) refresh();
+  }, [pathname, refresh]);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
   // Live changes (Row Level Security: only rows this person may read arrive).
   useEffect(() => {
+    const on = (table: string) => (payload: { new?: Record<string, unknown> }) => {
+      const conversationId = (payload.new?.conversation_id as string | undefined) ?? null;
+      if (isRelevant(pathRef.current, { table, conversationId })) refresh();
+      else stale.current = true;
+    };
     const supabase = createBrowserSupabase();
     const channel = supabase
       .channel(`live:${meId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "approvals" }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "tool_access" }, refresh)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, on("tasks"))
+      .on("postgres_changes", { event: "*", schema: "public", table: "approvals" }, on("approvals"))
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tool_access" },
+        on("tool_access"),
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages" },
+        on("messages"),
+      )
       .on(
         "postgres_changes",
         {
@@ -68,7 +105,7 @@ export function LiveRefresh({ meId }: { meId: string }) {
           table: "meeting_attendees",
           filter: `employee_id=eq.${meId}`,
         },
-        refresh,
+        on("meeting_attendees"),
       )
       .on(
         "postgres_changes",
@@ -78,7 +115,7 @@ export function LiveRefresh({ meId }: { meId: string }) {
           table: "notifications",
           filter: `employee_id=eq.${meId}`,
         },
-        refresh,
+        on("notifications"),
       )
       .subscribe();
     return () => {
