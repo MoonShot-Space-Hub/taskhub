@@ -1,19 +1,23 @@
 import { AlarmClock, ChevronLeft, ChevronRight, MapPin, Repeat, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import { PlannerButtons } from "@/components/planner/planner-buttons";
 import { Stamp } from "@/components/stamp";
-import { IST_TIME_ZONE, addDays, istDate, startOfWeek, weekday } from "@/lib/dates";
+import { IST_TIME_ZONE, addDays, istDate, weekday } from "@/lib/dates";
 import { dueDateInPeriod } from "@/lib/routine";
 import { getCurrentEmployee } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { isoToIst, istToIso } from "@/lib/when";
+import { VIEWS, daysFor, monthStart, type View } from "@/lib/calendar-views";
+import { isWorkingDay } from "@/lib/workdays";
 import { loadMeetings } from "@/server/meetings";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoutineItems } from "@/server/routine-queries";
 import { loadVisibleTasks } from "@/server/task-queries";
+import { loadWorkCalendar, loadWorkCalendarNotes } from "@/server/work-calendar";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("planner"))("calendar") };
@@ -40,34 +44,36 @@ type Entry =
   | { kind: "reminder"; time: string; id: string; title: string }
   | { kind: "routine"; time: string; id: string; title: string };
 
-/** One week at a time: meetings, my tasks due, reminders and weekly / monthly routine. */
+/** Calendar: Day · Week · Month — meetings, my tasks due, reminders and routine. */
 export default async function CalendarPage({ searchParams }: PageProps<"/tasks/calendar">) {
   const params = await searchParams;
   const me = await getCurrentEmployee();
   const t = await getTranslations("planner");
   const format = await getFormatter();
   const today = istDate();
-  const asked =
-    typeof params.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.week)
-      ? params.week
-      : today;
-  const monday = startOfWeek(asked);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const from = istToIso(monday, "00:00");
-  const to = istToIso(addDays(monday, 7), "00:00");
+  const view: View = VIEWS.includes(params.view as View) ? (params.view as View) : "week";
+  const isDate = (v: unknown): v is string =>
+    typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const date = isDate(params.date) ? params.date : isDate(params.week) ? params.week : today;
 
-  const [meetings, tasks, reminders, routine] = await Promise.all([
+  const days = daysFor(view, date);
+  const from = istToIso(days[0]!, "00:00");
+  const to = istToIso(addDays(days[days.length - 1]!, 1), "00:00");
+
+  const [meetings, tasks, reminders, routine, workCalendar, dayNotes] = await Promise.all([
     loadMeetings(from, to),
     loadVisibleTasks(),
     loadMyReminders(),
     loadRoutineItems(),
+    loadWorkCalendar(),
+    loadWorkCalendarNotes(),
   ]);
 
   const entries = new Map<string, Entry[]>(days.map((d) => [d, []]));
   const add = (day: string, e: Entry) => entries.get(day)?.push(e);
   for (const m of meetings) {
-    const { date, time } = isoToIst(m.startsAt);
-    add(date, {
+    const { date: day, time } = isoToIst(m.startsAt);
+    add(day, {
       kind: "meeting",
       time,
       id: m.id,
@@ -90,8 +96,8 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
   }
   for (const r of reminders) {
     if (r.employeeId !== me.id || r.dueAt < from || r.dueAt >= to) continue;
-    const { date, time } = isoToIst(r.dueAt);
-    add(date, { kind: "reminder", time, id: r.id, title: r.message });
+    const { date: day, time } = isoToIst(r.dueAt);
+    add(day, { kind: "reminder", time, id: r.id, title: r.message });
   }
   for (const item of routine) {
     const mine =
@@ -106,17 +112,47 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
       }
     }
   }
+  const sorted = (day: string) =>
+    (entries.get(day) ?? []).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
 
-  const dayLabel = (d: string) =>
-    format.dateTime(new Date(`${d}T00:00:00+05:30`), {
-      weekday: "long",
-      day: "numeric",
-      month: "short",
-      timeZone: IST_TIME_ZONE,
-    });
-  const range = `${format.dateTime(new Date(`${monday}T00:00:00+05:30`), { day: "numeric", month: "short" })} – ${format.dateTime(new Date(`${days[6]}T00:00:00+05:30`), { day: "numeric", month: "short", year: "numeric" })}`;
+  const fmt = (d: string, options: DateTimeFormatOptions) =>
+    format.dateTime(new Date(`${d}T00:00:00+05:30`), { ...options, timeZone: IST_TIME_ZONE });
+  const href = (v: View, d: string) => `/tasks/calendar?view=${v}&date=${d}`;
+
+  // Arrows, title and "Today" for the chosen view.
+  const step =
+    view === "day"
+      ? {
+          prev: addDays(date, -1),
+          next: addDays(date, 1),
+          prevLabel: t("prevDay"),
+          nextLabel: t("nextDay"),
+        }
+      : view === "week"
+        ? {
+            prev: addDays(date, -7),
+            next: addDays(date, 7),
+            prevLabel: t("prevWeek"),
+            nextLabel: t("nextWeek"),
+          }
+        : {
+            prev: monthStart(date, -1),
+            next: monthStart(date, 1),
+            prevLabel: t("prevMonth"),
+            nextLabel: t("nextMonth"),
+          };
+  const title =
+    view === "day"
+      ? fmt(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      : view === "week"
+        ? `${fmt(days[0]!, { day: "numeric", month: "short" })} – ${fmt(days[6]!, { day: "numeric", month: "short", year: "numeric" })}`
+        : fmt(monthStart(date), { month: "long", year: "numeric" });
+  const showsToday =
+    days.includes(today) && (view !== "month" || monthStart(date) === monthStart(today));
   const navLink =
     "inline-flex size-11 items-center justify-center rounded-full border border-line bg-surface hover:bg-sunken";
+
+  const offDay = (d: string) => !isWorkingDay(d, workCalendar);
 
   return (
     <div className="flex flex-col gap-4">
@@ -125,141 +161,276 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
         <ListCalendarSwitch current="calendar" />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      {/* Day · Week · Month */}
+      <nav
+        aria-label={t("periodSwitch")}
+        className="inline-flex self-start rounded-xl bg-sunken p-1"
+      >
+        {VIEWS.map((v) => (
           <Link
-            href={`/tasks/calendar?week=${addDays(monday, -7)}`}
-            className={navLink}
-            aria-label={t("prevWeek")}
+            key={v}
+            href={href(v, date)}
+            aria-current={view === v ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold",
+              view === v ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-text",
+            )}
           >
+            {t(`views.${v}`)}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Link href={href(view, step.prev)} className={navLink} aria-label={step.prevLabel}>
             <ChevronLeft className="size-5" aria-hidden />
           </Link>
-          <Link
-            href={`/tasks/calendar?week=${addDays(monday, 7)}`}
-            className={navLink}
-            aria-label={t("nextWeek")}
-          >
+          <Link href={href(view, step.next)} className={navLink} aria-label={step.nextLabel}>
             <ChevronRight className="size-5" aria-hidden />
           </Link>
-          <span className="font-semibold">{range}</span>
-          {monday !== startOfWeek(today) && (
+          <span className="min-w-0 font-semibold">{title}</span>
+          {!showsToday && (
             <Link
-              href="/tasks/calendar"
+              href={href(view, today)}
               className="min-h-11 content-center px-2 font-semibold text-ink"
             >
-              {t("thisWeek")}
+              {t("goToday")}
             </Link>
           )}
         </div>
         <PlannerButtons />
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        {days.map((day) => {
-          const list = (entries.get(day) ?? []).sort((a, b) =>
-            (a.time || "99").localeCompare(b.time || "99"),
-          );
-          const isToday = day === today;
-          return (
-            <section
-              key={day}
-              className={cn(
-                "overflow-hidden rounded-2xl border bg-surface",
-                isToday ? "border-2 border-ink" : "border-line",
-                weekday(day) === 0 && list.length === 0 && "opacity-60",
-              )}
-            >
-              <h2 className="flex items-center justify-between border-b border-line px-4 py-2 font-semibold">
-                {dayLabel(day)}
-                {isToday && (
-                  <span className="rounded-full bg-ink px-2 text-xs text-ink-foreground">
-                    {t("todayLabel")}
-                  </span>
+      {view === "month" ? (
+        <MonthGrid
+          days={days}
+          month={monthStart(date)}
+          today={today}
+          count={(d) => sorted(d).length}
+          titles={(d) => sorted(d).map((e) => e.title)}
+          offDay={offDay}
+          weekdayLabel={(d) => fmt(d, { weekday: "short" })}
+          dayLink={(d) => href("day", d)}
+          labels={{
+            more: (n) => t("moreCount", { count: n }),
+            items: (n) => t("itemCount", { count: n }),
+            today: t("todayLabel"),
+          }}
+        />
+      ) : (
+        <div className={cn("grid gap-3", view === "week" && "lg:grid-cols-2")}>
+          {days.map((day) => {
+            const list = sorted(day);
+            const isToday = day === today;
+            const note = dayNotes[day];
+            return (
+              <section
+                key={day}
+                className={cn(
+                  "overflow-hidden rounded-2xl border bg-surface",
+                  isToday ? "border-2 border-ink" : "border-line",
+                  view === "week" && offDay(day) && list.length === 0 && "opacity-60",
                 )}
-              </h2>
-              {list.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-muted">{t("free")}</p>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {list.map((e) => (
-                    <li
-                      key={`${e.kind}-${e.id}`}
-                      className="flex min-h-12 items-center gap-3 px-4 py-2"
-                    >
-                      <span className="w-12 shrink-0 text-sm font-semibold tabular-nums">
-                        {e.time}
+              >
+                <h2 className="flex items-center justify-between gap-2 border-b border-line px-4 py-2 font-semibold">
+                  {view === "week" ? (
+                    <Link href={href("day", day)} className="hover:underline">
+                      {fmt(day, { weekday: "long", day: "numeric", month: "short" })}
+                    </Link>
+                  ) : (
+                    <span>{t("itemCount", { count: list.length })}</span>
+                  )}
+                  <span className="flex items-center gap-1.5">
+                    {offDay(day) && (
+                      <span className="rounded-full bg-sunken px-2 text-xs font-semibold text-muted">
+                        {note || t("dayOff")}
                       </span>
-                      {e.kind === "meeting" && (
-                        <>
-                          <Link href={`/meetings/${e.id}`} className="min-w-0 flex-1">
-                            <span className="block truncate font-semibold">
-                              {e.repeat && (
-                                <Repeat
-                                  className="mr-1 inline size-3.5"
-                                  aria-label={t("repeats")}
-                                />
-                              )}
-                              {e.title}
-                            </span>
-                            <span className="block text-xs text-muted">
-                              {t("meeting")}
-                              {e.place && (
-                                <>
-                                  {" · "}
-                                  <MapPin className="inline size-3" aria-hidden /> {e.place}
-                                </>
-                              )}
-                            </span>
-                          </Link>
-                          {e.link && (
-                            <a
-                              href={e.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-green px-3 text-sm font-semibold text-white"
-                            >
-                              <Video className="size-4" aria-hidden />
-                              {t("join")}
-                            </a>
-                          )}
-                        </>
-                      )}
-                      {e.kind === "task" && (
-                        <Link
-                          href={`/tasks?task=${e.id}`}
-                          className="flex min-w-0 flex-1 items-center gap-2"
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-semibold">{e.title}</span>
-                            <span className="block text-xs text-muted">
-                              {t("taskDue")} · {e.code}
-                            </span>
-                          </span>
-                          <Stamp status={e.status} />
-                        </Link>
-                      )}
-                      {e.kind === "reminder" && (
-                        <span className="min-w-0 flex-1 truncate">
-                          <AlarmClock className="mr-1.5 inline size-4 text-haldi" aria-hidden />
-                          <span className="sr-only">{t("reminder")}: </span>
-                          {e.title}
-                        </span>
-                      )}
-                      {e.kind === "routine" && (
-                        <span className="min-w-0 flex-1 truncate">
-                          <Repeat className="mr-1.5 inline size-4 text-green" aria-hidden />
-                          <span className="sr-only">{t("routineItem")}: </span>
-                          {e.title}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                    )}
+                    {isToday && (
+                      <span className="rounded-full bg-ink px-2 text-xs text-ink-foreground">
+                        {t("todayLabel")}
+                      </span>
+                    )}
+                  </span>
+                </h2>
+                {list.length === 0 ? (
+                  <p className="px-4 py-3 text-sm text-muted">{t("free")}</p>
+                ) : (
+                  <ol className="divide-y divide-line">
+                    {list.map((e, i) => (
+                      <EntryRow key={`${e.kind}-${e.id}`} entry={e} number={i + 1} t={t} />
+                    ))}
+                  </ol>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One line in the Day / Week list: number, time, what it is. */
+function EntryRow({
+  entry: e,
+  number,
+  t,
+}: {
+  entry: Entry;
+  number: number;
+  t: Awaited<ReturnType<typeof getTranslations<"planner">>>;
+}) {
+  return (
+    <li className="flex min-h-12 items-center gap-3 px-4 py-2">
+      <span className="w-5 shrink-0 text-right text-xs font-semibold text-muted tabular-nums">
+        {number}.
+      </span>
+      <span className="w-11 shrink-0 text-sm font-semibold tabular-nums">{e.time}</span>
+      {e.kind === "meeting" && (
+        <>
+          <Link href={`/meetings/${e.id}`} className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">
+              {e.repeat && <Repeat className="mr-1 inline size-3.5" aria-label={t("repeats")} />}
+              {e.title}
+            </span>
+            <span className="block text-xs text-muted">
+              {t("meeting")}
+              {e.place && (
+                <>
+                  {" · "}
+                  <MapPin className="inline size-3" aria-hidden /> {e.place}
+                </>
               )}
-            </section>
+            </span>
+          </Link>
+          {e.link && (
+            <a
+              href={e.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-green px-3 text-sm font-semibold text-white"
+            >
+              <Video className="size-4" aria-hidden />
+              {t("join")}
+            </a>
+          )}
+        </>
+      )}
+      {e.kind === "task" && (
+        <Link href={`/tasks?task=${e.id}`} className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">{e.title}</span>
+            <span className="block text-xs text-muted">
+              {t("taskDue")} · {e.code}
+            </span>
+          </span>
+          <Stamp status={e.status} />
+        </Link>
+      )}
+      {e.kind === "reminder" && (
+        <span className="min-w-0 flex-1 truncate">
+          <AlarmClock className="mr-1.5 inline size-4 text-haldi" aria-hidden />
+          <span className="sr-only">{t("reminder")}: </span>
+          {e.title}
+        </span>
+      )}
+      {e.kind === "routine" && (
+        <span className="min-w-0 flex-1 truncate">
+          <Repeat className="mr-1.5 inline size-4 text-green" aria-hidden />
+          <span className="sr-only">{t("routineItem")}: </span>
+          {e.title}
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** Month: Mon–Sun grid; each day shows how much is on and opens the Day view. */
+function MonthGrid({
+  days,
+  month,
+  today,
+  count,
+  titles,
+  offDay,
+  weekdayLabel,
+  dayLink,
+  labels,
+}: {
+  days: string[];
+  month: string;
+  today: string;
+  count: (d: string) => number;
+  titles: (d: string) => string[];
+  offDay: (d: string) => boolean;
+  weekdayLabel: (d: string) => string;
+  dayLink: (d: string) => string;
+  labels: { more: (n: number) => string; items: (n: number) => string; today: string };
+}) {
+  const monthKey = month.slice(0, 7);
+  return (
+    <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="grid grid-cols-7 border-b border-line bg-sunken/60">
+        {days.slice(0, 7).map((d) => (
+          <span key={d} className="py-2 text-center text-xs font-semibold text-muted uppercase">
+            {weekdayLabel(d)}
+          </span>
+        ))}
+      </div>
+      <ol className="grid grid-cols-7">
+        {days.map((d) => {
+          const n = count(d);
+          const inMonth = d.startsWith(monthKey);
+          const list = titles(d);
+          return (
+            <li key={d} className="border-r border-b border-line [&:nth-child(7n)]:border-r-0">
+              <Link
+                href={dayLink(d)}
+                aria-label={`${d} · ${labels.items(n)}`}
+                className={cn(
+                  "flex h-full min-h-16 flex-col gap-1 p-1 hover:bg-sunken sm:min-h-24 sm:p-1.5",
+                  !inMonth && "opacity-40",
+                  offDay(d) && "bg-sunken/50",
+                )}
+              >
+                <span className="flex items-center justify-between">
+                  <span
+                    className={cn(
+                      "inline-flex size-6 items-center justify-center rounded-full text-xs font-bold tabular-nums",
+                      d === today && "bg-ink text-ink-foreground",
+                    )}
+                  >
+                    {Number(d.slice(8))}
+                  </span>
+                  {n > 0 && (
+                    <span className="rounded-full bg-ink/10 px-1.5 text-[11px] font-bold text-ink tabular-nums sm:hidden">
+                      {n}
+                    </span>
+                  )}
+                </span>
+                {/* Wider screens: the first items by name. */}
+                <span className="hidden flex-col gap-0.5 sm:flex">
+                  {list.slice(0, 3).map((title, i) => (
+                    <span
+                      key={i}
+                      className="truncate rounded bg-ink/10 px-1 text-[11px] font-medium text-ink"
+                    >
+                      {title}
+                    </span>
+                  ))}
+                  {list.length > 3 && (
+                    <span className="text-[11px] font-semibold text-muted">
+                      {labels.more(list.length - 3)}
+                    </span>
+                  )}
+                </span>
+              </Link>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 }
