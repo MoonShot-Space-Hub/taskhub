@@ -457,7 +457,7 @@ export async function loadProjects(me: CurrentEmployee): Promise<{
       ...(oldProjects ?? []).map((p) => ({
         level: "project" as const,
         id: p.id as string,
-        name: `#${p.sr_no} ${p.name as string}`,
+        name: p.name as string,
         parent: "",
         archivedAt: p.archived_at as string,
       })),
@@ -469,9 +469,11 @@ export async function loadProjects(me: CurrentEmployee): Promise<{
         archivedAt: x.archived_at as string,
       })),
     ],
-    projects: (projects ?? []).map((p) => ({
+    // SR NO = 1, 2, 3… in the order projects were added, with no gaps when one is
+    // archived or deleted (the database number keeps counting; people see a clean list).
+    projects: (projects ?? []).map((p, index) => ({
       id: p.id as string,
-      srNo: Number(p.sr_no),
+      srNo: index + 1,
       name: p.name as string,
       details: p.details as string,
       ownerId: p.owner_id as string | null,
