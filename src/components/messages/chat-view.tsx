@@ -1018,7 +1018,7 @@ export function ChatView({
                           setReplyTo(m);
                           inputRef.current?.focus();
                         }}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
                       >
                         <Reply className="size-3.5" aria-hidden /> {t("reply")}
                       </button>
@@ -1029,7 +1029,7 @@ export function ChatView({
                         onClick={() => setReactFor(reactFor === m.id ? null : m.id)}
                         aria-expanded={reactFor === m.id}
                         aria-label={t("react")}
-                        className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5"
+                        className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5 pointer-coarse:min-h-11"
                       >
                         <SmilePlus className="size-4" aria-hidden />
                       </button>
@@ -1040,7 +1040,7 @@ export function ChatView({
                         onClick={() => setMoreFor(moreFor === m.id ? null : m.id)}
                         aria-expanded={moreFor === m.id}
                         aria-label={t("more")}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
                       >
                         <MoreHorizontal className="size-4" aria-hidden /> {t("more")}
                       </button>

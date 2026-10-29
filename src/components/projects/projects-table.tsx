@@ -285,7 +285,7 @@ export function ProjectsTable({
                         <button
                           type="button"
                           onClick={() => onForm({ mode: "task", projectId: p.id })}
-                          className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-ink hover:bg-ink/10"
+                          className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-ink hover:bg-ink/10 pointer-coarse:min-h-11"
                         >
                           <Plus className="size-3.5" aria-hidden /> {t("addTask")}
                         </button>
@@ -425,7 +425,7 @@ export function ProjectsTable({
                       <button
                         type="button"
                         onClick={() => onForm({ mode: "sub", projectTaskId: x.id })}
-                        className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-green hover:bg-green/10"
+                        className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-green hover:bg-green/10 pointer-coarse:min-h-11"
                       >
                         <Plus className="size-3.5" aria-hidden /> {t("addSubTask")}
                       </button>

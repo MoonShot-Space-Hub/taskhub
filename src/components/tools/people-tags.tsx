@@ -41,7 +41,7 @@ export function PeopleTags({
                 <button
                   type="button"
                   onClick={() => onChange(value.filter((x) => x !== id))}
-                  className="flex size-7 items-center justify-center rounded-full hover:bg-ink/15"
+                  className="flex size-7 items-center justify-center rounded-full hover:bg-ink/15 pointer-coarse:size-11"
                   aria-label={t("untag", { name: person?.name ?? "" })}
                 >
                   <X className="size-3.5" aria-hidden />
@@ -55,7 +55,7 @@ export function PeopleTags({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="inline-flex min-h-9 items-center gap-1 rounded-full border border-dashed border-line px-3 text-sm font-semibold text-muted hover:bg-sunken"
+            className="inline-flex min-h-9 items-center gap-1 rounded-full border border-dashed border-line px-3 text-sm font-semibold text-muted hover:bg-sunken pointer-coarse:min-h-11"
           >
             <Plus className="size-4" aria-hidden /> {t("tagPerson")}
           </button>
