@@ -45,7 +45,6 @@ export function StatusTag({
 }) {
   const ts = useTranslations("status");
   const t = useTranslations("projects");
-  const te = useTranslations("errors");
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(status);
   const [pending, startTransition] = useTransition();
@@ -84,7 +83,10 @@ export function StatusTag({
             role="listbox"
             className="absolute top-full left-0 z-30 mt-1 flex w-44 flex-col gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg"
           >
-            {STATUS_ORDER.map((s) => (
+            {STATUS_ORDER.filter(
+              // Sub tasks are real tasks: once started they can't go back to "Not started".
+              (s) => level !== "sub" || s !== "not_started" || current === "not_started",
+            ).map((s) => (
               <button
                 key={s}
                 type="button"
@@ -94,10 +96,14 @@ export function StatusTag({
                 onClick={() => {
                   setOpen(false);
                   if (s === current) return;
+                  // Same rule as Tasks: "Blocked" needs the reason.
+                  const blocker =
+                    s === "blocked" && level === "sub" ? window.prompt(t("whatBlocks")) : "";
+                  if (blocker === null) return;
                   setShown(s);
                   startTransition(async () => {
-                    const result = await setProjectStatusAction(level, id, s);
-                    if (!result.ok) toast.error(te("generic"));
+                    const result = await setProjectStatusAction(level, id, s, blocker);
+                    if (!result.ok) toast.error(t(`errors.${result.error ?? "generic"}`));
                   });
                 }}
                 className={cn(

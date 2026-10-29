@@ -106,14 +106,16 @@ function PersonSelect({
 function StatusSelect({
   value,
   onChange,
+  hideNotStarted = false,
 }: {
   value: ProjectStatus;
   onChange: (v: ProjectStatus) => void;
+  hideNotStarted?: boolean;
 }) {
   const ts = useTranslations("status");
   return (
     <Select value={value} onChange={(e) => onChange(e.target.value as ProjectStatus)}>
-      {STATUSES.map((s) => (
+      {STATUSES.filter((s) => !hideNotStarted || s !== "not_started").map((s) => (
         <option key={s} value={s}>
           {ts(s)}
         </option>
@@ -336,6 +338,7 @@ function SubTaskForm({
   const [startDate, setStartDate] = useState(sub?.startDate ?? today);
   const [endDate, setEndDate] = useState(sub?.endDate ?? "");
   const [status, setStatus] = useState<ProjectStatus>(sub?.status ?? "not_started");
+  const [blocker, setBlocker] = useState("");
   const { error, pending, run } = useSave(onClose);
   const calendar = useWorkCalendar();
   const nod = workingDaysInclusive(startDate || null, endDate || null, calendar);
@@ -358,6 +361,7 @@ function SubTaskForm({
               startDate,
               endDate,
               status,
+              blocker,
             }),
           );
         }}
@@ -396,9 +400,26 @@ function SubTaskForm({
         <p className="-mt-2 text-sm text-muted">
           {nod !== null ? t("nodLong", { count: nod }) : t("nodHint")}
         </p>
-        <Field label={t("status")}>
-          <StatusSelect value={status} onChange={setStatus} />
-        </Field>
+        {/* A new sub task starts as "Not started"; the person moves it on from their Tasks. */}
+        {sub && (
+          <Field label={t("status")}>
+            <StatusSelect
+              value={status}
+              onChange={setStatus}
+              hideNotStarted={sub.status !== "not_started"}
+            />
+          </Field>
+        )}
+        {sub && status === "blocked" && sub.status !== "blocked" && (
+          <Field label={t("whatBlocks")}>
+            <Input
+              required
+              maxLength={1000}
+              value={blocker}
+              onChange={(e) => setBlocker(e.target.value)}
+            />
+          </Field>
+        )}
         {!sub && <p className="text-sm text-muted">{t("subTaskHint")}</p>}
         {error && <ErrorText>{error}</ErrorText>}
         <Button

@@ -1378,7 +1378,10 @@
       "titleRequired": "Write a name",
       "personRequired": "Pick a person from the AI Automation team",
       "dates": "Check the dates: the end date can't be before the start date or in the past",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "blockerRequired": "Say what is blocking it",
+      "statusNotAllowed": "A started task can't go back to \"Not started\". Choose another status.",
+      "taskNotAllowed": "Only the person doing this task, or someone who manages it, can change this status"
     },
     "projectName": "Project name",
     "owner": "Owner",
@@ -1435,7 +1438,8 @@
     "pagesLabel": "Pages",
     "prevPage": "Previous",
     "nextPage": "Next",
-    "pageOf": "Page {page} of {pages}"
+    "pageOf": "Page {page} of {pages}",
+    "whatBlocks": "What is blocking it?"
   },
   "purge": {
     "delete": "Delete forever",

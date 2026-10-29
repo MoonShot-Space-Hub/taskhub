@@ -25,3 +25,18 @@ export function canSeeProjects(actor: Person, projectsTeamId: string | null): bo
 
 /** NOD and next working day come from the work calendar (src/lib/workdays.ts). */
 export { nextWorkingDay, workingDaysInclusive } from "./workdays";
+
+type TaskStatusName = "not_started" | "in_progress" | "blocked" | "on_hold" | "done" | "cancelled";
+
+/** Which task action gives this new status ("Not started" can't be chosen again). */
+export function subTaskAction(
+  from: TaskStatusName,
+  to: TaskStatusName,
+): "start" | "done" | "blocked" | "reopen" | "hold" | "cancel" | null {
+  if (to === "done") return "done";
+  if (to === "blocked") return "blocked";
+  if (to === "on_hold") return "hold";
+  if (to === "cancelled") return "cancel";
+  if (to === "in_progress") return from === "not_started" ? "start" : "reopen";
+  return null;
+}
