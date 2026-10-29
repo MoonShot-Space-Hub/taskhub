@@ -194,7 +194,10 @@
     "deleteForEveryone": "Delete for everyone",
     "deletedMessage": "This message was deleted",
     "youDeleted": "You deleted this message",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "loadOlder": "Load earlier messages",
+    "loadingOlder": "Loading…",
+    "loadFailed": "Couldn't load this chat. Check your internet and pull down to try again."
   },
   "askTeam": {
     "title": "Ask another team",

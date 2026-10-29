@@ -48,6 +48,8 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
       title={title}
       subtitle={subtitle}
       initialMessages={conversation.messages}
+      initialHasOlder={conversation.hasOlder}
+      loadFailed={conversation.loadFailed}
       members={conversation.memberIds
         .filter((m) => m !== me.id)
         .map((m) => ({ id: m, name: nameOf(m) }))
