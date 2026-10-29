@@ -21,7 +21,7 @@ describe("activityTimeline", () => {
         change({ id: 1, field: "created", createdAt: "2026-10-29T09:00:00Z" }),
       ],
     );
-    expect(items.map((i) => (i.kind === "comment" ? i.id : i.field))).toEqual([
+    expect(items.map((i) => (i.kind === "change" ? i.field : i.id))).toEqual([
       "created",
       "c1",
       "status",
@@ -34,5 +34,13 @@ describe("activityTimeline", () => {
       [change({ createdAt: at })],
     );
     expect(items.map((i) => i.kind)).toEqual(["change", "comment"]);
+  });
+  it("includes added files", () => {
+    const items = activityTimeline(
+      [],
+      [change({ createdAt: "2026-10-29T09:00:00Z" })],
+      [{ id: "f", name: "brief.pdf", addedBy: "a", createdAt: "2026-10-29T12:00:00Z" }],
+    );
+    expect(items.map((i) => i.kind)).toEqual(["change", "file"]);
   });
 });

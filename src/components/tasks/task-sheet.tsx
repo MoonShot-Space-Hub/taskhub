@@ -26,6 +26,7 @@ import { PRIORITIES, isOverdue, type Priority } from "@/lib/tasks/model";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { cn } from "@/lib/utils";
 import { useTaskSheet } from "./task-sheet-provider";
+import { TaskFiles } from "./task-files";
 import { TaskSteps } from "./task-steps";
 
 type Panel = null | "blocked" | "moreTime" | "edit" | "cancel";
@@ -37,7 +38,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
   const tp = useTranslations("priority");
   const tr = useTranslations("repeat");
   const format = useFormatter();
-  const { names, openReminder } = useTaskSheet();
+  const { names, openReminder, meId } = useTaskSheet();
   const [data, setData] = useState<TaskSheetData | null | undefined>(undefined);
   const [panel, setPanel] = useState<Panel>(null);
   const [error, setError] = useState<string | null>(null);
@@ -311,12 +312,26 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
         )}
         {error && <ErrorText>{error}</ErrorText>}
 
-        {/* Activity: comments and changes in one timeline, oldest first. */}
+        <TaskFiles
+          taskId={task.id}
+          files={data.files}
+          canAdd={can.comment}
+          canRemove={(f) => f.addedBy === meId || can.manage}
+          onChanged={reload}
+        />
+
+        {/* Activity: comments, changes and files in one timeline, oldest first. */}
         <section>
           <h3 className="mb-2 font-semibold">{t("activity")}</h3>
           <ul className="flex flex-col gap-2">
-            {activityTimeline(data.comments, data.history).map((item) =>
-              item.kind === "comment" ? (
+            {activityTimeline(data.comments, data.history, data.files).map((item) =>
+              item.kind === "file" ? (
+                <li key={`f${item.id}`} className="border-l-2 border-line pl-3 text-sm">
+                  <span className="font-semibold">{person(item.addedBy)}</span>{" "}
+                  {t("addedFile", { name: item.name })}
+                  <span className="text-muted"> · {when(item.createdAt)}</span>
+                </li>
+              ) : item.kind === "comment" ? (
                 <li key={`c${item.id}`} className="rounded-xl bg-sunken px-3 py-2">
                   <p className="text-sm text-muted">
                     <span className="font-semibold text-text">{person(item.authorId)}</span> ·{" "}
