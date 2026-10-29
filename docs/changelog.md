@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 1.2 — task views, part 1 (2026-10-29)
+
+- **Board:** Tasks → Board shows one column per status. Drag a card to another column to
+  change its status (same rules as the buttons; "Blocked" asks why). The Open chip also
+  shows tasks finished in the last 7 days in the Done column.
+- **Table:** Tasks → Table lists every task with sortable columns (No., Task, Who, Team, By
+  when, Priority, Status, Last update). Phones get cards with a "Sort by" choice.
+- **Files on tasks:** add photos and PDFs (up to 15 MB) to a task. Anyone who may comment
+  may add; the person who added it or a manager may remove it (it is archived, never
+  deleted). Files open only after a permission check.
+- **Activity:** comments, changes and added files are now one timeline inside the task.
+- List / Board / Table keep the chosen filters (Mine, team, Open, …) in the address.
+
 ## Version 1.1 — fixes (2026-10-29)
 
 - **Projects:** a sub task's status now follows the normal task rules (who may change it,
