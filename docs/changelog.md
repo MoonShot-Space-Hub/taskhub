@@ -2,6 +2,20 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 1.6 — Docs (2026-10-30)
+
+- **Docs** (side menu → Knowledge → Docs; on phones a link at the top of Notes): shared pages
+  for how we work, guides, checklists and meeting notes. Company-wide pages and team pages.
+- Simple buttons for headings, bold, lists, numbered lists, checklists and links, and a
+  Preview. Checklist boxes can be ticked right on the page.
+- **Versions:** every save is kept; look at any older version and bring it back.
+- **Comments** under each page. Pin important pages; archive old ones (kept, can be restored).
+- If two people save the same page at once, the second is asked to reload instead of
+  overwriting the first.
+- Who: everyone reads company-wide pages; team pages are for the team, its HOD and leaders.
+  Team members write their team's pages; company-wide pages are written by HR Admins,
+  Admins, the Manager and the Super Admin.
+
 ## Version 1.7 — team trackers (2026-10-30)
 
 - **Team trackers** (side menu → Trackers; on phones a card on Home): each team's work from

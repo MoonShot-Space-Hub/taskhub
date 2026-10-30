@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarDays,
   CheckSquare,
+  FileText,
   House,
   Inbox,
   KanbanSquare,
@@ -108,6 +109,7 @@ const SIDE_GROUPS = [
     key: "knowledge",
     items: [
       { href: "/notes", key: "notes", Icon: NotebookPen },
+      { href: "/docs", key: "docs", Icon: FileText },
       { href: "/sops", key: "sops", Icon: BookOpen },
     ],
   },
@@ -133,6 +135,8 @@ function useSideActive() {
         return under("/messages");
       case "notes":
         return under("/notes") || under("/routine");
+      case "docs":
+        return under("/docs");
       case "sops":
         return under("/sops");
       case "me":

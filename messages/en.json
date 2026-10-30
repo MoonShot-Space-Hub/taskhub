@@ -42,7 +42,8 @@
       "knowledge": "Knowledge",
       "you": "You"
     },
-    "trackers": "Trackers"
+    "trackers": "Trackers",
+    "docs": "Docs"
   },
   "search": {
     "title": "Search",
@@ -1795,6 +1796,68 @@
       "valueInvalid": "Please check the boxes.",
       "valueInvalidBox": "Please check \"{box}\".",
       "setupInvalid": "Please check the names: every column and box needs a name, and lists need choices.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "docs": {
+    "title": "Docs",
+    "intro": "Shared pages: how we work, guides, checklists, meeting notes. Company-wide and for each team.",
+    "notesLink": "Team docs (shared pages)",
+    "newPage": "New page",
+    "allPages": "All pages",
+    "search": "Search pages",
+    "all": "All",
+    "companyWide": "Company-wide",
+    "none": "No pages yet.",
+    "noMatch": "No page matches.",
+    "pinned": "Pinned",
+    "archivedCount": "Archived ({count})",
+    "backToPages": "Back to pages",
+    "pageTitle": "Title",
+    "forWhom": "Who is it for?",
+    "text": "text",
+    "placeholder": "Write here. Use the buttons above for headings, lists and checklists.",
+    "formatHint": "## Heading · **bold** · - list · 1. numbered · - [ ] checklist · [text](https://link)",
+    "preview": "Preview",
+    "write": "Write",
+    "emptyPage": "Nothing written yet.",
+    "tools": {
+      "heading": "Heading",
+      "bold": "Bold",
+      "list": "List",
+      "numbered": "Numbered list",
+      "checklist": "Checklist",
+      "link": "Link"
+    },
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "versionLine": "Version {version} · {date} · {name}",
+    "archivedTag": "Archived",
+    "versions": "Versions ({count})",
+    "olderVersions": "Older versions",
+    "lookingAt": "You are looking at version {version}",
+    "bringBack": "Bring this version back",
+    "bringBackConfirm": "Bring back version {version}? It becomes the newest version; nothing is lost.",
+    "broughtBack": "Version brought back",
+    "close": "Close",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archived": "Page archived",
+    "restored": "Page restored",
+    "archiveConfirm": "Archive this page? It is kept and can be restored.",
+    "comments": "Comments",
+    "noComments": "No comments yet.",
+    "commentPlaceholder": "Write a comment",
+    "send": "Send",
+    "errors": {
+      "notAllowed": "You can't change this page.",
+      "notFound": "This page is not available. It may have been archived.",
+      "titleRequired": "Please write a title.",
+      "changedMeanwhile": "Someone saved this page while you were writing. Copy your text, reload the page and try again.",
       "generic": "Something went wrong. Please try again."
     }
   }

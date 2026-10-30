@@ -42,6 +42,10 @@
   JSON cleaned by `cleanValues`), `tracker_item_history` (trigger). Access =
   `can_use_tracker_for` / `canUseTracker`; set up = `canSetUpTracker`. Started from the V2
   brief because the tracker form had no answers.
+- **Version 1.6** (branch `v1.6-docs`, migration 3700): `docs` (+ `doc_versions` written by
+  trigger, `doc_comments`), access `can_read_doc_for` / `canReadDoc`, `canEditDoc`; text is
+  simple Markdown parsed by `src/lib/markdown.ts` and drawn by `DocBody` (never raw HTML).
+  Saves are guarded by `baseVersion` (no silent overwrite).
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
