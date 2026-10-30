@@ -189,6 +189,8 @@
     "muted": "Muted",
     "archive": "Archive",
     "unarchive": "Unarchive",
+    "deleteChat": "Delete chat",
+    "deleteChatConfirm": "Delete the chat with {name}? It leaves your list and its messages are hidden for you. Others still see them. New messages bring it back.",
     "delete": "Delete",
     "deleteTitle": "Delete message?",
     "deleteForEveryone": "Delete for everyone",

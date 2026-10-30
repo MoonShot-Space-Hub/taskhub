@@ -20,6 +20,7 @@ import {
   forwardMessage,
   hideForMe,
   searchMessages,
+  deleteChatForMe,
   setArchived,
   setGroupPhoto,
   setMuted,
@@ -190,6 +191,12 @@ export async function setMutedAction(
   mute: "8h" | "week" | "always" | null,
 ) {
   const result = await setMuted(await getCurrentEmployee(), conversationId, mute);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function deleteChatForMeAction(conversationId: string) {
+  const result = await deleteChatForMe(await getCurrentEmployee(), conversationId);
   if (result.ok) revalidatePath("/", "layout");
   return result;
 }
