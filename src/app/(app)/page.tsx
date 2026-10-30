@@ -1,4 +1,11 @@
-import { BookOpen, ChevronRight, KanbanSquare, KeyRound, MessageCircle } from "lucide-react";
+import {
+  BarChart3,
+  BookOpen,
+  ChevronRight,
+  KanbanSquare,
+  KeyRound,
+  MessageCircle,
+} from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
@@ -244,6 +251,20 @@ export default async function HomePage() {
         <span className="min-w-0 flex-1">
           <span className="block font-bold">{d("sopsTitle")}</span>
           <span className="block text-sm text-muted">{d("sopsHint")}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+      </Link>
+
+      <Link
+        href="/analytics"
+        className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken lg:hidden"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
+          <BarChart3 className="size-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{d("analyticsTitle")}</span>
+          <span className="block text-sm text-muted">{d("analyticsHint")}</span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
       </Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BarChart3,
   BookOpen,
   CalendarDays,
   CheckSquare,
@@ -102,6 +103,7 @@ const SIDE_GROUPS = [
       { href: "/notifications", key: "inbox", Icon: Inbox },
       { href: "/tasks/calendar", key: "calendar", Icon: CalendarDays },
       { href: "/trackers", key: "trackers", Icon: KanbanSquare },
+      { href: "/analytics", key: "analytics", Icon: BarChart3 },
     ],
   },
   { key: "talk", items: [{ href: "/messages", key: "messages", Icon: MessageCircle }] },
@@ -131,6 +133,8 @@ function useSideActive() {
         return under("/tasks/calendar") || under("/me/calendar");
       case "trackers":
         return under("/trackers");
+      case "analytics":
+        return under("/analytics");
       case "messages":
         return under("/messages");
       case "notes":

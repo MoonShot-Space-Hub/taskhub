@@ -43,7 +43,8 @@
       "you": "You"
     },
     "trackers": "Trackers",
-    "docs": "Docs"
+    "docs": "Docs",
+    "analytics": "Analytics"
   },
   "search": {
     "title": "Search",
@@ -577,7 +578,9 @@
     "sopsTitle": "SOPs",
     "sopsHint": "How we do things, by department",
     "trackersTitle": "Team trackers",
-    "trackersHint": "Content, sales leads, student support"
+    "trackersHint": "Content, sales leads, student support",
+    "analyticsTitle": "Analytics",
+    "analyticsHint": "How work is going: done, on time, late"
   },
   "alerts": {
     "title": "Inbox",
@@ -1860,5 +1863,36 @@
       "changedMeanwhile": "Someone saved this page while you were writing. Copy your text, reload the page and try again.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "analytics": {
+    "title": "Analytics",
+    "intro": "How work is going. All numbers come from the tasks you can see.",
+    "scope": "Whose tasks",
+    "scopes": {
+      "mine": "Mine",
+      "team": "My team",
+      "company": "Company"
+    },
+    "open": "Open",
+    "overdue": "Overdue",
+    "blocked": "Blocked / on hold",
+    "doneWeek": "Done this week",
+    "onTime": "On time",
+    "onTime4": "On time (4 weeks)",
+    "name": "Name",
+    "trendTitle": "Last 8 weeks",
+    "legendNew": "New tasks",
+    "legendDone": "Done",
+    "legendOnTime": "Done on time",
+    "weekLine": "Week of {week}: {created} new, {done} done, {onTime} on time",
+    "lateTitle": "Late tasks, by how late",
+    "lateBy": {
+      "1-2": "1–2 days late",
+      "3-7": "3–7 days late",
+      "8-30": "8–30 days late",
+      "30+": "More than 30 days late"
+    },
+    "teamsTitle": "Teams",
+    "peopleTitle": "People (most open work first)"
   }
 }
