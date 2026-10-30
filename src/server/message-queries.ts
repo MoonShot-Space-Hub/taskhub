@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 
 /** Chat reads go through the signed-in person's session (Row Level Security). */
@@ -107,13 +108,21 @@ type DbMessageRow = {
 /**
  * One page of a chat, newest first in the database, returned oldest first.
  * `before` = only messages older than this time. `failed` = the read itself failed
- * (shown to the person instead of an empty chat).
+ * (shown to the person instead of an empty chat). Messages from before "Delete chat"
+ * (cleared_at) are left out for this person.
  */
 export async function loadMessagesPage(
   conversationId: string,
   before: string | null = null,
 ): Promise<{ messages: ChatMessage[]; hasOlder: boolean; failed: boolean }> {
   const supabase = await createSessionClient();
+  const me = await getCurrentEmployee();
+  const { data: mine } = await supabase
+    .from("conversation_members")
+    .select("cleared_at")
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", me.id)
+    .maybeSingle<{ cleared_at: string | null }>();
   let query = supabase
     .from("messages")
     .select(
@@ -123,6 +132,7 @@ export async function loadMessagesPage(
     .order("created_at", { ascending: false })
     .limit(MESSAGE_PAGE + 1);
   if (before) query = query.lt("created_at", before);
+  if (mine?.cleared_at) query = query.gt("created_at", mine.cleared_at);
   const { data, error } = await query;
   if (error) {
     console.error("Could not load messages:", error.message);

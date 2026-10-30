@@ -2,6 +2,7 @@
 
 import {
   Archive,
+  Trash2,
   Bell,
   BellOff,
   Check,
@@ -22,6 +23,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import {
   searchMessagesAction,
+  deleteChatForMeAction,
   setArchivedAction,
   setMutedAction,
   setPinnedAction,
@@ -37,7 +39,7 @@ import { NewChatSheet } from "./new-chat-sheet";
 import { useOnline } from "./presence-provider";
 
 const menuItem =
-  "inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken";
+  "inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken";
 
 export function conversationTitle(
   c: Pick<ConversationSummary, "kind" | "title" | "teamId" | "otherEmployeeId">,
@@ -339,6 +341,24 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                     <Archive className="size-4" aria-hidden />{" "}
                     {c.archived ? t("unarchive") : t("archive")}
                   </button>
+                  {c.archived && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={cn(menuItem, "text-red")}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            t("deleteChatConfirm", { name: conversationTitle(c, names) }),
+                          )
+                        ) {
+                          act(() => deleteChatForMeAction(c.id));
+                        }
+                      }}
+                    >
+                      <Trash2 className="size-4" aria-hidden /> {t("deleteChat")}
+                    </button>
+                  )}
                 </div>
               )}
             </li>

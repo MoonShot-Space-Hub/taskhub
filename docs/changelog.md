@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 1.2.1 — owner requests (2026-10-30)
+
+- **SOPs:** "Our way of working" — Goal → Plan → Select tool → Execute → Verify → Deliver —
+  shown on the SOP page; the SOP form has one box per step and each SOP shows as these six
+  numbered steps. Older SOPs written as plain text still show as before.
+- **Projects:** the status menu was cut off at the bottom of a project card (options could
+  not be seen or tapped). Fixed; near the bottom of the screen it opens upwards.
+- **Calendar:** a finished task now shows on the day it was finished (with the time and
+  "Done this day"), for any month, not only on its due date.
+- **Chat:** an archived chat can be deleted ("Delete chat"). It leaves your list and its
+  messages are hidden for you only; others still see them, and a new message brings the
+  chat back with only the new messages. Nothing is deleted from the database.
+
 ## Version 1.2 — part 2: labels, watchers, saved views (2026-10-30)
 
 - **Labels:** coloured labels on tasks (e.g. "Reel", "Urgent client"). HODs, the Manager,

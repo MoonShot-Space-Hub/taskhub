@@ -53,6 +53,28 @@ export function toTaskRow(r: DbTask): TaskRow {
   };
 }
 
+/** One person's tasks finished between two instants (for the calendar). */
+export async function loadDoneTasksBetween(
+  ownerId: string,
+  fromIso: string,
+  toIso: string,
+): Promise<TaskRow[]> {
+  const supabase = await createSessionClient();
+  const rows = await fetchAll((from, to) =>
+    supabase
+      .from("tasks")
+      .select(TASK_COLUMNS)
+      .eq("owner_id", ownerId)
+      .eq("status", "done")
+      .gte("done_at", fromIso)
+      .lt("done_at", toIso)
+      .order("done_at")
+      .order("id")
+      .range(from, to),
+  );
+  return (rows as unknown as DbTask[]).map(toTaskRow);
+}
+
 /** Labels that can be used (not archived), A → Z. */
 export const loadLabels = cache(async (): Promise<Label[]> => {
   const supabase = await createSessionClient();

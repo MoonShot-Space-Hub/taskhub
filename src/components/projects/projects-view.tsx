@@ -355,12 +355,13 @@ function ProjectCard({
   const ends = subs.map((s) => s.endDate).sort();
 
   return (
-    <li className="overflow-hidden rounded-2xl border border-l-[6px] border-line border-l-ink bg-surface">
+    // No overflow-hidden here: it cut off the status menu at the bottom of the card.
+    <li className="rounded-2xl border border-l-[6px] border-line border-l-ink bg-surface">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-start gap-2 p-3 text-left hover:bg-sunken/60 sm:p-4"
+        className="flex w-full items-start gap-2 rounded-tr-2xl p-3 text-left hover:bg-sunken/60 sm:p-4"
       >
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">

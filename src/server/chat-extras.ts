@@ -239,6 +239,28 @@ export async function setArchived(
   return data?.length ? { ok: true } : { ok: false, error: "notFound" };
 }
 
+/**
+ * "Delete chat" (only from Archived, like the owner asked): the chat leaves my list and
+ * its messages so far are hidden for me. Nothing is deleted; others still see
+ * everything, and a new message brings the chat back with only the new messages.
+ */
+export async function deleteChatForMe(
+  actor: CurrentEmployee,
+  conversationId: string,
+): Promise<ChatResult> {
+  if (!uuid.safeParse(conversationId).success) return { ok: false, error: "notFound" };
+  const now = new Date().toISOString();
+  const { data } = await createServiceClient(actor.id)
+    .from("conversation_members")
+    .update({ cleared_at: now, last_read_at: now, archived_at: null, pinned_at: null })
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", actor.id)
+    .is("left_at", null)
+    .not("archived_at", "is", null) // only archived chats
+    .select("employee_id");
+  return data?.length ? { ok: true } : { ok: false, error: "notAllowed" };
+}
+
 /** Group photo: whoever may rename the group. The photo is an uploaded chat file. */
 export async function setGroupPhoto(
   actor: CurrentEmployee,
