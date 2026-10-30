@@ -55,6 +55,11 @@
   `automation_runs`; `runAutomations()` (src/server/automations.ts) is called after
   `changeStatus` (tasks.ts) and when a tracker item changes column (trackers.ts); never
   throws. Who manages = `canManageAutomation` (src/lib/automations.ts).
+- **Version 2.1** (branch `v2.1-owner-requests`, no DB change): project Repeats
+  (`setProjectRepeat`; repeated copies keep `project_task_id` + start/end length in
+  `makeNextRepeat`); calendar shows project tasks start → end (`loadProjectTasksOf`) and a
+  person filter for FOUNDER / SUPER_ADMIN (`?person=`); search Ctrl + F; Add task can go
+  under a project task (`loadProjectTaskChoices` → `saveSubTask`); Alt + T opens Add task.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
+import { PersonFilter } from "@/components/planner/person-filter";
 import { PlannerButtons } from "@/components/planner/planner-buttons";
 import { Stamp } from "@/components/stamp";
 import { IST_TIME_ZONE, addDays, istDate, weekday } from "@/lib/dates";
@@ -13,7 +14,9 @@ import { cn } from "@/lib/utils";
 import { isoToIst, istToIso } from "@/lib/when";
 import { VIEWS, calendarDaysOf, daysFor, monthStart, type View } from "@/lib/calendar-views";
 import { isWorkingDay } from "@/lib/workdays";
+import { loadDirectory } from "@/server/directory";
 import { loadMeetings } from "@/server/meetings";
+import { loadProjectTasksOf } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoutineItems } from "@/server/routine-queries";
 import { loadDoneTasksBetween, loadVisibleTasks } from "@/server/task-queries";
@@ -45,12 +48,23 @@ type Entry =
       /** Start → end, when the task spans several days. */
       span: { from: string; to: string } | null;
     }
+  | {
+      kind: "project";
+      time: string;
+      id: string;
+      title: string;
+      project: string;
+      status: Parameters<typeof Stamp>[0]["status"];
+      span: { from: string; to: string } | null;
+    }
   | { kind: "reminder"; time: string; id: string; title: string }
   | { kind: "routine"; time: string; id: string; title: string };
 
 /**
- * Calendar: Day · Week · Month — meetings, my tasks (open ones on their due date, done
- * ones on the day they were finished), reminders and routine.
+ * Calendar: Day · Week · Month — meetings, my tasks (open ones from their start date to
+ * their end date, done ones on the day they were finished), my project tasks (start → end),
+ * reminders and routine. Admins and the Super Admin can pick a person (?person=) to see
+ * that person's tasks and project tasks; meetings, reminders and routine stay private.
  */
 export default async function CalendarPage({ searchParams }: PageProps<"/tasks/calendar">) {
   const params = await searchParams;
@@ -63,20 +77,30 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
     typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
   const date = isDate(params.date) ? params.date : isDate(params.week) ? params.week : today;
 
+  const canPickPerson = me.accessLevel === "FOUNDER" || me.accessLevel === "SUPER_ADMIN";
+  const directory = canPickPerson ? await loadDirectory() : null;
+  const picked =
+    canPickPerson && typeof params.person === "string"
+      ? directory?.people.find((p) => p.id === params.person && p.active)
+      : undefined;
+  const whoId = picked?.id ?? me.id;
+  const own = whoId === me.id;
+
   const days = daysFor(view, date);
   const from = istToIso(days[0]!, "00:00");
   const to = istToIso(addDays(days[days.length - 1]!, 1), "00:00");
 
-  const [meetings, openTasks, doneTasks, reminders, routine, workCalendar, dayNotes] =
+  const [meetings, openTasks, doneTasks, reminders, routine, workCalendar, dayNotes, projectTasks] =
     await Promise.all([
-      loadMeetings(from, to),
+      own ? loadMeetings(from, to) : Promise.resolve([]),
       loadVisibleTasks(),
       // Older months too: loadVisibleTasks only has the last 3 weeks of finished tasks.
-      loadDoneTasksBetween(me.id, from, to),
-      loadMyReminders(),
-      loadRoutineItems(),
+      loadDoneTasksBetween(whoId, from, to),
+      own ? loadMyReminders() : Promise.resolve([]),
+      own ? loadRoutineItems() : Promise.resolve([]),
       loadWorkCalendar(),
       loadWorkCalendarNotes(),
+      loadProjectTasksOf(whoId),
     ]);
 
   const entries = new Map<string, Entry[]>(days.map((d) => [d, []]));
@@ -95,7 +119,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
   }
   const tasks = new Map([...openTasks, ...doneTasks].map((task) => [task.id, task]));
   for (const task of tasks.values()) {
-    if (task.ownerId !== me.id || task.status === "cancelled") continue;
+    if (task.ownerId !== whoId || task.status === "cancelled") continue;
     const doneThatDay = task.status === "done" && Boolean(task.doneAt);
     const onDays = calendarDaysOf(task);
     const span = onDays.length > 1 ? { from: onDays[0]!, to: onDays[onDays.length - 1]! } : null;
@@ -108,6 +132,27 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
         code: task.code,
         status: task.status,
         doneThatDay,
+        span,
+      });
+    }
+  }
+  // Project tasks (not sub tasks — those are tasks above): every day from start to end.
+  for (const pt of projectTasks) {
+    const onDays = calendarDaysOf({
+      status: pt.status,
+      startDate: pt.startDate ?? pt.endDate,
+      dueDate: pt.endDate ?? pt.startDate!,
+      doneAt: null,
+    });
+    const span = onDays.length > 1 ? { from: onDays[0]!, to: onDays[onDays.length - 1]! } : null;
+    for (const day of onDays) {
+      add(day, {
+        kind: "project",
+        time: "",
+        id: pt.id,
+        title: pt.title,
+        project: pt.project,
+        status: pt.status,
         span,
       });
     }
@@ -135,7 +180,8 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
 
   const fmt = (d: string, options: DateTimeFormatOptions) =>
     format.dateTime(new Date(`${d}T00:00:00+05:30`), { ...options, timeZone: IST_TIME_ZONE });
-  const href = (v: View, d: string) => `/tasks/calendar?view=${v}&date=${d}`;
+  const href = (v: View, d: string) =>
+    `/tasks/calendar?view=${v}&date=${d}${own ? "" : `&person=${whoId}`}`;
 
   // Arrows, title and "Today" for the chosen view.
   const step =
@@ -217,8 +263,25 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
             </Link>
           )}
         </div>
-        <PlannerButtons />
+        {own && <PlannerButtons />}
       </div>
+
+      {canPickPerson && directory && (
+        <div className="flex flex-wrap items-center gap-3">
+          <PersonFilter
+            meId={me.id}
+            value={whoId}
+            people={[
+              { id: me.id, name: me.name },
+              ...directory.people
+                .filter((p) => p.active && !p.isHidden && p.id !== me.id)
+                .map((p) => ({ id: p.id, name: p.name }))
+                .sort((a, b) => a.name.localeCompare(b.name)),
+            ]}
+          />
+          {!own && <span className="text-sm text-muted">{t("othersCalendarNote")}</span>}
+        </div>
+      )}
 
       {view === "month" ? (
         <MonthGrid
@@ -343,6 +406,20 @@ function EntryRow({
             </a>
           )}
         </>
+      )}
+      {e.kind === "project" && (
+        <Link href="/tasks/projects" className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">{e.title}</span>
+            <span className="block text-xs text-muted">
+              {e.span
+                ? t("projectSpan", { from: shortDay(e.span.from), to: shortDay(e.span.to) })
+                : t("projectTask")}{" "}
+              · {e.project}
+            </span>
+          </span>
+          <Stamp status={e.status} />
+        </Link>
       )}
       {e.kind === "task" && (
         <Link href={`/tasks?task=${e.id}`} className="flex min-w-0 flex-1 items-center gap-2">

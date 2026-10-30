@@ -8,7 +8,7 @@ import {
   isAllowedMime,
   safeFileName,
 } from "@/lib/chat-files";
-import { istDate } from "@/lib/dates";
+import { addDays, istDate } from "@/lib/dates";
 import {
   canAskMoreTime,
   canAssignTo,
@@ -90,13 +90,14 @@ export async function loadTaskFacts(
       priority: Priority;
       repeat: Repeat;
       startDate: string | null;
+      projectTaskId: string | null;
     })
   | null
 > {
   const { data } = await db
     .from("tasks")
     .select(
-      "id, code, title, details, priority, repeat, owner_id, created_by, team_id, status, due_date, start_date, owner:employees!tasks_owner_id_fkey(access_level)",
+      "id, code, title, details, priority, repeat, owner_id, created_by, team_id, status, due_date, start_date, project_task_id, owner:employees!tasks_owner_id_fkey(access_level)",
     )
     .eq("id", taskId)
     .maybeSingle();
@@ -116,6 +117,7 @@ export async function loadTaskFacts(
     status: data.status as TaskStatus,
     dueDate: data.due_date as string,
     startDate: (data.start_date as string | null) ?? null,
+    projectTaskId: (data.project_task_id as string | null) ?? null,
   };
 }
 
@@ -493,6 +495,11 @@ async function makeNextRepeat(
 ) {
   const due = nextDueDate(task.repeat, task.dueDate, istDate());
   if (!due) return;
+  // A project sub task stays in its project, and keeps the same length (start → end).
+  const span =
+    task.startDate && task.startDate <= task.dueDate
+      ? Math.round((Date.parse(task.dueDate) - Date.parse(task.startDate)) / 86_400_000)
+      : null;
   const { data: next, error } = await db
     .from("tasks")
     .insert({
@@ -506,6 +513,8 @@ async function makeNextRepeat(
       repeat: task.repeat,
       repeated_from: task.id,
       source: "app",
+      project_task_id: task.projectTaskId,
+      start_date: span === null ? null : addDays(due, -span),
     })
     .select("id")
     .single<{ id: string }>();

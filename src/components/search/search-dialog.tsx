@@ -29,13 +29,15 @@ import type { SearchHit } from "@/server/search";
 
 const Ctx = createContext<() => void>(() => {});
 
-/** Opens search from anywhere: Ctrl + K (⌘K on Mac) or a search button. */
+/** Opens search from anywhere: Ctrl + F or Ctrl + K (⌘ on Mac), or a search button. */
 export function SearchProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      // Owner (2026-10-30): Ctrl + F opens search (Ctrl + K still works too).
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (key === "f" || key === "k")) {
         e.preventDefault();
         setOpen(true);
       }
@@ -52,7 +54,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** "Search…  Ctrl K" in the side menu; a round button on phones. */
+/** "Search…  Ctrl F" in the side menu; a round button on phones. */
 export function SearchButton({
   compact = false,
   className,
@@ -89,7 +91,7 @@ export function SearchButton({
       <Search className="size-4" aria-hidden />
       <span className="flex-1">{t("placeholderShort")}</span>
       <kbd className="rounded-md border border-line bg-surface px-1.5 text-xs font-semibold">
-        Ctrl K
+        Ctrl F
       </kbd>
     </button>
   );

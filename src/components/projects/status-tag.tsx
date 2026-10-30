@@ -1,12 +1,13 @@
 "use client";
 
-import { CalendarDays, Check, ChevronDown } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Repeat as RepeatIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { setProjectStatusAction } from "@/app/(app)/tasks/projects/actions";
+import { setProjectRepeatAction, setProjectStatusAction } from "@/app/(app)/tasks/projects/actions";
 import { useWorkCalendar } from "@/components/work-calendar-provider";
 import { workingDaysInclusive } from "@/lib/projects";
+import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { cn } from "@/lib/utils";
 import type { ProjectStatus } from "@/server/projects";
 
@@ -29,22 +30,30 @@ export const STATUS_TONE: Record<ProjectStatus, string> = {
 };
 
 /**
- * The status as a tag (words + colour). For the AI Automation team it is a button:
- * tap it, then tap the new status — saved at once.
+ * The status as a tag (words + colour). For people who may change the project it is a
+ * button: tap it, then tap the new status — saved at once. Tasks and sub tasks also
+ * get "Repeats" (daily / weekly / monthly): when a sub task is Done, the next one is
+ * made automatically with the same length (owner, 2026-10-30).
  */
 export function StatusTag({
   level,
   id,
   status,
   canEdit,
+  repeat,
 }: {
   level: "project" | "task" | "sub";
   id: string;
   status: ProjectStatus;
   canEdit: boolean;
+  /** Tasks and sub tasks only. For a task: the repeat its open sub tasks share. */
+  repeat?: Repeat;
 }) {
   const ts = useTranslations("status");
   const t = useTranslations("projects");
+  const tr = useTranslations("repeat");
+  const [shownRepeat, setShownRepeat] = useState<Repeat | undefined>(repeat);
+  const repeatNow = shownRepeat ?? repeat;
   const [open, setOpen] = useState(false);
   // Open upwards when there is no room below (bottom of the screen).
   const [up, setUp] = useState(false);
@@ -54,10 +63,28 @@ export function StatusTag({
   const pill =
     "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold";
 
-  if (!canEdit) return <span className={cn(pill, STATUS_TONE[status])}>{ts(status)}</span>;
+  const repeatMark =
+    repeatNow && repeatNow !== "none" ? (
+      <span
+        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-muted"
+        title={tr(repeatNow)}
+      >
+        <RepeatIcon className="size-3.5" aria-hidden />
+        {tr(repeatNow)}
+      </span>
+    ) : null;
+
+  if (!canEdit) {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <span className={cn(pill, STATUS_TONE[status])}>{ts(status)}</span>
+        {repeatMark}
+      </span>
+    );
+  }
 
   return (
-    <span className="relative inline-flex self-start">
+    <span className="relative inline-flex items-center gap-1.5 self-start">
       <button
         type="button"
         onClick={(e) => {
@@ -125,9 +152,48 @@ export function StatusTag({
                 {s === current && <Check className="size-4" aria-hidden />}
               </button>
             ))}
+            {level !== "project" && (
+              <>
+                <span className="mt-1 border-t border-line px-1 pt-1.5 text-[11px] font-bold tracking-wide text-muted uppercase">
+                  {t("repeats")}
+                </span>
+                {REPEATS.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    role="option"
+                    aria-selected={r === repeatNow}
+                    disabled={pending}
+                    onClick={() => {
+                      setOpen(false);
+                      if (r === repeatNow) return;
+                      setShownRepeat(r);
+                      startTransition(async () => {
+                        const result = await setProjectRepeatAction(level, id, r);
+                        if (!result.ok) {
+                          setShownRepeat(repeat);
+                          toast.error(t(`errors.${result.error ?? "generic"}`));
+                        } else toast.success(t(level === "task" ? "repeatSetAll" : "repeatSet"));
+                      });
+                    }}
+                    className={cn(
+                      "flex min-h-9 items-center justify-between rounded-lg px-2.5 text-left text-sm font-semibold hover:bg-sunken pointer-coarse:min-h-11",
+                      r === repeatNow && "bg-ink/10 text-ink",
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <RepeatIcon className="size-3.5" aria-hidden />
+                      {tr(r)}
+                    </span>
+                    {r === repeatNow && <Check className="size-4" aria-hidden />}
+                  </button>
+                ))}
+              </>
+            )}
           </span>
         </>
       )}
+      {repeatMark}
     </span>
   );
 }

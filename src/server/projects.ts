@@ -7,7 +7,9 @@ import { canEditProject, canSeeProject, isProjectsMember, subTaskAction } from "
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { createSessionClient } from "@/lib/supabase/server";
 import { loadDirectory } from "./directory";
+import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { changeStatus } from "./tasks";
@@ -273,6 +275,8 @@ export const subTaskInput = z.object({
   startDate: isoDate,
   endDate: isoDate,
   status: z.enum(STATUSES).default("not_started"),
+  /** Repeat daily / weekly / monthly: when it is Done, the next one is made. */
+  repeat: z.enum(REPEATS).default("none"),
   /** Needed when the status becomes "Blocked" (same rule as everywhere else). */
   blocker: z.string().trim().max(1000).default(""),
 });
@@ -309,6 +313,7 @@ export async function saveSubTask(
     team_id: allowed.teamId,
     start_date: input.startDate,
     due_date: input.endDate,
+    repeat: input.repeat,
   };
 
   if (input.id) {
@@ -454,6 +459,7 @@ async function setSubTaskStatus(
 export type SubTask = {
   id: string;
   code: string;
+  repeat: Repeat;
   title: string;
   ownerId: string;
   startDate: string | null;
@@ -542,7 +548,7 @@ export async function loadProjects(
       db
         .from("tasks")
         .select(
-          "id, code, title, owner_id, start_date, due_date, status, created_at, project_task_id",
+          "id, code, title, owner_id, start_date, due_date, status, created_at, project_task_id, repeat",
         )
         .not("project_task_id", "is", null)
         .neq("status", "cancelled")
@@ -627,6 +633,7 @@ export async function loadProjects(
             .map((s) => ({
               id: s.id as string,
               code: s.code as string,
+              repeat: (s.repeat as Repeat) ?? "none",
               title: s.title as string,
               ownerId: s.owner_id as string,
               startDate: s.start_date as string | null,
@@ -739,4 +746,113 @@ async function changeMilestone(
   if (!allowed.ok) return allowed;
   const { error } = await db.from("project_milestones").update(changes).eq("id", id);
   return error ? fail("change milestone", error.message) : { ok: true };
+}
+
+/**
+ * Repeat for a sub task, or for all open sub tasks of a project task (one tap in the
+ * status menu). Same writers as the project; the task history records the change.
+ */
+export async function setProjectRepeat(
+  actor: CurrentEmployee,
+  level: "task" | "sub",
+  id: string,
+  repeat: Repeat,
+): Promise<ProjectResult> {
+  if (!uuid.safeParse(id).success || !REPEATS.includes(repeat)) {
+    return { ok: false, error: "generic" };
+  }
+  const db = createServiceClient(actor.id);
+  const projectTaskId =
+    level === "task"
+      ? id
+      : ((
+          await db
+            .from("tasks")
+            .select("project_task_id")
+            .eq("id", id)
+            .maybeSingle<{ project_task_id: string | null }>()
+        ).data?.project_task_id ?? null);
+  if (!projectTaskId) return { ok: false, error: "notFound" };
+  const allowed = await check(db, actor, await teamOfProjectTask(db, projectTaskId), []);
+  if (!allowed.ok) return allowed;
+  const query = db.from("tasks").update({ repeat }).eq("project_task_id", projectTaskId);
+  const { error } =
+    level === "sub"
+      ? await query.eq("id", id)
+      : await query.not("status", "in", "(done,cancelled)");
+  return error ? fail("set repeat", error.message) : { ok: true };
+}
+
+export type CalendarProjectTask = {
+  id: string;
+  title: string;
+  project: string;
+  status: ProjectStatus;
+  startDate: string | null;
+  endDate: string | null;
+};
+
+/** A person's project tasks with dates, for the calendar (only what the viewer may see). */
+export async function loadProjectTasksOf(ownerId: string): Promise<CalendarProjectTask[]> {
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase
+    .from("project_tasks")
+    .select("id, title, status, start_date, end_date, project:projects!inner(name, archived_at)")
+    .eq("owner_id", ownerId)
+    .is("archived_at", null)
+    .is("project.archived_at", null)
+    .neq("status", "cancelled")
+    .limit(500);
+  if (error) {
+    console.error("Could not load project tasks for the calendar:", error.message);
+    return [];
+  }
+  return (data ?? [])
+    .map((r) => ({
+      id: r.id as string,
+      title: r.title as string,
+      project: (r.project as unknown as { name: string }).name,
+      status: r.status as ProjectStatus,
+      startDate: r.start_date as string | null,
+      endDate: r.end_date as string | null,
+    }))
+    .filter((r) => r.startDate || r.endDate);
+}
+
+/**
+ * Project tasks a new task can be added under (Add task → "Part of a project?"): only
+ * projects this person may change. Label "Project › Task".
+ */
+export async function loadProjectTaskChoices(
+  me: CurrentEmployee,
+): Promise<{ id: string; label: string; team: string }[]> {
+  const db = createServiceClient(me.id);
+  const [firstTeam, { teams }] = await Promise.all([projectsTeamId(db), loadDirectory()]);
+  const { data: projects } = await db
+    .from("projects")
+    .select("id, name, team_id")
+    .is("archived_at", null)
+    .order("name");
+  const mine = (projects ?? []).filter((p) =>
+    canEditProject(me, p.team_id as string | null, firstTeam),
+  );
+  if (mine.length === 0) return [];
+  const { data: tasks } = await db
+    .from("project_tasks")
+    .select("id, title, project_id")
+    .in(
+      "project_id",
+      mine.map((p) => p.id as string),
+    )
+    .is("archived_at", null)
+    .not("status", "in", "(done,cancelled)")
+    .order("position");
+  return (tasks ?? []).map((t) => {
+    const project = mine.find((p) => p.id === t.project_id)!;
+    return {
+      id: t.id as string,
+      label: `${project.name as string} › ${t.title as string}`,
+      team: teams.find((x) => x.id === project.team_id)?.name ?? "",
+    };
+  });
 }
