@@ -24,6 +24,10 @@
   tasks on their done day (`calendarDayOf`); "Delete chat" for archived chats =
   `conversation_members.cleared_at` (migration 3300). **No channels** (owner: chat groups
   already cover it) — roadmap 1.5 is threads only, if wanted.
+- **Version 1.3** (branch `v1.3-search-inbox`, no DB change): search = `searchEverything`
+  (`src/server/search.ts`, session client so RLS decides) behind `SearchProvider`
+  (Ctrl + K); Inbox = `/notifications` with `?show=` filters (`src/lib/inbox.ts`); "reply"
+  alerts are now stored; side menu groups in `bottom-nav.tsx` (`SIDE_GROUPS`).
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

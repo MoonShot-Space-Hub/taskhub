@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
 import { TeamRequests } from "@/components/dashboard/team-requests";
 import { BellLink } from "@/components/notifications/alerts-provider";
+import { SearchButton } from "@/components/search/search-dialog";
 import { NotesCard } from "@/components/notes/notes-list";
 import { ProjectsCard } from "@/components/projects/projects-card";
 import { RoutineCard } from "@/components/planner/routine-card";
@@ -183,7 +184,10 @@ export default async function HomePage() {
             </h1>
             <p className="mt-1 text-muted">{t("today", { date: dateText })}</p>
           </div>
-          <BellLink className="shrink-0 lg:hidden" />
+          <span className="flex shrink-0 gap-2 lg:hidden">
+            <SearchButton compact />
+            <BellLink />
+          </span>
         </div>
         <div className="flex flex-wrap gap-2">
           <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />

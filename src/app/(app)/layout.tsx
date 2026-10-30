@@ -3,6 +3,7 @@ import { BottomNav, SideNav } from "@/components/bottom-nav";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PullToRefresh } from "@/components/live/pull-to-refresh";
 import { PresenceProvider } from "@/components/messages/presence-provider";
+import { SearchProvider } from "@/components/search/search-dialog";
 import { AlertsProvider } from "@/components/notifications/alerts-provider";
 import { TaskSheetProvider } from "@/components/tasks/task-sheet-provider";
 import { WorkCalendarProvider } from "@/components/work-calendar-provider";
@@ -14,8 +15,9 @@ import { loadBellCount } from "@/server/notification-queries";
 import { loadWorkCalendar } from "@/server/work-calendar";
 
 /**
- * Signed-in app. Phones: one column with four big bottom buttons.
- * Computers: side menu on the left and a wide content area.
+ * Signed-in app. Phones: one column with five big bottom buttons.
+ * Computers: grouped side menu on the left and a wide content area.
+ * Ctrl + K opens search everywhere.
  */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const me = await getCurrentEmployee(); // sends strangers to /sign-in or /not-allowed
@@ -48,17 +50,19 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <PresenceProvider meId={me.id}>
         <WorkCalendarProvider calendar={calendar}>
           <TaskSheetProvider names={names} meId={me.id} askTeams={askTeams} contacts={contacts}>
-            <div className="flex min-h-dvh">
-              <SideNav name={me.name} email={me.email} unread={unread} />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12 2xl:max-w-[1440px]">
-                  {children}
-                </main>
+            <SearchProvider>
+              <div className="flex min-h-dvh">
+                <SideNav name={me.name} email={me.email} unread={unread} />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12 2xl:max-w-[1440px]">
+                    {children}
+                  </main>
+                </div>
+                <BottomNav unread={unread} />
+                <LiveRefresh meId={me.id} />
+                <PullToRefresh />
               </div>
-              <BottomNav unread={unread} />
-              <LiveRefresh meId={me.id} />
-              <PullToRefresh />
-            </div>
+            </SearchProvider>
           </TaskSheetProvider>
         </WorkCalendarProvider>
       </PresenceProvider>

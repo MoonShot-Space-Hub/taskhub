@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 1.3 — search and Inbox (2026-10-30)
+
+- **Search:** Ctrl + K (⌘K on Mac) anywhere, the search box in the side menu, or the 🔍
+  button on Home (phones). Finds tasks (also by number, e.g. "T-42"), people, chats, chat
+  messages, your notes and SOPs — only what you are allowed to see. Arrow keys + Enter work.
+- **Inbox:** the bell list is now the Inbox, with filters: All · Unread · Mentions &
+  replies · Approvals · Given to me · Updates (each with its unread count). Replies to your
+  chat messages now also land here, not only on the phone.
+- **Side menu (computers):** grouped — My work (Home, Tasks, Inbox, Calendar) · Talk
+  (Messages) · Knowledge (Notes, SOPs) · You (Me). The five phone buttons did not change.
+
 ## Version 1.2.1 — owner requests (2026-10-30)
 
 - **SOPs:** "Our way of working" — Goal → Plan → Select tool → Execute → Verify → Deliver —

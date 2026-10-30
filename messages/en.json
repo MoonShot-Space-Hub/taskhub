@@ -33,7 +33,34 @@
     "main": "Main menu",
     "notes": "Notes",
     "sops": "SOPs",
-    "library": "Library"
+    "library": "Library",
+    "inbox": "Inbox",
+    "calendar": "Calendar",
+    "groups": {
+      "myWork": "My work",
+      "talk": "Talk",
+      "knowledge": "Knowledge",
+      "you": "You"
+    }
+  },
+  "search": {
+    "title": "Search",
+    "open": "Search",
+    "placeholder": "Search tasks, people, chats, notes, SOPs…",
+    "placeholderShort": "Search…",
+    "hint": "Type at least 2 letters. Tip: type a task number like T-42.",
+    "searching": "Searching…",
+    "nothing": "Nothing found.",
+    "results": "Results",
+    "close": "Close",
+    "kinds": {
+      "task": "Tasks",
+      "person": "People",
+      "chat": "Chats",
+      "message": "Messages",
+      "note": "My notes",
+      "sop": "SOPs"
+    }
   },
   "status": {
     "not_started": "Not started",
@@ -549,13 +576,23 @@
     "sopsHint": "How we do things, by department"
   },
   "alerts": {
-    "title": "Alerts",
-    "empty": "No alerts yet. When someone gives you a task or replies, it shows here.",
+    "title": "Inbox",
+    "empty": "Nothing here yet. When someone gives you a task, mentions you or replies, it shows here.",
+    "emptyFilter": "Nothing here.",
+    "intro": "Everything that needs you: mentions, approvals, new tasks and updates.",
+    "filters": {
+      "all": "All",
+      "unread": "Unread",
+      "mentions": "Mentions & replies",
+      "approvals": "Approvals",
+      "assigned": "Given to me",
+      "updates": "Updates"
+    },
     "markAllRead": "Mark all as read",
     "new": "New",
     "open": "Open",
     "unread": "{count, plural, one {# new alert} other {# new alerts}}",
-    "bellWithCount": "Alerts, {count} new",
+    "bellWithCount": "Inbox, {count} new",
     "phoneAlerts": "Phone alerts",
     "phoneAlertsHint": "Get an alert on this phone or computer for new tasks, approvals and messages.",
     "turnOn": "Turn on alerts",
