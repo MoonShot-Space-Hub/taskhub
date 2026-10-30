@@ -23,7 +23,8 @@ export type Block =
 export function safeHref(href: string): string | null {
   const h = href.trim();
   if (/^https?:\/\/\S+$/i.test(h) || /^mailto:\S+$/i.test(h)) return h;
-  if (/^\/(?!\/)\S*$/.test(h)) return h;
+  // In-app paths only: browsers read "\" as "/", so "/\evil.com" would leave the site.
+  if (/^\/(?![/\\])[^\s\\]*$/.test(h)) return h;
   return null;
 }
 

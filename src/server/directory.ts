@@ -1,7 +1,9 @@
 import "server-only";
 import { cache } from "react";
+import { canManagePeople, type AccessLevel } from "@/lib/permissions";
+import { createServiceClient } from "@/lib/supabase/admin";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
-import type { AccessLevel } from "@/lib/permissions";
 
 export type Team = { id: string; slug: string; name: string; isHidden: boolean; sortOrder: number };
 
@@ -17,7 +19,6 @@ export type DirectoryPerson = {
   reportsTo: string | null;
   active: boolean;
   isHidden: boolean;
-  notes: string;
   signedUp: boolean;
   lastSeenAt: string | null;
 };
@@ -32,7 +33,6 @@ type EmployeeRow = {
   reports_to: string | null;
   active: boolean;
   is_hidden: boolean;
-  notes: string;
   auth_user_id: string | null;
   last_seen_at: string | null;
 };
@@ -51,7 +51,7 @@ async function loadDirectoryOnce(): Promise<{ teams: Team[]; people: DirectoryPe
     supabase
       .from("employees")
       .select(
-        "id, employee_code, name, email, access_level, main_team_id, reports_to, active, is_hidden, notes, auth_user_id, last_seen_at",
+        "id, employee_code, name, email, access_level, main_team_id, reports_to, active, is_hidden, auth_user_id, last_seen_at",
       )
       .order("name"),
     supabase.from("employee_teams").select("employee_id, team_id").is("removed_at", null),
@@ -89,9 +89,26 @@ async function loadDirectoryOnce(): Promise<{ teams: Team[]; people: DirectoryPe
       reportsTo: e.reports_to,
       active: e.active,
       isHidden: e.is_hidden,
-      notes: e.notes,
       signedUp: e.auth_user_id !== null,
       lastSeenAt: e.last_seen_at,
     })),
   };
+}
+
+/**
+ * HR notes about each person, for Admin → People only. Signed-in people cannot read
+ * `employees.notes` with their own session (migration 4000), so the server reads them
+ * after checking the person may manage people.
+ */
+export async function loadPeopleNotes(actor: {
+  id: string;
+  accessLevel: AccessLevel;
+  active: boolean;
+}): Promise<Record<string, string>> {
+  if (!canManagePeople(actor)) return {};
+  const db = createServiceClient(actor.id);
+  const rows = await fetchAll<{ id: string; notes: string }>((from, to) =>
+    db.from("employees").select("id, notes").order("id").range(from, to),
+  );
+  return Object.fromEntries(rows.map((r) => [r.id, r.notes]));
 }

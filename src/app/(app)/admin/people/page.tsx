@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { canEditPerson, grantableLevels } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
-import { loadDirectory } from "@/server/directory";
+import { loadDirectory, loadPeopleNotes } from "@/server/directory";
 import { PeopleManager } from "./people-manager";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AdminPeoplePage() {
   const me = await getCurrentEmployee();
   const tc = await getTranslations("common");
-  const { teams, people } = await loadDirectory();
+  const [{ teams, people }, notes] = await Promise.all([loadDirectory(), loadPeopleNotes(me)]);
 
   return (
     <>
@@ -24,7 +24,11 @@ export default async function AdminPeoplePage() {
       <PeopleManager
         meId={me.id}
         teams={teams}
-        people={people.map((p) => ({ ...p, editable: canEditPerson(me, p) }))}
+        people={people.map((p) => ({
+          ...p,
+          notes: notes[p.id] ?? "",
+          editable: canEditPerson(me, p),
+        }))}
         grantable={grantableLevels(me)}
       />
     </>

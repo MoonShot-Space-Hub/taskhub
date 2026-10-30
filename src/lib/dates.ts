@@ -30,6 +30,13 @@ export function weekday(date: string): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
 
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "Monday" … "Sunday" for a "YYYY-MM-DD" date (English, for AI prompts). */
+export function dayName(date: string): string {
+  return DAY_NAMES[weekday(date)] ?? "";
+}
+
 /** Monday of the week containing `date` (weeks start on Monday in India offices). */
 export function startOfWeek(date: string): string {
   return addDays(date, -((weekday(date) + 6) % 7));

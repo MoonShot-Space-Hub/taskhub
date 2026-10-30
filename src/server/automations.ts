@@ -156,18 +156,21 @@ export async function loadAutomations(): Promise<AutomationSummary[]> {
     return [];
   }
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const { data: runs } = await supabase
-    .from("automation_runs")
-    .select("automation_id")
-    .gte("created_at", since)
-    .limit(5000);
-  const counts = new Map<string, number>();
-  for (const r of runs ?? []) {
-    counts.set(r.automation_id as string, (counts.get(r.automation_id as string) ?? 0) + 1);
-  }
-  return (data as (RuleRow & { archived_at: string | null })[]).map((r) => ({
+  const rows = data as (RuleRow & { archived_at: string | null })[];
+  // Counted in the database per rule (a plain list would stop at 1,000 rows).
+  const counts = await Promise.all(
+    rows.map(async (r) => {
+      const { count } = await supabase
+        .from("automation_runs")
+        .select("id", { count: "exact", head: true })
+        .eq("automation_id", r.id)
+        .gte("created_at", since);
+      return count ?? 0;
+    }),
+  );
+  return rows.map((r, i) => ({
     ...toRule(r),
-    runs30: counts.get(r.id) ?? 0,
+    runs30: counts[i] ?? 0,
     archived: r.archived_at !== null,
   }));
 }

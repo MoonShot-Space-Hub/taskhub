@@ -29,6 +29,9 @@ describe("docs formatting", () => {
   it("never makes unsafe links", () => {
     expect(safeHref("javascript:alert(1)")).toBeNull();
     expect(safeHref("//evil.com")).toBeNull();
+    expect(safeHref("/\\evil.com")).toBeNull();
+    expect(safeHref("/a\\b")).toBeNull();
+    expect(safeHref("/docs/abc")).toBe("/docs/abc");
     expect(safeHref("/tasks")).toBe("/tasks");
     expect(parseInline("[x](javascript:alert(1))")[0]!.kind).toBe("text");
   });

@@ -66,6 +66,13 @@
 - **Version 2.3** (branch `v2.3-add-task-project`, no DB change): Add task → General work /
   Project work (`loadProjectChoices`: projects I may change + open main tasks) → new sub
   task (`saveSubTask`) or new main task (`saveProjectTask`).
+- **Version 2.3.1** (branch `v2.3.1-audit-fixes`, migration 4000): column grants — signed-in
+  sessions cannot read `employees.notes` (server reads it: `loadPeopleNotes`) or
+  `tool_accounts` plan / price / renewal / credits / notes (server reads them in
+  `loadTools(me)`). **A new column on `employees` or `tool_accounts` must be granted to
+  `authenticated` in its migration.** One pending more-time approval per task (partial unique
+  index). `changeStatus` skips same-status changes; `decideMoreTime` claims the approval first;
+  `toWatchers` re-checks `canSeeTask`; daily repeats/reminders use the work calendar.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
