@@ -77,10 +77,17 @@ export function TaskSheetProvider({
   );
   const openAskTeam = useCallback(() => setAskTeam(true), []);
 
-  // Alt + T opens "Add task" from anywhere (browsers keep Ctrl + T for a new tab).
+  // Ctrl + Z (owner, 2026-10-30) or Alt + T opens "Add task". Ctrl + Z only when not
+  // typing in a box, so undo still works while writing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "t") {
+      const key = e.key.toLowerCase();
+      const el = e.target as HTMLElement | null;
+      const typing =
+        !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+      const ctrlZ = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && key === "z";
+      const altT = e.altKey && !e.ctrlKey && !e.metaKey && key === "t";
+      if ((ctrlZ && !typing) || altT) {
         e.preventDefault();
         setNewTask({});
       }
