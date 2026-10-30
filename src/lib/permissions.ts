@@ -150,6 +150,11 @@ export function canComment(actor: Person, task: TaskFacts, settings: Settings): 
   return canSeeTask(actor, task, settings);
 }
 
+/** Making and archiving labels: HODs and everyone with the company view. */
+export function canManageLabels(actor: Pick<Person, "accessLevel" | "active" | "leadTeamIds">) {
+  return actor.active && (hasCompanyView(actor) || actor.leadTeamIds.length > 0);
+}
+
 /** "Need more time" is asked by the owner of the task. */
 export function canAskMoreTime(actor: Person, task: TaskFacts): boolean {
   return actor.active && task.ownerId === actor.id;

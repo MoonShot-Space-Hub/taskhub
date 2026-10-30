@@ -1,11 +1,27 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { canAssignTo, canManageTask, canUpdateTask, canAskMoreTime } from "@/lib/permissions";
+import {
+  canAskMoreTime,
+  canAssignTo,
+  canManageLabels,
+  canManageTask,
+  canUpdateTask,
+} from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import type { Repeat } from "@/lib/tasks/repeat";
 import { loadPeopleFacts } from "@/server/people-facts";
-import { loadTaskDetail, type TaskDetail } from "@/server/task-queries";
+import type { Label } from "@/lib/tasks/model";
+import {
+  archiveLabel,
+  createLabel,
+  removeView,
+  saveView,
+  setTaskLabel,
+  setWatching,
+  type LabelColor,
+} from "@/server/task-extras";
+import { loadLabels, loadTaskDetail, type TaskDetail } from "@/server/task-queries";
 import {
   addComment,
   addStep,
@@ -20,11 +36,10 @@ import {
   removeStep,
   setStepDone,
   type StatusAction,
-  type TaskResult,
 } from "@/server/tasks";
 import { createServiceClient } from "@/lib/supabase/admin";
 
-function done<T extends TaskResult>(result: T): T {
+function done<T extends { ok: boolean }>(result: T): T {
   if (result.ok) revalidatePath("/", "layout");
   return result;
 }
@@ -78,6 +93,34 @@ export async function archiveTaskFileAction(fileId: string) {
   return done(await archiveTaskFile(await getCurrentEmployee(), fileId));
 }
 
+export async function createLabelAction(name: string, color: LabelColor) {
+  return done(await createLabel(await getCurrentEmployee(), { name, color }));
+}
+
+export async function archiveLabelAction(labelId: string) {
+  return done(await archiveLabel(await getCurrentEmployee(), labelId));
+}
+
+export async function setTaskLabelAction(taskId: string, labelId: string, on: boolean) {
+  return done(await setTaskLabel(await getCurrentEmployee(), taskId, labelId, on));
+}
+
+export async function setWatchingAction(taskId: string, on: boolean) {
+  return done(await setWatching(await getCurrentEmployee(), taskId, on));
+}
+
+export async function saveViewAction(name: string, query: string) {
+  const result = await saveView(await getCurrentEmployee(), name, query);
+  if (result.ok) revalidatePath("/tasks");
+  return result;
+}
+
+export async function removeViewAction(viewId: string) {
+  const result = await removeView(await getCurrentEmployee(), viewId);
+  if (result.ok) revalidatePath("/tasks");
+  return result;
+}
+
 export async function addStepAction(taskId: string, body: string) {
   return done(await addStep(await getCurrentEmployee(), taskId, body));
 }
@@ -99,14 +142,22 @@ export async function decideMoreTimeAction(approvalId: string, approve: boolean,
 }
 
 export type TaskSheetData = TaskDetail & {
-  can: { update: boolean; manage: boolean; askMoreTime: boolean; comment: boolean };
+  /** Labels that can be put on tasks. */
+  allLabels: Label[];
+  can: {
+    update: boolean;
+    manage: boolean;
+    askMoreTime: boolean;
+    comment: boolean;
+    makeLabels: boolean;
+  };
 };
 
 /** Everything the task sheet shows, plus which buttons this person may use. */
 export async function loadTaskSheetAction(taskId: string): Promise<TaskSheetData | null> {
   const me = await getCurrentEmployee();
-  const detail = await loadTaskDetail(taskId); // null if Row Level Security hides it
-  if (!detail) return null;
+  const [detail, allLabels] = await Promise.all([loadTaskDetail(taskId), loadLabels()]);
+  if (!detail) return null; // Row Level Security hides it
 
   const db = createServiceClient(me.id);
   const owner = (await loadPeopleFacts(db, [detail.task.ownerId])).get(detail.task.ownerId);
@@ -118,11 +169,13 @@ export async function loadTaskSheetAction(taskId: string): Promise<TaskSheetData
   };
   return {
     ...detail,
+    allLabels,
     can: {
       update: canUpdateTask(me, facts),
       manage: canManageTask(me, facts),
       askMoreTime: canAskMoreTime(me, facts),
       comment: true, // they can see it, so they may comment
+      makeLabels: canManageLabels(me),
     },
   };
 }

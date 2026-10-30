@@ -3,7 +3,7 @@ import { cache } from "react";
 import { addDays, istDate } from "@/lib/dates";
 import { createSessionClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import type { Priority, TaskRow, TaskStatus } from "@/lib/tasks/model";
+import type { Label, Priority, TaskRow, TaskStatus } from "@/lib/tasks/model";
 import type { Repeat } from "@/lib/tasks/repeat";
 
 /** Reads go through the signed-in person's session: Row Level Security decides. */
@@ -53,6 +53,56 @@ export function toTaskRow(r: DbTask): TaskRow {
   };
 }
 
+/** Labels that can be used (not archived), A → Z. */
+export const loadLabels = cache(async (): Promise<Label[]> => {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("labels")
+    .select("id, name, color")
+    .is("archived_at", null)
+    .order("name");
+  return (data ?? []) as Label[];
+});
+
+/**
+ * Labels on every task this person may see: task id → label ids. Labels are extra:
+ * if they cannot be read, the task list still shows (without them).
+ */
+export async function loadTaskLabelIds(): Promise<Map<string, string[]>> {
+  const supabase = await createSessionClient();
+  let rows: unknown[] = [];
+  try {
+    rows = await fetchAll((from, to) =>
+      supabase
+        .from("task_labels")
+        .select("task_id, label_id")
+        .is("removed_at", null)
+        .order("id")
+        .range(from, to),
+    );
+  } catch (error) {
+    console.error("Could not load task labels:", error);
+  }
+  const map = new Map<string, string[]>();
+  for (const r of rows as { task_id: string; label_id: string }[]) {
+    map.set(r.task_id, [...(map.get(r.task_id) ?? []), r.label_id]);
+  }
+  return map;
+}
+
+export type SavedView = { id: string; name: string; query: string };
+
+/** This person's saved views (Row Level Security: own only). */
+export async function loadSavedViews(): Promise<SavedView[]> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("saved_views")
+    .select("id, name, query")
+    .is("removed_at", null)
+    .order("created_at");
+  return (data ?? []) as SavedView[];
+}
+
 /**
  * Every task the person may see that is still open, or was finished in the last
  * `recentDays` days (enough for "this week vs last week").
@@ -88,6 +138,8 @@ export type TaskDetail = {
     createdAt: string;
   }[];
   pendingMoreTime: { id: string; requestedDueDate: string; message: string } | null;
+  labelIds: string[];
+  watcherIds: string[];
   files: {
     id: string;
     name: string;
@@ -100,7 +152,7 @@ export type TaskDetail = {
 
 export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null> {
   const supabase = await createSessionClient();
-  const [task, comments, history, approvals, steps, files] = await Promise.all([
+  const [task, comments, history, approvals, steps, files, labels, watchers] = await Promise.all([
     supabase
       .from("tasks")
       .select(`${TASK_COLUMNS}, details, source`)
@@ -135,6 +187,13 @@ export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null>
       .from("task_files")
       .select("added_by, created_at, file:files(id, name, mime, size, archived_at)")
       .eq("task_id", taskId)
+      .order("created_at"),
+    supabase.from("task_labels").select("label_id").eq("task_id", taskId).is("removed_at", null),
+    supabase
+      .from("task_watchers")
+      .select("employee_id")
+      .eq("task_id", taskId)
+      .is("removed_at", null)
       .order("created_at"),
   ]);
   if (!task.data) return null;
@@ -173,6 +232,8 @@ export async function loadTaskDetail(taskId: string): Promise<TaskDetail | null>
       newValue: h.new_value as string | null,
       createdAt: h.created_at as string,
     })),
+    labelIds: (labels.data ?? []).map((r) => r.label_id as string),
+    watcherIds: (watchers.data ?? []).map((r) => r.employee_id as string),
     files: ((files.data ?? []) as unknown as FileRow[])
       .filter((r) => r.file && !r.file.archived_at)
       .map((r) => ({

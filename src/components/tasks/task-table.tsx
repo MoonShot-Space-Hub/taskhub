@@ -8,6 +8,8 @@ import { istDate } from "@/lib/dates";
 import { isOverdue, type TaskRow } from "@/lib/tasks/model";
 import { SORT_KEYS, sortTasks, type SortKey } from "@/lib/tasks/views";
 import { cn } from "@/lib/utils";
+import { LabelChip } from "./label-chip";
+import { useTaskLabels } from "./labels-context";
 import { TaskItem } from "./task-list";
 import { useTaskSheet } from "./task-sheet-provider";
 
@@ -130,6 +132,7 @@ export function TaskTable({ tasks }: { tasks: TaskRow[] }) {
                     >
                       {task.title}
                     </button>
+                    <RowLabels ids={task.labelIds} />
                   </td>
                   <td className="px-3 py-2">{names.people[task.ownerId] ?? "—"}</td>
                   <td className="px-3 py-2">{names.teams[task.teamId] ?? "—"}</td>
@@ -160,5 +163,17 @@ export function TaskTable({ tasks }: { tasks: TaskRow[] }) {
         </table>
       </div>
     </>
+  );
+}
+
+function RowLabels({ ids }: { ids: string[] | undefined }) {
+  const labels = useTaskLabels(ids);
+  if (labels.length === 0) return null;
+  return (
+    <span className="flex flex-wrap gap-1 pb-1">
+      {labels.map((l) => (
+        <LabelChip key={l.id} label={l} />
+      ))}
+    </span>
   );
 }

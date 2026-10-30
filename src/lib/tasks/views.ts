@@ -107,3 +107,20 @@ export function sortTasks(
     return ascending ? c : -c;
   });
 }
+
+/** Filters a saved view may hold (the Tasks address after "?"). */
+const VIEW_KEYS = ["view", "show", "team", "person", "layout", "label"] as const;
+
+/**
+ * Keeps only known filters with plain values, in a fixed order, so a saved view can
+ * never carry anything else. Returns "" when nothing is left.
+ */
+export function cleanViewQuery(query: string): string {
+  const given = new URLSearchParams(query.replace(/^\?/, ""));
+  const out = new URLSearchParams();
+  for (const key of VIEW_KEYS) {
+    const value = given.get(key);
+    if (value && /^[\w-]{1,60}$/.test(value)) out.set(key, value);
+  }
+  return out.toString();
+}

@@ -12,8 +12,10 @@
 - **Current phase:** Version 1.2 task views on branch `v1.2-task-views` (Board / Table via
   `?layout=`, `src/lib/tasks/views.ts`; files on tasks via `task_files` + `files.visibility =
 'task'` in the `chat-files` bucket under `tasks/<task id>/`; Activity =
-  `src/lib/tasks/activity.ts`). Labels, watchers and saved views need new tables — waiting
-  for the owner's OK. Before: Version 1.1 fixes (merged) (owner approved the V2 audit
+  `src/lib/tasks/activity.ts`). Part 2 (branch `v1.2-labels-watchers`, migration 3200): `labels` (made by
+  `canManageLabels`), `task_labels`, `task_watchers` (alerts via `toWatchers` in
+  tasks.ts), `saved_views` (query cleaned by `cleanViewQuery`); label/file changes are
+  history rows (`label_added/removed`, `file_added/removed`). Before: Version 1.1 fixes (merged) (owner approved the V2 audit
   "BUILD" on 2026-10-29; artifact "TaskHub V2 plan"). Roadmap 1.2 task views → 1.3 search +
   Inbox → 1.4 projects for all → 1.5 channels/threads → 1.6 docs → 1.7 department workflows →
   2.0 AI. One module per PR; change log in [docs/changelog.md](docs/changelog.md).
