@@ -46,6 +46,8 @@ export function StatusTag({
   const ts = useTranslations("status");
   const t = useTranslations("projects");
   const [open, setOpen] = useState(false);
+  // Open upwards when there is no room below (bottom of the screen).
+  const [up, setUp] = useState(false);
   const [shown, setShown] = useState(status);
   const [pending, startTransition] = useTransition();
   const current = pending ? shown : status;
@@ -58,11 +60,15 @@ export function StatusTag({
     <span className="relative inline-flex self-start">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          setUp(window.innerHeight - box.bottom < 300 && box.top > 300);
+          setOpen((v) => !v);
+        }}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={t("changeStatus", { status: ts(current) })}
-        className={cn(pill, "min-h-8 px-2.5", STATUS_TONE[current])}
+        className={cn(pill, "min-h-8 px-2.5 pointer-coarse:min-h-11", STATUS_TONE[current])}
       >
         {ts(current)}
         <ChevronDown
@@ -81,7 +87,10 @@ export function StatusTag({
           />
           <span
             role="listbox"
-            className="absolute top-full left-0 z-30 mt-1 flex w-44 flex-col gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg"
+            className={cn(
+              "absolute left-0 z-30 flex w-44 flex-col gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg",
+              up ? "bottom-full mb-1" : "top-full mt-1",
+            )}
           >
             {STATUS_ORDER.filter(
               // Sub tasks are real tasks: once started they can't go back to "Not started".
@@ -107,7 +116,7 @@ export function StatusTag({
                   });
                 }}
                 className={cn(
-                  "flex min-h-9 items-center justify-between rounded-lg border px-2.5 text-left text-sm font-semibold",
+                  "flex min-h-9 items-center justify-between rounded-lg border px-2.5 text-left text-sm font-semibold pointer-coarse:min-h-11",
                   STATUS_TONE[s],
                   s === current && "ring-2 ring-ink/40",
                 )}

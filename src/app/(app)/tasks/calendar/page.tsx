@@ -11,12 +11,12 @@ import { dueDateInPeriod } from "@/lib/routine";
 import { getCurrentEmployee } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { isoToIst, istToIso } from "@/lib/when";
-import { VIEWS, daysFor, monthStart, type View } from "@/lib/calendar-views";
+import { VIEWS, calendarDayOf, daysFor, monthStart, type View } from "@/lib/calendar-views";
 import { isWorkingDay } from "@/lib/workdays";
 import { loadMeetings } from "@/server/meetings";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoutineItems } from "@/server/routine-queries";
-import { loadVisibleTasks } from "@/server/task-queries";
+import { loadDoneTasksBetween, loadVisibleTasks } from "@/server/task-queries";
 import { loadWorkCalendar, loadWorkCalendarNotes } from "@/server/work-calendar";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,11 +40,16 @@ type Entry =
       title: string;
       code: string;
       status: Parameters<typeof Stamp>[0]["status"];
+      /** Shown on the day it was finished. */
+      doneThatDay: boolean;
     }
   | { kind: "reminder"; time: string; id: string; title: string }
   | { kind: "routine"; time: string; id: string; title: string };
 
-/** Calendar: Day · Week · Month — meetings, my tasks due, reminders and routine. */
+/**
+ * Calendar: Day · Week · Month — meetings, my tasks (open ones on their due date, done
+ * ones on the day they were finished), reminders and routine.
+ */
 export default async function CalendarPage({ searchParams }: PageProps<"/tasks/calendar">) {
   const params = await searchParams;
   const me = await getCurrentEmployee();
@@ -60,14 +65,17 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
   const from = istToIso(days[0]!, "00:00");
   const to = istToIso(addDays(days[days.length - 1]!, 1), "00:00");
 
-  const [meetings, tasks, reminders, routine, workCalendar, dayNotes] = await Promise.all([
-    loadMeetings(from, to),
-    loadVisibleTasks(),
-    loadMyReminders(),
-    loadRoutineItems(),
-    loadWorkCalendar(),
-    loadWorkCalendarNotes(),
-  ]);
+  const [meetings, openTasks, doneTasks, reminders, routine, workCalendar, dayNotes] =
+    await Promise.all([
+      loadMeetings(from, to),
+      loadVisibleTasks(),
+      // Older months too: loadVisibleTasks only has the last 3 weeks of finished tasks.
+      loadDoneTasksBetween(me.id, from, to),
+      loadMyReminders(),
+      loadRoutineItems(),
+      loadWorkCalendar(),
+      loadWorkCalendarNotes(),
+    ]);
 
   const entries = new Map<string, Entry[]>(days.map((d) => [d, []]));
   const add = (day: string, e: Entry) => entries.get(day)?.push(e);
@@ -83,15 +91,18 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
       repeat: m.repeat !== "none",
     });
   }
-  for (const task of tasks) {
+  const tasks = new Map([...openTasks, ...doneTasks].map((task) => [task.id, task]));
+  for (const task of tasks.values()) {
     if (task.ownerId !== me.id || task.status === "cancelled") continue;
-    add(task.dueDate, {
+    const doneThatDay = task.status === "done" && Boolean(task.doneAt);
+    add(calendarDayOf(task), {
       kind: "task",
-      time: "",
+      time: doneThatDay ? isoToIst(task.doneAt!).time : "",
       id: task.id,
       title: task.title,
       code: task.code,
       status: task.status,
+      doneThatDay,
     });
   }
   for (const r of reminders) {
@@ -323,7 +334,7 @@ function EntryRow({
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{e.title}</span>
             <span className="block text-xs text-muted">
-              {t("taskDue")} · {e.code}
+              {e.doneThatDay ? t("taskDone") : t("taskDue")} · {e.code}
             </span>
           </span>
           <Stamp status={e.status} />

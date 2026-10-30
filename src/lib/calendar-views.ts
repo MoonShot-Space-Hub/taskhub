@@ -1,4 +1,4 @@
-import { addDays, startOfWeek, weekday } from "./dates";
+import { addDays, istDate, startOfWeek, weekday } from "./dates";
 
 /** Calendar views: one day, one week (Mon–Sun), or a month shown in full weeks. */
 export type View = "day" | "week" | "month";
@@ -25,4 +25,12 @@ export function daysFor(view: View, date: string) {
     days.push(d);
   }
   return days;
+}
+
+/**
+ * The calendar day a task sits on: the India day it was finished for done tasks
+ * (so the calendar shows what was done that day), otherwise its due date.
+ */
+export function calendarDayOf(task: { status: string; dueDate: string; doneAt: string | null }) {
+  return task.status === "done" && task.doneAt ? istDate(new Date(task.doneAt)) : task.dueDate;
 }
