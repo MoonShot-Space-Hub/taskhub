@@ -76,6 +76,18 @@ export function TaskSheetProvider({
     [],
   );
   const openAskTeam = useCallback(() => setAskTeam(true), []);
+
+  // Alt + T opens "Add task" from anywhere (browsers keep Ctrl + T for a new tab).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        setNewTask({});
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const openReminder = useCallback((options?: ReminderOptions) => setReminder(options ?? {}), []);
   const openMeeting = useCallback(() => setMeeting(true), []);
   const value = useMemo(

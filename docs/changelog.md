@@ -2,6 +2,22 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.1 — owner requests (2026-10-30)
+
+- **Projects — Repeats:** the status menu of a project task or sub task has "Repeats: Never /
+  Daily / Weekly / Monthly" (also in the sub task form). When a repeating sub task is Done,
+  the next one is made with the same length (start → end) and stays in the project. On a
+  project task it sets all its open sub tasks. 🔁 shows which ones repeat.
+- **Calendar:** project tasks with a start and end date show on every day in between (sub
+  tasks already did). **Admins and the Super Admin** can pick a person ("Whose calendar") to
+  see that person's tasks and project work by day, week or month; their meetings and
+  reminders stay private.
+- **Search:** Ctrl + F opens search (Ctrl + K still works).
+- **Add task:** "Part of a project? (optional)" — pick Project › task and a start date to add
+  the work as a sub task of that project (only projects you may change); otherwise it is
+  normal work. **Alt + T** opens Add task from anywhere (browsers keep Ctrl + T for a new
+  tab, so a web app cannot use it).
+
 ## Version 2.0.1 — Automations (2026-10-30)
 
 - **Automations** (side menu → You → Automations; on phones Me → Automations): simple rules
@@ -85,7 +101,7 @@ Plain-words list of what changed in each version. Newest first.
 
 ## Version 1.3 — search and Inbox (2026-10-30)
 
-- **Search:** Ctrl + K (⌘K on Mac) anywhere, the search box in the side menu, or the 🔍
+- **Search:** Ctrl + F or Ctrl + K (⌘ on Mac) anywhere, the search box in the side menu, or the 🔍
   button on Home (phones). Finds tasks (also by number, e.g. "T-42"), people, chats, chat
   messages, your notes and SOPs — only what you are allowed to see. Arrow keys + Enter work.
 - **Inbox:** the bell list is now the Inbox, with filters: All · Unread · Mentions &

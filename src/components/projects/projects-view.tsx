@@ -65,6 +65,13 @@ const PAGE_SIZE = 10;
 
 const finished = (s: ProjectStatus) => s === "done" || s === "cancelled";
 
+/** The repeat all open sub tasks of a task share ("none" when they differ or none). */
+function sharedRepeat(task: ProjectTask): SubTask["repeat"] {
+  const open = task.subTasks.filter((s) => !finished(s.status));
+  const first = open[0]?.repeat ?? "none";
+  return open.every((s) => s.repeat === first) ? first : "none";
+}
+
 function allSubs(p: Project) {
   return p.tasks.flatMap((t) => t.subTasks);
 }
@@ -591,7 +598,13 @@ function TaskBlock({
             finished={finished(task.status)}
             today={today}
           />
-          <StatusTag level="task" id={task.id} status={task.status} canEdit={canEdit} />
+          <StatusTag
+            level="task"
+            id={task.id}
+            status={task.status}
+            canEdit={canEdit}
+            repeat={sharedRepeat(task)}
+          />
           <Progress done={done} total={live} tone="bg-green" />
         </div>
       </div>
@@ -684,7 +697,13 @@ function SubTaskRow({
             finished={finished(sub.status)}
             today={today}
           />
-          <StatusTag level="sub" id={sub.id} status={sub.status} canEdit={canEdit} />
+          <StatusTag
+            level="sub"
+            id={sub.id}
+            status={sub.status}
+            canEdit={canEdit}
+            repeat={sub.repeat}
+          />
         </div>
       </div>
     </li>

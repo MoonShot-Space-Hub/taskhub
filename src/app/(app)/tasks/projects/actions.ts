@@ -13,6 +13,8 @@ import {
   saveMilestone,
   saveSubTask,
   setMilestoneDone,
+  setProjectRepeat,
+  loadProjectTaskChoices,
   setProjectStatus,
   type ProjectStatus,
   type milestoneInput,
@@ -69,4 +71,17 @@ export async function setMilestoneDoneAction(id: string, done: boolean) {
 
 export async function removeMilestoneAction(id: string) {
   return refresh(await removeMilestone(await getCurrentEmployee(), id));
+}
+
+export async function setProjectRepeatAction(
+  level: "task" | "sub",
+  id: string,
+  repeat: "none" | "daily" | "weekly" | "monthly",
+) {
+  return refresh(await setProjectRepeat(await getCurrentEmployee(), level, id, repeat));
+}
+
+/** Project tasks a new task can go under (Add task → "Part of a project?"). */
+export async function projectTaskChoicesAction() {
+  return loadProjectTaskChoices(await getCurrentEmployee());
 }

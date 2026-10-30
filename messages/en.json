@@ -424,7 +424,13 @@
     "creating": "Adding…",
     "created": "Task {code} added.",
     "repeat": "Repeat",
-    "repeatHint": "When it is marked done, the next one appears by itself."
+    "repeatHint": "When it is marked done, the next one appears by itself.",
+    "partOfProject": "Part of a project? (optional)",
+    "projectTask": "Project › task",
+    "noProject": "No — normal work",
+    "startDate": "Start date",
+    "projectHint": "It becomes a sub task in that project and shows on the calendar from the start date to \"By when\".",
+    "createdInProject": "Added to the project"
   },
   "taskSheet": {
     "loading": "Loading the task…",
@@ -998,7 +1004,12 @@
     "goToday": "Today",
     "moreCount": "+{count} more",
     "itemCount": "{count, plural, =0 {Nothing planned} one {# item} other {# items}}",
-    "dayOff": "Day off"
+    "dayOff": "Day off",
+    "whoseCalendar": "Whose calendar",
+    "myCalendar": "My calendar",
+    "othersCalendarNote": "Their tasks and project tasks. Meetings and reminders stay private.",
+    "projectSpan": "Project task {from} → {to}",
+    "projectTask": "Project task"
   },
   "reminders": {
     "new": "New reminder",
@@ -1590,7 +1601,10 @@
     "prevPage": "Previous",
     "nextPage": "Next",
     "pageOf": "Page {page} of {pages}",
-    "whatBlocks": "What is blocking it?"
+    "whatBlocks": "What is blocking it?",
+    "repeats": "Repeats",
+    "repeatSet": "Repeat saved. When it is done, the next one is made.",
+    "repeatSetAll": "Repeat saved for all open sub tasks of this task."
   },
   "purge": {
     "delete": "Delete forever",

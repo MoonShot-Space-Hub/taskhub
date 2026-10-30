@@ -15,6 +15,7 @@ import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field
 import { Sheet } from "@/components/ui/sheet";
 import { useWorkCalendar } from "@/components/work-calendar-provider";
 import { workingDaysInclusive } from "@/lib/projects";
+import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import type { Project, ProjectStatus, ProjectTask, SubTask } from "@/server/projects";
 
 export type FormState =
@@ -344,7 +345,9 @@ function SubTaskForm({
   const [startDate, setStartDate] = useState(sub?.startDate ?? today);
   const [endDate, setEndDate] = useState(sub?.endDate ?? "");
   const [status, setStatus] = useState<ProjectStatus>(sub?.status ?? "not_started");
+  const [repeat, setRepeat] = useState<Repeat>(sub?.repeat ?? "none");
   const [blocker, setBlocker] = useState("");
+  const tr = useTranslations("repeat");
   const { error, pending, run } = useSave(onClose);
   const calendar = useWorkCalendar();
   const nod = workingDaysInclusive(startDate || null, endDate || null, calendar);
@@ -367,6 +370,7 @@ function SubTaskForm({
               startDate,
               endDate,
               status,
+              repeat,
               blocker,
             }),
           );
@@ -406,6 +410,15 @@ function SubTaskForm({
         <p className="-mt-2 text-sm text-muted">
           {nod !== null ? t("nodLong", { count: nod }) : t("nodHint")}
         </p>
+        <Field label={t("repeats")}>
+          <Select value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}>
+            {REPEATS.map((r) => (
+              <option key={r} value={r}>
+                {tr(r)}
+              </option>
+            ))}
+          </Select>
+        </Field>
         {/* A new sub task starts as "Not started"; the person moves it on from their Tasks. */}
         {sub && (
           <Field label={t("status")}>

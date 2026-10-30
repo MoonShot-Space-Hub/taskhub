@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { acceptRequestAction, makeTaskFromMessageAction } from "@/app/(app)/messages/actions";
 import { assignablePeopleAction, createTaskAction } from "@/app/(app)/tasks/actions";
+import { projectTaskChoicesAction, saveSubTaskAction } from "@/app/(app)/tasks/projects/actions";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
@@ -43,21 +44,51 @@ export function NewTaskSheet({
   const [priority, setPriority] = useState<Priority>("medium");
   const [details, setDetails] = useState("");
   const [repeat, setRepeat] = useState<Repeat>("none");
+  // Optional: "Part of a project?" → the task becomes a sub task of that project task.
+  const [projectTasks, setProjectTasks] = useState<{ id: string; label: string; team: string }[]>(
+    [],
+  );
+  const [projectTaskId, setProjectTaskId] = useState("");
+  const [startDate, setStartDate] = useState(chips.today);
+  const tpr = useTranslations("projects");
+  const plainTask = !options.from;
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     let alive = true;
     assignablePeopleAction().then((list) => alive && setPeople(list));
+    if (plainTask) {
+      projectTaskChoicesAction().then((list) => alive && setProjectTasks(list));
+    }
     return () => {
       alive = false;
     };
-  }, []);
+  }, [plainTask]);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
     startTransition(async () => {
+      if (projectTaskId) {
+        const saved = await saveSubTaskAction({
+          id: null,
+          projectTaskId,
+          title,
+          ownerId,
+          startDate: startDate > dueDate ? dueDate : startDate,
+          endDate: dueDate,
+          status: "not_started",
+          repeat,
+        });
+        if (saved.ok) {
+          toast.success(t("createdInProject"));
+          onClose();
+        } else {
+          setError(tpr(`errors.${saved.error}`));
+        }
+        return;
+      }
       const fields = { title, ownerId, dueDate, priority, details, repeat };
       const result =
         options.from?.kind === "request"
@@ -193,6 +224,39 @@ export function NewTaskSheet({
           </div>
           {repeat !== "none" && <p className="text-sm text-muted">{t("repeatHint")}</p>}
         </fieldset>
+
+        {projectTasks.length > 0 && (
+          <details className="rounded-xl border border-line px-3" open={Boolean(projectTaskId)}>
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+              {t("partOfProject")}
+            </summary>
+            <div className="flex flex-col gap-3 pb-3">
+              <Field label={t("projectTask")}>
+                <Select value={projectTaskId} onChange={(e) => setProjectTaskId(e.target.value)}>
+                  <option value="">{t("noProject")}</option>
+                  {projectTasks.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                      {p.team ? ` · ${p.team}` : ""}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {projectTaskId && (
+                <Field label={t("startDate")}>
+                  <Input
+                    type="date"
+                    required
+                    max={dueDate}
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                  />
+                </Field>
+              )}
+              <p className="text-sm text-muted">{t("projectHint")}</p>
+            </div>
+          </details>
+        )}
 
         <Field label={t("details")}>
           <Textarea value={details} maxLength={5000} onChange={(e) => setDetails(e.target.value)} />
