@@ -43,7 +43,10 @@ export function SopsView({
   teams,
   editableTeamIds,
   names,
+  initialQuery = "",
 }: {
+  /** From search (Ctrl + K): /sops?q=… */
+  initialQuery?: string;
   sops: Sop[];
   teams: Team[];
   /** Departments this person may add / edit SOPs in (null = company-wide). */
@@ -51,7 +54,7 @@ export function SopsView({
   names: Record<string, string>;
 }) {
   const t = useTranslations("sops");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [dept, setDept] = useState("all");
   const [showArchived, setShowArchived] = useState(false);
   const [form, setForm] = useState<null | { sop?: Sop }>(null);

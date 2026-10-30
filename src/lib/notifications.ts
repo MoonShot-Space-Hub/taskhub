@@ -41,11 +41,13 @@ export const ALERT_KINDS = [
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
-/** Chat messages ring the phone but do not fill the bell list (Messages has its own count). */
+/**
+ * Chat messages ring the phone but do not fill the bell list (Messages has its own count).
+ * Replies to me and @mentions do go to the Inbox (Version 1.3).
+ */
 const PUSH_ONLY: ReadonlySet<AlertKind> = new Set([
   "new_message",
   "announcement",
-  "reply",
   "meeting_soon",
   "routine_morning",
   "routine_evening",
