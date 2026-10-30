@@ -33,6 +33,10 @@
   `canEditProject` (Super Admin, Admins, Manager, the team's HOD, + AI Automation members on
   their own team's projects); the page shows one team (`?team=`, `projectTeamChoices`).
   Calendar: `calendarDaysOf` spreads open tasks from `start_date` to `due_date`.
+- **Version 1.4.1** (branch `v1.4-timeline-milestones`, migration 3500): Timeline =
+  `ProjectsTimeline` + `src/lib/timeline.ts` (max 180 days shown); `project_milestones`
+  (removed_at, RLS via `can_see_project_for`, writes via `check()` in projects.ts);
+  `purge_project` also removes milestones.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
