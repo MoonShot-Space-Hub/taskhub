@@ -9,6 +9,7 @@ import { getCurrentEmployee } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { loadDirectory } from "@/server/directory";
 import { loadProjects, projectTeamChoices } from "@/server/projects";
+import { loadSops } from "@/server/sops";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("projects"))("title") };
@@ -24,7 +25,11 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/tasks/p
   const t = await getTranslations("tasks");
   const tp = await getTranslations("projects");
   const { team: slug } = await searchParams;
-  const [choices, { people }] = await Promise.all([projectTeamChoices(me), loadDirectory()]);
+  const [choices, { people }, sops] = await Promise.all([
+    projectTeamChoices(me),
+    loadDirectory(),
+    loadSops(),
+  ]);
   const current =
     choices.teams.find((x) => x.slug === slug) ??
     choices.teams.find((x) => x.id === choices.defaultTeamId);
@@ -94,6 +99,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/tasks/p
             team={team}
             teamId={current.id}
             teamSlug={current.slug}
+            sops={sops.filter((s) => !s.archived).map((s) => ({ id: s.id, title: s.title }))}
             names={names}
             today={istDate()}
             meId={me.id}

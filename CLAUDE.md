@@ -19,8 +19,8 @@
   "BUILD" on 2026-10-29; artifact "TaskHub V2 plan"). Roadmap 1.2 task views → 1.3 search +
   Inbox → 1.4 projects for all → 1.5 channels/threads → 1.6 docs → 1.7 department workflows →
   2.0 AI. One module per PR; change log in [docs/changelog.md](docs/changelog.md).
-- **Owner requests 2026-10-30** (branch `v1.3-owner-requests`): SOP stages
-  (`src/lib/sop-flow.ts`, stored as "## Goal" … sections in `sops.body`); calendar puts done
+- **Owner requests 2026-10-30** (branch `v1.3-owner-requests`): ~~SOP stages~~ (moved to
+  Projects in 2.2 — SOPs are plain text again); calendar puts done
   tasks on their done day (`calendarDayOf`); "Delete chat" for archived chats =
   `conversation_members.cleared_at` (migration 3300). **No channels** (owner: chat groups
   already cover it) — roadmap 1.5 is threads only, if wanted.
@@ -60,6 +60,9 @@
   `makeNextRepeat`); calendar shows project tasks start → end (`loadProjectTasksOf`) and a
   person filter for FOUNDER / SUPER_ADMIN (`?person=`); search Ctrl + F; Add task can go
   under a project task (`loadProjectTaskChoices` → `saveSubTask`); Alt + T opens Add task.
+- **Version 2.2** (branch `v2.2-project-flow`, migration 3900): `projects.sop_id` (optional
+  SOP to follow) + `projects.flow` (JSON, optional Goal / Plan / Select tool / Execute /
+  Verify / Deliver; `src/lib/work-flow.ts` `cleanFlow`). SOPs no longer have stages.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

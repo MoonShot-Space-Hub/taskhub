@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -27,6 +28,7 @@ import { ProjectForms, type FormState } from "./project-forms";
 import { ProjectsTable } from "./projects-table";
 import { Milestones } from "./milestones";
 import { ProjectsTimeline } from "./projects-timeline";
+import { FLOW_STAGES, hasFlow } from "@/lib/work-flow";
 import { DatesLine, STATUS_TONE, StatusTag } from "./status-tag";
 
 /** Status in words (colour is only a help). */
@@ -83,10 +85,13 @@ export function ProjectsView({
   team,
   teamId,
   teamSlug,
+  sops,
   names,
   today,
   meId,
 }: {
+  /** SOPs a project may follow. */
+  sops: { id: string; title: string }[];
   projects: Project[];
   canEdit: boolean;
   team: { id: string; name: string }[];
@@ -280,6 +285,7 @@ export function ProjectsView({
             <ProjectCard
               key={p.id}
               project={p}
+              sops={sops}
               canEdit={canEdit}
               names={names}
               today={today}
@@ -321,6 +327,7 @@ export function ProjectsView({
         form={form}
         team={team}
         teamId={teamId}
+        sops={sops}
         today={today}
         onClose={() => setForm(null)}
       />
@@ -355,6 +362,7 @@ function Progress({ done, total, tone }: { done: number; total: number; tone: st
  */
 function ProjectCard({
   project,
+  sops,
   canEdit,
   names,
   today,
@@ -362,6 +370,7 @@ function ProjectCard({
   onForm,
 }: {
   project: Project;
+  sops: { id: string; title: string }[];
   canEdit: boolean;
   names: Record<string, string>;
   today: string;
@@ -495,6 +504,8 @@ function ProjectCard({
           {project.details && (
             <p className="text-sm whitespace-pre-wrap text-muted">{project.details}</p>
           )}
+
+          <ProjectFlow project={project} sops={sops} />
 
           <Milestones
             projectId={project.id}
@@ -707,5 +718,49 @@ function SubTaskRow({
         </div>
       </div>
     </li>
+  );
+}
+
+/** "Follows SOP: …" and the project's way of working (only the filled steps). */
+function ProjectFlow({
+  project,
+  sops,
+}: {
+  project: Project;
+  sops: { id: string; title: string }[];
+}) {
+  const t = useTranslations("projects");
+  const sop = project.sopId ? sops.find((s) => s.id === project.sopId) : null;
+  if (!sop && !hasFlow(project.flow)) return null;
+  return (
+    <section className="flex flex-col gap-2 rounded-xl border border-line p-3">
+      {sop && (
+        <a
+          href={`/sops?q=${encodeURIComponent(sop.title)}`}
+          className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-ink underline"
+        >
+          <BookOpen className="size-4" aria-hidden />
+          {t("followsSop", { title: sop.title })}
+        </a>
+      )}
+      {hasFlow(project.flow) && (
+        <ol className="flex flex-col gap-2">
+          {FLOW_STAGES.filter((s) => project.flow[s]).map((stage) => (
+            <li key={stage} className="flex gap-3">
+              <span
+                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-ink-foreground"
+                aria-hidden
+              >
+                {FLOW_STAGES.indexOf(stage) + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{t(`stages.${stage}`)}</span>
+                <span className="block text-sm whitespace-pre-wrap">{project.flow[stage]}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
