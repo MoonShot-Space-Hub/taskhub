@@ -9,6 +9,7 @@ import { TaskSheetProvider } from "@/components/tasks/task-sheet-provider";
 import { WorkCalendarProvider } from "@/components/work-calendar-provider";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
+import { aiConfigured } from "@/server/ai";
 import { loadDirectory } from "@/server/directory";
 import { loadUnreadCount } from "@/server/message-queries";
 import { loadBellCount } from "@/server/notification-queries";
@@ -49,7 +50,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <AlertsProvider meId={me.id} initialCount={bell}>
       <PresenceProvider meId={me.id}>
         <WorkCalendarProvider calendar={calendar}>
-          <TaskSheetProvider names={names} meId={me.id} askTeams={askTeams} contacts={contacts}>
+          <TaskSheetProvider
+            names={names}
+            meId={me.id}
+            askTeams={askTeams}
+            contacts={contacts}
+            aiReady={aiConfigured()}
+          >
             <SearchProvider>
               <div className="flex min-h-dvh">
                 <SideNav name={me.name} email={me.email} unread={unread} />
