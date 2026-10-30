@@ -6,9 +6,16 @@ describe("nextDueDate", () => {
     expect(nextDueDate("none", "2026-10-15", "2026-10-15")).toBeNull();
   });
 
-  it("daily goes to the next working day and skips Sunday", () => {
+  it("daily goes to the next working day (Mon–Fri)", () => {
     expect(nextDueDate("daily", "2026-10-15", "2026-10-15")).toBe("2026-10-16"); // Thu → Fri
+    expect(nextDueDate("daily", "2026-10-30", "2026-10-30")).toBe("2026-11-02"); // Fri → Mon
     expect(nextDueDate("daily", "2026-10-17", "2026-10-17")).toBe("2026-10-19"); // Sat → Mon
+  });
+
+  it("daily follows the work calendar (holidays, working Saturdays)", () => {
+    const calendar = { "2026-11-02": "holiday", "2026-10-31": "working" } as const;
+    expect(nextDueDate("daily", "2026-10-30", "2026-10-30", calendar)).toBe("2026-10-31");
+    expect(nextDueDate("daily", "2026-10-31", "2026-10-31", calendar)).toBe("2026-11-03");
   });
 
   it("weekly adds seven days", () => {

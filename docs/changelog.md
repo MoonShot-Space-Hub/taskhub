@@ -2,6 +2,29 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.3.1 — audit fixes (2026-10-30, migration 4000)
+
+- **Private data:** HR notes about people are now only for Admin → People. On Tools,
+  account notes are only for keepers, and plans / prices / renewals only for keepers and
+  company leaders. Before, the screen hid them but every employee's browser received them.
+- **Task status:** tapping "Mark done" (or any status) twice no longer sends the alerts and
+  automations again.
+- **Need more time:** if two people approve and decline at the same moment, only the first
+  counts. A request whose date has already passed can only be declined. One waiting request
+  per task (also checked by the database).
+- **Watchers** only get alerts for tasks they may still see.
+- **Working days:** daily repeating tasks and daily reminders follow the work calendar
+  (Mon–Fri, working Saturdays, holidays). The 6 pm check-in counts tasks due on the next
+  working day (Friday evening → Monday).
+- **AI on Sundays:** the assistant and "fill from a sentence" knew today's name on every day
+  except Sunday; fixed. "Done this week" on Sundays now counts the week from Monday.
+- **Reminders:** a repeating reminder can no longer stop for good if saving its next time
+  fails (it rings again on the next tick instead).
+- **Timer:** one failing step no longer stops the morning / evening lists.
+- **Automations:** the "fired in the last 30 days" count is right above 1,000 runs.
+- **Links:** Docs links and the sign-in "go back to" address can no longer point outside
+  the app with tricks like `/\evil.com`.
+
 ## Version 2.3 — Add task: General work or Project work (2026-10-30)
 
 - **Ctrl + Z** opens Add task (when you are not typing in a box; Alt + T still works).

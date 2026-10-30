@@ -42,9 +42,17 @@ describe("India times", () => {
     expect(isoToIst("2026-10-16T18:45:00.000Z")).toEqual({ date: "2026-10-17", time: "00:15" });
   });
 
-  it("repeats reminders, skipping Sunday for daily", () => {
+  it("repeats reminders, daily on working days only", () => {
     const now = new Date("2026-10-17T05:00:00Z"); // Saturday 10:30 IST
     expect(nextRepeat("2026-10-17T04:30:00.000Z", "daily", now)).toBe("2026-10-19T04:30:00.000Z");
+    // Friday → Monday, and a Monday holiday moves it to Tuesday.
+    const friday = new Date("2026-10-30T05:00:00Z");
+    expect(nextRepeat("2026-10-30T04:30:00.000Z", "daily", friday)).toBe(
+      "2026-11-02T04:30:00.000Z",
+    );
+    expect(
+      nextRepeat("2026-10-30T04:30:00.000Z", "daily", friday, { "2026-11-02": "holiday" }),
+    ).toBe("2026-11-03T04:30:00.000Z");
     expect(nextRepeat("2026-10-17T04:30:00.000Z", "weekly", now)).toBe("2026-10-24T04:30:00.000Z");
     expect(nextRepeat("2026-10-17T04:30:00.000Z", "none", now)).toBeNull();
   });

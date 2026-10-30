@@ -1,5 +1,5 @@
 import "server-only";
-import { isWorkingDay } from "@/lib/workdays";
+import { isWorkingDay, nextWorkingDay, type WorkCalendar } from "@/lib/workdays";
 import { loadWorkCalendar } from "./work-calendar";
 import { addDays } from "@/lib/dates";
 import type { Alert } from "@/lib/notifications";
@@ -21,25 +21,37 @@ const SYSTEM = "system"; // no person: everyone affected gets the alert
 export async function runTick(now = new Date()) {
   const db = createServiceClient(null);
   const report: Record<string, number | string> = {};
-  report.reminders = await sendDueReminders(db, now);
-  report.meetingsSoon = await sendMeetingSoon(db, now);
-  report.nextMeetings = await makeNextMeetings(db, now);
-  const tools = await toolsHousekeeping(db, now);
-  report.toolsRevoked = tools.revoked;
-  report.toolRenewals = tools.renewals;
+  // One step failing never stops the others (e.g. the morning list still goes out).
+  const step = async <T>(name: string, work: () => Promise<T>): Promise<T | "failed"> => {
+    try {
+      return await work();
+    } catch (error) {
+      console.error(`Tick step ${name} failed:`, error instanceof Error ? error.message : error);
+      return "failed";
+    }
+  };
+  const calendar = await loadWorkCalendar(db);
+  report.reminders = await step("reminders", () => sendDueReminders(db, now, calendar));
+  report.meetingsSoon = await step("meetingsSoon", () => sendMeetingSoon(db, now));
+  report.nextMeetings = await step("nextMeetings", () => makeNextMeetings(db, now));
+  const tools = await step("tools", () => toolsHousekeeping(db, now));
+  report.toolsRevoked = tools === "failed" ? tools : tools.revoked;
+  report.toolRenewals = tools === "failed" ? tools : tools.renewals;
 
   const { date, time } = isoToIst(now.toISOString());
   // Working day from the work calendar (Mon–Fri + working Saturdays, minus holidays).
-  const workingDay = isWorkingDay(date, await loadWorkCalendar(db));
+  const workingDay = isWorkingDay(date, calendar);
   if (workingDay && time >= "09:30" && time < "12:00") {
     report.morning =
-      (await runDaily(db, "routine_morning", date, () => sendDaySummary(db, date, "morning"))) ??
-      "already sent";
+      (await runDaily(db, "routine_morning", date, () =>
+        sendDaySummary(db, date, "morning", calendar),
+      )) ?? "already sent";
   }
   if (workingDay && time >= "18:00" && time < "21:00") {
     report.evening =
-      (await runDaily(db, "routine_evening", date, () => sendDaySummary(db, date, "evening"))) ??
-      "already sent";
+      (await runDaily(db, "routine_evening", date, () =>
+        sendDaySummary(db, date, "evening", calendar),
+      )) ?? "already sent";
   }
   return report;
 }
@@ -64,10 +76,18 @@ async function runDaily<T>(
   if (!id) return "skipped";
   try {
     const result = await work();
-    await db
-      .from("job_runs")
-      .update({ status: "succeeded", finished_at: new Date().toISOString(), details: { result } })
-      .eq("id", id);
+    const finished = {
+      status: "succeeded",
+      finished_at: new Date().toISOString(),
+      details: { result },
+    };
+    // If this write is lost the run looks stuck and would be sent again: try twice.
+    const { error } = await db.from("job_runs").update(finished).eq("id", id);
+    if (error) {
+      const retry = await db.from("job_runs").update(finished).eq("id", id);
+      if (retry.error)
+        console.error(`Daily job ${job} could not be marked done:`, retry.error.message);
+    }
     return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -113,7 +133,7 @@ async function claimDaily(db: Db, job: string, runKey: string): Promise<string |
 }
 
 /** ⏰ Reminders whose time has come. Repeating ones get their next time. */
-async function sendDueReminders(db: Db, now: Date) {
+async function sendDueReminders(db: Db, now: Date, calendar: WorkCalendar) {
   const { data: due } = await db
     .from("followups")
     .update({ status: "sent", sent_at: now.toISOString() })
@@ -121,6 +141,43 @@ async function sendDueReminders(db: Db, now: Date) {
     .lte("due_at", now.toISOString())
     .select("id, employee_id, created_by, task_id, message, due_at, repeat");
   if (!due?.length) return 0;
+
+  // The next time of each repeating reminder is saved BEFORE anyone is alerted. If that
+  // fails, the claimed reminders go back to waiting (sent again next tick, never lost).
+  const next = due.flatMap((r) => {
+    const at = nextRepeat(
+      r.due_at as string,
+      r.repeat as "none" | "daily" | "weekly",
+      now,
+      calendar,
+    );
+    return at
+      ? [
+          {
+            employee_id: r.employee_id,
+            created_by: r.created_by,
+            task_id: r.task_id,
+            message: r.message,
+            due_at: at,
+            repeat: r.repeat,
+          },
+        ]
+      : [];
+  });
+  if (next.length) {
+    const { error } = await db.from("followups").insert(next);
+    if (error) {
+      console.error("Reminders: could not save the next times:", error.message);
+      await db
+        .from("followups")
+        .update({ status: "pending", sent_at: null })
+        .in(
+          "id",
+          due.map((r) => r.id as string),
+        );
+      return 0;
+    }
+  }
 
   const makers = [
     ...new Set(due.map((r) => r.created_by as string | null).filter(Boolean)),
@@ -147,23 +204,6 @@ async function sendDueReminders(db: Db, now: Date) {
       tag: `reminder-${r.id}`,
     })),
   );
-
-  const next = due.flatMap((r) => {
-    const at = nextRepeat(r.due_at as string, r.repeat as "none" | "daily" | "weekly", now);
-    return at
-      ? [
-          {
-            employee_id: r.employee_id,
-            created_by: r.created_by,
-            task_id: r.task_id,
-            message: r.message,
-            due_at: at,
-            repeat: r.repeat,
-          },
-        ]
-      : [];
-  });
-  if (next.length) await db.from("followups").insert(next);
   return due.length;
 }
 
@@ -257,7 +297,14 @@ async function makeNextMeetings(db: Db, now: Date) {
 }
 
 /** 9:30 "your day" and 6 pm "before you go", one alert per person. */
-async function sendDaySummary(db: Db, today: string, when: "morning" | "evening") {
+async function sendDaySummary(
+  db: Db,
+  today: string,
+  when: "morning" | "evening",
+  calendar: WorkCalendar,
+) {
+  // Evening: what is due on the next working day (Friday evening → Monday).
+  const dueDay = when === "morning" ? today : nextWorkingDay(addDays(today, 1), calendar);
   const [{ data: people }, { data: extras }, { data: items }, { data: tasks }] = await Promise.all([
     db.from("employees").select("id, main_team_id").eq("active", true).eq("is_hidden", false),
     db.from("employee_teams").select("employee_id, team_id").is("removed_at", null),
@@ -266,7 +313,7 @@ async function sendDaySummary(db: Db, today: string, when: "morning" | "evening"
       .from("tasks")
       .select("owner_id")
       .in("status", ["not_started", "in_progress", "blocked"])
-      .eq("due_date", when === "morning" ? today : addDays(today, 1)),
+      .eq("due_date", dueDay),
   ]);
   const { data: checks } = await db
     .from("routine_checks")

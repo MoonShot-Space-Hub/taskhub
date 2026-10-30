@@ -14,6 +14,7 @@ import {
   canAssignTo,
   canComment,
   canManageTask,
+  canSeeTask,
   canUpdateTask,
   hasCompanyView,
   isTopLevel,
@@ -28,6 +29,7 @@ import { STATUS_WORDS, runAutomations } from "./automations";
 import { attachedFile, uploadInput, type UploadResult } from "./chat-files";
 import { notify, type Alert } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
+import { loadWorkCalendar } from "./work-calendar";
 
 /**
  * Every task change: zod → permissions.ts → service-role write that names the actor
@@ -62,9 +64,24 @@ async function watchersOf(db: Db, taskId: string): Promise<string[]> {
   return (data ?? []).map((r) => r.employee_id as string);
 }
 
-/** The same alert for everyone watching the task. */
-async function toWatchers(db: Db, taskId: string, alert: Omit<Alert, "to">): Promise<Alert[]> {
-  return (await watchersOf(db, taskId)).map((to) => ({ ...alert, to }));
+/**
+ * The same alert for everyone watching the task who may still see it (a watcher who
+ * changed team, or lost team view, gets nothing).
+ */
+async function toWatchers(
+  db: Db,
+  task: TaskFacts & { id: string },
+  alert: Omit<Alert, "to">,
+): Promise<Alert[]> {
+  const ids = await watchersOf(db, task.id);
+  if (ids.length === 0) return [];
+  const [people, settings] = await Promise.all([loadPeopleFacts(db, ids), loadSettings(db)]);
+  return ids
+    .filter((id) => {
+      const person = people.get(id);
+      return person !== undefined && canSeeTask(person, task, settings);
+    })
+    .map((to) => ({ ...alert, to }));
 }
 
 export async function loadSettings(db: Db) {
@@ -209,15 +226,24 @@ export async function changeStatus(
   const allowed = managerOnly ? canManageTask(actor, task) : canUpdateTask(actor, task);
   if (!allowed) return { ok: false, error: "notAllowed" };
   if (action === "blocked" && !blocker.trim()) return { ok: false, error: "blockerRequired" };
+  // Same status again (double tap, two screens): nothing changes, nobody is alerted again.
+  if (task.status === statusFor[action] && action !== "blocked") return { ok: true };
 
-  const { error } = await db
+  // Only from the status we read: if someone else changed it meanwhile, alerts and
+  // automations run once, for the change that actually happened.
+  const { data: changed, error } = await db
     .from("tasks")
     .update({
       status: statusFor[action],
       blocker: action === "blocked" ? blocker.trim().slice(0, 1000) : "",
     })
-    .eq("id", taskId);
+    .eq("id", taskId)
+    .eq("status", task.status)
+    .select("id");
   if (error) return fail("change status", error.message);
+  if (!changed || changed.length === 0) return { ok: true };
+  // A new blocker note on an already-blocked task updates the note without new alerts.
+  if (task.status === statusFor[action]) return { ok: true };
 
   // Done / blocked → whoever gave the task. On hold / cancelled → the owner.
   const params = { from: actor.name, task: task.title, note: blocker.trim() };
@@ -225,13 +251,13 @@ export async function changeStatus(
   if (action === "done") {
     await notify(db, actor.id, [
       { to: task.createdById, kind: "task_done", link, params },
-      ...(await toWatchers(db, taskId, { kind: "task_done", link, params })),
+      ...(await toWatchers(db, task, { kind: "task_done", link, params })),
     ]);
     await makeNextRepeat(db, task);
   } else if (action === "blocked") {
     await notify(db, actor.id, [
       { to: task.createdById, kind: "task_blocked", link, params },
-      ...(await toWatchers(db, taskId, { kind: "task_blocked", link, params })),
+      ...(await toWatchers(db, task, { kind: "task_blocked", link, params })),
     ]);
   } else if (action === "hold" || action === "cancel") {
     const kind = action === "hold" ? "task_on_hold" : "task_cancelled";
@@ -325,7 +351,7 @@ export async function editTask(
         link,
         params: { from: actor.name, task: task.title, date },
       },
-      ...(await toWatchers(db, taskId, {
+      ...(await toWatchers(db, task, {
         kind: "due_changed",
         link,
         params: { from: actor.name, task: task.title, date },
@@ -360,7 +386,7 @@ export async function addComment(
   await notify(db, actor.id, [
     { to: task.ownerId, kind: "comment", link, params },
     { to: task.createdById, kind: "comment", link, params },
-    ...(await toWatchers(db, taskId, { kind: "comment", link, params })),
+    ...(await toWatchers(db, task, { kind: "comment", link, params })),
   ]);
   return { ok: true };
 }
@@ -383,14 +409,13 @@ export async function askMoreTime(
   if (!canAskMoreTime(actor, task)) return { ok: false, error: "notAllowed" };
   if (newDate <= task.dueDate || newDate < istDate()) return { ok: false, error: "datePast" };
 
-  const { data: existing } = await db
+  const { count: pending } = await db
     .from("approvals")
-    .select("id")
+    .select("id", { count: "exact", head: true })
     .eq("task_id", taskId)
     .eq("kind", "more_time")
-    .eq("status", "pending")
-    .maybeSingle();
-  if (existing) return { ok: false, error: "alreadyAsked" };
+    .eq("status", "pending");
+  if (pending) return { ok: false, error: "alreadyAsked" };
 
   const { data: approverId } = await db.rpc("approver_for", { p_employee: actor.id });
   if (!approverId) {
@@ -408,6 +433,8 @@ export async function askMoreTime(
     requested_due_date: newDate,
     message: reason.trim().slice(0, 1000),
   });
+  // 23505: a request went in at the same moment (one pending request per task, migration 4000).
+  if (error?.code === "23505") return { ok: false, error: "alreadyAsked" };
   if (error) return fail("ask more time", error.message);
   await notify(db, actor.id, [
     {
@@ -451,15 +478,10 @@ export async function decideMoreTime(
   const isSenior = hasCompanyView(actor) && (actor.accessLevel === "MANAGER" || isTopLevel(actor));
   if (!isApprover && !isSenior) return { ok: false, error: "notAllowed" };
   if (!approve && !note.trim()) return { ok: false, error: "reasonRequired" };
+  if (approve && approval.requested_due_date < istDate()) return { ok: false, error: "datePast" };
 
-  if (approve) {
-    const { error } = await db
-      .from("tasks")
-      .update({ due_date: approval.requested_due_date })
-      .eq("id", approval.task_id);
-    if (error) return fail("approve more time", error.message);
-  }
-  const { error } = await db
+  // Claim the decision first: if two people tap at once, only one of them wins.
+  const { data: claimed, error } = await db
     .from("approvals")
     .update({
       status: approve ? "approved" : "declined",
@@ -467,8 +489,19 @@ export async function decideMoreTime(
       decided_at: new Date().toISOString(),
       decision_note: note.trim().slice(0, 1000),
     })
-    .eq("id", approvalId);
+    .eq("id", approvalId)
+    .eq("status", "pending")
+    .select("id");
   if (error) return fail("decide more time", error.message);
+  if (!claimed || claimed.length === 0) return { ok: false, error: "notFound" };
+
+  if (approve) {
+    const { error: moveError } = await db
+      .from("tasks")
+      .update({ due_date: approval.requested_due_date })
+      .eq("id", approval.task_id);
+    if (moveError) return fail("approve more time", moveError.message);
+  }
   await notify(db, actor.id, [
     {
       to: approval.requested_by,
@@ -493,7 +526,7 @@ async function makeNextRepeat(
   db: Db,
   task: NonNullable<Awaited<ReturnType<typeof loadTaskFacts>>>,
 ) {
-  const due = nextDueDate(task.repeat, task.dueDate, istDate());
+  const due = nextDueDate(task.repeat, task.dueDate, istDate(), await loadWorkCalendar(db));
   if (!due) return;
   // A project sub task stays in its project, and keeps the same length (start → end).
   const span =
@@ -701,7 +734,7 @@ export async function attachTaskFile(
   await notify(db, actor.id, [
     { to: task.ownerId, kind: "comment", link, params },
     { to: task.createdById, kind: "comment", link, params },
-    ...(await toWatchers(db, taskId, { kind: "comment", link, params })),
+    ...(await toWatchers(db, task, { kind: "comment", link, params })),
   ]);
   return { ok: true, id: row.id };
 }

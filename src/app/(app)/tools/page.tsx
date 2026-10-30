@@ -7,7 +7,6 @@ import { ArchiveSection } from "@/components/tools/archive-section";
 import { rupees } from "@/components/tools/price";
 import { ToolsView, type ToolRow } from "@/components/tools/tools-view";
 import { nowMs } from "@/lib/dates";
-import { hasCompanyView, isToolsKeeper } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
 import { isLive, loadArchivedTools, loadTools, monthlyCost } from "@/server/tool-queries";
@@ -24,10 +23,11 @@ export default async function ToolsPage() {
   const me = await getCurrentEmployee();
   const t = await getTranslations("tools");
   const format = await getFormatter();
-  const [{ tools, access, reveals90d, toolsTeamId }, { teams, people }, archived] =
-    await Promise.all([loadTools(), loadDirectory(), loadArchivedTools()]);
-  const keeper = isToolsKeeper(me, toolsTeamId);
-  const seePrices = keeper || hasCompanyView(me);
+  const [
+    { tools, access, reveals90d, toolsTeamId, keeper, seePrices },
+    { teams, people },
+    archived,
+  ] = await Promise.all([loadTools(me), loadDirectory(), loadArchivedTools()]);
   const nameOf = (id: string | null) => (id ? (people.find((p) => p.id === id)?.name ?? "—") : "—");
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "—";
   const now = nowMs();

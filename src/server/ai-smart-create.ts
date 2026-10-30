@@ -1,7 +1,7 @@
 import "server-only";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { addDays, istDate, weekday } from "@/lib/dates";
+import { addDays, dayName, istDate } from "@/lib/dates";
 import { canAssignTo } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
@@ -34,8 +34,6 @@ export type SmartFill =
     }
   | { ok: false; error: "notSetUp" | "off" | "limit" | "busy" | "failed" | "empty" };
 
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
 export async function smartFill(
   actor: CurrentEmployee,
   text: string,
@@ -58,7 +56,7 @@ export async function smartFill(
       output_config: { effort: "low", format: zodOutputFormat(Extracted) },
       system: [
         "You turn one short sentence from an office team in India into a task.",
-        `Today is ${DAY_NAMES[weekday(today) - 1]}, ${today} (India time).`,
+        `Today is ${dayName(today)}, ${today} (India time).`,
         `"Tomorrow" is ${addDays(today, 1)}. A weekday name means the next such day (today counts if it is that day).`,
         "Words like urgent, important, high mean high priority; low or whenever means low.",
         "The sentence may mix English, Hindi or Marathi; write the title in plain English if it is English, otherwise keep the words.",

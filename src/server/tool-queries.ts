@@ -1,4 +1,6 @@
 import "server-only";
+import { hasCompanyView, isToolsKeeper, type Person } from "@/lib/permissions";
+import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
 
@@ -65,11 +67,17 @@ export type ToolAccess = {
   decisionNote: string;
 };
 
-export async function loadTools(): Promise<{
+/** Account columns only keepers and company leaders get (notes: keepers only). */
+const PRIVATE_ACCOUNT_COLUMNS =
+  "id, plan, price_amount, price_period, renewal_date, credits, notes";
+
+export async function loadTools(me: Person): Promise<{
   tools: Tool[];
   access: ToolAccess[];
   reveals90d: Record<string, number>;
   toolsTeamId: string | null;
+  keeper: boolean;
+  seePrices: boolean;
 }> {
   const supabase = await createSessionClient();
   const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
@@ -92,7 +100,7 @@ export async function loadTools(): Promise<{
     supabase
       .from("tool_accounts")
       .select(
-        "id, tool_id, label, login_url, auth_type, plan, price_amount, price_period, renewal_date, credits, managed_by, notes, has_login, subscription, subscription_changed_at",
+        "id, tool_id, label, login_url, auth_type, managed_by, has_login, subscription, subscription_changed_at",
       )
       .eq("status", "active")
       .order("created_at"),
@@ -170,22 +178,40 @@ export async function loadTools(): Promise<{
   for (const r of reveals ?? [])
     reveals90d[r.tool_id as string] = (reveals90d[r.tool_id as string] ?? 0) + 1;
 
+  // Plans, prices and notes are not readable with the person's session (migration 4000):
+  // the server reads them only for the accounts this person may already see.
+  const teamValue = setting?.value;
+  const toolsTeamId = typeof teamValue === "string" ? teamValue : null;
+  const keeper = isToolsKeeper(me, toolsTeamId);
+  const seePrices = keeper || hasCompanyView(me);
+  const privateById = new Map<string, Record<string, unknown>>();
+  const accountIds = (accounts ?? []).map((a) => a.id as string);
+  if (seePrices && accountIds.length > 0) {
+    const { data: rows, error } = await createServiceClient(me.id)
+      .from("tool_accounts")
+      .select(PRIVATE_ACCOUNT_COLUMNS)
+      .in("id", accountIds);
+    if (error) console.error("tools: could not read plans and prices", error.message);
+    for (const r of rows ?? []) privateById.set(r.id as string, r);
+  }
+
   const byTool = new Map<string, ToolAccount[]>();
   for (const a of accounts ?? []) {
     const list = byTool.get(a.tool_id as string) ?? [];
+    const p = privateById.get(a.id as string);
     list.push({
       id: a.id as string,
       toolId: a.tool_id as string,
       label: a.label as string,
       loginUrl: a.login_url as string,
       authType: a.auth_type as string,
-      plan: a.plan as string,
-      priceAmount: a.price_amount === null ? null : Number(a.price_amount),
-      pricePeriod: a.price_period as PricePeriod,
-      renewalDate: a.renewal_date as string | null,
-      credits: a.credits as string,
+      plan: (p?.plan as string | undefined) ?? "",
+      priceAmount: p?.price_amount == null ? null : Number(p.price_amount),
+      pricePeriod: (p?.price_period as PricePeriod | undefined) ?? "free",
+      renewalDate: (p?.renewal_date as string | null | undefined) ?? null,
+      credits: (p?.credits as string | undefined) ?? "",
       managedBy: a.managed_by as string,
-      notes: a.notes as string,
+      notes: keeper ? ((p?.notes as string | undefined) ?? "") : "",
       hasLogin: a.has_login as boolean,
       subscription: a.subscription as ToolAccount["subscription"],
       subscriptionChangedAt: a.subscription_changed_at as string | null,
@@ -196,7 +222,6 @@ export async function loadTools(): Promise<{
     byTool.set(a.tool_id as string, list);
   }
 
-  const teamValue = setting?.value;
   return {
     tools: (tools ?? []).map((t) => ({
       id: t.id as string,
@@ -225,7 +250,9 @@ export async function loadTools(): Promise<{
       decisionNote: a.decision_note as string,
     })),
     reveals90d,
-    toolsTeamId: typeof teamValue === "string" ? teamValue : null,
+    toolsTeamId,
+    keeper,
+    seePrices,
   };
 }
 

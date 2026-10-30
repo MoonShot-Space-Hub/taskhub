@@ -751,7 +751,7 @@
     },
     "routine_evening": {
       "title": "Before you go",
-      "body": "{routine} routine items left · {tasks} tasks due tomorrow"
+      "body": "{routine} routine items left · {tasks} tasks due next working day"
     },
     "tool_suggested": {
       "title": "{from} suggests a new tool",

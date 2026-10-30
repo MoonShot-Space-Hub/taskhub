@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  dayName,
   dueDateChips,
   isOverdue,
   istDate,
@@ -10,6 +11,13 @@ import {
 } from "./dates";
 
 describe("India dates", () => {
+  it("names every day, Sunday included", () => {
+    expect(dayName("2026-11-01")).toBe("Sunday");
+    expect(dayName("2026-11-02")).toBe("Monday");
+    expect(dayName("2026-10-31")).toBe("Saturday");
+    expect(startOfWeek("2026-11-01")).toBe("2026-10-26"); // Sunday → the Monday before
+  });
+
   it("uses the India date, not UTC, around midnight", () => {
     // 20:00 UTC on 14 Oct is already 01:30 on 15 Oct in India.
     expect(istDate(new Date("2026-10-14T20:00:00Z"))).toBe("2026-10-15");

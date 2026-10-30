@@ -12,7 +12,7 @@ import { effectiveLevel, type AccessLevel } from "@/lib/permissions";
 import type { DirectoryPerson, Team } from "@/server/directory";
 import { savePersonAction } from "./actions";
 
-type Person = DirectoryPerson & { editable: boolean };
+type Person = DirectoryPerson & { notes: string; editable: boolean };
 
 export function PeopleManager({
   meId,

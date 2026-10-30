@@ -2,7 +2,8 @@
  * Date + time helpers for reminders and meetings. Everything is India time
  * (Asia/Kolkata, UTC+05:30, no daylight saving).
  */
-import { addDays, istDate, weekday } from "./dates.ts";
+import { addDays, istDate } from "./dates.ts";
+import { isWorkingDay, type WorkCalendar } from "./workdays.ts";
 
 const IST_OFFSET_MS = 330 * 60_000;
 
@@ -17,15 +18,21 @@ export function isoToIst(iso: string): { date: string; time: string } {
   return { date: shifted.slice(0, 10), time: shifted.slice(11, 16) };
 }
 
-/** Next time a repeating reminder rings. Daily skips Sunday. */
-export function nextRepeat(iso: string, repeat: "none" | "daily" | "weekly", now = new Date()) {
+/** Next time a repeating reminder rings. Daily rings on working days only (Mon–Fri + calendar). */
+export function nextRepeat(
+  iso: string,
+  repeat: "none" | "daily" | "weekly",
+  now = new Date(),
+  calendar: WorkCalendar = {},
+) {
   if (repeat === "none") return null;
   const { date, time } = isoToIst(iso);
   let next = date;
-  do {
+  for (let i = 0; i < 1000; i += 1) {
     next = addDays(next, repeat === "weekly" ? 7 : 1);
-    if (repeat === "daily" && weekday(next) === 0) next = addDays(next, 1);
-  } while (istToIso(next, time) <= now.toISOString());
+    if (repeat === "daily" && !isWorkingDay(next, calendar)) continue;
+    if (istToIso(next, time) > now.toISOString()) break;
+  }
   return istToIso(next, time);
 }
 

@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { istDate, weekday } from "@/lib/dates";
+import { dayName, istDate, startOfWeek } from "@/lib/dates";
 import { canAssignTo, hasCompanyView } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
@@ -33,7 +33,6 @@ export type AssistantResult =
   | { ok: false; error: "notSetUp" | "off" | "limit" | "busy" | "failed" | "refused" };
 
 const MAX_STEPS = 6;
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const TOOLS: Anthropic.Tool[] = [
   {
@@ -150,11 +149,7 @@ async function runTool(ctx: Ctx, tool: string, input: unknown): Promise<string> 
         .parse(input ?? {});
       const myTeams = [...me.teamIds, ...me.leadTeamIds];
       const personIds = args.person ? findPeople(ctx, args.person).map((p) => p.id) : null;
-      const weekStart = (() => {
-        const d = new Date(`${today}T00:00:00Z`);
-        d.setUTCDate(d.getUTCDate() - (weekday(today) - 1));
-        return d.toISOString().slice(0, 10);
-      })();
+      const weekStart = startOfWeek(today);
       const list = ctx.tasks.filter((t) => {
         if (personIds) {
           if (!personIds.includes(t.ownerId)) return false;
@@ -175,7 +170,9 @@ async function runTool(ctx: Ctx, tool: string, input: unknown): Promise<string> 
           case "blocked":
             return t.status === "blocked" || t.status === "on_hold";
           case "done_this_week":
-            return t.status === "done" && (t.doneAt ?? "").slice(0, 10) >= weekStart;
+            return (
+              t.status === "done" && t.doneAt !== null && istDate(new Date(t.doneAt)) >= weekStart
+            );
           default:
             return true;
         }
@@ -275,7 +272,7 @@ function systemPrompt(me: CurrentEmployee) {
   const today = istDate();
   return [
     "You are the Task Assistant inside MK TaskHub, the work app of Malkansview's team in India.",
-    `You help ${me.name}. Today is ${DAY_NAMES[weekday(today) - 1]}, ${today} (India time).`,
+    `You help ${me.name}. Today is ${dayName(today)}, ${today} (India time).`,
     "Use the tools for every fact about tasks, people or numbers; never guess numbers. Name the task codes you used (e.g. T-00042).",
     "You can read and suggest, never change: to make a task, call propose_task; the person confirms it on a card. Say so plainly.",
     "You cannot delete, reassign, change status or dates. If asked, tell them which button to use in the app (Mark done, I'm blocked, Need more time).",
