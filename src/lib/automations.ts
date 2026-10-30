@@ -1,0 +1,44 @@
+/**
+ * Automations (Version 2.0): "When a task in <team> becomes <status>, tell <who>" and
+ * "When an item in <tracker> moves to <column>, tell <who>". Pure helpers: who may make
+ * rules and which rules an event sets off.
+ */
+import type { Person } from "./permissions.ts";
+
+export const TARGET_KINDS = ["person", "team_hods", "managers", "owner", "giver"] as const;
+export type TargetKind = (typeof TARGET_KINDS)[number];
+
+export type Rule = {
+  id: string;
+  name: string;
+  teamId: string | null;
+  triggerKind: "task_status" | "tracker_stage";
+  trackerId: string | null;
+  status: string;
+  targetKind: TargetKind;
+  targetPerson: string | null;
+  enabled: boolean;
+};
+
+export type AutomationEvent =
+  | { kind: "task_status"; teamId: string; status: string }
+  | { kind: "tracker_stage"; trackerId: string; teamId: string; status: string };
+
+/**
+ * Makes and changes rules: for one team its HOD, the Manager, the Admins and the Super
+ * Admin; rules for every team only the Manager, Admins and Super Admin.
+ */
+export function canManageAutomation(actor: Person, teamId: string | null): boolean {
+  if (!actor.active) return false;
+  if (["SUPER_ADMIN", "FOUNDER", "MANAGER"].includes(actor.accessLevel)) return true;
+  return teamId !== null && actor.leadTeamIds.includes(teamId);
+}
+
+/** The switched-on rules this event sets off. */
+export function rulesFor(rules: Rule[], event: AutomationEvent): Rule[] {
+  return rules.filter((r) => {
+    if (!r.enabled || r.triggerKind !== event.kind || r.status !== event.status) return false;
+    if (event.kind === "tracker_stage") return r.trackerId === event.trackerId;
+    return r.teamId === null || r.teamId === event.teamId;
+  });
+}

@@ -24,6 +24,7 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { PRIORITIES, type Priority, type TaskStatus } from "@/lib/tasks/model";
 import { REPEATS, nextDueDate, type Repeat } from "@/lib/tasks/repeat";
 import { taskLink } from "@/lib/notifications";
+import { STATUS_WORDS, runAutomations } from "./automations";
 import { attachedFile, uploadInput, type UploadResult } from "./chat-files";
 import { notify, type Alert } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
@@ -234,6 +235,20 @@ export async function changeStatus(
     const kind = action === "hold" ? "task_on_hold" : "task_cancelled";
     await notify(db, actor.id, [{ to: task.ownerId, kind, link, params }]);
   }
+  // Rules like "when a Sales task is Blocked, tell the HOD" (Automations).
+  await runAutomations(
+    db,
+    actor,
+    { kind: "task_status", teamId: task.teamId, status: statusFor[action] },
+    {
+      id: taskId,
+      title: task.title,
+      ownerId: task.ownerId,
+      createdById: task.createdById,
+      link,
+      statusLabel: STATUS_WORDS[statusFor[action]] ?? statusFor[action],
+    },
+  );
   return { ok: true };
 }
 

@@ -1,4 +1,13 @@
-import { CalendarDays, ChevronRight, KeyRound, LogOut, Shield, Users, Wrench } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  KeyRound,
+  LogOut,
+  Shield,
+  Users,
+  Wrench,
+  Zap,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -75,6 +84,12 @@ export default async function MePage() {
               hint={t("workCalendarHint")}
             />
             <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
+            <MenuLink
+              href="/automations"
+              icon={<Zap />}
+              title={t("automations")}
+              hint={t("automationsHint")}
+            />
             <MenuLink
               href="/change-password"
               icon={<KeyRound />}
