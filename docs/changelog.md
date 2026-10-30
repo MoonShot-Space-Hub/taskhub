@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.3 — Add task: General work or Project work (2026-10-30)
+
+- **Add task** starts with a choice: **General work** (the normal task) or **Project work**
+  (only shown to people who may change a project).
+- Project work: pick the **project**, then **Add as** "Sub task under: <main task>" or
+  "+ New main task in this project", a start date, and the usual What · Who · By when.
+  No need to open Projects and go through the drop-downs.
+
 ## Version 2.2 — way of working moves to Projects (2026-10-30)
 
 - **SOPs** are back to how they were: a title, the steps as text, a link and a PDF. The

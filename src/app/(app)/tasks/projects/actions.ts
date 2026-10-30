@@ -14,7 +14,7 @@ import {
   saveSubTask,
   setMilestoneDone,
   setProjectRepeat,
-  loadProjectTaskChoices,
+  loadProjectChoices,
   setProjectStatus,
   type ProjectStatus,
   type milestoneInput,
@@ -81,7 +81,7 @@ export async function setProjectRepeatAction(
   return refresh(await setProjectRepeat(await getCurrentEmployee(), level, id, repeat));
 }
 
-/** Project tasks a new task can go under (Add task → "Part of a project?"). */
-export async function projectTaskChoicesAction() {
-  return loadProjectTaskChoices(await getCurrentEmployee());
+/** Add task → "Project work": projects I may change, with their open main tasks. */
+export async function projectChoicesAction() {
+  return loadProjectChoices(await getCurrentEmployee());
 }

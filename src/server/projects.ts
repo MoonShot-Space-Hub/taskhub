@@ -836,19 +836,26 @@ export async function loadProjectTasksOf(ownerId: string): Promise<CalendarProje
     .filter((r) => r.startDate || r.endDate);
 }
 
+export type ProjectChoice = {
+  id: string;
+  name: string;
+  team: string;
+  /** Main tasks (open), where a sub task can be added. */
+  tasks: { id: string; title: string }[];
+};
+
 /**
- * Project tasks a new task can be added under (Add task → "Part of a project?"): only
- * projects this person may change. Label "Project › Task".
+ * Add task → "Project work": the projects this person may change, each with its open
+ * main tasks (to add a sub task under one, or a new main task to the project).
  */
-export async function loadProjectTaskChoices(
-  me: CurrentEmployee,
-): Promise<{ id: string; label: string; team: string }[]> {
+export async function loadProjectChoices(me: CurrentEmployee): Promise<ProjectChoice[]> {
   const db = createServiceClient(me.id);
   const [firstTeam, { teams }] = await Promise.all([projectsTeamId(db), loadDirectory()]);
   const { data: projects } = await db
     .from("projects")
     .select("id, name, team_id")
     .is("archived_at", null)
+    .not("status", "in", "(done,cancelled)")
     .order("name");
   const mine = (projects ?? []).filter((p) =>
     canEditProject(me, p.team_id as string | null, firstTeam),
@@ -864,14 +871,14 @@ export async function loadProjectTaskChoices(
     .is("archived_at", null)
     .not("status", "in", "(done,cancelled)")
     .order("position");
-  return (tasks ?? []).map((t) => {
-    const project = mine.find((p) => p.id === t.project_id)!;
-    return {
-      id: t.id as string,
-      label: `${project.name as string} › ${t.title as string}`,
-      team: teams.find((x) => x.id === project.team_id)?.name ?? "",
-    };
-  });
+  return mine.map((p) => ({
+    id: p.id as string,
+    name: p.name as string,
+    team: teams.find((x) => x.id === p.team_id)?.name ?? "",
+    tasks: (tasks ?? [])
+      .filter((t) => t.project_id === p.id)
+      .map((t) => ({ id: t.id as string, title: t.title as string })),
+  }));
 }
 
 const PROJECT_COLUMNS =

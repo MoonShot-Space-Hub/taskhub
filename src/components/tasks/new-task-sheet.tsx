@@ -6,7 +6,11 @@ import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { acceptRequestAction, makeTaskFromMessageAction } from "@/app/(app)/messages/actions";
 import { assignablePeopleAction, createTaskAction } from "@/app/(app)/tasks/actions";
-import { projectTaskChoicesAction, saveSubTaskAction } from "@/app/(app)/tasks/projects/actions";
+import {
+  projectChoicesAction,
+  saveProjectTaskAction,
+  saveSubTaskAction,
+} from "@/app/(app)/tasks/projects/actions";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
@@ -18,8 +22,16 @@ import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { cn } from "@/lib/utils";
 import { SmartFillBox } from "./smart-fill";
 import { useTaskSheet, type NewTaskOptions } from "./task-sheet-provider";
+import type { ProjectChoice } from "@/server/projects";
 
-/** Golden rule 2: What · Who · By when. Priority optional (Medium). */
+/**
+ * Golden rule 2: What · Who · By when. Priority optional (Medium).
+ * Owner (2026-10-30): first choose "General work" or "Project work". Project work: pick
+ * the project, then add a sub task under one of its main tasks, or a new main task —
+ * without opening Projects.
+ */
+const NEW_MAIN = "__new_main__";
+
 export function NewTaskSheet({
   options,
   onClose,
@@ -44,12 +56,18 @@ export function NewTaskSheet({
   const [priority, setPriority] = useState<Priority>("medium");
   const [details, setDetails] = useState("");
   const [repeat, setRepeat] = useState<Repeat>("none");
-  // Optional: "Part of a project?" → the task becomes a sub task of that project task.
-  const [projectTasks, setProjectTasks] = useState<{ id: string; label: string; team: string }[]>(
-    [],
-  );
-  const [projectTaskId, setProjectTaskId] = useState("");
+  // "General work" or "Project work" (projects this person may change).
+  const [kind, setKind] = useState<"general" | "project">("general");
+  const [projects, setProjects] = useState<ProjectChoice[]>([]);
+  const [projectId, setProjectId] = useState("");
+  /** A main task id (→ new sub task under it) or NEW_MAIN (→ new main task). */
+  const [target, setTarget] = useState(NEW_MAIN);
   const [startDate, setStartDate] = useState(chips.today);
+  const project = projects.find((p) => p.id === projectId);
+  const pickProject = (id: string) => {
+    setProjectId(id);
+    setTarget(projects.find((p) => p.id === id)?.tasks[0]?.id ?? NEW_MAIN);
+  };
   const tpr = useTranslations("projects");
   const plainTask = !options.from;
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +77,7 @@ export function NewTaskSheet({
     let alive = true;
     assignablePeopleAction().then((list) => alive && setPeople(list));
     if (plainTask) {
-      projectTaskChoicesAction().then((list) => alive && setProjectTasks(list));
+      projectChoicesAction().then((list) => alive && setProjects(list));
     }
     return () => {
       alive = false;
@@ -70,19 +88,32 @@ export function NewTaskSheet({
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      if (projectTaskId) {
-        const saved = await saveSubTaskAction({
-          id: null,
-          projectTaskId,
-          title,
-          ownerId,
-          startDate: startDate > dueDate ? dueDate : startDate,
-          endDate: dueDate,
-          status: "not_started",
-          repeat,
-        });
+      if (kind === "project") {
+        if (!projectId) return setError(t("pickProject"));
+        const start = startDate > dueDate ? dueDate : startDate;
+        const saved =
+          target === NEW_MAIN
+            ? await saveProjectTaskAction({
+                id: null,
+                projectId,
+                title,
+                ownerId: ownerId || null,
+                status: "not_started",
+                startDate: start,
+                endDate: dueDate,
+              })
+            : await saveSubTaskAction({
+                id: null,
+                projectTaskId: target,
+                title,
+                ownerId,
+                startDate: start,
+                endDate: dueDate,
+                status: "not_started",
+                repeat,
+              });
         if (saved.ok) {
-          toast.success(t("createdInProject"));
+          toast.success(t(target === NEW_MAIN ? "createdMainTask" : "createdInProject"));
           onClose();
         } else {
           setError(tpr(`errors.${saved.error}`));
@@ -114,7 +145,68 @@ export function NewTaskSheet({
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()} title={t("title")}>
       <form onSubmit={submit} className="flex flex-col gap-5">
-        {aiReady && !options.from && (
+        {plainTask && projects.length > 0 && (
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("kind")}>
+            {(["general", "project"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={kind === k}
+                onClick={() => {
+                  setKind(k);
+                  if (k === "project" && !projectId && projects[0]) pickProject(projects[0].id);
+                }}
+                className={cn(
+                  "flex min-h-14 flex-col items-center justify-center rounded-xl border px-2 font-semibold",
+                  kind === k
+                    ? "border-ink bg-ink text-ink-foreground"
+                    : "border-line bg-surface hover:bg-sunken",
+                )}
+              >
+                {t(`kinds.${k}`)}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {kind === "project" && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-ink/30 bg-ink/5 p-3">
+            <Field label={t("project")}>
+              <Select value={projectId} onChange={(e) => pickProject(e.target.value)}>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.team ? ` · ${p.team}` : ""}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={t("addTo")}>
+              <Select value={target} onChange={(e) => setTarget(e.target.value)}>
+                {project?.tasks.map((task) => (
+                  <option key={task.id} value={task.id}>
+                    {t("subTaskUnder", { task: task.title })}
+                  </option>
+                ))}
+                <option value={NEW_MAIN}>{t("newMainTask")}</option>
+              </Select>
+            </Field>
+            <Field label={t("startDate")}>
+              <Input
+                type="date"
+                required
+                max={dueDate}
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+            </Field>
+            <p className="text-sm text-muted">
+              {target === NEW_MAIN ? t("newMainHint") : t("projectHint")}
+            </p>
+          </div>
+        )}
+
+        {aiReady && kind === "general" && !options.from && (
           <SmartFillBox
             onFill={(fill) => {
               setTitle(fill.title);
@@ -180,87 +272,64 @@ export function NewTaskSheet({
           </label>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 font-medium">{t("priority")}</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {PRIORITIES.map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={priority === p}
-                onClick={() => setPriority(p)}
-                className={cn(
-                  "min-h-11 rounded-xl border px-2 font-semibold",
-                  priority === p
-                    ? "border-ink bg-ink/10 text-ink"
-                    : "border-line bg-surface text-muted hover:bg-sunken",
-                )}
-              >
-                {tp(p)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 font-medium">{t("repeat")}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {REPEATS.map((r) => (
-              <button
-                key={r}
-                type="button"
-                aria-pressed={repeat === r}
-                onClick={() => setRepeat(r)}
-                className={cn(
-                  "min-h-11 rounded-xl border px-2 font-semibold",
-                  repeat === r
-                    ? "border-ink bg-ink/10 text-ink"
-                    : "border-line bg-surface text-muted hover:bg-sunken",
-                )}
-              >
-                {tr(r)}
-              </button>
-            ))}
-          </div>
-          {repeat !== "none" && <p className="text-sm text-muted">{t("repeatHint")}</p>}
-        </fieldset>
-
-        {projectTasks.length > 0 && (
-          <details className="rounded-xl border border-line px-3" open={Boolean(projectTaskId)}>
-            <summary className="flex min-h-11 cursor-pointer items-center font-medium">
-              {t("partOfProject")}
-            </summary>
-            <div className="flex flex-col gap-3 pb-3">
-              <Field label={t("projectTask")}>
-                <Select value={projectTaskId} onChange={(e) => setProjectTaskId(e.target.value)}>
-                  <option value="">{t("noProject")}</option>
-                  {projectTasks.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                      {p.team ? ` · ${p.team}` : ""}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              {projectTaskId && (
-                <Field label={t("startDate")}>
-                  <Input
-                    type="date"
-                    required
-                    max={dueDate}
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                  />
-                </Field>
-              )}
-              <p className="text-sm text-muted">{t("projectHint")}</p>
+        {kind === "general" && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1.5 font-medium">{t("priority")}</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {PRIORITIES.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={priority === p}
+                  onClick={() => setPriority(p)}
+                  className={cn(
+                    "min-h-11 rounded-xl border px-2 font-semibold",
+                    priority === p
+                      ? "border-ink bg-ink/10 text-ink"
+                      : "border-line bg-surface text-muted hover:bg-sunken",
+                  )}
+                >
+                  {tp(p)}
+                </button>
+              ))}
             </div>
-          </details>
+          </fieldset>
         )}
 
-        <Field label={t("details")}>
-          <Textarea value={details} maxLength={5000} onChange={(e) => setDetails(e.target.value)} />
-        </Field>
+        {!(kind === "project" && target === NEW_MAIN) && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1.5 font-medium">{t("repeat")}</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {REPEATS.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={repeat === r}
+                  onClick={() => setRepeat(r)}
+                  className={cn(
+                    "min-h-11 rounded-xl border px-2 font-semibold",
+                    repeat === r
+                      ? "border-ink bg-ink/10 text-ink"
+                      : "border-line bg-surface text-muted hover:bg-sunken",
+                  )}
+                >
+                  {tr(r)}
+                </button>
+              ))}
+            </div>
+            {repeat !== "none" && <p className="text-sm text-muted">{t("repeatHint")}</p>}
+          </fieldset>
+        )}
+
+        {kind === "general" && (
+          <Field label={t("details")}>
+            <Textarea
+              value={details}
+              maxLength={5000}
+              onChange={(e) => setDetails(e.target.value)}
+            />
+          </Field>
+        )}
 
         {error && <ErrorText>{error}</ErrorText>}
         <Button type="submit" size="lg" block disabled={pending || !title.trim()}>
