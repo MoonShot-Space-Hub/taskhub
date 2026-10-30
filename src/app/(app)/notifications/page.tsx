@@ -1,8 +1,10 @@
 import { BellOff } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { IST_TIME_ZONE } from "@/lib/dates";
+import { INBOX_FILTERS, matchesInbox, type InboxFilter } from "@/lib/inbox";
 import { cn } from "@/lib/utils";
 import { loadNotifications } from "@/server/notification-queries";
 import { markAllReadAction, openNotificationAction } from "./actions";
@@ -11,12 +13,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("alerts"))("title") };
 }
 
-/** The bell list: newest first; tapping an item marks it read and opens what it is about. */
-export default async function NotificationsPage() {
+/**
+ * Inbox (the bell list): newest first, with filters (Unread, Mentions & replies,
+ * Approvals, Given to me, Updates). Tapping an item marks it read and opens it.
+ */
+export default async function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   const t = await getTranslations("alerts");
   const format = await getFormatter();
-  const items = await loadNotifications();
-  const unread = items.filter((n) => !n.read).length;
+  const { show: raw } = await searchParams;
+  const show: InboxFilter = INBOX_FILTERS.includes(raw as InboxFilter)
+    ? (raw as InboxFilter)
+    : "all";
+  const all = await loadNotifications(150);
+  const unread = all.filter((n) => !n.read).length;
+  const items = all.filter((n) => matchesInbox(n, show));
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
@@ -30,11 +40,41 @@ export default async function NotificationsPage() {
           </form>
         )}
       </header>
+      <p className="-mt-2 text-muted">{t("intro")}</p>
+
+      <nav
+        aria-label={t("title")}
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0"
+      >
+        {INBOX_FILTERS.map((f) => {
+          const count = all.filter((n) => !n.read && matchesInbox(n, f)).length;
+          return (
+            <Link
+              key={f}
+              href={f === "all" ? "/notifications" : `/notifications?show=${f}`}
+              aria-current={show === f ? "true" : undefined}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 font-semibold whitespace-nowrap",
+                show === f
+                  ? "border-ink bg-ink text-ink-foreground"
+                  : "border-line bg-surface hover:bg-sunken",
+              )}
+            >
+              {t(`filters.${f}`)}
+              {count > 0 && f !== "unread" && (
+                <span className="rounded-full bg-red px-1.5 text-xs leading-5 font-bold text-white">
+                  {count}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line px-4 py-12 text-center text-muted">
           <BellOff className="size-8" aria-hidden />
-          <p>{t("empty")}</p>
+          <p>{show === "all" ? t("empty") : t("emptyFilter")}</p>
         </div>
       ) : (
         <ul className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">

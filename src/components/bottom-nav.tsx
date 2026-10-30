@@ -1,10 +1,20 @@
 "use client";
 
-import { BookOpen, CheckSquare, House, MessageCircle, NotebookPen, UserRound } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  CheckSquare,
+  House,
+  Inbox,
+  MessageCircle,
+  NotebookPen,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BellLink, useBellCount } from "@/components/notifications/alerts-provider";
+import { SearchButton } from "@/components/search/search-dialog";
 import { cn } from "@/lib/utils";
 
 // Golden rule 1 (changed by the owner 2026-10-17): five main places —
@@ -77,14 +87,67 @@ export function BottomNav({ unread }: { unread: number }) {
   );
 }
 
+/**
+ * Computers: one side menu in groups (Version 1.3) — My work · Talk · Knowledge · Me —
+ * with search (Ctrl + K) at the top. Phones keep the five bottom buttons.
+ */
+const SIDE_GROUPS = [
+  {
+    key: "myWork",
+    items: [
+      { href: "/", key: "home", Icon: House },
+      { href: "/tasks", key: "tasks", Icon: CheckSquare },
+      { href: "/notifications", key: "inbox", Icon: Inbox },
+      { href: "/tasks/calendar", key: "calendar", Icon: CalendarDays },
+    ],
+  },
+  { key: "talk", items: [{ href: "/messages", key: "messages", Icon: MessageCircle }] },
+  {
+    key: "knowledge",
+    items: [
+      { href: "/notes", key: "notes", Icon: NotebookPen },
+      { href: "/sops", key: "sops", Icon: BookOpen },
+    ],
+  },
+  { key: "you", items: [{ href: "/me", key: "me", Icon: UserRound }] },
+] as const;
+
+function useSideActive() {
+  const pathname = usePathname();
+  const under = (p: string) => pathname === p || pathname.startsWith(`${p}/`);
+  return (key: string) => {
+    switch (key) {
+      case "home":
+        return pathname === "/";
+      case "tasks":
+        return (under("/tasks") && !under("/tasks/calendar")) || under("/meetings");
+      case "inbox":
+        return under("/notifications");
+      case "calendar":
+        return under("/tasks/calendar") || under("/me/calendar");
+      case "messages":
+        return under("/messages");
+      case "notes":
+        return under("/notes") || under("/routine");
+      case "sops":
+        return under("/sops");
+      case "me":
+        return (under("/me") && !under("/me/calendar")) || under("/admin") || under("/tools");
+      default:
+        return false;
+    }
+  };
+}
+
 export function SideNav({ name, email, unread }: { name: string; email: string; unread: number }) {
   const t = useTranslations("nav");
   const tApp = useTranslations("app");
-  const isActive = useActiveTab();
+  const isActive = useSideActive();
+  const bell = useBellCount();
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
-      <div className="flex items-center gap-2 px-5 py-6">
+      <div className="flex items-center gap-2 px-5 pt-6 pb-3">
         <Link href="/" className="flex min-w-0 flex-1 items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="" width={36} height={36} className="rounded-lg" />
@@ -92,49 +155,44 @@ export function SideNav({ name, email, unread }: { name: string; email: string; 
         </Link>
         <BellLink className="size-11 shrink-0" />
       </div>
-      <nav aria-label={t("main")} className="flex-1 px-3">
-        <ul className="flex flex-col gap-1">
-          {TABS.map(({ href, key, Icon }) => {
-            const active = isActive(href, key);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  prefetch
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-12 items-center gap-3 rounded-xl border-l-4 px-4 text-base font-semibold",
-                    active
-                      ? "border-ink bg-ink/10 text-ink"
-                      : "border-transparent text-muted hover:bg-sunken hover:text-text",
-                  )}
-                >
-                  <Icon className="size-5" strokeWidth={active ? 2.5 : 2} aria-hidden />
-                  {t(key)}
-                  {key === "messages" && <UnreadBadge count={unread} className="ml-auto" />}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-        {/* SOPs: its own place on computers (phones open it from a card on Home). */}
-        <p className="mt-6 mb-2 px-4 text-xs font-bold tracking-wide text-muted uppercase">
-          {t("library")}
-        </p>
-        <Link
-          href="/sops"
-          prefetch
-          aria-current={isActive("/sops", "sops") ? "page" : undefined}
-          className={cn(
-            "flex min-h-12 items-center gap-3 rounded-xl border-l-4 px-4 text-base font-semibold",
-            isActive("/sops", "sops")
-              ? "border-ink bg-ink/10 text-ink"
-              : "border-transparent text-muted hover:bg-sunken hover:text-text",
-          )}
-        >
-          <BookOpen className="size-5" aria-hidden />
-          {t("sops")}
-        </Link>
+      <div className="px-3 pb-2">
+        <SearchButton />
+      </div>
+      <nav aria-label={t("main")} className="flex-1 overflow-y-auto px-3 pb-3">
+        {SIDE_GROUPS.map((group) => (
+          <div key={group.key} className="mt-3 first:mt-1">
+            <p className="mb-1 px-4 text-xs font-bold tracking-wide text-muted uppercase">
+              {t(`groups.${group.key}`)}
+            </p>
+            <ul className="flex flex-col gap-1">
+              {group.items.map(({ href, key, Icon }) => {
+                const active = isActive(key);
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      prefetch
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center gap-3 rounded-xl border-l-4 px-4 text-base font-semibold",
+                        active
+                          ? "border-ink bg-ink/10 text-ink"
+                          : "border-transparent text-muted hover:bg-sunken hover:text-text",
+                      )}
+                    >
+                      <Icon className="size-5" strokeWidth={active ? 2.5 : 2} aria-hidden />
+                      {t(key)}
+                      {key === "messages" && <UnreadBadge count={unread} className="ml-auto" />}
+                      {key === "inbox" && (
+                        <UnreadBadge count={bell} kind="alerts" className="ml-auto" />
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
       <div className="border-t border-line px-5 py-4">
         <p className="truncate font-semibold">{name}</p>
