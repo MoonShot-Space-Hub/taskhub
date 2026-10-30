@@ -2,6 +2,37 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 1.6 — Docs (2026-10-30)
+
+- **Docs** (side menu → Knowledge → Docs; on phones a link at the top of Notes): shared pages
+  for how we work, guides, checklists and meeting notes. Company-wide pages and team pages.
+- Simple buttons for headings, bold, lists, numbered lists, checklists and links, and a
+  Preview. Checklist boxes can be ticked right on the page.
+- **Versions:** every save is kept; look at any older version and bring it back.
+- **Comments** under each page. Pin important pages; archive old ones (kept, can be restored).
+- If two people save the same page at once, the second is asked to reload instead of
+  overwriting the first.
+- Who: everyone reads company-wide pages; team pages are for the team, its HOD and leaders.
+  Team members write their team's pages; company-wide pages are written by HR Admins,
+  Admins, the Manager and the Super Admin.
+
+## Version 1.7 — team trackers (2026-10-30)
+
+- **Team trackers** (side menu → Trackers; on phones a card on Home): each team's work from
+  start to finish, as a Board (drag a card to the next column) or a Table.
+  - **Content:** Idea → Script → Script approval → Shoot → Editing → Thumbnail → Caption →
+    Final approval → Scheduled → Published, with platform, account, type, publish date, link.
+  - **Sales leads:** New lead → Contacted → Interested → Follow-up → Hot lead → Payment
+    pending → Converted / Not interested, with phone, city, source, product, deal value (₹),
+    next follow-up, reason.
+  - **Student support:** Open → Working on it → Waiting for student → Solved, with student,
+    contact, category (Login, Payment, Course access, Technical, Other), came by, priority.
+- The team (members + HOD) and leaders see and use their tracker; other teams don't.
+- Giving an item to someone sends them an alert (Inbox → Given to me).
+- Every change is kept in the item's history; items are archived, never deleted.
+- **Set up:** the HOD, the Manager and the Admins can rename columns, add or remove columns
+  (not ones that still have items), and change the boxes people fill.
+
 ## Version 1.4.1 — Timeline and milestones (2026-10-30)
 
 - **Timeline:** Projects → Timeline shows every project, its tasks and sub tasks as bars

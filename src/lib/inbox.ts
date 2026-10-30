@@ -22,7 +22,13 @@ const APPROVALS = new Set([
   "tool_access_requested",
   "tool_suggested",
 ]);
-const ASSIGNED = new Set(["task_assigned", "due_changed", "meeting_invite", "added_to_group"]);
+const ASSIGNED = new Set([
+  "task_assigned",
+  "due_changed",
+  "meeting_invite",
+  "added_to_group",
+  "tracker_assigned",
+]);
 const MENTIONS = new Set(["mention", "reply"]);
 
 export function inboxGroup(kind: string): InboxGroup {

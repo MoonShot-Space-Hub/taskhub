@@ -1,4 +1,6 @@
+import { ChevronRight, FileText } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { NotesList } from "@/components/notes/notes-list";
 import { getCurrentEmployee } from "@/lib/session";
@@ -17,13 +19,24 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
     loadMyLinks(),
     getCurrentEmployee(),
   ]);
+  const t = await getTranslations("docs");
   return (
-    <NotesList
-      notes={notes}
-      archived={all.filter((n) => n.archived)}
-      links={links}
-      autoRecord={record === "1"}
-      canPurge={me.accessLevel === "SUPER_ADMIN"}
-    />
+    <>
+      <Link
+        href="/docs"
+        className="mb-4 flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-4 font-semibold shadow-xs hover:bg-sunken lg:hidden"
+      >
+        <FileText className="size-5 text-ink" aria-hidden />
+        <span className="flex-1">{t("notesLink")}</span>
+        <ChevronRight className="size-5 text-muted" aria-hidden />
+      </Link>
+      <NotesList
+        notes={notes}
+        archived={all.filter((n) => n.archived)}
+        links={links}
+        autoRecord={record === "1"}
+        canPurge={me.accessLevel === "SUPER_ADMIN"}
+      />
+    </>
   );
 }
