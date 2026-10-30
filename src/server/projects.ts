@@ -10,6 +10,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
 import { loadDirectory } from "./directory";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
+import { cleanFlow, type WorkFlow } from "@/lib/work-flow";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { changeStatus } from "./tasks";
@@ -122,6 +123,9 @@ export const projectInput = z.object({
   status: z.enum(STATUSES).default("not_started"),
   startDate: isoDate.nullable().default(null),
   endDate: isoDate.nullable().default(null),
+  /** Optional: the SOP this project follows, and its way of working (Goal → … → Deliver). */
+  sopId: uuid.nullable().default(null),
+  flow: z.record(z.string(), z.unknown()).default({}),
 });
 
 const datesOk = (d: { startDate: string | null; endDate: string | null }) =>
@@ -140,6 +144,15 @@ export async function saveProject(
   if (!input.id && !teamId) return { ok: false, error: "teamRequired" };
   const allowed = await check(db, actor, teamId, [input.ownerId]);
   if (!allowed.ok) return allowed;
+  if (input.sopId) {
+    const { data: sop } = await db
+      .from("sops")
+      .select("id")
+      .eq("id", input.sopId)
+      .is("archived_at", null)
+      .maybeSingle();
+    if (!sop) return { ok: false, error: "notFound" };
+  }
   const row = {
     name: input.name,
     details: input.details,
@@ -147,6 +160,8 @@ export async function saveProject(
     status: input.status,
     start_date: input.startDate,
     end_date: input.endDate,
+    sop_id: input.sopId,
+    flow: cleanFlow(input.flow),
   };
   const { data, error } = input.id
     ? await db
@@ -489,6 +504,10 @@ export type Project = {
   startDate: string | null;
   endDate: string | null;
   createdAt: string;
+  /** The SOP it follows (optional). */
+  sopId: string | null;
+  /** Its way of working, only the filled steps (optional). */
+  flow: WorkFlow;
   tasks: ProjectTask[];
   /** Key dates (◆ on the Timeline), soonest first. */
   milestones: Milestone[];
@@ -532,7 +551,9 @@ export async function loadProjects(
   ] = await Promise.all([
     db
       .from("projects")
-      .select("id, sr_no, name, details, owner_id, status, start_date, end_date, created_at")
+      .select(
+        "id, sr_no, name, details, owner_id, status, start_date, end_date, created_at, sop_id, flow",
+      )
       .eq("team_id", teamId)
       .is("archived_at", null)
       .order("sr_no"),
@@ -610,6 +631,8 @@ export async function loadProjects(
       startDate: p.start_date as string | null,
       endDate: p.end_date as string | null,
       createdAt: p.created_at as string,
+      sopId: (p.sop_id as string | null) ?? null,
+      flow: cleanFlow(p.flow),
       milestones: (milestones ?? [])
         .filter((m) => m.project_id === p.id)
         .map((m) => ({

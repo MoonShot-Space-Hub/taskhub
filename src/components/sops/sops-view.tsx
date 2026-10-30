@@ -13,7 +13,6 @@ import {
   Save,
   Search,
   Upload,
-  ArrowRight,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -28,7 +27,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
-import { SOP_STAGES, composeSopBody, emptyFlow, parseSopBody, type SopFlow } from "@/lib/sop-flow";
 import { SOP_PDF_MAX_BYTES } from "@/lib/sops";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -218,7 +216,7 @@ function SopCard({
       {open && (
         <div className="flex flex-col gap-3 border-t border-line px-4 py-3">
           {sop.body ? (
-            <SopBody body={sop.body} />
+            <div className="text-sm leading-relaxed whitespace-pre-wrap">{sop.body}</div>
           ) : (
             <p className="text-sm text-muted">{t("noText")}</p>
           )}
@@ -292,13 +290,7 @@ function SopForm({
     sop ? (sop.teamId ?? COMPANY) : (editableTeamIds[0] ?? COMPANY),
   );
   const [title, setTitle] = useState(sop?.title ?? "");
-  // New SOPs and SOPs already in stages: one box per stage. Older plain SOPs keep their
-  // text in "Notes" so nothing is lost.
-  const [flow, setFlow] = useState<SopFlow>(() => {
-    const parsed = parseSopBody(sop?.body ?? "");
-    if (parsed) return parsed;
-    return { ...emptyFlow(), notes: sop?.body ?? "" };
-  });
+  const [body, setBody] = useState(sop?.body ?? "");
   const [link, setLink] = useState(sop?.link ?? "");
   const [pdf, setPdf] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -314,7 +306,7 @@ function SopForm({
         id: sop?.id ?? null,
         teamId: teamId === COMPANY ? null : teamId,
         title,
-        body: composeSopBody(flow),
+        body,
         link,
       });
       if (!saved.ok || !saved.id)
@@ -365,29 +357,13 @@ function SopForm({
             onChange={(e) => setTitle(e.target.value)}
           />
         </Field>
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 font-semibold">{t("flowTitle")}</legend>
-          {SOP_STAGES.map((stage, i) => (
-            <Field key={stage} label={`${i + 1}. ${t(`stages.${stage}`)}`}>
-              <Textarea
-                rows={3}
-                maxLength={3000}
-                value={flow.stages[stage]}
-                onChange={(e) =>
-                  setFlow((f) => ({ ...f, stages: { ...f.stages, [stage]: e.target.value } }))
-                }
-                placeholder={t(`stageHints.${stage}`)}
-              />
-            </Field>
-          ))}
-        </fieldset>
-        <Field label={t("notes")}>
+        <Field label={t("steps")}>
           <Textarea
-            rows={flow.notes ? 6 : 2}
-            maxLength={2000}
-            value={flow.notes}
-            onChange={(e) => setFlow((f) => ({ ...f, notes: e.target.value }))}
-            placeholder={t("notesPlaceholder")}
+            rows={10}
+            maxLength={20000}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder={t("stepsPlaceholder")}
           />
         </Field>
         <Field label={t("link")}>
@@ -422,66 +398,5 @@ function SopForm({
         </Button>
       </form>
     </Sheet>
-  );
-}
-
-/** "Our way of working": the six stages every SOP follows. */
-export function SopFlowStrip() {
-  const t = useTranslations("sops");
-  return (
-    <section
-      aria-labelledby="sop-flow"
-      className="mb-4 rounded-2xl border border-ink/30 bg-ink/5 p-4"
-    >
-      <h2 id="sop-flow" className="mb-2 font-bold text-ink">
-        {t("flowTitle")}
-      </h2>
-      <ol className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm font-semibold">
-        {SOP_STAGES.map((stage, i) => (
-          <li key={stage} className="flex items-center gap-1">
-            <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/30 bg-surface px-3">
-              <span className="flex size-5 items-center justify-center rounded-full bg-ink text-xs text-ink-foreground">
-                {i + 1}
-              </span>
-              {t(`stages.${stage}`)}
-            </span>
-            {i < SOP_STAGES.length - 1 && <ArrowRight className="size-4 text-muted" aria-hidden />}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-2 text-sm text-muted">{t("flowIntro")}</p>
-    </section>
-  );
-}
-
-/** An SOP's text: the six stages as numbered steps, or older plain text as it is. */
-function SopBody({ body }: { body: string }) {
-  const t = useTranslations("sops");
-  const flow = parseSopBody(body);
-  if (!flow) return <div className="text-sm leading-relaxed whitespace-pre-wrap">{body}</div>;
-  return (
-    <div className="flex flex-col gap-3">
-      {flow.notes && <p className="text-sm whitespace-pre-wrap text-muted">{flow.notes}</p>}
-      <ol className="flex flex-col gap-2">
-        {SOP_STAGES.map((stage, i) => (
-          <li key={stage} className="flex gap-3">
-            <span
-              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-ink-foreground"
-              aria-hidden
-            >
-              {i + 1}
-            </span>
-            <div className="min-w-0 flex-1 border-b border-line pb-2">
-              <p className="font-semibold">{t(`stages.${stage}`)}</p>
-              {flow.stages[stage] ? (
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">{flow.stages[stage]}</p>
-              ) : (
-                <p className="text-sm text-muted">{t("stageEmpty")}</p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }

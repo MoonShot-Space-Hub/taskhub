@@ -16,6 +16,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { useWorkCalendar } from "@/components/work-calendar-provider";
 import { workingDaysInclusive } from "@/lib/projects";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
+import { FLOW_STAGES, MAX_STAGE_TEXT, hasFlow, type WorkFlow } from "@/lib/work-flow";
 import type { Project, ProjectStatus, ProjectTask, SubTask } from "@/server/projects";
 
 export type FormState =
@@ -40,6 +41,7 @@ export function ProjectForms({
   form,
   team,
   teamId,
+  sops,
   today,
   onClose,
 }: {
@@ -47,12 +49,22 @@ export function ProjectForms({
   team: Team;
   /** New projects go to this team. */
   teamId: string;
+  /** SOPs a project may follow (optional). */
+  sops: { id: string; title: string }[];
   today: string;
   onClose: () => void;
 }) {
   if (!form) return null;
   if (form.mode === "project")
-    return <ProjectForm project={form.project} team={team} teamId={teamId} onClose={onClose} />;
+    return (
+      <ProjectForm
+        project={form.project}
+        team={team}
+        teamId={teamId}
+        sops={sops}
+        onClose={onClose}
+      />
+    );
   if (form.mode === "task") {
     return <TaskForm projectId={form.projectId} task={form.task} team={team} onClose={onClose} />;
   }
@@ -169,14 +181,19 @@ function ProjectForm({
   project,
   team,
   teamId,
+  sops,
   onClose,
 }: {
   project?: Project;
   team: Team;
   teamId: string;
+  sops: { id: string; title: string }[];
   onClose: () => void;
 }) {
   const t = useTranslations("projects");
+  // Optional (owner, 2026-10-30): follow an SOP, and/or the way of working Goal → Deliver.
+  const [sopId, setSopId] = useState(project?.sopId ?? "");
+  const [flow, setFlow] = useState<WorkFlow>(project?.flow ?? {});
   const [name, setName] = useState(project?.name ?? "");
   const [details, setDetails] = useState(project?.details ?? "");
   const [ownerId, setOwnerId] = useState(project?.ownerId ?? "");
@@ -204,6 +221,8 @@ function ProjectForm({
               status,
               startDate: startDate || null,
               endDate: endDate || null,
+              sopId: sopId || null,
+              flow,
             }),
           );
         }}
@@ -227,6 +246,37 @@ function ProjectForm({
         <Field label={t("details")}>
           <Textarea value={details} maxLength={2000} onChange={(e) => setDetails(e.target.value)} />
         </Field>
+        {sops.length > 0 && (
+          <Field label={t("sop")}>
+            <Select value={sopId} onChange={(e) => setSopId(e.target.value)}>
+              <option value="">{t("noSop")}</option>
+              {sops.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <details className="rounded-xl border border-line px-3" open={hasFlow(flow)}>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+            {t("flowTitle")}
+          </summary>
+          <p className="pb-2 text-sm text-muted">{t("flowIntro")}</p>
+          <div className="flex flex-col gap-3 pb-3">
+            {FLOW_STAGES.map((stage, i) => (
+              <Field key={stage} label={`${i + 1}. ${t(`stages.${stage}`)}`}>
+                <Textarea
+                  rows={2}
+                  maxLength={MAX_STAGE_TEXT}
+                  value={flow[stage] ?? ""}
+                  onChange={(e) => setFlow((f) => ({ ...f, [stage]: e.target.value }))}
+                  placeholder={t(`stageHints.${stage}`)}
+                />
+              </Field>
+            ))}
+          </div>
+        </details>
         {error && <ErrorText>{error}</ErrorText>}
         <Button type="submit" size="lg" block disabled={pending || !name.trim()}>
           <Save /> {t("save")}

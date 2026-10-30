@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.2 — way of working moves to Projects (2026-10-30)
+
+- **SOPs** are back to how they were: a title, the steps as text, a link and a PDF. The
+  Goal → Plan → Select tool → Execute → Verify → Deliver boxes were removed from SOPs.
+- **Projects** (add or edit a project), both optional — a project can start without them:
+  - **Follow an SOP:** pick any SOP you can read from a list; the project shows "Follows
+    SOP: …" with a link.
+  - **Our way of working:** one box each for Goal, Plan, Select tool, Execute, Verify and
+    Deliver; only the filled steps show on the project.
+
 ## Version 2.1 — owner requests (2026-10-30)
 
 - **Projects — Repeats:** the status menu of a project task or sub task has "Repeats: Never /
