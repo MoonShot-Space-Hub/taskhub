@@ -4,6 +4,8 @@ Plain-words list of what changed in each version. Newest first.
 
 ## Version 2.3 — Add task: General work or Project work (2026-10-30)
 
+- **Ctrl + Z** opens Add task (when you are not typing in a box; Alt + T still works).
+
 - **Add task** starts with a choice: **General work** (the normal task) or **Project work**
   (only shown to people who may change a project).
 - Project work: pick the **project**, then **Add as** "Sub task under: <main task>" or
