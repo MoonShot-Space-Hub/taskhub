@@ -15,6 +15,7 @@ import {
   type Tracker,
   type TrackerItem,
 } from "@/lib/trackers";
+import { runAutomations } from "./automations";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 
@@ -199,13 +200,15 @@ async function trackerById(db: Db, id: string): Promise<Tracker | null> {
 async function itemFacts(db: Db, id: string) {
   const { data } = await db
     .from("tracker_items")
-    .select("id, tracker_id, owner_id, title, archived_at")
+    .select("id, tracker_id, owner_id, created_by, title, stage, archived_at")
     .eq("id", id)
     .maybeSingle<{
       id: string;
       tracker_id: string;
       owner_id: string | null;
+      created_by: string;
       title: string;
+      stage: string;
       archived_at: string | null;
     }>();
   return data;
@@ -285,6 +288,15 @@ export async function saveItem(
     return { ok: false, error: "generic" };
   }
 
+  if (!before || before.stage !== input.stage) {
+    await stageRules(db, actor, tracker, {
+      id: data.id,
+      title: input.title,
+      ownerId: input.ownerId,
+      createdById: before?.created_by ?? actor.id,
+      stage: input.stage,
+    });
+  }
   if (input.ownerId && input.ownerId !== actor.id && input.ownerId !== before?.owner_id) {
     await notify(db, actor.id, [
       {
@@ -317,7 +329,38 @@ export async function moveItem(
     console.error("Could not move tracker item:", error.message);
     return { ok: false, error: "generic" };
   }
+  if (stage !== item.stage) {
+    await stageRules(db, actor, tracker, {
+      id: itemId,
+      title: item.title,
+      ownerId: item.owner_id,
+      createdById: item.created_by,
+      stage,
+    });
+  }
   return { ok: true };
+}
+
+/** Rules like "when a lead moves to Payment pending, tell the HOD" (Automations). */
+async function stageRules(
+  db: Db,
+  actor: CurrentEmployee,
+  tracker: Tracker,
+  item: { id: string; title: string; ownerId: string | null; createdById: string; stage: string },
+) {
+  await runAutomations(
+    db,
+    actor,
+    { kind: "tracker_stage", trackerId: tracker.id, teamId: tracker.teamId, status: item.stage },
+    {
+      id: item.id,
+      title: item.title,
+      ownerId: item.ownerId,
+      createdById: item.createdById,
+      link: `/trackers/${tracker.slug}?item=${item.id}`,
+      statusLabel: tracker.stages.find((s) => s.key === item.stage)?.label ?? item.stage,
+    },
+  );
 }
 
 /** Archive (hide) an item, or bring it back. Kept in the database and its history. */

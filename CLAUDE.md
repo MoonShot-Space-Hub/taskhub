@@ -51,6 +51,10 @@
   `underDailyLimit`, `logRun`), assistant `src/server/assistant.ts` (manual tool loop,
   read-only tools + `propose_task`), sentence → task `src/server/ai-smart-create.ts`
   (`messages.parse` + zod). `@anthropic-ai/sdk` 1.3.0 pinned. Automations not built yet.
+- **Automations** (branch `v2.0-automations`, migration 3800): `automations` +
+  `automation_runs`; `runAutomations()` (src/server/automations.ts) is called after
+  `changeStatus` (tasks.ts) and when a tracker item changes column (trackers.ts); never
+  throws. Who manages = `canManageAutomation` (src/lib/automations.ts).
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

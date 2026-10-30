@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.0.1 — Automations (2026-10-30)
+
+- **Automations** (side menu → You → Automations; on phones Me → Automations): simple rules
+  - "When a task in <team / every team> becomes <status>, tell <who>"
+  - "When an item in <tracker> moves to <column>, tell <who>"
+  - who = a chosen person, the team's HOD, the Manager, the person doing it, or the person
+    who gave it. They get an alert (Inbox → Updates, and on the phone).
+- HODs make rules for their own team; the Manager, Admins and Super Admin for any team.
+  Everyone can see the rules of their own teams. Rules can be switched off or archived
+  (never deleted); each shows how often it was used in the last 30 days.
+
 ## Version 2.0 — Analytics and AI (2026-10-30)
 
 - **Analytics** (side menu → Analytics; on phones a card on Home): Mine / My team / Company —

@@ -45,7 +45,8 @@
     "trackers": "Trackers",
     "docs": "Docs",
     "analytics": "Analytics",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "automations": "Automations"
   },
   "search": {
     "title": "Search",
@@ -273,7 +274,9 @@
     "sops": "SOPs",
     "sopsHint": "How we do things, by department",
     "workCalendar": "Work calendar",
-    "workCalendarHint": "Working Saturdays and holidays"
+    "workCalendarHint": "Working Saturdays and holidays",
+    "automations": "Automations",
+    "automationsHint": "When something happens, tell the right person"
   },
   "admin": {
     "title": "Admin",
@@ -786,6 +789,10 @@
     "tool_renewal_today": {
       "title": "Tool renews today",
       "body": "{tool} · {date}"
+    },
+    "automation": {
+      "title": "{rule}",
+      "body": "{task} → {note} (by {from})"
     }
   },
   "language": {
@@ -1929,6 +1936,53 @@
       "failed": "AI could not answer. Please try again.",
       "refused": "AI can't help with that request.",
       "empty": "Please write a little more."
+    }
+  },
+  "automations": {
+    "title": "Automations",
+    "intro": "Simple rules that tell the right person at the right time, e.g. \"When a Sales task is Blocked, tell the HOD\". HODs make rules for their team; the Manager and Admins for every team.",
+    "add": "New rule",
+    "none": "No rules yet.",
+    "noArchived": "No archived rules.",
+    "everyTeam": "Every team",
+    "sentenceTask": "When a task in {team} becomes \"{status}\", tell {who}.",
+    "sentenceTracker": "When an item in {tracker} moves to \"{stage}\", tell {who}.",
+    "on": "On",
+    "off": "Off",
+    "runs": "{count, plural, =0 {not used in the last 30 days} one {used once in the last 30 days} other {used # times in the last 30 days}}",
+    "switchOff": "Switch off",
+    "switchOn": "Switch on",
+    "archive": "Archive",
+    "restore": "Restore",
+    "showArchived": "Show archived rules",
+    "backToRules": "Back to rules",
+    "when": "When",
+    "whenTask": "a task's status changes",
+    "whenTracker": "a tracker item moves to a column",
+    "inTeam": "In team",
+    "becomes": "Becomes",
+    "inTracker": "In tracker",
+    "movesTo": "Moves to",
+    "tell": "Tell",
+    "whichPerson": "Which person",
+    "targets": {
+      "person": "a chosen person",
+      "team_hods": "the team's HOD",
+      "managers": "the Manager",
+      "owner": "the person doing it",
+      "giver": "the person who gave it"
+    },
+    "ruleName": "Rule name (optional)",
+    "ruleNamePlaceholder": "e.g. Blocked sales work → HOD",
+    "defaultName": "Rule",
+    "save": "Save rule",
+    "saved": "Rule saved",
+    "cancel": "Cancel",
+    "errors": {
+      "notAllowed": "You can't change rules for this team.",
+      "notFound": "Not found.",
+      "invalid": "Please check the rule.",
+      "generic": "Something went wrong. Please try again."
     }
   }
 }

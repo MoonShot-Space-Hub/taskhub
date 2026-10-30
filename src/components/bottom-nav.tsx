@@ -13,6 +13,7 @@ import {
   MessageCircle,
   NotebookPen,
   UserRound,
+  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -117,7 +118,13 @@ const SIDE_GROUPS = [
       { href: "/sops", key: "sops", Icon: BookOpen },
     ],
   },
-  { key: "you", items: [{ href: "/me", key: "me", Icon: UserRound }] },
+  {
+    key: "you",
+    items: [
+      { href: "/me", key: "me", Icon: UserRound },
+      { href: "/automations", key: "automations", Icon: Zap },
+    ],
+  },
 ] as const;
 
 function useSideActive() {
@@ -139,6 +146,8 @@ function useSideActive() {
         return under("/analytics");
       case "assistant":
         return under("/assistant");
+      case "automations":
+        return under("/automations");
       case "messages":
         return under("/messages");
       case "notes":
