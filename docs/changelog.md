@@ -2,6 +2,23 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.0 — Analytics and AI (2026-10-30)
+
+- **Analytics** (side menu → Analytics; on phones a card on Home): Mine / My team / Company —
+  open, overdue, blocked, done this week, on-time % (4 weeks), the last 8 weeks (new, done,
+  done on time), late tasks by how late, teams and people tables. Every number comes from
+  the tasks you may see; tap a tile, team or person to open the list.
+- **Task Assistant** (side menu → Assistant; Home → "Ask assistant"): ask about your work
+  in English, Hindi, Marathi or Hinglish. It only **reads** what you may see (tasks, task
+  details, numbers, colleagues) and names the task codes it used. It can **suggest** tasks;
+  you tap "Create task" — it never creates, changes or deletes anything by itself.
+- **Fill from one sentence** in New task: "Sneha reel script Friday high" fills What, Who
+  and By when; you check and press Create.
+- Every AI call is logged (ai_runs); each person can ask up to 40 assistant questions and 60
+  sentence fills a day; an admin can switch each AI feature off (ai_settings).
+- **AI starts working only after the Claude API key (ANTHROPIC_API_KEY) is added on
+  Vercel.** Until then the AI buttons stay hidden and the Assistant page says so.
+
 ## Version 1.6 — Docs (2026-10-30)
 
 - **Docs** (side menu → Knowledge → Docs; on phones a link at the top of Notes): shared pages

@@ -15,6 +15,7 @@ import { workingDueChips } from "@/lib/workdays";
 import { PRIORITIES, type Priority } from "@/lib/tasks/model";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { cn } from "@/lib/utils";
+import { SmartFillBox } from "./smart-fill";
 import { useTaskSheet, type NewTaskOptions } from "./task-sheet-provider";
 
 /** Golden rule 2: What · Who · By when. Priority optional (Medium). */
@@ -29,7 +30,7 @@ export function NewTaskSheet({
   const tp = useTranslations("priority");
   const tr = useTranslations("repeat");
   const te = useTranslations("errors");
-  const { meId, names } = useTaskSheet();
+  const { meId, names, aiReady } = useTaskSheet();
   const calendar = useWorkCalendar();
   const chips = workingDueChips(dueDateChips().today, calendar);
 
@@ -82,6 +83,16 @@ export function NewTaskSheet({
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()} title={t("title")}>
       <form onSubmit={submit} className="flex flex-col gap-5">
+        {aiReady && !options.from && (
+          <SmartFillBox
+            onFill={(fill) => {
+              setTitle(fill.title);
+              if (fill.ownerId) setOwnerId(fill.ownerId);
+              if (fill.dueDate) setDueDate(fill.dueDate);
+              setPriority(fill.priority);
+            }}
+          />
+        )}
         <Field label={t("what")}>
           <Input
             required

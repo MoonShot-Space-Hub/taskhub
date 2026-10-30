@@ -44,7 +44,8 @@
     },
     "trackers": "Trackers",
     "docs": "Docs",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "assistant": "Assistant"
   },
   "search": {
     "title": "Search",
@@ -580,7 +581,8 @@
     "trackersTitle": "Team trackers",
     "trackersHint": "Content, sales leads, student support",
     "analyticsTitle": "Analytics",
-    "analyticsHint": "How work is going: done, on time, late"
+    "analyticsHint": "How work is going: done, on time, late",
+    "askAssistant": "Ask assistant"
   },
   "alerts": {
     "title": "Inbox",
@@ -1894,5 +1896,39 @@
     },
     "teamsTitle": "Teams",
     "peopleTitle": "People (most open work first)"
+  },
+  "ai": {
+    "title": "Task Assistant",
+    "intro": "Ask about your work in your own words — English, Hindi, Marathi or Hinglish. It reads only what you may see, and it can suggest tasks for you to create.",
+    "example1": "What is due today for me?",
+    "example2": "Which of my team's tasks are late?",
+    "example3": "Summarise my week",
+    "example4": "Make a task for me: send the Diwali poster by Friday",
+    "placeholder": "Ask the assistant",
+    "send": "Send",
+    "thinking": "Thinking…",
+    "noAnswer": "I have no answer for that.",
+    "suggestedTask": "Suggested task",
+    "create": "Create task",
+    "taskCreated": "Task {code} created",
+    "high": "High",
+    "sources": "Based on: {codes}",
+    "footer": "AI can make mistakes. Check before you act. Every question is recorded as AI use.",
+    "notSetUpTitle": "AI is not switched on yet",
+    "notSetUpBody": "An admin needs to add the Claude API key (ANTHROPIC_API_KEY) in Vercel's settings. Then this assistant starts working — nothing else to do.",
+    "smartTitle": "Fill from one sentence",
+    "smartPlaceholder": "e.g. Sneha reel script Friday high",
+    "fill": "Fill",
+    "filled": "Filled in by AI — check it, then press Create.",
+    "filledNoPerson": "Filled in by AI. You can't give tasks to \"{name}\" (or no one has that name) — pick the person below.",
+    "errors": {
+      "notSetUp": "AI is not switched on yet. An admin needs to add the API key on Vercel.",
+      "off": "This AI feature is switched off by an admin.",
+      "limit": "You have used AI a lot today. Please try again tomorrow.",
+      "busy": "AI is busy right now. Please try again in a minute.",
+      "failed": "AI could not answer. Please try again.",
+      "refused": "AI can't help with that request.",
+      "empty": "Please write a little more."
+    }
   }
 }

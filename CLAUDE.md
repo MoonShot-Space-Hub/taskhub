@@ -46,6 +46,11 @@
   trigger, `doc_comments`), access `can_read_doc_for` / `canReadDoc`, `canEditDoc`; text is
   simple Markdown parsed by `src/lib/markdown.ts` and drawn by `DocBody` (never raw HTML).
   Saves are guarded by `baseVersion` (no silent overwrite).
+- **Version 2.0** (branch `v2.0-analytics-ai`, no DB change): `/analytics`
+  (`src/lib/analytics.ts`); AI layer `src/server/ai.ts` (`aiConfigured`, `featureOn`,
+  `underDailyLimit`, `logRun`), assistant `src/server/assistant.ts` (manual tool loop,
+  read-only tools + `propose_task`), sentence → task `src/server/ai-smart-create.ts`
+  (`messages.parse` + zod). `@anthropic-ai/sdk` 1.3.0 pinned. Automations not built yet.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
@@ -88,7 +93,7 @@ Full list with reasons: [docs/decisions.md](docs/decisions.md). Key ones:
 | Date       | Decision                                                                                                                                      |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-10-15 | Phases 0 + 1 in one PR. Dev database = second free Supabase project `taskhub-dev` (no Docker).                                                |
-| 2026-10-15 | AI defaults `claude-sonnet-5` / `claude-haiku-4-5`. `OPENAI_MODEL` still open.                                                                |
+| 2026-10-30 | AI defaults `claude-sonnet-5-5` / `claude-haiku-5-5` (brief's models). `OPENAI_MODEL` still open.                                             |
 | 2026-10-15 | Language saved per person, not in URLs. No admin "hide message" for now. GitHub Actions checks on every PR.                                   |
 | 2026-10-15 | "Team lead" = MEMBER with active `team_leads` rows (not a stored level). People are managed by FOUNDER/ADMIN/SYSTEM; MANAGER does not.        |
 | 2026-10-15 | Membership removals use `removed_at` / `left_at`, never DELETE. Only `knowledge_chunks` and `push_subscriptions` may lose rows (server only). |
@@ -268,8 +273,9 @@ Rules: numbers always from SQL; AI answers name the task/document used; per-user
   defaults. Defaults: assistant and text reasoning → Claude (`ANTHROPIC_MODEL`, cheaper model for
   cheap tasks); transcription, embeddings (`text-embedding-3-small`, 1536 dims) and photo reading →
   OpenAI (`OPENAI_MODEL` from env). Switch providers without redeploying.
-  - Decided: `ANTHROPIC_MODEL=claude-sonnet-5`, cheap tasks `claude-haiku-4-5` (the brief's
-    `claude-sonnet-5-5` / `claude-haiku-5-5` are not real model IDs).
+  - Decided (updated 2026-10-30): `ANTHROPIC_MODEL=claude-sonnet-5-5`, cheap tasks
+    `claude-haiku-5-5` — the brief's models (they are real, current models; the earlier note
+    saying otherwise was wrong). Env vars override without a deploy.
 - `ai_runs` logs every call (feature, user, provider, model, tokens, duration, status, tools) —
   append-only; usage page with monthly totals per feature and person.
 - `ai_suggestions(kind, created_by, source, proposed tasks JSON, status pending/accepted/dismissed)`

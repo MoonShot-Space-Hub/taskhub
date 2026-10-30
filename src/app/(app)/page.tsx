@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BookOpen,
+  Bot,
   ChevronRight,
   KanbanSquare,
   KeyRound,
@@ -38,6 +39,7 @@ import { istToIso } from "@/lib/when";
 import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
 import { loadMeetings } from "@/server/meetings";
 import { loadMyLinks, loadMyNotes } from "@/server/notes";
+import { aiConfigured } from "@/server/ai";
 import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadMyRoutine, loadTeamRoutine, type PersonRoutine } from "@/server/routine-queries";
@@ -199,6 +201,15 @@ export default async function HomePage() {
         <div className="flex flex-wrap gap-2">
           <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
           <AskTeamButton label={d("askTeam")} />
+          {aiConfigured() && (
+            <Link
+              href="/assistant"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-4 font-semibold hover:bg-sunken"
+            >
+              <Bot className="size-5" aria-hidden />
+              {d("askAssistant")}
+            </Link>
+          )}
           {approverId && (
             <Link
               href={`/messages/dm/${approverId}`}

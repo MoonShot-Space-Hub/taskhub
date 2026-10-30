@@ -41,6 +41,8 @@ type TaskSheetContext = {
   askTeams: { id: string; name: string }[];
   /** Active, visible people other than me (for new chats). */
   contacts: { id: string; name: string }[];
+  /** AI is set up (ANTHROPIC_API_KEY on the server): show AI helpers. */
+  aiReady: boolean;
 };
 
 const Ctx = createContext<TaskSheetContext | null>(null);
@@ -51,12 +53,14 @@ export function TaskSheetProvider({
   meId,
   askTeams,
   contacts,
+  aiReady = false,
   children,
 }: {
   names: Names;
   meId: string;
   askTeams: { id: string; name: string }[];
   contacts: { id: string; name: string }[];
+  aiReady?: boolean;
   children: ReactNode;
 }) {
   const [taskId, setTaskId] = useState<string | null>(null);
@@ -85,6 +89,7 @@ export function TaskSheetProvider({
       meId,
       askTeams,
       contacts,
+      aiReady,
     }),
     [
       openTask,
@@ -96,6 +101,7 @@ export function TaskSheetProvider({
       meId,
       askTeams,
       contacts,
+      aiReady,
     ],
   );
 
