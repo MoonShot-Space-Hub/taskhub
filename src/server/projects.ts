@@ -471,6 +471,8 @@ export type ProjectTask = {
   createdAt: string;
   subTasks: SubTask[];
 };
+export type Milestone = { id: string; title: string; dueDate: string; done: boolean };
+
 export type Project = {
   id: string;
   srNo: number;
@@ -482,6 +484,8 @@ export type Project = {
   endDate: string | null;
   createdAt: string;
   tasks: ProjectTask[];
+  /** Key dates (◆ on the Timeline), soonest first. */
+  milestones: Milestone[];
 };
 
 export type ArchivedProjectItem = {
@@ -518,6 +522,7 @@ export async function loadProjects(
     { data: subs },
     { data: oldProjects },
     { data: oldTasks },
+    { data: milestones },
   ] = await Promise.all([
     db
       .from("projects")
@@ -560,6 +565,12 @@ export async function loadProjects(
       .eq("project.team_id", teamId)
       .order("archived_at", { ascending: false })
       .limit(500),
+    db
+      .from("project_milestones")
+      .select("id, project_id, title, due_date, done_at, project:projects!inner(team_id)")
+      .eq("project.team_id", teamId)
+      .is("removed_at", null)
+      .order("due_date"),
   ]);
 
   return {
@@ -593,6 +604,14 @@ export async function loadProjects(
       startDate: p.start_date as string | null,
       endDate: p.end_date as string | null,
       createdAt: p.created_at as string,
+      milestones: (milestones ?? [])
+        .filter((m) => m.project_id === p.id)
+        .map((m) => ({
+          id: m.id as string,
+          title: m.title as string,
+          dueDate: m.due_date as string,
+          done: m.done_at !== null,
+        })),
       tasks: (tasks ?? [])
         .filter((t) => t.project_id === p.id)
         .map((t) => ({
@@ -642,4 +661,82 @@ export async function projectTeamChoices(me: CurrentEmployee): Promise<{
   const defaultTeamId =
     preferred.find((id) => id && visible.some((t) => t.id === id)) ?? visible[0]?.id ?? null;
   return { teams: visible, defaultTeamId };
+}
+
+// ---------------------------------------------------------------------------
+// Milestones: key dates in a project (◆ on the Timeline). Same writers as the project.
+// ---------------------------------------------------------------------------
+
+export const milestoneInput = z.object({
+  id: uuid.nullable().default(null),
+  projectId: uuid,
+  title: z.string().trim().min(1, "titleRequired").max(120),
+  dueDate: isoDate,
+});
+
+export async function saveMilestone(
+  actor: CurrentEmployee,
+  raw: z.input<typeof milestoneInput>,
+): Promise<ProjectResult> {
+  const parsed = milestoneInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const input = parsed.data;
+  const db = createServiceClient(actor.id);
+  const allowed = await check(db, actor, await teamOfProject(db, input.projectId), []);
+  if (!allowed.ok) return allowed;
+  const row = { title: input.title, due_date: input.dueDate };
+  const { data, error } = input.id
+    ? await db
+        .from("project_milestones")
+        .update(row)
+        .eq("id", input.id)
+        .eq("project_id", input.projectId)
+        .is("removed_at", null)
+        .select("id")
+        .maybeSingle<{ id: string }>()
+    : await db
+        .from("project_milestones")
+        .insert({ ...row, project_id: input.projectId, created_by: actor.id })
+        .select("id")
+        .single<{ id: string }>();
+  if (error) return fail("save milestone", error.message);
+  if (!data) return { ok: false, error: "notFound" };
+  return { ok: true, id: data.id };
+}
+
+/** Tick a milestone as reached (or untick it). */
+export async function setMilestoneDone(
+  actor: CurrentEmployee,
+  id: string,
+  done: boolean,
+): Promise<ProjectResult> {
+  return changeMilestone(actor, id, {
+    done_at: done ? new Date().toISOString() : null,
+    done_by: done ? actor.id : null,
+  });
+}
+
+/** Hide a milestone added by mistake (kept in the database). */
+export async function removeMilestone(actor: CurrentEmployee, id: string): Promise<ProjectResult> {
+  return changeMilestone(actor, id, { removed_at: new Date().toISOString() });
+}
+
+async function changeMilestone(
+  actor: CurrentEmployee,
+  id: string,
+  changes: Record<string, string | null>,
+): Promise<ProjectResult> {
+  if (!uuid.safeParse(id).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const { data: milestone } = await db
+    .from("project_milestones")
+    .select("project_id")
+    .eq("id", id)
+    .is("removed_at", null)
+    .maybeSingle<{ project_id: string }>();
+  if (!milestone) return { ok: false, error: "notFound" };
+  const allowed = await check(db, actor, await teamOfProject(db, milestone.project_id), []);
+  if (!allowed.ok) return allowed;
+  const { error } = await db.from("project_milestones").update(changes).eq("id", id);
+  return error ? fail("change milestone", error.message) : { ok: true };
 }

@@ -9,9 +9,13 @@ import {
   saveProject,
   saveProjectTask,
   restoreProjectItem,
+  removeMilestone,
+  saveMilestone,
   saveSubTask,
+  setMilestoneDone,
   setProjectStatus,
   type ProjectStatus,
+  type milestoneInput,
   type projectInput,
   type projectTaskInput,
   type subTaskInput,
@@ -53,4 +57,16 @@ export async function setProjectStatusAction(
 
 export async function restoreProjectItemAction(level: "project" | "task", id: string) {
   return refresh(await restoreProjectItem(await getCurrentEmployee(), level, id));
+}
+
+export async function saveMilestoneAction(input: z.input<typeof milestoneInput>) {
+  return refresh(await saveMilestone(await getCurrentEmployee(), input));
+}
+
+export async function setMilestoneDoneAction(id: string, done: boolean) {
+  return refresh(await setMilestoneDone(await getCurrentEmployee(), id, done));
+}
+
+export async function removeMilestoneAction(id: string) {
+  return refresh(await removeMilestone(await getCurrentEmployee(), id));
 }

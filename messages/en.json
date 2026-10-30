@@ -1451,6 +1451,19 @@
     "title": "Projects",
     "intro": "Each project has tasks, each task has sub tasks done by different people. Sub tasks also show in each person's Tasks and Calendar.",
     "teamPicker": "Team",
+    "milestones": "Milestones",
+    "milestone": "Milestone",
+    "noMilestones": "No milestones yet.",
+    "milestoneTitle": "Milestone",
+    "milestoneDate": "Date",
+    "milestonePlaceholder": "e.g. Launch",
+    "addMilestone": "Add milestone",
+    "milestoneReached": "reached",
+    "removeMilestone": "Remove milestone: {title}",
+    "removeMilestoneConfirm": "Remove the milestone \"{title}\"?",
+    "timelineName": "Project / task",
+    "noDates": "No dates",
+    "timelineHint": "Bars run from start date to end date. ◆ = milestone. The green line is today. Tap a sub task to open it.",
     "noTeam": "No projects to show for your team.",
     "teamEditable": "{team} projects. You can add and change them.",
     "teamReadOnly": "{team} projects. The HOD, the Manager and the Admins add and change them.",
@@ -1538,7 +1551,8 @@
     "viewLabel": "View",
     "views": {
       "cards": "Cards",
-      "table": "Table"
+      "table": "Table",
+      "timeline": "Timeline"
     },
     "noSubTasks": "No sub tasks yet",
     "col": {

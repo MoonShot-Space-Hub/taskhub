@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 1.4.1 — Timeline and milestones (2026-10-30)
+
+- **Timeline:** Projects → Timeline shows every project, its tasks and sub tasks as bars
+  from start date to end date (colour + status in words), with weekends shaded and a green
+  line for today. Names stay in place while the chart scrolls sideways; tap a sub task's bar
+  to open it.
+- **Milestones:** key dates inside a project ("Launch – 15 Nov"). The HOD, Manager and
+  Admins add, tick and remove them (removed ones are kept in the database); everyone who sees
+  the project sees them, and they show as ◆ on the Timeline. Late ones say "Late".
+
 ## Version 1.4 — projects for every team (2026-10-30)
 
 - **Projects for every team:** each project belongs to a team. Everyone sees their own

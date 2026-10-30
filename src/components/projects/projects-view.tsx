@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  GanttChart,
   LayoutList,
   Pencil,
   Plus,
@@ -24,6 +25,8 @@ import { cn } from "@/lib/utils";
 import type { Project, ProjectStatus, ProjectTask, SubTask } from "@/server/projects";
 import { ProjectForms, type FormState } from "./project-forms";
 import { ProjectsTable } from "./projects-table";
+import { Milestones } from "./milestones";
+import { ProjectsTimeline } from "./projects-timeline";
 import { DatesLine, STATUS_TONE, StatusTag } from "./status-tag";
 
 /** Status in words (colour is only a help). */
@@ -47,9 +50,11 @@ function subscribeView(fn: () => void) {
   viewListeners.add(fn);
   return () => viewListeners.delete(fn);
 }
-function readView(): "cards" | "table" {
+type ProjectsLayout = "cards" | "table" | "timeline";
+function readView(): ProjectsLayout {
   try {
-    return localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards";
+    const v = localStorage.getItem(VIEW_KEY);
+    return v === "table" || v === "timeline" ? v : "cards";
   } catch {
     return "cards";
   }
@@ -93,7 +98,7 @@ export function ProjectsView({
   const [page, setPage] = useState(0);
   // Cards (tree) or Table (like the team's Excel). Remembered on this device.
   const view = useSyncExternalStore(subscribeView, readView, () => "cards" as const);
-  const chooseView = (v: "cards" | "table") => {
+  const chooseView = (v: ProjectsLayout) => {
     try {
       localStorage.setItem(VIEW_KEY, v);
     } catch {
@@ -193,7 +198,7 @@ export function ProjectsView({
           role="group"
           aria-label={t("viewLabel")}
         >
-          {(["cards", "table"] as const).map((k) => (
+          {(["cards", "table", "timeline"] as const).map((k) => (
             <button
               key={k}
               type="button"
@@ -206,8 +211,10 @@ export function ProjectsView({
             >
               {k === "cards" ? (
                 <LayoutList className="size-4" aria-hidden />
-              ) : (
+              ) : k === "table" ? (
                 <Table2 className="size-4" aria-hidden />
+              ) : (
+                <GanttChart className="size-4" aria-hidden />
               )}
               {t(`views.${k}`)}
             </button>
@@ -248,6 +255,9 @@ export function ProjectsView({
         <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-muted">
           {projects.length === 0 ? t("empty") : t("noMatch")}
         </p>
+      ) : view === "timeline" ? (
+        // The Timeline shows every project that matches the filters (no pages).
+        <ProjectsTimeline projects={visible} names={names} today={today} />
       ) : view === "table" ? (
         <ProjectsTable
           projects={pageItems}
@@ -273,7 +283,7 @@ export function ProjectsView({
         </ul>
       )}
 
-      {pages > 1 && (
+      {pages > 1 && view !== "timeline" && (
         <nav
           aria-label={t("pagesLabel")}
           className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-2"
@@ -478,6 +488,13 @@ function ProjectCard({
           {project.details && (
             <p className="text-sm whitespace-pre-wrap text-muted">{project.details}</p>
           )}
+
+          <Milestones
+            projectId={project.id}
+            milestones={project.milestones}
+            canEdit={canEdit}
+            today={today}
+          />
 
           {/* Tasks hang from the project on a blue line. */}
           {project.tasks.length === 0 ? (
