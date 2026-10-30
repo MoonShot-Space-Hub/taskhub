@@ -38,17 +38,20 @@ type Team = { id: string; name: string }[];
 export function ProjectForms({
   form,
   team,
+  teamId,
   today,
   onClose,
 }: {
   form: FormState;
   team: Team;
+  /** New projects go to this team. */
+  teamId: string;
   today: string;
   onClose: () => void;
 }) {
   if (!form) return null;
   if (form.mode === "project")
-    return <ProjectForm project={form.project} team={team} onClose={onClose} />;
+    return <ProjectForm project={form.project} team={team} teamId={teamId} onClose={onClose} />;
   if (form.mode === "task") {
     return <TaskForm projectId={form.projectId} task={form.task} team={team} onClose={onClose} />;
   }
@@ -164,10 +167,12 @@ function DatesFields({
 function ProjectForm({
   project,
   team,
+  teamId,
   onClose,
 }: {
   project?: Project;
   team: Team;
+  teamId: string;
   onClose: () => void;
 }) {
   const t = useTranslations("projects");
@@ -191,6 +196,7 @@ function ProjectForm({
           run(() =>
             saveProjectAction({
               id: project?.id ?? null,
+              teamId,
               name,
               details,
               ownerId: ownerId || null,

@@ -1,27 +1,37 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import { ProjectsArchive } from "@/components/projects/projects-archive";
 import { ProjectsView } from "@/components/projects/projects-view";
 import { istDate } from "@/lib/dates";
 import { getCurrentEmployee } from "@/lib/session";
+import { cn } from "@/lib/utils";
 import { loadDirectory } from "@/server/directory";
-import { loadProjects } from "@/server/projects";
+import { loadProjects, projectTeamChoices } from "@/server/projects";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("projects"))("title") };
 }
 
-/** Projects (AI Automation): Project → Tasks → Sub tasks (sub tasks are real tasks). */
-export default async function ProjectsPage() {
+/**
+ * Projects for every team (Version 1.4): Project → Tasks → Sub tasks (sub tasks are real
+ * tasks). One team at a time (?team=<slug>): the person's own team first; leaders can
+ * switch. HODs, the Manager and the Admins create and change projects.
+ */
+export default async function ProjectsPage({ searchParams }: PageProps<"/tasks/projects">) {
   const me = await getCurrentEmployee();
   const t = await getTranslations("tasks");
-  const [{ canSee, canEdit, teamId, projects, archived }, { people }] = await Promise.all([
-    loadProjects(me),
-    loadDirectory(),
-  ]);
-  if (!canSee) notFound();
+  const tp = await getTranslations("projects");
+  const { team: slug } = await searchParams;
+  const [choices, { people }] = await Promise.all([projectTeamChoices(me), loadDirectory()]);
+  const current =
+    choices.teams.find((x) => x.slug === slug) ??
+    choices.teams.find((x) => x.id === choices.defaultTeamId);
+  const teamId = current?.id ?? null;
+  const { canSee, canEdit, projects, archived } = await loadProjects(me, teamId);
+
+  // People who can be given work in this team's projects: its members and HODs.
   const team = people
     .filter(
       (p) =>
@@ -42,21 +52,61 @@ export default async function ProjectsPage() {
         <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
         <ListCalendarSwitch current="projects" />
       </div>
-      <ProjectsView
-        projects={projects}
-        canEdit={canEdit}
-        team={team}
-        names={names}
-        today={istDate()}
-        meId={me.id}
-      />
-      <div className="mt-4">
-        <ProjectsArchive
-          items={archived}
-          canEdit={canEdit}
-          canPurge={me.accessLevel === "SUPER_ADMIN"}
-        />
-      </div>
+
+      {choices.teams.length > 1 && (
+        <nav
+          aria-label={tp("teamPicker")}
+          className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0"
+        >
+          {choices.teams.map((x) => (
+            <Link
+              key={x.id}
+              href={`/tasks/projects?team=${x.slug}`}
+              aria-current={x.id === teamId ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 font-semibold whitespace-nowrap",
+                x.id === teamId
+                  ? "border-ink bg-ink text-ink-foreground"
+                  : "border-line bg-surface hover:bg-sunken",
+              )}
+            >
+              {x.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {!canSee || !current ? (
+        <p className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-muted">
+          {tp("noTeam")}
+        </p>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-muted">
+            {canEdit
+              ? tp("teamEditable", { team: current.name })
+              : tp("teamReadOnly", { team: current.name })}
+          </p>
+          <ProjectsView
+            key={current.id}
+            projects={projects}
+            canEdit={canEdit}
+            team={team}
+            teamId={current.id}
+            teamSlug={current.slug}
+            names={names}
+            today={istDate()}
+            meId={me.id}
+          />
+          <div className="mt-4">
+            <ProjectsArchive
+              items={archived}
+              canEdit={canEdit}
+              canPurge={me.accessLevel === "SUPER_ADMIN"}
+            />
+          </div>
+        </>
+      )}
     </>
   );
 }

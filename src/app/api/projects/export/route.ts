@@ -4,7 +4,7 @@ import { workingDaysInclusive } from "@/lib/projects";
 import { getCurrentEmployee } from "@/lib/session";
 import { buildXlsx } from "@/lib/xlsx";
 import { loadDirectory } from "@/server/directory";
-import { loadProjects } from "@/server/projects";
+import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadWorkCalendar } from "@/server/work-calendar";
 
 /**
@@ -12,9 +12,13 @@ import { loadWorkCalendar } from "@/server/work-calendar";
  *   Projects: SR NO · PROJECT · TASKS · OWNER · STATUS · SD · ED · NOD · DATE
  *   Work:     TEAM · DATE · SR NO · PROJECT · TASKS · SUB TASKS · SD · ED · NOD · STATUS · DONE BY
  */
-export async function GET() {
+export async function GET(request: Request) {
   const me = await getCurrentEmployee();
-  const { canSee, teamId, projects } = await loadProjects(me);
+  // ?team=<slug> — the team shown on the Projects page (default: the person's own).
+  const choices = await projectTeamChoices(me);
+  const slug = new URL(request.url).searchParams.get("team");
+  const teamId = choices.teams.find((x) => x.slug === slug)?.id ?? choices.defaultTeamId;
+  const { canSee, projects } = await loadProjects(me, teamId);
   if (!canSee) return new NextResponse(null, { status: 404 });
   const ts = await getTranslations("status");
   const [{ teams, people }, calendar] = await Promise.all([loadDirectory(), loadWorkCalendar()]);

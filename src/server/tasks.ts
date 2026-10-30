@@ -43,6 +43,7 @@ export type TaskError =
   | "blockerRequired"
   | "reasonRequired"
   | "alreadyAsked"
+  | "startAfterEnd"
   | "generic";
 export type TaskResult = { ok: true; id?: string; code?: string } | { ok: false; error: TaskError };
 
@@ -87,13 +88,14 @@ export async function loadTaskFacts(
       details: string;
       priority: Priority;
       repeat: Repeat;
+      startDate: string | null;
     })
   | null
 > {
   const { data } = await db
     .from("tasks")
     .select(
-      "id, code, title, details, priority, repeat, owner_id, created_by, team_id, status, due_date, owner:employees!tasks_owner_id_fkey(access_level)",
+      "id, code, title, details, priority, repeat, owner_id, created_by, team_id, status, due_date, start_date, owner:employees!tasks_owner_id_fkey(access_level)",
     )
     .eq("id", taskId)
     .maybeSingle();
@@ -112,6 +114,7 @@ export async function loadTaskFacts(
     ownerLevel: owner?.access_level ?? "MEMBER",
     status: data.status as TaskStatus,
     dueDate: data.due_date as string,
+    startDate: (data.start_date as string | null) ?? null,
   };
 }
 
@@ -240,6 +243,8 @@ export async function changeStatus(
 
 export const editInput = z.object({
   dueDate: isoDate.optional(),
+  /** Optional start date ("" = none): the calendar shows the task from start to end. */
+  startDate: z.union([isoDate, z.literal("")]).optional(),
   priority: z.enum(PRIORITIES).optional(),
   ownerId: z.uuid().optional(),
   repeat: z.enum(REPEATS).optional(),
@@ -259,10 +264,17 @@ export async function editTask(
   if (!task) return { ok: false, error: "notFound" };
   if (!canManageTask(actor, task)) return { ok: false, error: "notAllowed" };
 
-  const changes: Record<string, string> = {};
+  const changes: Record<string, string | null> = {};
   if (input.dueDate && input.dueDate !== task.dueDate) {
     if (input.dueDate < istDate()) return { ok: false, error: "datePast" };
     changes.due_date = input.dueDate;
+  }
+  if (input.startDate !== undefined) {
+    const start = input.startDate || null;
+    if (start && start > (input.dueDate ?? task.dueDate)) {
+      return { ok: false, error: "startAfterEnd" };
+    }
+    if (start !== task.startDate) changes.start_date = start;
   }
   if (input.priority) changes.priority = input.priority;
   if (input.repeat && input.repeat !== task.repeat) changes.repeat = input.repeat;

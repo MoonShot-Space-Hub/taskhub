@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarDayOf, daysFor, monthStart } from "./calendar-views";
+import { calendarDaysOf, daysFor, monthStart } from "./calendar-views";
 
 describe("calendar views", () => {
   it("day shows one day", () => {
@@ -25,16 +25,36 @@ describe("calendar views", () => {
   });
 });
 
-describe("calendarDayOf", () => {
+describe("calendarDaysOf", () => {
   it("puts a done task on the India day it was finished", () => {
     // 20:00 UTC on 29 Oct is already 30 Oct in India.
     expect(
-      calendarDayOf({ status: "done", dueDate: "2026-11-02", doneAt: "2026-10-29T20:00:00Z" }),
-    ).toBe("2026-10-30");
+      calendarDaysOf({ status: "done", dueDate: "2026-11-02", doneAt: "2026-10-29T20:00:00Z" }),
+    ).toEqual(["2026-10-30"]);
   });
-  it("keeps open tasks on their due date", () => {
-    expect(calendarDayOf({ status: "in_progress", dueDate: "2026-11-02", doneAt: null })).toBe(
+  it("keeps open tasks without a start date on their due date", () => {
+    expect(calendarDaysOf({ status: "in_progress", dueDate: "2026-11-02", doneAt: null })).toEqual([
       "2026-11-02",
-    );
+    ]);
+  });
+  it("shows a task on every day from its start date to its end date", () => {
+    expect(
+      calendarDaysOf({
+        status: "not_started",
+        startDate: "2026-10-30",
+        dueDate: "2026-11-02",
+        doneAt: null,
+      }),
+    ).toEqual(["2026-10-30", "2026-10-31", "2026-11-01", "2026-11-02"]);
+  });
+  it("ignores a start date after the end date", () => {
+    expect(
+      calendarDaysOf({
+        status: "blocked",
+        startDate: "2026-11-05",
+        dueDate: "2026-11-02",
+        doneAt: null,
+      }),
+    ).toEqual(["2026-11-02"]);
   });
 });

@@ -11,7 +11,7 @@ import { dueDateInPeriod } from "@/lib/routine";
 import { getCurrentEmployee } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { isoToIst, istToIso } from "@/lib/when";
-import { VIEWS, calendarDayOf, daysFor, monthStart, type View } from "@/lib/calendar-views";
+import { VIEWS, calendarDaysOf, daysFor, monthStart, type View } from "@/lib/calendar-views";
 import { isWorkingDay } from "@/lib/workdays";
 import { loadMeetings } from "@/server/meetings";
 import { loadMyReminders } from "@/server/reminders";
@@ -42,6 +42,8 @@ type Entry =
       status: Parameters<typeof Stamp>[0]["status"];
       /** Shown on the day it was finished. */
       doneThatDay: boolean;
+      /** Start → end, when the task spans several days. */
+      span: { from: string; to: string } | null;
     }
   | { kind: "reminder"; time: string; id: string; title: string }
   | { kind: "routine"; time: string; id: string; title: string };
@@ -95,15 +97,20 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
   for (const task of tasks.values()) {
     if (task.ownerId !== me.id || task.status === "cancelled") continue;
     const doneThatDay = task.status === "done" && Boolean(task.doneAt);
-    add(calendarDayOf(task), {
-      kind: "task",
-      time: doneThatDay ? isoToIst(task.doneAt!).time : "",
-      id: task.id,
-      title: task.title,
-      code: task.code,
-      status: task.status,
-      doneThatDay,
-    });
+    const onDays = calendarDaysOf(task);
+    const span = onDays.length > 1 ? { from: onDays[0]!, to: onDays[onDays.length - 1]! } : null;
+    for (const day of onDays) {
+      add(day, {
+        kind: "task",
+        time: doneThatDay ? isoToIst(task.doneAt!).time : "",
+        id: task.id,
+        title: task.title,
+        code: task.code,
+        status: task.status,
+        doneThatDay,
+        span,
+      });
+    }
   }
   for (const r of reminders) {
     if (r.employeeId !== me.id || r.dueAt < from || r.dueAt >= to) continue;
@@ -270,7 +277,13 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
                 ) : (
                   <ol className="divide-y divide-line">
                     {list.map((e, i) => (
-                      <EntryRow key={`${e.kind}-${e.id}`} entry={e} number={i + 1} t={t} />
+                      <EntryRow
+                        key={`${e.kind}-${e.id}`}
+                        entry={e}
+                        number={i + 1}
+                        t={t}
+                        shortDay={(d) => fmt(d, { day: "numeric", month: "short" })}
+                      />
                     ))}
                   </ol>
                 )}
@@ -288,10 +301,12 @@ function EntryRow({
   entry: e,
   number,
   t,
+  shortDay,
 }: {
   entry: Entry;
   number: number;
   t: Awaited<ReturnType<typeof getTranslations<"planner">>>;
+  shortDay: (date: string) => string;
 }) {
   return (
     <li className="flex min-h-12 items-center gap-3 px-4 py-2">
@@ -334,7 +349,12 @@ function EntryRow({
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{e.title}</span>
             <span className="block text-xs text-muted">
-              {e.doneThatDay ? t("taskDone") : t("taskDue")} · {e.code}
+              {e.doneThatDay
+                ? t("taskDone")
+                : e.span
+                  ? t("taskSpan", { from: shortDay(e.span.from), to: shortDay(e.span.to) })
+                  : t("taskDue")}{" "}
+              · {e.code}
             </span>
           </span>
           <Stamp status={e.status} />

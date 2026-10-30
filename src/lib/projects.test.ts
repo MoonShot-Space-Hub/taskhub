@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Person } from "./permissions";
-import { canSeeProjects, isProjectsMember, subTaskAction, workingDaysInclusive } from "./projects";
+import {
+  canEditProject,
+  canSeeProject,
+  canSeeProjects,
+  isProjectsMember,
+  subTaskAction,
+  workingDaysInclusive,
+} from "./projects";
 
 const person = (
   accessLevel: Person["accessLevel"],
@@ -17,19 +24,35 @@ const person = (
     leadTeamIds,
   }) as Person;
 
-describe("projects access", () => {
-  it("the AI Automation team edits", () => {
+describe("projects access (projects for every team)", () => {
+  it("the AI Automation team still edits its own projects", () => {
     expect(isProjectsMember(person("MEMBER", ["ai"]), "ai")).toBe(true);
-    expect(isProjectsMember(person("MEMBER", ["content"], ["ai"]), "ai")).toBe(true);
-    expect(isProjectsMember(person("MANAGER", ["management"]), "ai")).toBe(false);
+    expect(canEditProject(person("MEMBER", ["ai"]), "ai", "ai")).toBe(true);
+    expect(canEditProject(person("MEMBER", ["ai"]), "content", "ai")).toBe(false);
   });
-  it("Admins and Super Admin only see; the Manager and others see nothing", () => {
-    expect(canSeeProjects(person("MANAGER", ["management"]), "ai")).toBe(false);
-    expect(canSeeProjects(person("FOUNDER", ["management"]), "ai")).toBe(true);
-    expect(canSeeProjects(person("SUPER_ADMIN", ["management"]), "ai")).toBe(true);
-    expect(canSeeProjects(person("ADMIN", ["admin"]), "ai")).toBe(false);
-    expect(canSeeProjects(person("MEMBER", ["content"]), "ai")).toBe(false);
-    expect(canSeeProjects({ ...person("MEMBER", ["ai"]), active: false }, "ai")).toBe(false);
+  it("HODs edit their own team's projects only", () => {
+    const hod = person("MEMBER", ["content"], ["content"]);
+    expect(canEditProject(hod, "content", "ai")).toBe(true);
+    expect(canEditProject(hod, "sales", "ai")).toBe(false);
+  });
+  it("the Manager, Admins and Super Admin edit every team's projects", () => {
+    for (const level of ["MANAGER", "FOUNDER", "SUPER_ADMIN"] as const) {
+      expect(canEditProject(person(level, ["management"]), "sales", "ai")).toBe(true);
+    }
+  });
+  it("employees and HR Admins do not edit", () => {
+    expect(canEditProject(person("MEMBER", ["content"]), "content", "ai")).toBe(false);
+    expect(canEditProject(person("ADMIN", ["admin"]), "content", "ai")).toBe(false);
+  });
+  it("everyone sees their own teams' projects; leaders see all", () => {
+    expect(canSeeProject(person("MEMBER", ["content"]), "content")).toBe(true);
+    expect(canSeeProject(person("MEMBER", ["content"]), "sales")).toBe(false);
+    expect(canSeeProject(person("ADMIN", ["admin"]), "sales")).toBe(true);
+    expect(canSeeProject(person("MANAGER", ["management"]), "sales")).toBe(true);
+    expect(canSeeProject({ ...person("MEMBER", ["content"]), active: false }, "content")).toBe(
+      false,
+    );
+    expect(canSeeProjects(person("MEMBER", ["content"]))).toBe(true);
   });
 });
 

@@ -38,6 +38,8 @@ export type TaskRow = {
   stepsTotal: number;
   stepsDone: number;
   repeat: Repeat;
+  /** Start date (project sub tasks; optional for other tasks). */
+  startDate?: string | null;
   /** Labels on the task (only filled where a screen shows them). */
   labelIds?: string[];
 };

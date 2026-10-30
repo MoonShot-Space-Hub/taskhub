@@ -69,6 +69,8 @@ export function ProjectsView({
   projects,
   canEdit,
   team,
+  teamId,
+  teamSlug,
   names,
   today,
   meId,
@@ -76,6 +78,9 @@ export function ProjectsView({
   projects: Project[];
   canEdit: boolean;
   team: { id: string; name: string }[];
+  /** The team whose projects these are (new projects go to it). */
+  teamId: string;
+  teamSlug: string;
   names: Record<string, string>;
   today: string;
   meId: string;
@@ -161,7 +166,7 @@ export function ProjectsView({
           </Button>
         )}
         <Button variant="secondary" asChild>
-          <a href="/api/projects/export">
+          <a href={`/api/projects/export?team=${teamSlug}`}>
             <Download /> {t("downloadExcel")}
           </a>
         </Button>
@@ -295,7 +300,13 @@ export function ProjectsView({
         </nav>
       )}
 
-      <ProjectForms form={form} team={team} today={today} onClose={() => setForm(null)} />
+      <ProjectForms
+        form={form}
+        team={team}
+        teamId={teamId}
+        today={today}
+        onClose={() => setForm(null)}
+      />
     </div>
   );
 }

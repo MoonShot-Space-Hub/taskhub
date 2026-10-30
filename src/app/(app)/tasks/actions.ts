@@ -63,6 +63,7 @@ export async function editTaskAction(
   taskId: string,
   input: {
     dueDate?: string;
+    startDate?: string;
     priority?: "low" | "medium" | "high";
     ownerId?: string;
     repeat?: Repeat;
