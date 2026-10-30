@@ -2,6 +2,18 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 1.4 — projects for every team (2026-10-30)
+
+- **Projects for every team:** each project belongs to a team. Everyone sees their own
+  team's projects; the Manager, HR Admins, Admins and the Super Admin see all teams (team
+  picker at the top). The team's HOD, the Manager, the Admins and the Super Admin add and
+  change projects; the AI Automation team keeps working on its own projects as before.
+  All existing projects stay with AI Automation.
+- **Calendar from start to end:** a task with a start date shows on every day from its start
+  date to its end date ("Task 30 Oct → 2 Nov"). Project sub tasks already have both dates;
+  any other task can get an optional **Start date** in "Change date" (recorded in history).
+- The Projects Excel export follows the team shown.
+
 ## Version 1.3 — search and Inbox (2026-10-30)
 
 - **Search:** Ctrl + K (⌘K on Mac) anywhere, the search box in the side menu, or the 🔍

@@ -28,6 +28,11 @@
   (`src/server/search.ts`, session client so RLS decides) behind `SearchProvider`
   (Ctrl + K); Inbox = `/notifications` with `?show=` filters (`src/lib/inbox.ts`); "reply"
   alerts are now stored; side menu groups in `bottom-nav.tsx` (`SIDE_GROUPS`).
+- **Version 1.4** (branch `v1.4-projects-for-all`, migration 3400): `projects.team_id`;
+  `can_see_project_for(employee, team)` (RLS) = `canSeeProject`; writers =
+  `canEditProject` (Super Admin, Admins, Manager, the team's HOD, + AI Automation members on
+  their own team's projects); the page shows one team (`?team=`, `projectTeamChoices`).
+  Calendar: `calendarDaysOf` spreads open tasks from `start_date` to `due_date`.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
