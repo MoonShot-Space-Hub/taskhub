@@ -3,12 +3,10 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { canSeeProjects } from "@/lib/projects";
 import { getCurrentEmployee } from "@/lib/session";
-import { createSessionClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
 /**
- * Tasks tab: List | Board | Table | Calendar | History (| Projects for the AI Automation
- * team and leaders). `query` keeps the task filters when switching List / Board / Table.
+ * Tasks tab: List | Board | Table | Calendar | History | Projects. `query` keeps the task filters when switching List / Board / Table.
  */
 export async function ListCalendarSwitch({
   current,
@@ -19,17 +17,8 @@ export async function ListCalendarSwitch({
 }) {
   const t = await getTranslations("planner");
   const me = await getCurrentEmployee();
-  const { data: setting } = await (
-    await createSessionClient()
-  )
-    .from("app_settings")
-    .select("value")
-    .eq("key", "projects_team")
-    .maybeSingle();
-  const showProjects = canSeeProjects(
-    me,
-    typeof setting?.value === "string" ? setting.value : null,
-  );
+  // Version 1.4: everyone has Projects (their own teams' projects).
+  const showProjects = canSeeProjects(me);
 
   const item = (key: typeof current, href: string, Icon: typeof List) => (
     <Link

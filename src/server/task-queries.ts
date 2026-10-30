@@ -9,7 +9,7 @@ import type { Repeat } from "@/lib/tasks/repeat";
 /** Reads go through the signed-in person's session: Row Level Security decides. */
 
 export const TASK_COLUMNS =
-  "id, code, title, owner_id, created_by, team_id, due_date, priority, status, progress, blocker, done_at, created_at, last_update_at, steps_total, steps_done, repeat";
+  "id, code, title, owner_id, created_by, team_id, due_date, priority, status, progress, blocker, done_at, created_at, last_update_at, steps_total, steps_done, repeat, start_date";
 
 type DbTask = {
   id: string;
@@ -29,6 +29,7 @@ type DbTask = {
   steps_total: number;
   steps_done: number;
   repeat: Repeat;
+  start_date: string | null;
 };
 
 export function toTaskRow(r: DbTask): TaskRow {
@@ -50,6 +51,7 @@ export function toTaskRow(r: DbTask): TaskRow {
     stepsTotal: r.steps_total,
     stepsDone: r.steps_done,
     repeat: r.repeat,
+    startDate: r.start_date,
   };
 }
 

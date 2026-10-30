@@ -308,6 +308,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
         {panel === "edit" && (
           <EditPanel
             dueDate={task.dueDate}
+            startDate={task.startDate ?? ""}
             priority={task.priority}
             ownerId={task.ownerId}
             repeat={task.repeat}
@@ -397,7 +398,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
     if (value === null || value === "") return "—";
     if (field === "owner_id" || field === "team_id")
       return field === "owner_id" ? person(value) : (names.teams[value] ?? "—");
-    if (field === "due_date") return date(value);
+    if (field === "due_date" || field === "start_date") return date(value);
     if (field === "priority") return tp(value as Priority);
     if (field === "repeat") return tr(value as Repeat);
     return value;
@@ -460,6 +461,7 @@ function MoreTimePanel({
 
 function EditPanel({
   dueDate,
+  startDate,
   priority,
   ownerId,
   repeat,
@@ -467,17 +469,24 @@ function EditPanel({
   onSave,
 }: {
   dueDate: string;
+  startDate: string;
   priority: Priority;
   ownerId: string;
   repeat: Repeat;
   pending: boolean;
-  onSave: (input: { dueDate: string; priority: Priority; ownerId: string; repeat: Repeat }) => void;
+  onSave: (input: {
+    dueDate: string;
+    startDate: string;
+    priority: Priority;
+    ownerId: string;
+    repeat: Repeat;
+  }) => void;
 }) {
   const t = useTranslations("taskSheet");
   const tp = useTranslations("priority");
   const tr = useTranslations("repeat");
   const { names } = useTaskSheet();
-  const [form, setForm] = useState({ dueDate, priority, ownerId, repeat });
+  const [form, setForm] = useState({ dueDate, startDate, priority, ownerId, repeat });
   const [people, setPeople] = useState<{ id: string; name: string }[] | null>(null);
   useEffect(() => {
     assignablePeopleAction().then(setPeople);
@@ -485,6 +494,16 @@ function EditPanel({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line p-3">
+      <label className="flex flex-col gap-1 font-medium">
+        {t("startDate")}
+        <Input
+          type="date"
+          max={form.dueDate}
+          value={form.startDate}
+          onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+        />
+        <span className="text-sm font-normal text-muted">{t("startDateHint")}</span>
+      </label>
       <label className="flex flex-col gap-1 font-medium">
         {t("changeDate")}
         <Input

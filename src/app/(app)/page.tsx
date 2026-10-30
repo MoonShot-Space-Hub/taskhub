@@ -31,7 +31,7 @@ import { istToIso } from "@/lib/when";
 import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
 import { loadMeetings } from "@/server/meetings";
 import { loadMyLinks, loadMyNotes } from "@/server/notes";
-import { loadProjects } from "@/server/projects";
+import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadMyRoutine, loadTeamRoutine, type PersonRoutine } from "@/server/routine-queries";
 import {
@@ -98,7 +98,8 @@ export default async function HomePage() {
     supabase.from("app_settings").select("value").eq("key", "tools_team").maybeSingle(),
     loadMyNotes(),
     loadMyLinks(),
-    loadProjects(me),
+    // Projects card: the person's own team's projects (Version 1.4).
+    projectTeamChoices(me).then((c) => loadProjects(me, c.defaultTeamId)),
   ]);
   const approverId = (approver.data as string | null) ?? null;
 
@@ -255,7 +256,9 @@ export default async function HomePage() {
           meId={me.id}
         />
         <NotesCard notes={notes} links={links} />
-        {projectsData.canSee && <ProjectsCard projects={projectsData.projects} today={today} />}
+        {projectsData.canSee && projectsData.projects.length > 0 && (
+          <ProjectsCard projects={projectsData.projects} today={today} />
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">

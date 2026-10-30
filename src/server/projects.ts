@@ -2,19 +2,21 @@ import "server-only";
 import { z } from "zod";
 import { istDate } from "@/lib/dates";
 import { taskLink } from "@/lib/notifications";
-import { canSeeProjects, isProjectsMember, subTaskAction } from "@/lib/projects";
+import { canAssignTo } from "@/lib/permissions";
+import { canEditProject, canSeeProject, isProjectsMember, subTaskAction } from "@/lib/projects";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { loadDirectory } from "./directory";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { changeStatus } from "./tasks";
 
 /**
- * Projects (AI Automation): Project → Tasks → Sub tasks. Sub tasks are real tasks
- * (tasks.project_task_id), so they show in the person's Tasks tab, get reminders and
- * "Mark done" updates the project. Only the projects team writes; Admins
- * and the Super Admin can read. Writes: zod → rules → service-role client (actor header).
+ * Projects for every team (Version 1.4): Project → Tasks → Sub tasks. Sub tasks are real
+ * tasks (tasks.project_task_id), so they show in the person's Tasks tab, get reminders
+ * and "Mark done" updates the project. Each project belongs to a team; who may change it
+ * is canEditProject (src/lib/projects.ts). Writes: zod → rules → service-role client.
  */
 
 export type ProjectError =
@@ -23,6 +25,7 @@ export type ProjectError =
   | "titleRequired"
   | "personRequired"
   | "dates"
+  | "teamRequired"
   | "blockerRequired"
   | "statusNotAllowed"
   | "taskNotAllowed"
@@ -44,18 +47,53 @@ export async function projectsTeamId(db: Db): Promise<string | null> {
   return typeof data?.value === "string" && uuid.safeParse(data.value).success ? data.value : null;
 }
 
-/** The actor may write, and every named person is in the projects team. */
-async function check(db: Db, actor: CurrentEmployee, people: (string | null)[]) {
-  const teamId = await projectsTeamId(db);
-  if (!isProjectsMember(actor, teamId)) return { ok: false as const, error: "notAllowed" as const };
+/**
+ * The actor may change this team's projects, and may give work to every named person
+ * (the normal "assign to" rule; in the AI Automation team its members still give work
+ * to each other, as before).
+ */
+async function check(
+  db: Db,
+  actor: CurrentEmployee,
+  teamId: string | null,
+  people: (string | null)[],
+) {
+  const firstTeam = await projectsTeamId(db);
+  if (!teamId || !canEditProject(actor, teamId, firstTeam)) {
+    return { ok: false as const, error: "notAllowed" as const };
+  }
   const ids = people.filter((x): x is string => Boolean(x));
   if (ids.length) {
     const facts = await loadPeopleFacts(db, ids);
-    if (ids.some((id) => !facts.get(id) || !isProjectsMember(facts.get(id)!, teamId))) {
-      return { ok: false as const, error: "personRequired" as const };
-    }
+    const asBefore = teamId === firstTeam && isProjectsMember(actor, firstTeam);
+    const ok = (id: string) => {
+      const person = facts.get(id);
+      if (!person) return false;
+      return canAssignTo(actor, person) || (asBefore && isProjectsMember(person, firstTeam));
+    };
+    if (!ids.every(ok)) return { ok: false as const, error: "personRequired" as const };
   }
-  return { ok: true as const, teamId: teamId! };
+  return { ok: true as const, teamId };
+}
+
+/** The team of a project (null when it does not exist). */
+async function teamOfProject(db: Db, projectId: string): Promise<string | null> {
+  const { data } = await db
+    .from("projects")
+    .select("team_id")
+    .eq("id", projectId)
+    .maybeSingle<{ team_id: string | null }>();
+  return data?.team_id ?? null;
+}
+
+/** The team of a project task (through its project). */
+async function teamOfProjectTask(db: Db, projectTaskId: string): Promise<string | null> {
+  const { data } = await db
+    .from("project_tasks")
+    .select("project:projects!inner(team_id)")
+    .eq("id", projectTaskId)
+    .maybeSingle<{ project: { team_id: string | null } }>();
+  return data?.project.team_id ?? null;
 }
 
 function fail(what: string, message?: string): { ok: false; error: ProjectError } {
@@ -74,6 +112,8 @@ function firstError(error: z.ZodError): ProjectError {
 
 export const projectInput = z.object({
   id: uuid.nullable().default(null),
+  /** The team for a new project (an existing project keeps its team). */
+  teamId: uuid.nullable().default(null),
   name: z.string().trim().min(1, "titleRequired").max(200),
   details: z.string().trim().max(2000).default(""),
   ownerId: uuid.nullable().default(null),
@@ -94,7 +134,9 @@ export async function saveProject(
   const input = parsed.data;
   if (!datesOk(input)) return { ok: false, error: "dates" };
   const db = createServiceClient(actor.id);
-  const allowed = await check(db, actor, [input.ownerId]);
+  const teamId = input.id ? await teamOfProject(db, input.id) : input.teamId;
+  if (!input.id && !teamId) return { ok: false, error: "teamRequired" };
+  const allowed = await check(db, actor, teamId, [input.ownerId]);
   if (!allowed.ok) return allowed;
   const row = {
     name: input.name,
@@ -114,7 +156,7 @@ export async function saveProject(
         .maybeSingle<{ id: string }>()
     : await db
         .from("projects")
-        .insert({ ...row, created_by: actor.id })
+        .insert({ ...row, team_id: allowed.teamId, created_by: actor.id })
         .select("id")
         .single<{ id: string }>();
   if (error) return fail("save project", error.message);
@@ -128,7 +170,7 @@ export async function archiveProject(
 ): Promise<ProjectResult> {
   if (!uuid.safeParse(projectId).success) return { ok: false, error: "notFound" };
   const db = createServiceClient(actor.id);
-  const allowed = await check(db, actor, []);
+  const allowed = await check(db, actor, await teamOfProject(db, projectId), []);
   if (!allowed.ok) return allowed;
   const { data } = await db
     .from("projects")
@@ -161,7 +203,7 @@ export async function saveProjectTask(
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const input = parsed.data;
   const db = createServiceClient(actor.id);
-  const allowed = await check(db, actor, [input.ownerId]);
+  const allowed = await check(db, actor, await teamOfProject(db, input.projectId), [input.ownerId]);
   if (!allowed.ok) return allowed;
   const { data: project } = await db
     .from("projects")
@@ -208,7 +250,7 @@ export async function archiveProjectTask(
 ): Promise<ProjectResult> {
   if (!uuid.safeParse(id).success) return { ok: false, error: "notFound" };
   const db = createServiceClient(actor.id);
-  const allowed = await check(db, actor, []);
+  const allowed = await check(db, actor, await teamOfProjectTask(db, id), []);
   if (!allowed.ok) return allowed;
   const { data } = await db
     .from("project_tasks")
@@ -244,7 +286,9 @@ export async function saveSubTask(
   const input = parsed.data;
   if (input.endDate < input.startDate) return { ok: false, error: "dates" };
   const db = createServiceClient(actor.id);
-  const allowed = await check(db, actor, [input.ownerId]);
+  const allowed = await check(db, actor, await teamOfProjectTask(db, input.projectTaskId), [
+    input.ownerId,
+  ]);
   if (!allowed.ok) return allowed;
 
   const { data: parent } = await db
@@ -333,7 +377,8 @@ export async function restoreProjectItem(
 ): Promise<ProjectResult> {
   if (!uuid.safeParse(id).success) return { ok: false, error: "notFound" };
   const db = createServiceClient(actor.id);
-  const allowed = await check(db, actor, []);
+  const team = level === "project" ? await teamOfProject(db, id) : await teamOfProjectTask(db, id);
+  const allowed = await check(db, actor, team, []);
   if (!allowed.ok) return allowed;
   const { data } = await db
     .from(level === "project" ? "projects" : "project_tasks")
@@ -360,7 +405,8 @@ export async function setProjectStatus(
   // Sub tasks are real tasks: the person's own task rules apply, not project membership.
   if (level === "sub") return setSubTaskStatus(actor, id, status, blocker);
   const db = createServiceClient(actor.id);
-  const allowed = await check(db, actor, []);
+  const team = level === "project" ? await teamOfProject(db, id) : await teamOfProjectTask(db, id);
+  const allowed = await check(db, actor, team, []);
   if (!allowed.ok) return allowed;
   const query =
     level === "project"
@@ -447,18 +493,24 @@ export type ArchivedProjectItem = {
   archivedAt: string;
 };
 
-export async function loadProjects(me: CurrentEmployee): Promise<{
+/**
+ * One team's projects (the page shows one team at a time). The service client reads,
+ * so canSeeProject decides first: the same rule as can_see_project_for in the database.
+ */
+export async function loadProjects(
+  me: CurrentEmployee,
+  teamId: string | null,
+): Promise<{
   canSee: boolean;
   canEdit: boolean;
-  teamId: string | null;
   projects: Project[];
   archived: ArchivedProjectItem[];
 }> {
   const db = createServiceClient(me.id);
-  const teamId = await projectsTeamId(db);
-  if (!canSeeProjects(me, teamId)) {
-    return { canSee: false, canEdit: false, teamId, projects: [], archived: [] };
+  if (!teamId || !canSeeProject(me, teamId)) {
+    return { canSee: false, canEdit: false, projects: [], archived: [] };
   }
+  const firstTeam = await projectsTeamId(db);
 
   const [
     { data: projects },
@@ -470,11 +522,15 @@ export async function loadProjects(me: CurrentEmployee): Promise<{
     db
       .from("projects")
       .select("id, sr_no, name, details, owner_id, status, start_date, end_date, created_at")
+      .eq("team_id", teamId)
       .is("archived_at", null)
       .order("sr_no"),
     db
       .from("project_tasks")
-      .select("id, project_id, title, owner_id, status, position, start_date, end_date, created_at")
+      .select(
+        "id, project_id, title, owner_id, status, position, start_date, end_date, created_at, project:projects!inner(team_id)",
+      )
+      .eq("project.team_id", teamId)
       .is("archived_at", null)
       .order("position"),
     fetchAll((from, to) =>
@@ -492,22 +548,23 @@ export async function loadProjects(me: CurrentEmployee): Promise<{
     db
       .from("projects")
       .select("id, sr_no, name, archived_at")
+      .eq("team_id", teamId)
       .not("archived_at", "is", null)
       .order("archived_at", { ascending: false })
       .limit(500),
     db
       .from("project_tasks")
-      .select("id, title, archived_at, project:projects!inner(name, archived_at)")
+      .select("id, title, archived_at, project:projects!inner(name, archived_at, team_id)")
       .not("archived_at", "is", null)
       .is("project.archived_at", null)
+      .eq("project.team_id", teamId)
       .order("archived_at", { ascending: false })
       .limit(500),
   ]);
 
   return {
     canSee: true,
-    canEdit: isProjectsMember(me, teamId),
-    teamId,
+    canEdit: canEditProject(me, teamId, firstTeam),
     archived: [
       ...(oldProjects ?? []).map((p) => ({
         level: "project" as const,
@@ -561,4 +618,28 @@ export async function loadProjects(me: CurrentEmployee): Promise<{
         })),
     })),
   };
+}
+
+/**
+ * Teams whose projects this person may open, and the one to show first: their own
+ * team (or the team they lead), else the AI Automation team, else the first one.
+ */
+export async function projectTeamChoices(me: CurrentEmployee): Promise<{
+  teams: { id: string; slug: string; name: string; canEdit: boolean }[];
+  defaultTeamId: string | null;
+}> {
+  const db = createServiceClient(me.id);
+  const [{ teams }, firstTeam] = await Promise.all([loadDirectory(), projectsTeamId(db)]);
+  const visible = teams
+    .filter((t) => !t.isHidden && canSeeProject(me, t.id))
+    .map((t) => ({
+      id: t.id,
+      slug: t.slug,
+      name: t.name,
+      canEdit: canEditProject(me, t.id, firstTeam),
+    }));
+  const preferred = [...me.leadTeamIds, me.mainTeamId, ...me.teamIds, firstTeam];
+  const defaultTeamId =
+    preferred.find((id) => id && visible.some((t) => t.id === id)) ?? visible[0]?.id ?? null;
+  return { teams: visible, defaultTeamId };
 }

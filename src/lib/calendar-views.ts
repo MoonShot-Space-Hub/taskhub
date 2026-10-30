@@ -28,9 +28,22 @@ export function daysFor(view: View, date: string) {
 }
 
 /**
- * The calendar day a task sits on: the India day it was finished for done tasks
- * (so the calendar shows what was done that day), otherwise its due date.
+ * The calendar days a task shows on (owner, 2026-10-30):
+ * - done → the India day it was finished (what was done that day);
+ * - open with a start date → every day from the start date to the end (due) date;
+ * - otherwise → its due date.
  */
-export function calendarDayOf(task: { status: string; dueDate: string; doneAt: string | null }) {
-  return task.status === "done" && task.doneAt ? istDate(new Date(task.doneAt)) : task.dueDate;
+export function calendarDaysOf(task: {
+  status: string;
+  dueDate: string;
+  doneAt: string | null;
+  startDate?: string | null;
+}): string[] {
+  if (task.status === "done" && task.doneAt) return [istDate(new Date(task.doneAt))];
+  const start = task.startDate;
+  if (!start || start >= task.dueDate) return [task.dueDate];
+  const days: string[] = [];
+  // At most a year, so a mistyped start date cannot fill the calendar forever.
+  for (let d = start; d <= task.dueDate && days.length < 366; d = addDays(d, 1)) days.push(d);
+  return days;
 }
