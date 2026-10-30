@@ -2,6 +2,23 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 1.7 — team trackers (2026-10-30)
+
+- **Team trackers** (side menu → Trackers; on phones a card on Home): each team's work from
+  start to finish, as a Board (drag a card to the next column) or a Table.
+  - **Content:** Idea → Script → Script approval → Shoot → Editing → Thumbnail → Caption →
+    Final approval → Scheduled → Published, with platform, account, type, publish date, link.
+  - **Sales leads:** New lead → Contacted → Interested → Follow-up → Hot lead → Payment
+    pending → Converted / Not interested, with phone, city, source, product, deal value (₹),
+    next follow-up, reason.
+  - **Student support:** Open → Working on it → Waiting for student → Solved, with student,
+    contact, category (Login, Payment, Course access, Technical, Other), came by, priority.
+- The team (members + HOD) and leaders see and use their tracker; other teams don't.
+- Giving an item to someone sends them an alert (Inbox → Given to me).
+- Every change is kept in the item's history; items are archived, never deleted.
+- **Set up:** the HOD, the Manager and the Admins can rename columns, add or remove columns
+  (not ones that still have items), and change the boxes people fill.
+
 ## Version 1.4.1 — Timeline and milestones (2026-10-30)
 
 - **Timeline:** Projects → Timeline shows every project, its tasks and sub tasks as bars

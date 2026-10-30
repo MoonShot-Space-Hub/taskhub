@@ -37,6 +37,7 @@ export const ALERT_KINDS = [
   "tool_renewal_1d",
   "tool_renewal_evening",
   "tool_renewal_today",
+  "tracker_assigned",
   "test",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];

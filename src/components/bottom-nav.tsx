@@ -6,6 +6,7 @@ import {
   CheckSquare,
   House,
   Inbox,
+  KanbanSquare,
   MessageCircle,
   NotebookPen,
   UserRound,
@@ -99,6 +100,7 @@ const SIDE_GROUPS = [
       { href: "/tasks", key: "tasks", Icon: CheckSquare },
       { href: "/notifications", key: "inbox", Icon: Inbox },
       { href: "/tasks/calendar", key: "calendar", Icon: CalendarDays },
+      { href: "/trackers", key: "trackers", Icon: KanbanSquare },
     ],
   },
   { key: "talk", items: [{ href: "/messages", key: "messages", Icon: MessageCircle }] },
@@ -125,6 +127,8 @@ function useSideActive() {
         return under("/notifications");
       case "calendar":
         return under("/tasks/calendar") || under("/me/calendar");
+      case "trackers":
+        return under("/trackers");
       case "messages":
         return under("/messages");
       case "notes":

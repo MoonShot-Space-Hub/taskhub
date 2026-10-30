@@ -37,6 +37,11 @@
   `ProjectsTimeline` + `src/lib/timeline.ts` (max 180 days shown); `project_milestones`
   (removed_at, RLS via `can_see_project_for`, writes via `check()` in projects.ts);
   `purge_project` also removes milestones.
+- **Version 1.7** (branch `v1.7-trackers`, migration 3600): `trackers` (stages + fields as
+  JSON, `stagesSchema`/`fieldsSchema` in `src/lib/trackers.ts`), `tracker_items` (`values`
+  JSON cleaned by `cleanValues`), `tracker_item_history` (trigger). Access =
+  `can_use_tracker_for` / `canUseTracker`; set up = `canSetUpTracker`. Started from the V2
+  brief because the tracker form had no answers.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

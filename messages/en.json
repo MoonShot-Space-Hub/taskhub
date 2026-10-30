@@ -41,7 +41,8 @@
       "talk": "Talk",
       "knowledge": "Knowledge",
       "you": "You"
-    }
+    },
+    "trackers": "Trackers"
   },
   "search": {
     "title": "Search",
@@ -573,7 +574,9 @@
     "toolRequests": "{count, plural, one {# login request is waiting for you} other {# login requests are waiting for you}}",
     "toolRequestsGo": "Answer",
     "sopsTitle": "SOPs",
-    "sopsHint": "How we do things, by department"
+    "sopsHint": "How we do things, by department",
+    "trackersTitle": "Team trackers",
+    "trackersHint": "Content, sales leads, student support"
   },
   "alerts": {
     "title": "Inbox",
@@ -625,6 +628,10 @@
     "task_assigned": {
       "title": "New task from {from}",
       "body": "{task} · by {date}"
+    },
+    "tracker_assigned": {
+      "title": "{from} gave you work in {team}",
+      "body": "{task}"
     },
     "due_changed": {
       "title": "Due date changed",
@@ -1697,5 +1704,98 @@
     "makeNormal": "Back to normal",
     "cancel": "Cancel",
     "saved": "Saved"
+  },
+  "trackers": {
+    "title": "Team trackers",
+    "intro": "Your team's work from start to finish: content, sales leads, student support.",
+    "none": "Your team has no tracker yet. Ask your HOD.",
+    "openCount": "{count, plural, one {# open} other {# open}}",
+    "mineCount": "{count, plural, one {# mine} other {# mine}}",
+    "allTrackers": "All trackers",
+    "add": "New {item}",
+    "addHere": "Add here",
+    "setUp": "Set up",
+    "setUpHint": "Change the columns and the boxes people fill. Old items keep their answers.",
+    "view": "View",
+    "views": {
+      "board": "Board",
+      "table": "Table"
+    },
+    "whose": "Whose",
+    "mine": "Mine",
+    "everyone": "Everyone",
+    "search": "Search",
+    "boardHint": "Drag a card to another column to move it.",
+    "more": "{count} more (see Table)",
+    "empty": "Nothing here yet.",
+    "titleField": "Title",
+    "stage": "Column",
+    "who": "Who",
+    "nobody": "Nobody yet",
+    "due": "By when",
+    "late": "Late",
+    "open": "Open",
+    "save": "Save",
+    "saved": "Saved",
+    "history": "History",
+    "loading": "Loading…",
+    "manual": "Manual change",
+    "historyCreated": "added it",
+    "historyArchived": "archived it",
+    "historyRestored": "brought it back",
+    "historyChanged": "changed {field}: {from} → {to}",
+    "historyFields": {
+      "title": "the title",
+      "stage": "the column",
+      "owner_id": "who",
+      "due_date": "the date",
+      "created": "created",
+      "archived": "archived"
+    },
+    "archive": "Archive",
+    "archived": "Archived",
+    "archiveConfirm": "Archive this? It leaves the board and stays in the history.",
+    "trackerName": "Tracker name",
+    "columns": "Columns",
+    "columnName": "Column name",
+    "columnKind": "Column kind",
+    "kinds": {
+      "open": "Still working",
+      "won": "Finished (done)",
+      "lost": "Finished (lost)"
+    },
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeColumn": "Remove column: {name}",
+    "newColumn": "New column",
+    "addColumn": "Add column",
+    "boxes": "Boxes people fill",
+    "boxName": "Box name",
+    "boxType": "Box type",
+    "types": {
+      "text": "Text",
+      "number": "Number",
+      "money": "Money (₹)",
+      "date": "Date",
+      "choice": "Pick from a list",
+      "link": "Link",
+      "phone": "Phone / email"
+    },
+    "removeBox": "Remove box: {name}",
+    "newBox": "New box",
+    "addBox": "Add box",
+    "choices": "Choices",
+    "choicesHint": "One choice per line",
+    "errors": {
+      "notAllowed": "You can't change this tracker.",
+      "notFound": "Not found. It may have been archived.",
+      "titleRequired": "Please write a title.",
+      "stageInvalid": "That column can't be used. A column that still has items can't be removed.",
+      "personInvalid": "You can't give work to this person here.",
+      "valueInvalid": "Please check the boxes.",
+      "valueInvalidBox": "Please check \"{box}\".",
+      "setupInvalid": "Please check the names: every column and box needs a name, and lists need choices.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

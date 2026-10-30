@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, KeyRound, MessageCircle } from "lucide-react";
+import { BookOpen, ChevronRight, KanbanSquare, KeyRound, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
@@ -244,6 +244,20 @@ export default async function HomePage() {
         <span className="min-w-0 flex-1">
           <span className="block font-bold">{d("sopsTitle")}</span>
           <span className="block text-sm text-muted">{d("sopsHint")}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+      </Link>
+
+      <Link
+        href="/trackers"
+        className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken lg:hidden"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
+          <KanbanSquare className="size-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{d("trackersTitle")}</span>
+          <span className="block text-sm text-muted">{d("trackersHint")}</span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
       </Link>
