@@ -10,7 +10,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
 import { loadDirectory } from "./directory";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
-import { cleanFlow, type WorkFlow } from "@/lib/work-flow";
+import { cleanFlow, hasFlow, type WorkFlow } from "@/lib/work-flow";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { changeStatus } from "./tasks";
@@ -160,8 +160,9 @@ export async function saveProject(
     status: input.status,
     start_date: input.startDate,
     end_date: input.endDate,
-    sop_id: input.sopId,
-    flow: cleanFlow(input.flow),
+    // Only sent when used, so saving works even before migration 3900 is applied.
+    ...(input.sopId ? { sop_id: input.sopId } : {}),
+    ...(hasFlow(cleanFlow(input.flow)) ? { flow: cleanFlow(input.flow) } : {}),
   };
   const { data, error } = input.id
     ? await db
@@ -549,14 +550,7 @@ export async function loadProjects(
     { data: oldTasks },
     { data: milestones },
   ] = await Promise.all([
-    db
-      .from("projects")
-      .select(
-        "id, sr_no, name, details, owner_id, status, start_date, end_date, created_at, sop_id, flow",
-      )
-      .eq("team_id", teamId)
-      .is("archived_at", null)
-      .order("sr_no"),
+    loadTeamProjects(db, teamId),
     db
       .from("project_tasks")
       .select(
@@ -631,8 +625,8 @@ export async function loadProjects(
       startDate: p.start_date as string | null,
       endDate: p.end_date as string | null,
       createdAt: p.created_at as string,
-      sopId: (p.sop_id as string | null) ?? null,
-      flow: cleanFlow(p.flow),
+      sopId: ((p as { sop_id?: string | null }).sop_id as string | null) ?? null,
+      flow: cleanFlow((p as { flow?: unknown }).flow),
       milestones: (milestones ?? [])
         .filter((m) => m.project_id === p.id)
         .map((m) => ({
@@ -878,4 +872,26 @@ export async function loadProjectTaskChoices(
       team: teams.find((x) => x.id === project.team_id)?.name ?? "",
     };
   });
+}
+
+const PROJECT_COLUMNS =
+  "id, sr_no, name, details, owner_id, status, start_date, end_date, created_at";
+
+/**
+ * A team's open projects. Reads the optional SOP / way-of-working columns too, but if
+ * the database does not have them yet (migration not applied), still returns every
+ * project without them — projects must never disappear because of a newer field.
+ */
+async function loadTeamProjects(db: Db, teamId: string) {
+  const base = () =>
+    db.from("projects").select(PROJECT_COLUMNS).eq("team_id", teamId).is("archived_at", null);
+  const full = await db
+    .from("projects")
+    .select(`${PROJECT_COLUMNS}, sop_id, flow`)
+    .eq("team_id", teamId)
+    .is("archived_at", null)
+    .order("sr_no");
+  if (!full.error) return full;
+  console.error("Projects: reading without the newer columns:", full.error.message);
+  return base().order("sr_no");
 }
