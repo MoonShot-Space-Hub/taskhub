@@ -425,12 +425,21 @@
     "created": "Task {code} added.",
     "repeat": "Repeat",
     "repeatHint": "When it is marked done, the next one appears by itself.",
-    "partOfProject": "Part of a project? (optional)",
-    "projectTask": "Project › task",
-    "noProject": "No — normal work",
     "startDate": "Start date",
-    "projectHint": "It becomes a sub task in that project and shows on the calendar from the start date to \"By when\".",
-    "createdInProject": "Added to the project"
+    "projectHint": "A sub task under that main task. It shows in the person's Tasks and on the calendar from the start date to \"By when\".",
+    "createdInProject": "Added to the project",
+    "kind": "What kind of work?",
+    "kinds": {
+      "general": "General work",
+      "project": "Project work"
+    },
+    "project": "Project",
+    "pickProject": "Please choose a project.",
+    "addTo": "Add as",
+    "subTaskUnder": "Sub task under: {task}",
+    "newMainTask": "+ New main task in this project",
+    "newMainHint": "A new main task in the project, from the start date to \"By when\". You can add sub tasks to it later.",
+    "createdMainTask": "Main task added to the project"
   },
   "taskSheet": {
     "loading": "Loading the task…",

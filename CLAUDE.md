@@ -63,6 +63,9 @@
 - **Version 2.2** (branch `v2.2-project-flow`, migration 3900): `projects.sop_id` (optional
   SOP to follow) + `projects.flow` (JSON, optional Goal / Plan / Select tool / Execute /
   Verify / Deliver; `src/lib/work-flow.ts` `cleanFlow`). SOPs no longer have stages.
+- **Version 2.3** (branch `v2.3-add-task-project`, no DB change): Add task → General work /
+  Project work (`loadProjectChoices`: projects I may change + open main tasks) → new sub
+  task (`saveSubTask`) or new main task (`saveProjectTask`).
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
