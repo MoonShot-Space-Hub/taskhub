@@ -1547,6 +1547,27 @@
     "restored": "SOP restored",
     "sopTitle": "Title",
     "steps": "Steps",
+    "flowTitle": "Our way of working",
+    "flowIntro": "Every SOP follows these six steps, in this order.",
+    "stages": {
+      "goal": "Goal",
+      "plan": "Plan",
+      "tool": "Select tool",
+      "execute": "Execute",
+      "verify": "Verify",
+      "deliver": "Deliver"
+    },
+    "stageHints": {
+      "goal": "What should be achieved, and by when?",
+      "plan": "The steps, who does what, and the order.",
+      "tool": "Which tools or apps to use (e.g. Canva, CapCut, Sheets).",
+      "execute": "How to do the work, step by step.",
+      "verify": "How to check it is right before handing over.",
+      "deliver": "Where it goes and who gets it."
+    },
+    "stageEmpty": "Not written yet.",
+    "notes": "Other notes (optional)",
+    "notesPlaceholder": "Anything that does not fit a step",
     "stepsPlaceholder": "1. …\n2. …\n3. …",
     "link": "Link (Google Doc, video…)",
     "pdf": "PDF (up to 15 MB)",
