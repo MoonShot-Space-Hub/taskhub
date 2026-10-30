@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { LabelChip } from "@/components/tasks/label-chip";
+import { LabelsProvider } from "@/components/tasks/labels-context";
+import { SavedViews } from "@/components/tasks/saved-views";
 import { TaskBoard } from "@/components/tasks/task-board";
 import { AddTaskButton, TaskGroups } from "@/components/tasks/task-list";
 import { TaskTable } from "@/components/tasks/task-table";
@@ -9,10 +12,15 @@ import { istDate } from "@/lib/dates";
 import { effectiveLevel, hasCompanyView } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { SHOW_FILTERS, groupTasks, matchesShow, type ShowFilter } from "@/lib/tasks/model";
-import { LAYOUTS, boardTasks } from "@/lib/tasks/views";
+import { LAYOUTS, boardTasks, cleanViewQuery } from "@/lib/tasks/views";
 import { cn } from "@/lib/utils";
 import { loadDirectory } from "@/server/directory";
-import { loadVisibleTasks } from "@/server/task-queries";
+import {
+  loadLabels,
+  loadSavedViews,
+  loadTaskLabelIds,
+  loadVisibleTasks,
+} from "@/server/task-queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("tasks"))("title") };
@@ -22,7 +30,7 @@ type View = "mine" | "team" | "all";
 
 /**
  * Tasks: Mine / My team / All (by access) · chips Open · Overdue · Blocked · Finished ·
- * team filter · shown as a grouped list, a Board or a Table (`layout`). Everything is in
+ * team filter · label filter · saved views · shown as a grouped list, a Board or a Table (`layout`). Everything is in
  * the address, so dashboard tiles can link straight to a filtered list
  * (e.g. /tasks?view=all&show=overdue&team=…).
  */
@@ -31,7 +39,14 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const me = await getCurrentEmployee();
   const t = await getTranslations("taskList");
   const tt = await getTranslations("tasks");
-  const [tasks, { teams, people }] = await Promise.all([loadVisibleTasks(), loadDirectory()]);
+  const [allTasks, { teams, people }, labels, labelIds, savedViews] = await Promise.all([
+    loadVisibleTasks(),
+    loadDirectory(),
+    loadLabels(),
+    loadTaskLabelIds(),
+    loadSavedViews(),
+  ]);
+  const tasks = allTasks.map((task) => ({ ...task, labelIds: labelIds.get(task.id) ?? [] }));
   const today = istDate();
 
   const companyView = hasCompanyView(me);
@@ -49,6 +64,8 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const team = teams.find((x) => x.slug === teamSlug);
   const personId = typeof params.person === "string" ? params.person : "";
   const person = people.find((p) => p.id === personId);
+  const labelId = typeof params.label === "string" ? params.label : "";
+  const label = labels.find((l) => l.id === labelId);
 
   const myTeams = isLead ? [...new Set([...me.leadTeamIds, ...me.teamIds])] : me.teamIds;
   let list = tasks.filter((task) => {
@@ -58,6 +75,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
     return true;
   });
   if (team) list = list.filter((task) => task.teamId === team.id);
+  if (label) list = list.filter((task) => task.labelIds.includes(label.id));
   // The board's "Open" also shows what was finished this week, so Done is not empty.
   const onBoard = layout === "board" && show === "open" ? boardTasks(list, today) : null;
   list = list.filter((task) => matchesShow(task, show as ShowFilter, today));
@@ -68,6 +86,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       show,
       ...(team ? { team: team.slug } : {}),
       ...(person ? { person: person.id } : {}),
+      ...(label ? { label: label.id } : {}),
       ...(layout !== "list" ? { layout } : {}),
       ...changes,
     });
@@ -83,7 +102,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
     );
 
   return (
-    <>
+    <LabelsProvider labels={labels}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold lg:text-3xl">{tt("title")}</h1>
         <div className="flex items-center gap-3">
@@ -152,6 +171,29 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         </div>
       )}
 
+      {labels.length > 0 && (
+        <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+          <Link href={href({ label: "" })} className={chip(!label)}>
+            {t("anyLabel")}
+          </Link>
+          {labels.map((l) => (
+            <Link
+              key={l.id}
+              href={href({ label: l.id })}
+              aria-current={label?.id === l.id ? "true" : undefined}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center rounded-full border px-2",
+                label?.id === l.id ? "border-ink bg-ink/10" : "border-transparent",
+              )}
+            >
+              <LabelChip label={l} className="text-sm" />
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <SavedViews views={savedViews} currentQuery={cleanViewQuery(queryWith({}))} />
+
       {view === "team" && !isLead && !companyView && (
         <p className="mb-3 text-sm text-muted">{t("readOnly")}</p>
       )}
@@ -167,6 +209,6 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       <div className="lg:hidden">
         <AddTaskButton label={t("add")} floating />
       </div>
-    </>
+    </LabelsProvider>
   );
 }

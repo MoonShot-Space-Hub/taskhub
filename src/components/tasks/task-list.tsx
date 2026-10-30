@@ -6,6 +6,8 @@ import { Stamp } from "@/components/stamp";
 import { istDate } from "@/lib/dates";
 import { isOverdue, type Group, type TaskRow } from "@/lib/tasks/model";
 import { cn } from "@/lib/utils";
+import { LabelChip } from "./label-chip";
+import { useTaskLabels } from "./labels-context";
 import { useTaskSheet } from "./task-sheet-provider";
 
 /** First letters of a name, for the small round avatar. */
@@ -38,6 +40,7 @@ export function TaskItem({ task, showOwner = true }: { task: TaskRow; showOwner?
 
   const who = task.ownerId === meId ? null : names.people[task.ownerId];
   const from = task.createdById !== task.ownerId ? names.people[task.createdById] : null;
+  const labels = useTaskLabels(task.labelIds);
 
   return (
     <button
@@ -75,6 +78,14 @@ export function TaskItem({ task, showOwner = true }: { task: TaskRow; showOwner?
       <span className="line-clamp-2 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
         {task.title}
       </span>
+
+      {labels.length > 0 && (
+        <span className="-mt-1 flex flex-wrap gap-1">
+          {labels.map((l) => (
+            <LabelChip key={l.id} label={l} />
+          ))}
+        </span>
+      )}
 
       <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line pt-3 text-sm">
         <span

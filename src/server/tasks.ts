@@ -25,7 +25,7 @@ import { PRIORITIES, type Priority, type TaskStatus } from "@/lib/tasks/model";
 import { REPEATS, nextDueDate, type Repeat } from "@/lib/tasks/repeat";
 import { taskLink } from "@/lib/notifications";
 import { attachedFile, uploadInput, type UploadResult } from "./chat-files";
-import { notify } from "./notify";
+import { notify, type Alert } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 
 /**
@@ -50,7 +50,22 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "dateInvalid");
 
 type Db = ReturnType<typeof createServiceClient>;
 
-async function loadSettings(db: Db) {
+/** People watching a task (they get the same alerts as the owner and the giver). */
+async function watchersOf(db: Db, taskId: string): Promise<string[]> {
+  const { data } = await db
+    .from("task_watchers")
+    .select("employee_id")
+    .eq("task_id", taskId)
+    .is("removed_at", null);
+  return (data ?? []).map((r) => r.employee_id as string);
+}
+
+/** The same alert for everyone watching the task. */
+async function toWatchers(db: Db, taskId: string, alert: Omit<Alert, "to">): Promise<Alert[]> {
+  return (await watchersOf(db, taskId)).map((to) => ({ ...alert, to }));
+}
+
+export async function loadSettings(db: Db) {
   const { data } = await db
     .from("app_settings")
     .select("value")
@@ -59,7 +74,7 @@ async function loadSettings(db: Db) {
   return { membersSeeTeamTasks: data?.value !== false };
 }
 
-async function loadTaskFacts(
+export async function loadTaskFacts(
   db: Db,
   taskId: string,
 ): Promise<
@@ -202,10 +217,16 @@ export async function changeStatus(
   const params = { from: actor.name, task: task.title, note: blocker.trim() };
   const link = taskLink(taskId);
   if (action === "done") {
-    await notify(db, actor.id, [{ to: task.createdById, kind: "task_done", link, params }]);
+    await notify(db, actor.id, [
+      { to: task.createdById, kind: "task_done", link, params },
+      ...(await toWatchers(db, taskId, { kind: "task_done", link, params })),
+    ]);
     await makeNextRepeat(db, task);
   } else if (action === "blocked") {
-    await notify(db, actor.id, [{ to: task.createdById, kind: "task_blocked", link, params }]);
+    await notify(db, actor.id, [
+      { to: task.createdById, kind: "task_blocked", link, params },
+      ...(await toWatchers(db, taskId, { kind: "task_blocked", link, params })),
+    ]);
   } else if (action === "hold" || action === "cancel") {
     const kind = action === "hold" ? "task_on_hold" : "task_cancelled";
     await notify(db, actor.id, [{ to: task.ownerId, kind, link, params }]);
@@ -275,6 +296,11 @@ export async function editTask(
         link,
         params: { from: actor.name, task: task.title, date },
       },
+      ...(await toWatchers(db, taskId, {
+        kind: "due_changed",
+        link,
+        params: { from: actor.name, task: task.title, date },
+      })),
     ]);
   }
   return { ok: true };
@@ -305,6 +331,7 @@ export async function addComment(
   await notify(db, actor.id, [
     { to: task.ownerId, kind: "comment", link, params },
     { to: task.createdById, kind: "comment", link, params },
+    ...(await toWatchers(db, taskId, { kind: "comment", link, params })),
   ]);
   return { ok: true };
 }
@@ -638,6 +665,7 @@ export async function attachTaskFile(
   await notify(db, actor.id, [
     { to: task.ownerId, kind: "comment", link, params },
     { to: task.createdById, kind: "comment", link, params },
+    ...(await toWatchers(db, taskId, { kind: "comment", link, params })),
   ]);
   return { ok: true, id: row.id };
 }

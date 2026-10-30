@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TaskRow } from "./model";
-import { boardColumns, boardTasks, moveAction, sortTasks } from "./views";
+import { boardColumns, boardTasks, cleanViewQuery, moveAction, sortTasks } from "./views";
 
 const base: TaskRow = {
   id: "1",
@@ -81,5 +81,17 @@ describe("sortTasks", () => {
   it("does not change the list it was given", () => {
     sortTasks(list, "title", true, names);
     expect(list.map((t) => t.id)).toEqual(["1", "2"]);
+  });
+});
+
+describe("cleanViewQuery", () => {
+  it("keeps known filters in a fixed order", () => {
+    expect(cleanViewQuery("?show=overdue&view=team&layout=board")).toBe(
+      "view=team&show=overdue&layout=board",
+    );
+  });
+  it("drops unknown keys and odd values", () => {
+    expect(cleanViewQuery("view=mine&task=abc&team=a%20b&x=1")).toBe("view=mine");
+    expect(cleanViewQuery("team=<script>")).toBe("");
   });
 });

@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 1.2 — part 2: labels, watchers, saved views (2026-10-30)
+
+- **Labels:** coloured labels on tasks (e.g. "Reel", "Urgent client"). HODs, the Manager,
+  HR Admins, Admins and the Super Admin make them; the task's owner or anyone who manages
+  it puts them on or takes them off. Cards and the table show them; Tasks has a label
+  filter. Taking a label off is kept in the task's history.
+- **Watch:** anyone who can see a task can watch it and gets the same alerts as the person
+  who gave it (comments, done, blocked, date changed). "Stop watching" any time.
+- **Saved views:** "Save this view" keeps the filters that are on now as a one-tap button
+  (up to 12 per person, only you see them).
+- **History:** adding or removing a file and putting on or taking off a label now appear in
+  the task's history and Activity.
+
 ## Version 1.2 — task views, part 1 (2026-10-29)
 
 - **Board:** Tasks → Board shows one column per status. Drag a card to another column to

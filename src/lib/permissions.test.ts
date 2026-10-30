@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canManageLabels,
   approverFor,
   canAssignTo,
   canComment,
@@ -341,5 +342,16 @@ describe("groups", () => {
     expect(groupPowers(lead, hods).manageMembers).toBe(false);
     expect(groupPowers(manager, hods).manageMembers).toBe(true);
     expect(groupPowers(manager, hods).leave).toBe(false);
+  });
+});
+
+describe("labels", () => {
+  it("HODs, managers and admins make labels; employees do not", () => {
+    expect(canManageLabels(lead)).toBe(true);
+    expect(canManageLabels(manager)).toBe(true);
+    expect(canManageLabels(admin)).toBe(true);
+    expect(canManageLabels(founder)).toBe(true);
+    expect(canManageLabels(member)).toBe(false);
+    expect(canManageLabels({ ...lead, active: false })).toBe(false);
   });
 });

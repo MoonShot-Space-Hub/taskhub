@@ -38,7 +38,11 @@ export type TaskRow = {
   stepsTotal: number;
   stepsDone: number;
   repeat: Repeat;
+  /** Labels on the task (only filled where a screen shows them). */
+  labelIds?: string[];
 };
+
+export type Label = { id: string; name: string; color: string };
 
 export const isOpen = (t: Pick<TaskRow, "status">) => OPEN_STATUSES.includes(t.status);
 export const isOverdue = (t: Pick<TaskRow, "status" | "dueDate">, today: string) =>

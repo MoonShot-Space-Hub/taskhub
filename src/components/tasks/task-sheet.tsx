@@ -27,11 +27,15 @@ import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { cn } from "@/lib/utils";
 import { useTaskSheet } from "./task-sheet-provider";
 import { TaskFiles } from "./task-files";
+import { TaskLabelsWatch } from "./task-labels-watch";
 import { TaskSteps } from "./task-steps";
 
 type Panel = null | "blocked" | "moreTime" | "edit" | "cancel";
 
 /** Task details with only the actions this person is allowed to use. */
+/** History lines that read as one sentence ("added a label: Reel"). */
+const TASK_EVENTS = new Set(["label_added", "label_removed", "file_added", "file_removed"]);
+
 export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => void }) {
   const t = useTranslations("taskSheet");
   const te = useTranslations("errors");
@@ -141,6 +145,19 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
             </>
           )}
         </dl>
+
+        <TaskLabelsWatch
+          taskId={task.id}
+          labelIds={data.labelIds}
+          allLabels={data.allLabels}
+          watcherIds={data.watcherIds}
+          meId={meId}
+          names={names.people}
+          canLabel={can.update}
+          canMakeLabels={can.makeLabels}
+          canWatch={can.comment}
+          onChanged={reload}
+        />
 
         {task.details && (
           <div>
@@ -324,14 +341,8 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
         <section>
           <h3 className="mb-2 font-semibold">{t("activity")}</h3>
           <ul className="flex flex-col gap-2">
-            {activityTimeline(data.comments, data.history, data.files).map((item) =>
-              item.kind === "file" ? (
-                <li key={`f${item.id}`} className="border-l-2 border-line pl-3 text-sm">
-                  <span className="font-semibold">{person(item.addedBy)}</span>{" "}
-                  {t("addedFile", { name: item.name })}
-                  <span className="text-muted"> · {when(item.createdAt)}</span>
-                </li>
-              ) : item.kind === "comment" ? (
+            {activityTimeline(data.comments, data.history).map((item) =>
+              item.kind === "comment" ? (
                 <li key={`c${item.id}`} className="rounded-xl bg-sunken px-3 py-2">
                   <p className="text-sm text-muted">
                     <span className="font-semibold text-text">{person(item.authorId)}</span> ·{" "}
@@ -346,13 +357,18 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
                   </span>{" "}
                   {item.field === "created"
                     ? t("created")
-                    : item.field.startsWith("step_")
-                      ? t(`stepHistory.${item.field.slice(5)}` as "stepHistory.added", {
-                          step: item.newValue ?? "",
+                    : TASK_EVENTS.has(item.field)
+                      ? t(`events.${item.field}` as "events.label_added", {
+                          name: item.newValue ?? "",
                         })
-                      : t("changed", { field: t(`fields.${item.field}` as "fields.title") })}
+                      : item.field.startsWith("step_")
+                        ? t(`stepHistory.${item.field.slice(5)}` as "stepHistory.added", {
+                            step: item.newValue ?? "",
+                          })
+                        : t("changed", { field: t(`fields.${item.field}` as "fields.title") })}
                   {item.field !== "created" &&
                     item.field !== "details" &&
+                    !TASK_EVENTS.has(item.field) &&
                     !item.field.startsWith("step_") && (
                       <span className="text-muted">
                         {": "}
