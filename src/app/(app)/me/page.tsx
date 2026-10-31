@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   ChevronRight,
+  HelpCircle,
   KeyRound,
   LogOut,
   Shield,
@@ -71,6 +72,12 @@ export default async function MePage() {
           </Card>
 
           <nav className="flex flex-col gap-3">
+            <MenuLink
+              href="/guide"
+              icon={<HelpCircle />}
+              title={t("guide")}
+              hint={t("guideHint")}
+            />
             <MenuLink
               href="/me/people"
               icon={<Users />}

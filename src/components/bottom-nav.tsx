@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CheckSquare,
   FileText,
+  HelpCircle,
   House,
   Inbox,
   KanbanSquare,
@@ -40,7 +41,10 @@ function useActiveTab() {
       : pathname === href ||
         pathname.startsWith(`${href}/`) ||
         (key === "notes" && pathname.startsWith("/routine")) ||
-        (key === "me" && (pathname.startsWith("/admin") || pathname.startsWith("/tools"))) ||
+        (key === "me" &&
+          (pathname.startsWith("/admin") ||
+            pathname.startsWith("/tools") ||
+            pathname.startsWith("/guide"))) ||
         (key === "tasks" && pathname.startsWith("/meetings"));
 }
 
@@ -123,6 +127,7 @@ const SIDE_GROUPS = [
     items: [
       { href: "/me", key: "me", Icon: UserRound },
       { href: "/automations", key: "automations", Icon: Zap },
+      { href: "/guide", key: "guide", Icon: HelpCircle },
     ],
   },
 ] as const;
@@ -148,6 +153,8 @@ function useSideActive() {
         return under("/assistant");
       case "automations":
         return under("/automations");
+      case "guide":
+        return under("/guide");
       case "messages":
         return under("/messages");
       case "notes":
