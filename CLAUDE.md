@@ -81,6 +81,10 @@
   `authenticated` only if row rules or the app need it). Automation "person" targets must
   pass `canReceiveRule`. `/dev/ui` is 404 when `VERCEL_ENV=production`. Monthly meetings via
   `nextMeetingTime`; AI limit counts from India midnight and fails closed.
+- **Version 2.4** (branch `v2.4-guide`, no DB change): `/guide` = "How to use TaskHub";
+  topics per person from `guideSections` (`src/lib/guide.ts`), words in `guide.*` of
+  `messages/en.json` (read with `t.raw`). **When a screen or button name changes, update the
+  guide text too** (`guide.test.ts` checks every topic has words).
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

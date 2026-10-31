@@ -3,6 +3,7 @@ import {
   BookOpen,
   Bot,
   ChevronRight,
+  HelpCircle,
   KanbanSquare,
   KeyRound,
   MessageCircle,
@@ -251,6 +252,20 @@ export default async function HomePage() {
           />
         </li>
       </ul>
+
+      <Link
+        href="/guide"
+        className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken lg:hidden"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
+          <HelpCircle className="size-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{d("guideTitle")}</span>
+          <span className="block text-sm text-muted">{d("guideHint")}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+      </Link>
 
       <Link
         href="/sops"

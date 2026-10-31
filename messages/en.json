@@ -46,7 +46,8 @@
     "docs": "Docs",
     "analytics": "Analytics",
     "assistant": "Assistant",
-    "automations": "Automations"
+    "automations": "Automations",
+    "guide": "Guide"
   },
   "search": {
     "title": "Search",
@@ -294,7 +295,9 @@
     "workCalendar": "Work calendar",
     "workCalendarHint": "Working Saturdays and holidays",
     "automations": "Automations",
-    "automationsHint": "When something happens, tell the right person"
+    "automationsHint": "When something happens, tell the right person",
+    "guide": "How to use TaskHub",
+    "guideHint": "Short steps for every part of the app"
   },
   "admin": {
     "title": "Admin",
@@ -624,7 +627,9 @@
     "trackersHint": "Content, sales leads, student support",
     "analyticsTitle": "Analytics",
     "analyticsHint": "How work is going: done, on time, late",
-    "askAssistant": "Ask assistant"
+    "askAssistant": "Ask assistant",
+    "guideTitle": "How to use TaskHub",
+    "guideHint": "New here? Short steps for everything"
   },
   "alerts": {
     "title": "Inbox",
@@ -1746,13 +1751,13 @@
     "next": "Next month",
     "workingCount": "{count, plural, one {# working day} other {# working days}} this month",
     "weekdays": {
+      "0": "Sun",
       "1": "Mon",
       "2": "Tue",
       "3": "Wed",
       "4": "Thu",
       "5": "Fri",
-      "6": "Sat",
-      "0": "Sun"
+      "6": "Sat"
     },
     "work": "Work",
     "off": "Off",
@@ -2031,6 +2036,348 @@
       "notFound": "Not found.",
       "invalid": "Please check the rule.",
       "generic": "Something went wrong. Please try again."
+    }
+  },
+  "guide": {
+    "title": "How to use TaskHub",
+    "intro": "Short steps for every part of the app. Tap a topic to open it. You only see the topics that are for you.",
+    "tipLabel": "Tip",
+    "sections": {
+      "start": "Start here",
+      "everyday": "Everyday work",
+      "talk": "Messages and meetings",
+      "knowledge": "Notes, docs and tools",
+      "hod": "For HODs",
+      "leaders": "For the Manager, HR Admins, Admins and Super Admin"
+    },
+    "firstDay": {
+      "title": "Your first day (5 minutes)",
+      "steps": [
+        "Sign in with your work email and the password your admin gave you.",
+        "Pick your own password: Me → “Change my password”.",
+        "Put the app on your phone: Me → “Put the app on your phone” and follow the steps. Then TaskHub opens with one tap, like any app.",
+        "Turn on alerts: Me → “Turn on alerts”, then “Send a test alert”. Now you hear about new tasks, approvals and messages.",
+        "Open Home. “Due today”, “Overdue” and “Done this week” are your numbers. Tap a number to see those tasks.",
+        "Open Tasks, tap a task to see what to do, and tap “Mark done” when it is finished."
+      ]
+    },
+    "topics": {
+      "screens": {
+        "title": "The five buttons at the bottom",
+        "what": "Everything is under five buttons (on a computer, the menu on the left).",
+        "steps": [
+          "Home: your numbers, your work for today, approvals and quick buttons.",
+          "Tasks: every task you can see, plus Calendar, Projects and History.",
+          "Messages: chats with people, team groups and announcements.",
+          "Notes: your private notes, recordings, links and your routine.",
+          "Me: your profile, members list, alerts, password, Tools and Admin (if you have it)."
+        ],
+        "tip": "The magnifying glass on Home (or Ctrl + K on a computer) searches everything: tasks, people, chats, docs and more. Type a task number like T-42 to jump to it."
+      },
+      "home": {
+        "title": "Home",
+        "what": "Your day on one page. What you see depends on your access.",
+        "steps": [
+          "The three numbers at the top: tap one to open those tasks.",
+          "“My work today” lists what is due today and what is late.",
+          "“Add task” (or “Assign a task”) makes a new task.",
+          "“Ask another team” sends a request to another team's HOD.",
+          "“Message …” (with your HOD's name) opens a chat with the person who approves your work.",
+          "HODs and leaders also see their team, “Needs attention” and approvals waiting."
+        ]
+      },
+      "addTask": {
+        "title": "Add a task",
+        "what": "A task needs only three things: What, Who and By when.",
+        "steps": [
+          "Tap “Add task” (Home, or the + on Tasks). On a computer, Alt + T also works.",
+          "What needs to be done? Write it in a few words, e.g. “Reel script for the Diwali offer”.",
+          "Who will do it? Pick “Me” or a person. You can only pick people you are allowed to give tasks to.",
+          "By when? Tap Today, Tomorrow or In a week, or pick a date. Tomorrow and In a week skip weekends and holidays.",
+          "Optional: Priority (Medium if you skip it), More details, a Start date and Repeat (every day, week or month).",
+          "Tap “Add task”. The person gets an alert at once."
+        ],
+        "tip": "Project work: choose “Project work” at the top, pick the project, then add it as a sub task under a main task or as a new main task."
+      },
+      "smartFill": {
+        "title": "Fill a task from one sentence (AI)",
+        "what": "Write one sentence and the AI fills the task form for you. Nothing is saved until you press the button yourself.",
+        "steps": [
+          "Open “Add task” and use “Fill from one sentence”.",
+          "Write something like “Sneha reel script Friday high”.",
+          "Tap “Fill”. Check the What, Who and By when the AI filled in.",
+          "Change anything that is wrong, then tap “Add task”."
+        ],
+        "tip": "Anything the AI wrote has a small “AI” label. It only shows if AI is switched on for the company."
+      },
+      "myTasks": {
+        "title": "Find your tasks",
+        "what": "The Tasks screen shows every task you are allowed to see.",
+        "steps": [
+          "At the top pick Mine, My team or All (you see the choices your access allows).",
+          "Tap Open, Overdue, Blocked or Finished to filter.",
+          "Tasks are grouped: Overdue, Due today, Blocked / on hold, Next 7 days, Later, Finished.",
+          "Change how they show: List, Board (drag a card to another column to change its status), Table or Calendar.",
+          "Use Team, Sort by and Any label to narrow the list. “Save this view” keeps that filter as a button for next time."
+        ]
+      },
+      "updateTask": {
+        "title": "Work on a task",
+        "what": "Tap any task to open it. You see only the buttons you are allowed to use.",
+        "steps": [
+          "“Start” when you begin, “Mark done” when it is finished.",
+          "“I'm blocked”: write what is stopping you. The person who gave the task is told.",
+          "“Reopen” if a finished task needs more work.",
+          "Steps: add small steps and tick them as you go (“3 of 5 done”).",
+          "Comments: write updates or questions. The owner, the giver and the watchers are told.",
+          "Files: “Add photo or PDF” (up to 15 MB).",
+          "“Watch” to get the same alerts as the owner. “Stop watching” to stop.",
+          "History shows every change: who did what, and when."
+        ],
+        "tip": "Tasks are never deleted. A task that is not needed is set to “Cancel task” and stays in the history."
+      },
+      "moreTime": {
+        "title": "Need more time",
+        "what": "If you cannot finish by the date, ask before it is late.",
+        "steps": [
+          "Open your task and tap “Need more time”.",
+          "Pick the new date and write why.",
+          "Tap “Send”. It goes to the person who approves your work (see Me → “Asks for approval from”).",
+          "The task shows “Waiting for approval”. You get an alert when it is approved (the date changes) or declined (with a note)."
+        ],
+        "tip": "You can have only one request waiting per task."
+      },
+      "askTeam": {
+        "title": "Ask another team",
+        "what": "Need something from another department? Ask in the app instead of on the phone.",
+        "steps": [
+          "On Home, tap “Ask another team”.",
+          "Pick the team, write what you need and, if you like, by when.",
+          "Tap “Send request”. That team's HOD gets it and can turn it into a task with one tap."
+        ]
+      },
+      "labels": {
+        "title": "Labels",
+        "what": "Coloured tags on tasks, like “Reel” or “Urgent client”, to find work quickly.",
+        "steps": [
+          "Open a task → Labels → “Change labels”.",
+          "Tick a label to put it on the task; untick to take it off.",
+          "On Tasks, “Any label” shows only tasks with one label.",
+          "HODs and leaders can add a new label at the bottom, and tap ✏️ next to a label to change its name or colour, or “Remove label”."
+        ]
+      },
+      "inbox": {
+        "title": "Inbox and alerts",
+        "what": "Everything that needs you: new tasks, mentions, replies, approvals and updates.",
+        "steps": [
+          "Open Inbox from the bell on Home (or Inbox in the left menu on a computer).",
+          "Filter: All, Unread, Mentions & replies, Approvals, Given to me, Updates.",
+          "Tap an alert to open the task or chat. “Mark all as read” clears the count.",
+          "Phone alerts: Me → “Turn on alerts” on each phone or computer you use."
+        ],
+        "tip": "At 9:30 am you get “Your day” and at 6 pm “Before you go” on working days: what is due and what is left."
+      },
+      "calendar": {
+        "title": "Calendar",
+        "what": "Your tasks, meetings, reminders and routine on a calendar.",
+        "steps": [
+          "Tasks → Calendar. Choose Day, Week or Month and use the arrows or “Today”.",
+          "A task shows from its start date to its end date. Finished tasks show on the day they were done.",
+          "Weekends and holidays say “Day off”.",
+          "Add from here: “Meeting” or “Reminder”."
+        ],
+        "tip": "Saturday and Sunday are off. HR marks holidays and working Saturdays in Me → “Work calendar”."
+      },
+      "reminders": {
+        "title": "Reminders",
+        "what": "A ping at the time you choose, for you or for someone else.",
+        "steps": [
+          "Tap “Reminder” (on Home's Today card or the Calendar).",
+          "Write what to remind about, e.g. “Call Rahul about the shoot”.",
+          "Pick who, and when: “In 1 hour”, “Today 6 pm”, “Tomorrow 10 am”, or a date and time.",
+          "Repeat: Once, Every day (working days only) or Every week. Tap “Set reminder”."
+        ]
+      },
+      "routine": {
+        "title": "My routine",
+        "what": "Work you do every day, week or month. It resets by itself, so you never forget it.",
+        "steps": [
+          "Notes → “My routine” (or the routine card on Home).",
+          "“Add my routine”: write the work, pick Every day, Every week or Every month, and by which day.",
+          "Tick each item when it is done. Daily items start fresh each morning.",
+          "HODs can set a routine for the whole team or one person."
+        ]
+      },
+      "messages": {
+        "title": "Messages",
+        "what": "Chat like WhatsApp, but only with your company.",
+        "steps": [
+          "Messages → “New chat” to talk to one person, “New group” to make a group.",
+          "Your team group and “All staff – announcements” are there already. Only leaders can post announcements.",
+          "Send text, photos, PDFs or a voice message (tap the mic). Type @ to mention someone.",
+          "On a message: Reply, React, or More → Copy, Forward, Star, Edit (within 15 minutes), Delete.",
+          "“Make task” on any message turns it into a task.",
+          "Tap ⋮ next to a chat to Pin, Mute, Archive or “Delete chat” (for you only)."
+        ],
+        "tip": "“Delete for everyone” works only on your own messages and leaves “This message was deleted”."
+      },
+      "meetings": {
+        "title": "Meetings",
+        "what": "Invite people, share the link and turn decisions into tasks.",
+        "steps": [
+          "Tap “Meeting” (Home's Today card or the Calendar).",
+          "Write what it is about, pick the day, time and length.",
+          "Invite whole teams or add people. Add a Google Meet / Zoom link or a place, and the agenda.",
+          "Repeat: Once, Every week or Every month. Tap “Send invite”.",
+          "People answer Coming, Not coming or Maybe. Everyone gets an alert 10 minutes before.",
+          "After the meeting: write the meeting notes, one point per line, and tap “Make task” on any line."
+        ]
+      },
+      "notes": {
+        "title": "My Notes",
+        "what": "Your private notebook. Only you can see it.",
+        "steps": [
+          "Notes → write in the box at the top and tap “Save”.",
+          "“Record” saves a voice recording (up to 30 minutes). “Photo / PDF” adds a file.",
+          "Pin a note to keep it on top. Archive it when you do not need it; Restore brings it back.",
+          "“Send to chat” shares a note; “Download PDF” saves it.",
+          "My links: save links you open often (Google Sheets, Drive folders) as buttons."
+        ]
+      },
+      "projects": {
+        "title": "Projects",
+        "what": "Bigger work: a project has main tasks, and each main task has sub tasks for different people.",
+        "steps": [
+          "Tasks → Projects. Pick your team at the top.",
+          "View as Cards, Table or Timeline (bars from start to end date; ◆ = milestone).",
+          "A sub task given to you also shows in your Tasks and on your Calendar, with a reminder.",
+          "Tap a status to change it. Search and the Person filter help in big projects.",
+          "“Download Excel” saves the project list."
+        ],
+        "tip": "The HOD, the Manager and the Admins add and change projects. The AI Automation team can also change its own team's projects."
+      },
+      "trackers": {
+        "title": "Team trackers",
+        "what": "Your team's pipeline from start to finish, e.g. content, sales leads, student support.",
+        "steps": [
+          "Home → Trackers (or Trackers in the left menu). Open your team's tracker.",
+          "Board: each column is a stage. Drag a card to the next column as work moves.",
+          "“New …” or “Add here” adds an item. Fill the boxes and pick who and by when.",
+          "Table shows everything in rows. Mine / Everyone and Search narrow it.",
+          "Tap an item to see its history."
+        ],
+        "tip": "HODs and leaders change the columns and boxes with “Set up”."
+      },
+      "docs": {
+        "title": "Docs and SOPs",
+        "what": "Docs are shared pages (guides, checklists, notes). SOPs are the standard way each department works.",
+        "steps": [
+          "Docs: Notes → “Team docs”, or Docs in the left menu. “New page” to write one.",
+          "Formatting: ## heading, **bold**, - list, 1. numbered, - [ ] checklist. Tap Preview to see it.",
+          "Every save is a new version. “Versions” shows older ones and can bring one back.",
+          "Comments sit under each page.",
+          "SOPs: Home → SOPs. Pick a department, open an SOP, read the steps, open its link or PDF."
+        ]
+      },
+      "tools": {
+        "title": "Tools & Credentials",
+        "what": "All the tools the company pays for, and their logins, kept safe.",
+        "steps": [
+          "Me → “Tools & Credentials”. Search or pick a team.",
+          "Need a login? Tap “Ask for access”, write why, and send. The AI Automation team or the Manager approves.",
+          "Once approved, tap “Show login”. It hides in a few seconds, and every showing is recorded.",
+          "Know a tool we should use? “Suggest a tool”."
+        ],
+        "tip": "Never copy logins into chats or notes."
+      },
+      "assistant": {
+        "title": "Task Assistant (AI)",
+        "what": "Ask about your work in your own words.",
+        "steps": [
+          "Home → “Ask assistant”.",
+          "Try: “What is due today for me?”, “Which of my team's tasks are late?”, “Summarise my week”.",
+          "It reads only what you are allowed to see, and names the tasks it used.",
+          "If you ask it to make a task, it shows a suggestion. Nothing is created until you confirm."
+        ],
+        "tip": "There is a daily limit per person. It only shows if AI is switched on for the company."
+      },
+      "me": {
+        "title": "Me and settings",
+        "what": "Your profile and your own settings.",
+        "steps": [
+          "See your access, team, and who approves your work.",
+          "Look: Auto, Light or Dark.",
+          "Members: everyone in the company by department, with a message button.",
+          "Work calendar: working days and holidays.",
+          "“Change my password”. Forgot it? Ask your admin to set a new one.",
+          "“Sign out” at the bottom."
+        ]
+      },
+      "goodToKnow": {
+        "title": "Good to know",
+        "what": "A few rules that keep TaskHub simple and safe.",
+        "steps": [
+          "Nothing is deleted: tasks are Cancelled, files and notes are Archived, people are switched off. The history keeps everything.",
+          "Dates and times are India time. Working days are Monday to Friday, plus working Saturdays marked by HR.",
+          "You see your own tasks, the tasks you gave, and your team's tasks (read-only, you can comment).",
+          "Whatever the AI writes has an “AI” label and needs your OK for anything important."
+        ]
+      },
+      "hodTeam": {
+        "title": "Give and manage your team's work",
+        "what": "HODs give tasks to their team and keep them moving.",
+        "steps": [
+          "Home → “Assign a task”: pick anyone in your team(s).",
+          "Home shows your team: each person's open and late tasks, and “Needs attention” (late and blocked).",
+          "Open a team task to “Change date”, “Change priority”, “Give to someone else”, “Put on hold” or “Cancel task”.",
+          "Tasks → My team shows every task in your team."
+        ]
+      },
+      "hodApprovals": {
+        "title": "Approvals and requests",
+        "what": "People ask you for more time, and other teams ask you for help.",
+        "steps": [
+          "Home → “Approvals waiting”: tap “Approve” (the date changes) or “Decline” and write why.",
+          "“Requests from other teams” show on Home: tap “Create task” to turn one into a task for your team."
+        ]
+      },
+      "hodSetup": {
+        "title": "Set up your team",
+        "what": "Make TaskHub fit how your team works.",
+        "steps": [
+          "Labels: add labels and change them from any task (Change labels → ✏️).",
+          "Routine: Notes → My routine → add work for the whole team or one person.",
+          "Trackers: open your tracker → “Set up” to change the columns and boxes.",
+          "Automations: Me → Automations → for example “When a task in my team is Blocked, tell me”.",
+          "Projects: Tasks → Projects → “New project”, then add main tasks and sub tasks.",
+          "Meetings: invite your whole team with one tap."
+        ]
+      },
+      "leadersDashboard": {
+        "title": "See the whole company",
+        "what": "Leaders see every team's work.",
+        "steps": [
+          "Home shows all teams in rows: open, late, blocked, done this week and on time.",
+          "Tap any number to open the matching task list.",
+          "Analytics (Home → Analytics) shows done per week, on time, late tasks, teams and workload.",
+          "Calendar → “Whose calendar” lets Admins and the Super Admin look at one person's calendar.",
+          "Only leaders can post in “All staff – announcements”."
+        ]
+      },
+      "leadersPeople": {
+        "title": "Members and access (Admin)",
+        "what": "Admins and HR Admins add people and set what they can do.",
+        "steps": [
+          "Me → Admin → Members → “Add employee”: name, email, team, access level, then “Make a password” and give it to them.",
+          "Edit a person to change their team, extra teams, access level or “Team lead of” (makes them HOD).",
+          "Switch a person off when they leave. They cannot sign in, and their work stays.",
+          "Forgot password? Edit the person and set a new one.",
+          "“Import team from CSV” adds or updates many people from a file.",
+          "Work calendar: Me → Work calendar → tap a day to mark a holiday or a working Saturday.",
+          "Storage shows how much space files, notes and recordings use."
+        ],
+        "tip": "HR Admins can give only Employee or HR Admin access. Only the Super Admin can make a Super Admin."
+      }
     }
   }
 }

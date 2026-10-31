@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.4 — Guide: how to use TaskHub (2026-10-31)
+
+- New page **How to use TaskHub** (`/guide`): open it from **Me** (first item), the
+  **Home** card on phones, or **Guide** in the left menu on a computer.
+- **Your first day** in 6 steps (password, install the app, alerts, Home, Tasks), then one
+  tap-to-open topic for every part of the app: tasks, need more time, ask another team,
+  labels, Inbox, calendar, reminders, routine, messages, meetings, notes, projects,
+  trackers, docs and SOPs, tools, the AI assistant, Me, and the rules (nothing is deleted).
+- HODs also see how to assign, approve and set up their team; leaders see the company
+  view, and Admins / HR Admins see members and access.
+
 ## Version 2.3.3 — labels can be changed (2026-10-31)
 
 - In a task's **Change labels**, people who can make labels (HODs, Manager, Admins, HR
