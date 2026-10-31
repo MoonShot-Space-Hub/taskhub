@@ -18,6 +18,7 @@ import {
   removeView,
   saveView,
   setTaskLabel,
+  updateLabel,
   setWatching,
   type LabelColor,
 } from "@/server/task-extras";
@@ -96,6 +97,10 @@ export async function archiveTaskFileAction(fileId: string) {
 
 export async function createLabelAction(name: string, color: LabelColor) {
   return done(await createLabel(await getCurrentEmployee(), { name, color }));
+}
+
+export async function updateLabelAction(labelId: string, name: string, color: LabelColor) {
+  return done(await updateLabel(await getCurrentEmployee(), labelId, { name, color }));
 }
 
 export async function archiveLabelAction(labelId: string) {
