@@ -73,6 +73,9 @@
   `authenticated` in its migration.** One pending more-time approval per task (partial unique
   index). `changeStatus` skips same-status changes; `decideMoreTime` claims the approval first;
   `toWatchers` re-checks `canSeeTask`; daily repeats/reminders use the work calendar.
+- **Version 2.3.2** (branch `search-everything`, no DB change): `searchEverything` also finds
+  projects, project tasks, sub tasks, docs, tracker items and tools; filters =
+  `SEARCH_FILTERS` (src/lib/search.ts); `/tasks/projects?project=<id>` opens that project.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

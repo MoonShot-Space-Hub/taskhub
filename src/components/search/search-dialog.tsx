@@ -3,6 +3,12 @@
 import {
   BookOpen,
   CheckSquare,
+  FileText,
+  FolderKanban,
+  KeyRound,
+  KanbanSquare,
+  ListTree,
+  ListTodo,
   MessageCircle,
   MessagesSquare,
   NotebookPen,
@@ -23,7 +29,7 @@ import {
 } from "react";
 import { searchAction } from "@/app/(app)/search/actions";
 import { Stamp } from "@/components/stamp";
-import { MIN_QUERY } from "@/lib/search";
+import { MIN_QUERY, SEARCH_FILTERS, type SearchFilter } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import type { SearchHit } from "@/server/search";
 
@@ -111,22 +117,64 @@ function hrefOf(hit: SearchHit): string {
       return `/notes/${hit.id}`;
     case "sop":
       return `/sops?q=${encodeURIComponent(hit.title)}`;
+    case "subtask":
+      return `/tasks?task=${hit.id}`;
+    case "project":
+      return `/tasks/projects?team=${hit.teamSlug}&project=${hit.id}`;
+    case "projectTask":
+      return `/tasks/projects?team=${hit.teamSlug}&project=${hit.projectId}`;
+    case "doc":
+      return `/docs/${hit.id}`;
+    case "trackerItem":
+      return `/trackers/${hit.slug}?item=${hit.id}`;
+    case "tool":
+      return `/tools`;
+  }
+}
+
+/** The small grey line under a result. */
+function detailOf(hit: SearchHit): string {
+  switch (hit.kind) {
+    case "task":
+      return hit.code;
+    case "subtask":
+      return [hit.code, hit.path].filter(Boolean).join(" · ");
+    case "projectTask":
+      return hit.project;
+    case "person":
+    case "tool":
+      return hit.team;
+    case "message":
+      return hit.chat;
+    case "trackerItem":
+      return hit.tracker;
+    default:
+      return "";
   }
 }
 
 const ICONS = {
   task: CheckSquare,
+  subtask: ListTree,
+  project: FolderKanban,
+  projectTask: ListTodo,
   person: UserRound,
   chat: MessagesSquare,
   message: MessageCircle,
-  note: NotebookPen,
+  doc: FileText,
   sop: BookOpen,
+  note: NotebookPen,
+  trackerItem: KanbanSquare,
+  tool: KeyRound,
 } as const;
+
+const FILTERS = Object.keys(SEARCH_FILTERS) as SearchFilter[];
 
 function SearchDialog({ onClose }: { onClose: () => void }) {
   const t = useTranslations("search");
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<SearchFilter>("all");
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [searched, setSearched] = useState("");
   const [active, setActive] = useState(0);
@@ -136,20 +184,21 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   // Search shortly after typing stops; only the newest answer is shown.
   useEffect(() => {
     const q = query.trim();
-    latest.current = q;
+    const key = `${filter}:${q}`;
+    latest.current = key;
     if (q.length < MIN_QUERY) return;
     const timer = setTimeout(() => {
       startTransition(async () => {
-        const result = await searchAction(q);
-        if (latest.current === q) {
+        const result = await searchAction(q, filter);
+        if (latest.current === key) {
           setHits(result);
-          setSearched(q);
+          setSearched(key);
           setActive(0);
         }
       });
     }, 250);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, filter]);
 
   const shown = query.trim().length >= MIN_QUERY ? hits : [];
   const go = (hit: SearchHit) => {
@@ -195,12 +244,37 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             </Dialog.Close>
           </div>
 
+          <div
+            role="group"
+            aria-label={t("filterLabel")}
+            className="flex gap-1.5 overflow-x-auto border-b border-line px-3 py-2"
+          >
+            {FILTERS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+                className={cn(
+                  "inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-sm font-semibold whitespace-nowrap",
+                  filter === f
+                    ? "border-ink bg-ink text-ink-foreground"
+                    : "border-line bg-surface text-muted hover:bg-sunken hover:text-text",
+                )}
+              >
+                {t(`filters.${f}`)}
+              </button>
+            ))}
+          </div>
+
           <div className="overflow-y-auto p-2" aria-live="polite">
             {query.trim().length < MIN_QUERY ? (
               <p className="px-3 py-6 text-center text-muted">{t("hint")}</p>
             ) : shown.length === 0 ? (
               <p className="px-3 py-6 text-center text-muted">
-                {pending || searched !== query.trim() ? t("searching") : t("nothing")}
+                {pending || searched !== `${filter}:${query.trim()}`
+                  ? t("searching")
+                  : t("nothing")}
               </p>
             ) : (
               <ul id="search-results" role="listbox" aria-label={t("results")}>
@@ -229,17 +303,16 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
                         <Icon className="size-5 shrink-0 text-muted" aria-hidden />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{hit.title}</span>
-                          {hit.kind === "task" && (
-                            <span className="block text-xs text-muted">{hit.code}</span>
-                          )}
-                          {hit.kind === "person" && hit.team && (
-                            <span className="block text-xs text-muted">{hit.team}</span>
-                          )}
-                          {hit.kind === "message" && hit.chat && (
-                            <span className="block text-xs text-muted">{hit.chat}</span>
+                          {detailOf(hit) && (
+                            <span className="block truncate text-xs text-muted">
+                              {detailOf(hit)}
+                            </span>
                           )}
                         </span>
-                        {hit.kind === "task" && <Stamp status={hit.status} />}
+                        {(hit.kind === "task" ||
+                          hit.kind === "subtask" ||
+                          hit.kind === "project" ||
+                          hit.kind === "projectTask") && <Stamp status={hit.status} />}
                       </button>
                     </li>
                   );
