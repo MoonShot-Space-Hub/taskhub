@@ -376,9 +376,15 @@ export async function setItemArchived(
   const tracker = await trackerById(db, item.tracker_id);
   if (!tracker) return { ok: false, error: "notFound" };
   if (!canUseTracker(actor, tracker.teamId)) return { ok: false, error: "notAllowed" };
+  // Brought back after its column was removed: it goes to the first column, so it shows.
+  const firstStage = tracker.stages[0]?.key;
+  const stageGone = !tracker.stages.some((s) => s.key === item.stage);
   const { error } = await db
     .from("tracker_items")
-    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .update({
+      archived_at: archived ? new Date().toISOString() : null,
+      ...(!archived && stageGone && firstStage ? { stage: firstStage } : {}),
+    })
     .eq("id", itemId);
   return error ? { ok: false, error: "generic" } : { ok: true };
 }

@@ -2,6 +2,21 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.3.2 — security tidy (2026-10-31, migration 4100)
+
+- **Database:** the app's yes/no permission helpers can no longer be called by anyone who
+  is not signed in (Supabase had warned about 35 of them).
+- **Automations:** a rule that tells one named person only accepts someone who can see
+  that team's work (or the whole company, for rules on every team).
+- **Design preview** (`/dev/ui`) is no longer open on the live site.
+- **Monthly meetings** keep their day, or the month's last day: 31 Jan → 28 Feb (it was
+  3 Mar).
+- **Trackers:** an archived item brought back after its column was removed goes to the
+  first column instead of vanishing from the board.
+- **Phone alerts:** a failure while sending them is caught and written to the log.
+- **AI daily limit** now counts from India midnight, and if the count cannot be read the
+  person is told to try later (before: unlimited).
+
 ## Version 2.3.2 — search everything (2026-10-31, no database change)
 
 - **Search (Ctrl + F / Ctrl + K) now finds everything** you may see: tasks, projects,

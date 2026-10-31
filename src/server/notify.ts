@@ -56,7 +56,11 @@ export async function notify(db: Db, actorId: string, alerts: Alert[]) {
     // Phone alerts go out after the screen has answered, so nobody waits for them.
     if (pushConfigured()) {
       after(async () => {
-        await pushTo(db, ready);
+        try {
+          await pushTo(db, ready);
+        } catch (error) {
+          console.error("Could not send phone alerts:", error);
+        }
       });
     }
   } catch (error) {

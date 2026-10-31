@@ -36,6 +36,24 @@ export function nextRepeat(
   return istToIso(next, time);
 }
 
+/**
+ * The same India time one week or one month later (repeating meetings). A month later
+ * keeps the day, or the month's last day: 31 Jan → 28 Feb, never 3 Mar.
+ */
+export function nextMeetingTime(iso: string, repeat: "weekly" | "monthly"): string {
+  const { date, time } = isoToIst(iso);
+  if (repeat === "weekly") return istToIso(addDays(date, 7), time);
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  const year = m === 12 ? y + 1 : y;
+  const month = m === 12 ? 1 : m + 1;
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const day = Math.min(d, lastDay);
+  return istToIso(
+    `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+    time,
+  );
+}
+
 /** The quick choices on "Remind me": in 1 hour · today 6 pm · tomorrow 10 am. */
 export function reminderChips(now = new Date()) {
   const today = istDate(now);

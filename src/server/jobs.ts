@@ -5,7 +5,7 @@ import { addDays } from "@/lib/dates";
 import type { Alert } from "@/lib/notifications";
 import { periodKey, showsOn, type Frequency } from "@/lib/routine";
 import { createServiceClient } from "@/lib/supabase/admin";
-import { isoToIst, nextRepeat } from "@/lib/when";
+import { isoToIst, nextMeetingTime, nextRepeat } from "@/lib/when";
 import { notify } from "./notify";
 import { toolsHousekeeping } from "./tools";
 
@@ -257,12 +257,7 @@ async function makeNextMeetings(db: Db, now: Date) {
     .gte("ends_at", new Date(now.getTime() - 40 * 86_400_000).toISOString());
   let made = 0;
   for (const m of ended ?? []) {
-    const shift = (iso: string) => {
-      const d = new Date(iso);
-      if (m.repeat === "weekly") d.setUTCDate(d.getUTCDate() + 7);
-      else d.setUTCMonth(d.getUTCMonth() + 1);
-      return d.toISOString();
-    };
+    const shift = (iso: string) => nextMeetingTime(iso, m.repeat as "weekly" | "monthly");
     const { data: next } = await db
       .from("meetings")
       .insert({

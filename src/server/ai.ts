@@ -1,5 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { istDate } from "@/lib/dates";
+import { istToIso } from "@/lib/when";
 import { createServiceClient } from "@/lib/supabase/admin";
 
 /**
@@ -40,16 +42,23 @@ export async function featureOn(db: Db, feature: string): Promise<boolean> {
   return data?.enabled !== false;
 }
 
-/** True while this person still has calls left today for this feature. */
+/**
+ * True while this person still has calls left today (India day, from midnight) for this
+ * feature. If the count cannot be read, the answer is "no" (never unlimited).
+ */
 export async function underDailyLimit(db: Db, employeeId: string, feature: string) {
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count } = await db
+  const since = istToIso(istDate(), "00:00");
+  const { count, error } = await db
     .from("ai_runs")
     .select("id", { count: "exact", head: true })
     .eq("employee_id", employeeId)
     .eq("feature", feature)
     .gte("created_at", since);
-  return (count ?? 0) < (DAILY_LIMIT[feature] ?? 30);
+  if (error || count === null) {
+    console.error("AI daily limit: could not count runs:", error?.message);
+    return false;
+  }
+  return count < (DAILY_LIMIT[feature] ?? 30);
 }
 
 /** Every AI call is logged (golden rule 11). Never throws. */

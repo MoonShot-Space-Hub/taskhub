@@ -76,6 +76,11 @@
 - **Version 2.3.2** (branch `search-everything`, no DB change): `searchEverything` also finds
   projects, project tasks, sub tasks, docs, tracker items and tools; filters =
   `SEARCH_FILTERS` (src/lib/search.ts); `/tasks/projects?project=<id>` opens that project.
+- **Version 2.3.2** (branch `v2.3.2-security-tidy`, migration 4100): `anon` can run no app
+  function in `public` (**new functions: `revoke execute … from public, anon`**, grant
+  `authenticated` only if row rules or the app need it). Automation "person" targets must
+  pass `canReceiveRule`. `/dev/ui` is 404 when `VERCEL_ENV=production`. Monthly meetings via
+  `nextMeetingTime`; AI limit counts from India midnight and fails closed.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
