@@ -505,6 +505,12 @@
     "newLabelPlaceholder": "e.g. Reel",
     "labelColor": "Colour",
     "addLabel": "Add label",
+    "editLabel": "Change label {name}",
+    "labelName": "Name",
+    "saveLabel": "Save",
+    "cancelLabel": "Cancel",
+    "removeLabel": "Remove label",
+    "removeLabelConfirm": "Remove the label \"{name}\"? It goes off every task's list of labels (the history keeps it).",
     "colors": {
       "gray": "Grey",
       "red": "Red",

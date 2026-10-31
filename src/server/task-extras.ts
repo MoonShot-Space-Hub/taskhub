@@ -52,6 +52,31 @@ export async function createLabel(
   return { ok: true, id: data.id };
 }
 
+/** Renames a label or changes its colour (the same people who make labels). */
+export async function updateLabel(
+  actor: CurrentEmployee,
+  labelId: string,
+  raw: z.input<typeof labelInput>,
+): Promise<LabelResult> {
+  if (!canManageLabels(actor)) return { ok: false, error: "notAllowed" };
+  if (!z.uuid().safeParse(labelId).success) return { ok: false, error: "notFound" };
+  const parsed = labelInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "nameRequired" };
+  const db = createServiceClient(actor.id);
+  const { data, error } = await db
+    .from("labels")
+    .update({ name: parsed.data.name, color: parsed.data.color })
+    .eq("id", labelId)
+    .is("archived_at", null)
+    .select("id");
+  if (error?.code === "23505") return { ok: false, error: "nameTaken" };
+  if (error) {
+    console.error("Could not change label:", error.message);
+    return { ok: false, error: "generic" };
+  }
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
 /** Hides a label from pickers and filters. Tasks keep it in their history. */
 export async function archiveLabel(actor: CurrentEmployee, labelId: string): Promise<TaskResult> {
   if (!canManageLabels(actor)) return { ok: false, error: "notAllowed" };

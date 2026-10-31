@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.3.3 — labels can be changed (2026-10-31)
+
+- In a task's **Change labels**, people who can make labels (HODs, Manager, Admins, HR
+  Admins, Super Admin) see a ✏️ next to each label: change its **name** or **colour**, or
+  **Remove label** (it goes off every task's list; the history keeps it).
+
 ## Version 2.3.2 — security tidy (2026-10-31, migration 4100)
 
 - **Database:** the app's yes/no permission helpers can no longer be called by anyone who
