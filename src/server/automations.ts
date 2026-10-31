@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   TARGET_KINDS,
   canManageAutomation,
+  canReceiveRule,
   rulesFor,
   type AutomationEvent,
   type Rule,
@@ -12,6 +13,7 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 import { TASK_STATUSES } from "@/lib/tasks/model";
 import { notify } from "./notify";
+import { loadPeopleFacts } from "./people-facts";
 
 /**
  * Automations (Version 2.0). runAutomations() is called after a task's status or a
@@ -214,7 +216,12 @@ export async function saveAutomation(
     return { ok: false, error: "invalid" };
   }
   if (!canManageAutomation(actor, teamId)) return { ok: false, error: "notAllowed" };
-  if (input.targetKind === "person" && !input.targetPerson) return { ok: false, error: "invalid" };
+  if (input.targetKind === "person") {
+    if (!input.targetPerson) return { ok: false, error: "invalid" };
+    // The person told must be able to see this team's work.
+    const target = (await loadPeopleFacts(db, [input.targetPerson])).get(input.targetPerson);
+    if (!target || !canReceiveRule(target, teamId)) return { ok: false, error: "notAllowed" };
+  }
 
   const { data, error } = await db
     .from("automations")

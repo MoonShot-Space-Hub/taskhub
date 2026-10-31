@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dueDateInPeriod, periodKey, previousPeriodKey, showsOn, startedBy } from "./routine";
-import { isoToIst, istToIso, nextRepeat, reminderChips } from "./when";
+import { isoToIst, istToIso, nextMeetingTime, nextRepeat, reminderChips } from "./when";
 
 // 2026-10-16 is a Friday; the week starts Monday 2026-10-12.
 describe("routine periods", () => {
@@ -62,5 +62,19 @@ describe("India times", () => {
       "2026-10-16T12:30:00.000Z",
     );
     expect(reminderChips(new Date("2026-10-16T13:00:00Z")).thisEvening).toBeNull();
+  });
+});
+
+describe("repeating meetings", () => {
+  it("weekly keeps the India time", () => {
+    expect(nextMeetingTime("2026-10-30T04:30:00.000Z", "weekly")).toBe("2026-11-06T04:30:00.000Z");
+  });
+
+  it("monthly keeps the day, or the month's last day", () => {
+    // 31 Jan 10:00 IST → 28 Feb 10:00 IST (not 3 Mar).
+    expect(nextMeetingTime("2027-01-31T04:30:00.000Z", "monthly")).toBe("2027-02-28T04:30:00.000Z");
+    expect(nextMeetingTime("2026-12-15T04:30:00.000Z", "monthly")).toBe("2027-01-15T04:30:00.000Z");
+    // 00:30 IST on 1 Nov is still 31 Oct in UTC: the India date counts.
+    expect(nextMeetingTime("2026-10-31T19:00:00.000Z", "monthly")).toBe("2026-11-30T19:00:00.000Z");
   });
 });

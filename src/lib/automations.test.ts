@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canManageAutomation, rulesFor, type Rule } from "./automations";
+import { canManageAutomation, canReceiveRule, rulesFor, type Rule } from "./automations";
 import type { Person } from "./permissions";
 
 const person = (
@@ -64,5 +64,24 @@ describe("automations", () => {
     expect(
       rulesFor(rules, { kind: "tracker_stage", trackerId: "t2", teamId: "sales", status: "hot" }),
     ).toEqual([]);
+  });
+});
+
+describe("canReceiveRule", () => {
+  it("only tells people who can see that team's work", () => {
+    expect(canReceiveRule(person("MEMBER", ["sales"]), "sales")).toBe(true);
+    expect(canReceiveRule(person("MEMBER", ["ads"], ["sales"]), "sales")).toBe(true);
+    expect(canReceiveRule(person("MEMBER", ["ads"]), "sales")).toBe(false);
+    expect(canReceiveRule(person("MANAGER", ["management"]), "sales")).toBe(true);
+  });
+
+  it("rules for every team need someone who sees the whole company", () => {
+    expect(canReceiveRule(person("MEMBER", ["sales"]), null)).toBe(false);
+    expect(canReceiveRule(person("FOUNDER", []), null)).toBe(true);
+  });
+
+  it("never switched-off or hidden people", () => {
+    expect(canReceiveRule({ ...person("MEMBER", ["sales"]), active: false }, "sales")).toBe(false);
+    expect(canReceiveRule({ ...person("ADMIN", []), isHidden: true }, "sales")).toBe(false);
   });
 });

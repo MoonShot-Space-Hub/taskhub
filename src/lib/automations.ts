@@ -3,7 +3,7 @@
  * "When an item in <tracker> moves to <column>, tell <who>". Pure helpers: who may make
  * rules and which rules an event sets off.
  */
-import type { Person } from "./permissions.ts";
+import { hasCompanyView, type Person } from "./permissions.ts";
 
 export const TARGET_KINDS = ["person", "team_hods", "managers", "owner", "giver"] as const;
 export type TargetKind = (typeof TARGET_KINDS)[number];
@@ -32,6 +32,19 @@ export function canManageAutomation(actor: Person, teamId: string | null): boole
   if (!actor.active) return false;
   if (["SUPER_ADMIN", "FOUNDER", "MANAGER"].includes(actor.accessLevel)) return true;
   return teamId !== null && actor.leadTeamIds.includes(teamId);
+}
+
+/**
+ * A rule that tells one named person: that person must be able to see the team's work
+ * (their own team, a team they lead, or the whole company). A rule for every team needs
+ * someone who sees the whole company.
+ */
+export function canReceiveRule(person: Person, teamId: string | null): boolean {
+  if (!person.active || person.isHidden) return false;
+  if (hasCompanyView(person)) return true;
+  return (
+    teamId !== null && (person.teamIds.includes(teamId) || person.leadTeamIds.includes(teamId))
+  );
 }
 
 /** The switched-on rules this event sets off. */
