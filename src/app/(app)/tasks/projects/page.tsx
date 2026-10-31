@@ -24,7 +24,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/tasks/p
   const me = await getCurrentEmployee();
   const t = await getTranslations("tasks");
   const tp = await getTranslations("projects");
-  const { team: slug } = await searchParams;
+  const { team: slug, project: focus } = await searchParams;
   const [choices, { people }, sops] = await Promise.all([
     projectTeamChoices(me),
     loadDirectory(),
@@ -103,6 +103,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/tasks/p
             names={names}
             today={istDate()}
             meId={me.id}
+            focus={typeof focus === "string" ? focus : null}
           />
           <div className="mt-4">
             <ProjectsArchive

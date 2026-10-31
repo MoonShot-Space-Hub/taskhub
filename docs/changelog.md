@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.3.2 — search everything (2026-10-31, no database change)
+
+- **Search (Ctrl + F / Ctrl + K) now finds everything** you may see: tasks, projects,
+  project tasks, sub tasks (with "Project › Task" under them), people, chats, messages, docs,
+  SOPs, your notes, tracker items and tools.
+- **Filter buttons** in the search box: All · Tasks · Projects · Chats · People · Docs & SOPs ·
+  My notes · Trackers · Tools. "All" shows a few of each; a filter shows up to 25.
+- Tapping a project or project task opens the Projects page on that project, already open.
+
 ## Version 2.3.1 — audit fixes (2026-10-30, migration 4000)
 
 - **Private data:** HR notes about people are now only for Admin → People. On Tools,

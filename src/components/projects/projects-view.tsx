@@ -16,7 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 import { archiveProjectAction } from "@/app/(app)/tasks/projects/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
@@ -89,7 +89,10 @@ export function ProjectsView({
   names,
   today,
   meId,
+  focus = null,
 }: {
+  /** Open this project (from search) on the right page. */
+  focus?: string | null;
   /** SOPs a project may follow. */
   sops: { id: string; title: string }[];
   projects: Project[];
@@ -105,9 +108,16 @@ export function ProjectsView({
   const t = useTranslations("projects");
   const [query, setQuery] = useState("");
   const [person, setPerson] = useState("");
-  const [show, setShow] = useState<"open" | "done" | "all">("open");
+  const focused = focus ? projects.find((p) => p.id === focus) : undefined;
+  const [show, setShow] = useState<"open" | "done" | "all">(
+    focused && finished(focused.status) ? "all" : "open",
+  );
   const [form, setForm] = useState<FormState>(null);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(() => {
+    if (!focused) return 0;
+    const list = finished(focused.status) ? projects : projects.filter((p) => !finished(p.status));
+    return Math.floor(Math.max(0, list.indexOf(focused)) / PAGE_SIZE);
+  });
   // Cards (tree) or Table (like the team's Excel). Remembered on this device.
   const view = useSyncExternalStore(subscribeView, readView, () => "cards" as const);
   const chooseView = (v: ProjectsLayout) => {
@@ -291,6 +301,7 @@ export function ProjectsView({
               today={today}
               highlight={person}
               onForm={setForm}
+              focused={p.id === focus}
             />
           ))}
         </ul>
@@ -368,7 +379,10 @@ function ProjectCard({
   today,
   highlight,
   onForm,
+  focused = false,
 }: {
+  /** Opened from search: starts open and scrolls into view. */
+  focused?: boolean;
   project: Project;
   sops: { id: string; title: string }[];
   canEdit: boolean;
@@ -379,8 +393,12 @@ function ProjectCard({
 }) {
   const t = useTranslations("projects");
   const te = useTranslations("errors");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(focused);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const cardRef = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (focused) cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [focused]);
   const [pending, startTransition] = useTransition();
   const subs = allSubs(project);
   const done = subs.filter((s) => s.status === "done").length;
@@ -393,7 +411,13 @@ function ProjectCard({
 
   return (
     // No overflow-hidden here: it cut off the status menu at the bottom of the card.
-    <li className="rounded-2xl border border-l-[6px] border-line border-l-ink bg-surface">
+    <li
+      ref={cardRef}
+      className={cn(
+        "scroll-mt-4 rounded-2xl border border-l-[6px] border-line border-l-ink bg-surface",
+        focused && "ring-2 ring-ink/40",
+      )}
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

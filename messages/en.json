@@ -51,7 +51,7 @@
   "search": {
     "title": "Search",
     "open": "Search",
-    "placeholder": "Search tasks, people, chats, notes, SOPs…",
+    "placeholder": "Search tasks, projects, people, chats, docs, SOPs…",
     "placeholderShort": "Search…",
     "hint": "Type at least 2 letters. Tip: type a task number like T-42.",
     "searching": "Searching…",
@@ -64,7 +64,25 @@
       "chat": "Chats",
       "message": "Messages",
       "note": "My notes",
-      "sop": "SOPs"
+      "sop": "SOPs",
+      "subtask": "Sub tasks",
+      "project": "Projects",
+      "projectTask": "Project tasks",
+      "doc": "Docs",
+      "trackerItem": "Tracker items",
+      "tool": "Tools"
+    },
+    "filterLabel": "Show",
+    "filters": {
+      "all": "All",
+      "tasks": "Tasks",
+      "projects": "Projects",
+      "chats": "Chats",
+      "people": "People",
+      "docs": "Docs & SOPs",
+      "notes": "My notes",
+      "trackers": "Trackers",
+      "tools": "Tools"
     }
   },
   "status": {
