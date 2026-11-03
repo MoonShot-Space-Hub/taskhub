@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const bytes = buildXlsx(await historyTables(history, kinds));
   await logExport(me, kinds, scope, range, "xlsx");
 
-  const name = `TaskHub-${range.from}-to-${range.to}.xlsx`;
+  const name = `MV-Connect-${range.from}-to-${range.to}.xlsx`;
   return new NextResponse(bytes as unknown as BodyInit, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

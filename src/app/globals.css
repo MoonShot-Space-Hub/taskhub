@@ -4,10 +4,10 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ---------------------------------------------------------------------------
-   MK TaskHub design tokens · white + green (owner, 2026-10-24)
+   MV Connect design tokens · white + Malkansview blue (owner, 2026-11-03, from the logo)
    --------------------------------------------------------------------------- */
 :root {
-  --ink: #047857;
+  --ink: #24408a;
   --ink-foreground: #ffffff;
   --paper: #f7f8fa;
   --surface: #ffffff;
@@ -18,7 +18,7 @@
   --haldi: #b45309;
   --red: #dc2626;
   --green: #047857;
-  --focus: #047857;
+  --focus: #0277c5;
   --chat-bg: #efeae2;
   --bubble-mine: #d9fdd3;
   --bubble-other: #ffffff;
@@ -30,18 +30,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ink: #34d399;
-    --ink-foreground: #052e23;
-    --paper: #0b1215;
-    --surface: #121a1f;
-    --surface-sunken: #0e1519;
+    --ink: #7cb6f5;
+    --ink-foreground: #0b1530;
+    --paper: #0b1120;
+    --surface: #121a2b;
+    --surface-sunken: #0e1524;
     --text: #e5e7eb;
     --muted: #9ca3af;
-    --line: #243038;
+    --line: #26324a;
     --haldi: #fbbf24;
     --red: #f87171;
     --green: #34d399;
-    --focus: #34d399;
+    --focus: #4aa8f0;
     --chat-bg: #0b141a;
     --bubble-mine: #005c4b;
     --bubble-other: #202c33;
@@ -53,18 +53,18 @@
 }
 
 :root[data-theme="dark"] {
-  --ink: #34d399;
-  --ink-foreground: #052e23;
-  --paper: #0b1215;
-  --surface: #121a1f;
-  --surface-sunken: #0e1519;
+  --ink: #7cb6f5;
+  --ink-foreground: #0b1530;
+  --paper: #0b1120;
+  --surface: #121a2b;
+  --surface-sunken: #0e1524;
   --text: #e5e7eb;
   --muted: #9ca3af;
-  --line: #243038;
+  --line: #26324a;
   --haldi: #fbbf24;
   --red: #f87171;
   --green: #34d399;
-  --focus: #34d399;
+  --focus: #4aa8f0;
   --chat-bg: #0b141a;
   --bubble-mine: #005c4b;
   --bubble-other: #202c33;

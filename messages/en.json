@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "MK TaskHub",
-    "shortName": "TaskHub",
+    "name": "MV Connect",
+    "shortName": "MV Connect",
     "description": "Tasks and team messages for Malkansview."
   },
   "common": {
@@ -104,7 +104,7 @@
     "SYSTEM": "System account"
   },
   "signIn": {
-    "title": "Sign in to MK TaskHub",
+    "title": "Sign in to MV Connect",
     "subtitle": "Use the email and password your admin gave you.",
     "emailLabel": "Your email",
     "emailPlaceholder": "name@example.com",
@@ -116,8 +116,8 @@
   },
   "notAllowed": {
     "title": "Ask your admin to add you",
-    "body": "{email} is not on the MK TaskHub team list yet, or has been switched off. Ask your admin to add you, then sign in again.",
-    "bodyNoEmail": "Your email is not on the MK TaskHub team list yet, or has been switched off. Ask your admin to add you, then sign in again.",
+    "body": "{email} is not on the MV Connect team list yet, or has been switched off. Ask your admin to add you, then sign in again.",
+    "bodyNoEmail": "Your email is not on the MV Connect team list yet, or has been switched off. Ask your admin to add you, then sign in again.",
     "tryAgain": "Sign in with another email"
   },
   "changePassword": {
@@ -154,7 +154,7 @@
     "pickChat": "Pick a chat on the left.",
     "backToChats": "Back to chats",
     "you": "You",
-    "system": "TaskHub",
+    "system": "MV Connect",
     "empty": "No messages yet. Say hello!",
     "typeMessage": "Write a message",
     "send": "Send",
@@ -296,7 +296,7 @@
     "workCalendarHint": "Working Saturdays and holidays",
     "automations": "Automations",
     "automationsHint": "When something happens, tell the right person",
-    "guide": "How to use TaskHub",
+    "guide": "How to use MV Connect",
     "guideHint": "Short steps for every part of the app"
   },
   "admin": {
@@ -628,7 +628,7 @@
     "analyticsTitle": "Analytics",
     "analyticsHint": "How work is going: done, on time, late",
     "askAssistant": "Ask assistant",
-    "guideTitle": "How to use TaskHub",
+    "guideTitle": "How to use MV Connect",
     "guideHint": "New here? Short steps for everything"
   },
   "alerts": {
@@ -664,7 +664,7 @@
     "iosInstallFirst": "On iPhone, first add the app to your home screen (steps below). Then open it from the home screen and come back here.",
     "blocked": "Alerts are blocked for this app. Allow them for this site in your phone or browser settings, then come back.",
     "installTitle": "Put the app on your phone",
-    "installHint": "Open TaskHub with one tap, like any other app.",
+    "installHint": "Open MV Connect with one tap, like any other app.",
     "installButton": "Install the app",
     "installed": "The app is installed on this device",
     "steps": {
@@ -748,7 +748,7 @@
     },
     "test": {
       "title": "Alerts are on ✓",
-      "body": "This is how TaskHub alerts look."
+      "body": "This is how MV Connect alerts look."
     },
     "mention": {
       "title": "{from} mentioned you",
@@ -1290,7 +1290,7 @@
     "renewalsSoon": "Renewals in the next 30 days",
     "mostUsed": "Most used (last 90 days)",
     "uses": "{count, plural, one {# request or login} other {# requests and logins}}",
-    "usesNote": "Counted from requests and logins shown in TaskHub, not from inside the tool.",
+    "usesNote": "Counted from requests and logins shown in MV Connect, not from inside the tool.",
     "introKeeper": "All the tools our company uses, with every account. You can see logins and answer requests.",
     "accountCount": "{count, plural, =0 {No accounts yet} one {# account} other {# accounts}}",
     "addAccount": "Add account",
@@ -2039,7 +2039,7 @@
     }
   },
   "guide": {
-    "title": "How to use TaskHub",
+    "title": "How to use MV Connect",
     "intro": "Short steps for every part of the app. Tap a topic to open it. You only see the topics that are for you.",
     "tipLabel": "Tip",
     "sections": {
@@ -2055,7 +2055,7 @@
       "steps": [
         "Sign in with your work email and the password your admin gave you.",
         "Pick your own password: Me → “Change my password”.",
-        "Put the app on your phone: Me → “Put the app on your phone” and follow the steps. Then TaskHub opens with one tap, like any app.",
+        "Put the app on your phone: Me → “Put the app on your phone” and follow the steps. Then MV Connect opens with one tap, like any app.",
         "Turn on alerts: Me → “Turn on alerts”, then “Send a test alert”. Now you hear about new tasks, approvals and messages.",
         "Open Home. “Due today”, “Overdue” and “Done this week” are your numbers. Tap a number to see those tasks.",
         "Open Tasks, tap a task to see what to do, and tap “Mark done” when it is finished."
@@ -2315,7 +2315,7 @@
       },
       "goodToKnow": {
         "title": "Good to know",
-        "what": "A few rules that keep TaskHub simple and safe.",
+        "what": "A few rules that keep MV Connect simple and safe.",
         "steps": [
           "Nothing is deleted: tasks are Cancelled, files and notes are Archived, people are switched off. The history keeps everything.",
           "Dates and times are India time. Working days are Monday to Friday, plus working Saturdays marked by HR.",
@@ -2343,7 +2343,7 @@
       },
       "hodSetup": {
         "title": "Set up your team",
-        "what": "Make TaskHub fit how your team works.",
+        "what": "Make MV Connect fit how your team works.",
         "steps": [
           "Labels: add labels and change them from any task (Change labels → ✏️).",
           "Routine: Notes → My routine → add work for the whole team or one person.",

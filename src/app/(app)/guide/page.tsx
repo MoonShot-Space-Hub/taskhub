@@ -75,7 +75,7 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * "How to use TaskHub": short steps for every part of the app, for first-time users.
+ * "How to use MV Connect": short steps for every part of the app, for first-time users.
  * Everyone sees the everyday topics; HOD and leader topics show only to people who
  * have those powers. Each topic has an id, so other screens can link to /guide#<topic>.
  */

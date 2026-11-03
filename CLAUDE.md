@@ -1,4 +1,4 @@
-# MK TaskHub — project brief for Claude
+# MV Connect (was MK TaskHub) — project brief for Claude
 
 @AGENTS.md
 
@@ -85,6 +85,10 @@
   topics per person from `guideSections` (`src/lib/guide.ts`), words in `guide.*` of
   `messages/en.json` (read with `t.raw`). **When a screen or button name changes, update the
   guide text too** (`guide.test.ts` checks every topic has words).
+- **Version 2.5** (branch `v2.5-mv-connect-brand`, no DB change): owner renamed the app
+  **MV Connect** (was MK TaskHub) and took the colours from the Malkansview logo: main
+  `#24408A` (navy), focus `#0277C5` (blue); icon = the logo mark (`src/app/icon.svg`, PNGs
+  made from it). Repo, Supabase and Vercel names stay `taskhub`. Done/overdue colours unchanged.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
@@ -139,7 +143,7 @@ Full list with reasons: [docs/decisions.md](docs/decisions.md). Key ones:
 
 **MK TaskHub**: one installable web app (PWA, phone + desktop) for **Malkansview**'s team of ~43
 people in 13 teams. A very simple task manager (tiny ClickUp) + team messaging (tiny Slack) + real
-AI features throughout. Display name "MK TaskHub", short name "TaskHub".
+AI features throughout. Display name "MV Connect", short name "MV Connect" (owner, 2026-11-03; was "MK TaskHub").
 
 **MOST IMPORTANT:** so simple that a 10th-standard student can use it on day one without training.
 When in doubt, remove features and settings. Don't add features not listed here. If anything is
@@ -402,7 +406,8 @@ ready, morning list, evening check-in, escalation, Monday report, follow-ups, da
 
 ## Design
 
-- Colours (owner, 2026-10-24: white + green): ink/main `#047857`, paper `#F7F8FA`, surface
+- Colours (owner, 2026-11-03: white + Malkansview logo blue): ink/main `#24408A`, focus
+  `#0277C5` (dark mode ink `#7CB6F5`; was white + green `#047857`), paper `#F7F8FA`, surface
   `#FFFFFF`, text `#111827`, muted `#6B7280`, line `#E5E7EB`, haldi `#B45309` (due today), red
   `#DC2626` (overdue/blocked), green `#047857` (done) + dark mode. Light is the default theme.
 - Task lists are cards (grid on desktop), not rows. SOPs: own item in the desktop side menu,
@@ -412,7 +417,7 @@ ready, morning list, evening check-in, escalation, Monday report, follow-ups, da
   task status.
 - A small consistent "AI" label on AI content.
 - Cards, bottom sheets, toasts, 560px app column on desktop.
-- App icon: stamp-style check mark in ink blue.
+- App icon: the Malkansview logo mark (blue ring + rising graph with arrow).
 
 ## GitHub workflow
 
