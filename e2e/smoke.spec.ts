@@ -65,7 +65,7 @@ test("the app can be installed and receive alerts without signing in first", asy
   const manifest = await request.get("/manifest.webmanifest");
   expect(manifest.ok()).toBe(true);
   const json = await manifest.json();
-  expect(json.short_name).toBe("TaskHub");
+  expect(json.short_name).toBe("MV Connect");
   expect(json.display).toBe("standalone");
 
   const worker = await request.get("/sw.js");

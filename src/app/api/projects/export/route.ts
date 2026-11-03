@@ -102,7 +102,7 @@ export async function GET(request: Request) {
   return new NextResponse(bytes as unknown as BodyInit, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="TaskHub-Projects-${today}.xlsx"`,
+      "Content-Disposition": `attachment; filename="MV-Connect-Projects-${today}.xlsx"`,
       "Cache-Control": "no-store",
     },
   });

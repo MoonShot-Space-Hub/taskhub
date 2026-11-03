@@ -1,5 +1,5 @@
 /**
- * MK TaskHub permission rules — the ONE place they live in TypeScript.
+ * MV Connect permission rules — the ONE place they live in TypeScript.
  * Mirrored in the database (supabase/migrations: can_assign_to_for, can_see_task_for,
  * can_manage_task_for, employees_guard_access_level). Every server action checks these
  * before writing; Row Level Security checks again. Never trust the client or the AI.

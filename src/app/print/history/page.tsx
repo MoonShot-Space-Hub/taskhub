@@ -6,7 +6,7 @@ import { getCurrentEmployee } from "@/lib/session";
 import { allowedScopes, loadHistory } from "@/server/history";
 import { historyTables, logExport } from "@/server/history-export";
 
-export const metadata: Metadata = { title: "TaskHub report", robots: { index: false } };
+export const metadata: Metadata = { title: "MV Connect report", robots: { index: false } };
 
 /**
  * The PDF download: a clean printable report that opens the phone's / computer's
@@ -25,7 +25,7 @@ export default async function PrintHistoryPage({ searchParams }: PageProps<"/pri
     <main className="mx-auto max-w-5xl bg-white p-6 text-black print:p-0">
       <AutoPrint label={t("printAgain")} />
       <header className="mb-4 border-b-2 border-black pb-2">
-        <h1 className="text-2xl font-bold">MK TaskHub · {t("title")}</h1>
+        <h1 className="text-2xl font-bold">MV Connect · {t("title")}</h1>
         <p>
           {me.name} · {range.from} → {range.to} · {t(`scopes.${scope}`)}
         </p>

@@ -271,7 +271,7 @@ async function runTool(ctx: Ctx, tool: string, input: unknown): Promise<string> 
 function systemPrompt(me: CurrentEmployee) {
   const today = istDate();
   return [
-    "You are the Task Assistant inside MK TaskHub, the work app of Malkansview's team in India.",
+    "You are the Task Assistant inside MV Connect, the work app of Malkansview's team in India.",
     `You help ${me.name}. Today is ${dayName(today)}, ${today} (India time).`,
     "Use the tools for every fact about tasks, people or numbers; never guess numbers. Name the task codes you used (e.g. T-00042).",
     "You can read and suggest, never change: to make a task, call propose_task; the person confirms it on a card. Say so plainly.",

@@ -1,4 +1,4 @@
-/* MK TaskHub service worker: shows phone/desktop alerts and opens the right screen. */
+/* MV Connect service worker: shows phone/desktop alerts and opens the right screen. */
 
 /*
  * Speed: the app's code files (/_next/static, they never change once built) are kept
@@ -33,9 +33,9 @@ self.addEventListener("message", (event) => {
 
 const OFFLINE_HTML =
   '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<title>MK TaskHub</title><body style="font-family:system-ui;padding:2rem;text-align:center;color:#1f2633">' +
-  "<h1>MK TaskHub</h1><p>No internet. Please try again when you are back online.</p>" +
-  '<p><button onclick="location.reload()" style="min-height:44px;padding:0 1.5rem;border-radius:12px;border:0;background:#047857;color:#fff;font-weight:600">Try again</button></p>';
+  '<title>MV Connect</title><body style="font-family:system-ui;padding:2rem;text-align:center;color:#1f2633">' +
+  "<h1>MV Connect</h1><p>No internet. Please try again when you are back online.</p>" +
+  '<p><button onclick="location.reload()" style="min-height:44px;padding:0 1.5rem;border-radius:12px;border:0;background:#24408A;color:#fff;font-weight:600">Try again</button></p>';
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
@@ -87,9 +87,9 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "MK TaskHub", body: event.data ? event.data.text() : "" };
+    data = { title: "MV Connect", body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "MK TaskHub";
+  const title = data.title || "MV Connect";
   const shown = self.registration.showNotification(title, {
     body: data.body || "",
     icon: "/icons/icon-192.png",

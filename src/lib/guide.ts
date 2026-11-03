@@ -1,5 +1,5 @@
 /**
- * The "How to use TaskHub" guide: which topics each person sees, in which section.
+ * The "How to use MV Connect" guide: which topics each person sees, in which section.
  * Everyone gets the everyday topics; HOD topics go to HODs and leaders; leader topics
  * to people with the company view (people & access only to those who manage people).
  * The words live in messages/en.json under guide.topics.<key>.

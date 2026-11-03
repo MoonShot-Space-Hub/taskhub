@@ -31,7 +31,7 @@ export default async function PrintNotesPage({ searchParams }: PageProps<"/print
     <main className="mx-auto max-w-3xl bg-white p-6 text-black print:p-0">
       <AutoPrint label={t("printAgain")} />
       <header className="mb-4 border-b-2 border-black pb-2">
-        <h1 className="text-2xl font-bold">MK TaskHub · {t("title")}</h1>
+        <h1 className="text-2xl font-bold">MV Connect · {t("title")}</h1>
         <p>
           {me.name} ·{" "}
           {format.dateTime(new Date(), { day: "numeric", month: "long", year: "numeric" })}

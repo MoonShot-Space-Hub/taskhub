@@ -1,4 +1,4 @@
-# MK TaskHub
+# MV Connect (was MK TaskHub)
 
 Malkansview's work app: simple tasks, team messages and AI help, in English, मराठी and हिन्दी.
 It works on phones and computers and can be installed like an app.

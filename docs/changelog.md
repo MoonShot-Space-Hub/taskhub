@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.5 — New name MV Connect + Malkansview colours (2026-11-03)
+
+- The app is now called **MV Connect** (was MK TaskHub) everywhere people see it: sign-in,
+  the phone home screen, alerts, the guide, downloads and the AI assistant.
+- Colours come from the Malkansview logo: navy blue buttons and headings, bright blue focus
+  ring, in light and dark mode. Done (green), due today (haldi) and overdue (red) are unchanged.
+- New app icon: the Malkansview logo mark. Phones that already installed the app may need
+  to remove and add it again to see the new icon and name.
+
 ## Version 2.4 — Guide: how to use TaskHub (2026-10-31)
 
 - New page **How to use TaskHub** (`/guide`): open it from **Me** (first item), the
