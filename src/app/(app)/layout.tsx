@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/bottom-nav";
 import { LiveRefresh } from "@/components/live/live-refresh";
@@ -8,6 +9,7 @@ import { AlertsProvider } from "@/components/notifications/alerts-provider";
 import { TaskSheetProvider } from "@/components/tasks/task-sheet-provider";
 import { WorkCalendarProvider } from "@/components/work-calendar-provider";
 import { getCurrentEmployee } from "@/lib/session";
+import { SIDENAV_COOKIE, isSideNavCollapsed } from "@/lib/sidenav";
 import { createSessionClient } from "@/lib/supabase/server";
 import { aiConfigured } from "@/server/ai";
 import { loadMyAiAccess } from "@/server/ai-access";
@@ -61,9 +63,16 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           >
             <SearchProvider>
               <div className="flex min-h-dvh">
-                <SideNav name={me.name} email={me.email} unread={unread} />
+                <SideNav
+                  name={me.name}
+                  email={me.email}
+                  unread={unread}
+                  initiallyCollapsed={isSideNavCollapsed(
+                    (await cookies()).get(SIDENAV_COOKIE)?.value,
+                  )}
+                />
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-6xl lg:px-10 lg:pt-10 lg:pb-12 2xl:max-w-[1440px]">
+                  <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
                     {children}
                   </main>
                 </div>

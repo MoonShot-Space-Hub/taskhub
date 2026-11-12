@@ -146,7 +146,7 @@ export function TaskGroups({ groups }: { groups: { group: Group; tasks: TaskRow[
               {tasks.length}
             </span>
           </h2>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {tasks.map((task) => (
               <li key={task.id}>
                 <TaskItem task={task} />

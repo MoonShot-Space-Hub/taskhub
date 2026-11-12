@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.8 — Full-width desktop + hide/expand side menu (2026-11-12)
+
+- On computers the page now uses the whole screen (was capped at 1440px, leaving empty
+  space on both sides). Assistant, AI reports, Inbox, Automations, Routine and Meetings
+  are no longer a narrow column in the middle; Docs and the work calendar are wider.
+- Task, doc and tracker cards show 4 per row on big screens.
+- New button at the bottom of the left menu: **hide it to icons only** for more room, or
+  **show the full menu** again. Remembered on that computer; hover an icon to see its name.
+
 ## Version 2.7.1 — Phone layout fixed on every page (2026-11-12)
 
 - Pages no longer scroll sideways on phones. Many pages used a layout grid that only had

@@ -25,7 +25,7 @@ export default async function DocRoute({ params }: PageProps<"/docs/[id]">) {
       ? t("companyWide")
       : (teams.find((x) => x.id === data.doc.teamId)?.name ?? "—");
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
       <p className="text-sm">
         <Link href="/docs" className="text-ink underline">
           {t("allPages")}

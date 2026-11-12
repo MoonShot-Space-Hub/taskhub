@@ -34,7 +34,7 @@ export default async function ReportsPage() {
     format.dateTime(new Date(`${d}T00:00:00+05:30`), { day: "numeric", month: "short" });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <header>
         <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
         <p className="mt-1 text-muted">{t("intro")}</p>

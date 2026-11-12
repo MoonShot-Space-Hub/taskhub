@@ -43,7 +43,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
   const attendees = [...meeting.attendees].sort((a, b) => order[a.response] - order[b.response]);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <header className="flex items-start gap-2">
         <Link
           href="/tasks/calendar"

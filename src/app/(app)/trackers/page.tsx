@@ -26,7 +26,7 @@ export default async function TrackersPage() {
           {t("none")}
         </p>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {trackers.map((x) => (
             <li key={x.id}>
               <Link

@@ -48,7 +48,9 @@
     "assistant": "Assistant",
     "automations": "Automations",
     "guide": "Guide",
-    "reports": "AI reports"
+    "reports": "AI reports",
+    "hideMenu": "Hide menu (icons only)",
+    "expandMenu": "Show full menu"
   },
   "search": {
     "title": "Search",
@@ -2099,7 +2101,8 @@
           "Tasks: every task you can see, plus Calendar, Projects and History.",
           "Messages: chats with people, team groups and announcements.",
           "Notes: your private notes, recordings, links and your routine.",
-          "Me: your profile, members list, alerts, password, Tools and Admin (if you have it)."
+          "Me: your profile, members list, alerts, password, Tools and Admin (if you have it).",
+          "On a computer, the button at the bottom of the left menu hides it to icons only for more room — tap it again to show the full menu."
         ],
         "tip": "The magnifying glass on Home (or Ctrl + K on a computer) searches everything: tasks, people, chats, docs and more. Type a task number like T-42 to jump to it."
       },

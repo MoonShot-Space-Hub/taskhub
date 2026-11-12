@@ -18,7 +18,7 @@ export default async function AssistantPage() {
   const t = await getTranslations("ai");
   const access = await loadMyAiAccess(await getCurrentEmployee());
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
       {!aiConfigured() || access.ai ? (
         <AssistantChat ready={aiConfigured()} />
