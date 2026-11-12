@@ -26,9 +26,9 @@ export default async function ReportsPage() {
   const format = await getFormatter();
   const [access, { teams }] = await Promise.all([loadMyAiAccess(me), loadDirectory()]);
   const allowed = aiConfigured() && access.reports;
-  const [choices, reports] = allowed
-    ? [reportChoices(me, teams), await loadMyAiReports(me)]
-    : [null, []];
+  const choices = allowed ? reportChoices(me, teams) : null;
+  // Earlier reports stay readable even if access is later taken back.
+  const reports = await loadMyAiReports(me);
   const teamName = (id: string | null) => teams.find((x) => x.id === id)?.name ?? "";
   const day = (d: string) =>
     format.dateTime(new Date(`${d}T00:00:00+05:30`), { day: "numeric", month: "short" });

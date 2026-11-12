@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock, Lock, Send } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ export function AiAccessRequest({
   canAsk: boolean;
 }) {
   const t = useTranslations("aiAccess");
+  const router = useRouter();
   const [reason, setReason] = useState("");
   const [sent, setSent] = useState(pending);
   const [busy, startTransition] = useTransition();
@@ -34,6 +36,10 @@ export function AiAccessRequest({
       if (result.ok || result.error === "alreadyAsked") {
         setSent(true);
         toast.success(t("sent"));
+      } else if (result.error === "alreadyHas") {
+        // Allowed in the meantime: reload so the AI screen opens.
+        toast.success(t("youHaveIt"));
+        router.refresh();
       } else toast.error(t(`errors.${result.error}`));
     });
 

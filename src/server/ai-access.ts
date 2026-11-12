@@ -145,10 +145,19 @@ export async function decideAiAccess(
     .eq("status", "pending")
     .select("employee_id, kind");
   if (error) {
-    // A live grant already exists for this person and kind.
-    return error.code === "23505"
-      ? { ok: false, error: "alreadyHas" }
-      : fail("decide", error.message);
+    if (error.code !== "23505") return fail("decide", error.message);
+    // They were already given it another way: close the request so it leaves the list.
+    await db
+      .from("ai_access")
+      .update({
+        status: "declined",
+        decided_by: actor.id,
+        decided_at: new Date().toISOString(),
+        decision_note: "Already allowed",
+      })
+      .eq("id", accessId as string)
+      .eq("status", "pending");
+    return { ok: true };
   }
   const row = data?.[0];
   if (!row || !isAiAccessKind(row.kind)) return { ok: false, error: "notFound" };

@@ -102,7 +102,8 @@ export async function createAiReport(
       let q = db
         .from("tasks")
         .select("code, title, status, due_date, done_at, created_at, owner_id, blocker")
-        .or(`status.not.in.(done,cancelled),done_at.gte.${since}`)
+        // Values with "." or ":" must be quoted inside or=(…).
+        .or(`status.not.in.(done,cancelled),done_at.gte."${since}",created_at.gte."${since}"`)
         .order("created_at")
         .range(from, to);
       if (scope === "me") q = q.eq("owner_id", actor.id);
