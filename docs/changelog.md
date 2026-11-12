@@ -14,6 +14,16 @@ Plain-words list of what changed in each version. Newest first.
 - Swipe-able filter chips no longer show a grey scrollbar.
 - A test now fails if a new grid is added without a phone column.
 
+## Version 2.7 — Paste, drag & drop and Copy in chats (2026-11-12)
+
+- **Paste a photo or file** into a chat with Ctrl + V (in the box or anywhere in the open
+  chat). Copied text still pastes as text.
+- **Drag photos or PDFs** onto a chat on a computer ("Drop to add to the chat").
+- 📎 now lets you pick **several files** at once.
+- Files wait in a **"ready to send" strip** above the box (preview, ✕ to remove, up to
+  10); add a message and tap Send. Nothing is sent by accident.
+- **Copy** button right on every message (next to Reply), not only in More.
+
 ## Version 2.6 — AI by permission + AI reports + phone fixes (2026-11-12)
 
 - **Who can use AI:** the Super Admin and the Admins use AI straight away. Everyone else
