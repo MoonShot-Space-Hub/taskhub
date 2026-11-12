@@ -2452,7 +2452,8 @@
       "alreadyAsked": "You already asked. Please wait for the Super Admin.",
       "alreadyHas": "This person already has it.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "youHaveIt": "You already have it — opening now."
   },
   "reports": {
     "title": "AI reports",
