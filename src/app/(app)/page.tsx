@@ -162,7 +162,7 @@ export default async function HomePage() {
   // Routine reports: HODs see their people; the manager and owners see every team.
   const isLeader = isSenior;
 
-  // Login requests waiting for me (AI Automation team, Devang, Admins, Super Admin).
+  // Login requests waiting for me (AI Automation team, Manager, Admins, Super Admin).
   const toolsTeamId = typeof toolsTeam.data?.value === "string" ? toolsTeam.data.value : null;
   const toolRequestsForMe = canDecideToolAccess(me, toolsTeamId)
     ? (toolRequests.data ?? []).filter((r) => r.employee_id !== me.id).length

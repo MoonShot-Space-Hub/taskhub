@@ -1226,7 +1226,7 @@
   },
   "tools": {
     "title": "Tools & Credentials",
-    "intro": "All the tools our company uses. Tap \"Ask for access\" to see a login — the AI Automation team or Devang approves.",
+    "intro": "All the tools our company uses. Tap \"Ask for access\" to see a login — the AI Automation team or the Manager approves.",
     "back": "Back to Me",
     "addTool": "Add tool",
     "suggestTool": "Suggest a tool",
@@ -1337,7 +1337,7 @@
     "credits": "Credits",
     "creditsValue": "Credits: {credits}",
     "managedBy": "Looked after by",
-    "managedByPlaceholder": "e.g. Gaurang, Manish",
+    "managedByPlaceholder": "e.g. the people who look after this tool",
     "managedByValue": "By {names}",
     "archiveAccount": "Archive this account",
     "archiveAccountConfirm": "Archive this account? Its login is kept but hidden.",
@@ -1346,7 +1346,7 @@
     "whatForPlaceholder": "e.g. Video editing, DM automation",
     "addAccountsAfter": "After saving, add its accounts (with logins) on the tool card.",
     "youHaveAccess": "You can see the logins of this tool",
-    "waitingForApproval": "Asked — waiting for the AI Automation team or Devang",
+    "waitingForApproval": "Asked — waiting for the AI Automation team or the Manager",
     "takenBackBefore": "Your access was taken back. Ask again if you need it.",
     "nobodyElseHasAccess": "Nobody else has been given access",
     "approvedPeople": "Given access (tap a name to take it back):",
@@ -1399,7 +1399,7 @@
       "people": "Looked after by {from} → {to}",
       "teams": "Departments {from} → {to}"
     },
-    "renewalHint": "Reminders: the day before at 11 AM and 6 PM, and on the day at 11 AM — to the HOD of this account's departments, AI Automation and Devang.",
+    "renewalHint": "Reminders: the day before at 11 AM and 6 PM, and on the day at 11 AM — to the HOD of this account's departments, AI Automation and the Manager.",
     "usedByDepartments": "Used by departments",
     "usedByDepartmentsHint": "Tap every department that uses this tool. The first one is its main department.",
     "department": "Department",
@@ -2007,7 +2007,7 @@
     "notSetUpTitle": "AI is not switched on yet",
     "notSetUpBody": "An admin needs to add the Claude API key (ANTHROPIC_API_KEY) in Vercel's settings. Then this assistant starts working — nothing else to do.",
     "smartTitle": "Fill from one sentence",
-    "smartPlaceholder": "e.g. Sneha reel script Friday high",
+    "smartPlaceholder": "e.g. [Name] reel script Friday high",
     "fill": "Fill",
     "filled": "Filled in by AI — check it, then press Create.",
     "filledNoPerson": "Filled in by AI. You can't give tasks to \"{name}\" (or no one has that name) — pick the person below.",
@@ -2136,7 +2136,7 @@
         "what": "Write one sentence and the AI fills the task form for you. Nothing is saved until you press the button yourself.",
         "steps": [
           "Open “Add task” and use “Fill from one sentence”.",
-          "Write something like “Sneha reel script Friday high”.",
+          "Write something like “[Name] reel script Friday high” — use the real person’s name.",
           "Tap “Fill”. Check the What, Who and By when the AI filled in.",
           "Change anything that is wrong, then tap “Add task”."
         ],
