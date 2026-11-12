@@ -193,7 +193,7 @@
     "recording": "Recording",
     "sendVoice": "Send voice message",
     "recordVoice": "Record a voice message",
-    "attach": "Send a photo or PDF",
+    "attach": "Add photos or PDFs",
     "uploading": "Sending…",
     "searchChats": "Search chats",
     "noChatsFound": "No chat with that name.",
@@ -251,7 +251,12 @@
     "cancel": "Cancel",
     "loadOlder": "Load earlier messages",
     "loadingOlder": "Loading…",
-    "loadFailed": "Couldn't load this chat. Check your internet and pull down to try again."
+    "loadFailed": "Couldn't load this chat. Check your internet and pull down to try again.",
+    "dropToSend": "Drop to add to the chat",
+    "readyToSend": "{count, plural, one {1 file ready} other {# files ready}} — add a message if you like, then tap Send.",
+    "removeFile": "Remove {name}",
+    "tooManyFiles": "You can send up to {max} files at a time.",
+    "addCaption": "Add a message (optional)"
   },
   "askTeam": {
     "title": "Ask another team",
@@ -2239,7 +2244,8 @@
           "Messages → “New chat” to talk to one person, “New group” to make a group.",
           "Your team group and “All staff – announcements” are there already. Only leaders can post announcements.",
           "Send text, photos, PDFs or a voice message (tap the mic). Type @ to mention someone.",
-          "On a message: Reply, React, or More → Copy, Forward, Star, Edit (within 15 minutes), Delete.",
+          "To send photos or PDFs: tap 📎 (pick several at once), paste a copied photo or screenshot (Ctrl + V), or drag files onto the chat on a computer. They wait above the box — add a message, then tap Send.",
+          "On a message: Reply, Copy, React, or More → Forward, Star, Edit (within 15 minutes), Delete.",
           "“Make task” on any message turns it into a task.",
           "Tap ⋮ next to a chat to Pin, Mute, Archive or “Delete chat” (for you only)."
         ],

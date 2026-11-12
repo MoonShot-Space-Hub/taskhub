@@ -6,6 +6,7 @@ import {
   Check,
   CheckCheck,
   Clock3,
+  Copy,
   FileText,
   Forward,
   Mic,
@@ -17,6 +18,7 @@ import {
   SmilePlus,
   Square,
   Star,
+  Upload,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -114,6 +116,24 @@ const asDeleted = (m: ChatMessage): ChatMessage => ({
   deleted: true,
 });
 
+/** At most this many photos / PDFs wait to be sent at once. */
+const MAX_OUTBOX = 10;
+
+/** Files on the clipboard or in a drop; pasted screenshots get a readable name. */
+function filesFrom(data: DataTransfer | null): File[] {
+  if (!data) return [];
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  return [...data.files].map((f, i) =>
+    f.name && f.name !== "image.png"
+      ? f
+      : new File([f], `photo-${stamp}${i ? `-${i + 1}` : ""}.${f.type.split("/")[1] || "png"}`, {
+          type: f.type,
+        }),
+  );
+}
+
+const hasFiles = (e: React.DragEvent) => [...e.dataTransfer.types].includes("Files");
+
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const fileUrl = (f: ChatFile, download = false) =>
   `/api/files/${f.id}${download ? "?download=1" : ""}`;
@@ -170,6 +190,11 @@ export function ChatView({
   const [searchText, setSearchText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  // Photos / PDFs waiting to be sent (picked, pasted or dropped), shown above the box.
+  const [outbox, setOutbox] = useState<{ id: number; file: File; preview: string | null }[]>([]);
+  const outboxSeq = useRef(0);
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
   const [recording, setRecording] = useState<{ started: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [pending, startTransition] = useTransition();
@@ -481,6 +506,10 @@ export function ChatView({
    */
   function send(event?: React.FormEvent) {
     event?.preventDefault();
+    if (!editing && outbox.length > 0) {
+      void sendOutbox();
+      return;
+    }
     const body = text.trim();
     if (!body) return;
     if (editing) {
@@ -536,7 +565,12 @@ export function ChatView({
     });
   }
 
-  async function sendFile(blob: Blob, name: string) {
+  async function sendFile(
+    blob: Blob,
+    name: string,
+    caption: string = text.trim(),
+    reply: ChatMessage | null = replyTo,
+  ) {
     const mime = baseMime(blob.type || "application/octet-stream");
     if (!isAllowedMime(mime)) return setError(t("fileType"));
     if (blob.size > MAX_FILE_BYTES) return setError(te("fileTooBig"));
@@ -559,8 +593,6 @@ export function ChatView({
         .from("chat-files")
         .uploadToSignedUrl(prepared.path, prepared.token, blob, { contentType: mime });
       if (uploadError) throw uploadError;
-      const caption = text.trim();
-      const reply = replyTo;
       const result = await sendMessageAction(conversationId, caption, {
         replyTo: reply?.id ?? null,
         file: { path: prepared.path, name, mime, size: blob.size },
@@ -574,6 +606,57 @@ export function ChatView({
     } finally {
       setUploading(false);
     }
+  }
+
+  /** Adds picked, pasted or dropped files to the "ready to send" strip (checked first). */
+  function addFiles(files: File[]) {
+    let problem: string | null = null;
+    const ok = files.filter((f) => {
+      if (!isAllowedMime(baseMime(f.type || ""))) problem = t("fileType");
+      // Photos are made smaller before sending; other files must already fit.
+      else if (f.size > MAX_FILE_BYTES && !f.type.startsWith("image/")) problem = te("fileTooBig");
+      else return true;
+      return false;
+    });
+    const room = MAX_OUTBOX - outbox.length;
+    if (ok.length > room) problem = t("tooManyFiles", { max: MAX_OUTBOX });
+    const added = ok.slice(0, Math.max(0, room)).map((file) => ({
+      id: ++outboxSeq.current,
+      file,
+      preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
+    }));
+    setError(problem);
+    if (added.length === 0) return;
+    setOutbox((list) => [...list, ...added]);
+    inputRef.current?.focus();
+  }
+
+  function removeFromOutbox(id: number) {
+    setOutbox((list) => {
+      const gone = list.find((x) => x.id === id);
+      if (gone?.preview) URL.revokeObjectURL(gone.preview);
+      return list.filter((x) => x.id !== id);
+    });
+  }
+
+  /** Sends every waiting file, one after another; the typed text goes with the first. */
+  async function sendOutbox() {
+    const items = outbox;
+    const caption = text.trim();
+    const reply = replyTo;
+    setOutbox([]);
+    for (const [i, item] of items.entries()) {
+      const { blob, name } = await shrinkImage(item.file);
+      await sendFile(blob, name, i === 0 ? caption : "", i === 0 ? reply : null);
+      if (item.preview) URL.revokeObjectURL(item.preview);
+    }
+  }
+
+  function copyText(body: string) {
+    navigator.clipboard
+      .writeText(body)
+      .then(() => toast.success(t("copied")))
+      .catch(() => toast.error(t("copyFailed")));
   }
 
   async function startRecording() {
@@ -713,11 +796,70 @@ export function ChatView({
         : "");
     return base.length > 90 ? `${base.slice(0, 89)}…` : base;
   };
+  // Ctrl + V anywhere in an open chat (not only in the box) adds a copied photo or file.
+  const addFilesRef = useRef(addFiles);
+  const outboxRef = useRef(outbox);
+  useEffect(() => {
+    addFilesRef.current = addFiles;
+    outboxRef.current = outbox;
+  });
+  useEffect(() => {
+    if (!canPost) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (e.defaultPrevented || target?.closest("input, textarea, [contenteditable='true']"))
+        return;
+      const files = filesFrom(e.clipboardData);
+      if (files.length === 0) return;
+      e.preventDefault();
+      addFilesRef.current(files);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [canPost]);
+  // Free the photo previews when leaving the chat.
+  useEffect(
+    () => () => {
+      for (const item of outboxRef.current) if (item.preview) URL.revokeObjectURL(item.preview);
+    },
+    [],
+  );
+
   const busy = pending || uploading;
   const seconds = recording ? Math.floor((now - recording.started) / 1000) : 0;
 
   return (
-    <div className="flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-[calc(100dvh-5rem)]">
+    <div
+      className="relative flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-[calc(100dvh-5rem)]"
+      onDragEnter={(e) => {
+        if (!canPost || !hasFiles(e)) return;
+        e.preventDefault();
+        dragDepth.current += 1;
+        setDragging(true);
+      }}
+      onDragOver={(e) => {
+        if (!canPost || !hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+      }}
+      onDragLeave={() => {
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current === 0) setDragging(false);
+      }}
+      onDrop={(e) => {
+        if (!canPost || !hasFiles(e)) return;
+        e.preventDefault();
+        dragDepth.current = 0;
+        setDragging(false);
+        addFiles(filesFrom(e.dataTransfer));
+      }}
+    >
+      {dragging && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 rounded-2xl border-4 border-dashed border-wa-green bg-surface/90 text-lg font-semibold text-wa-green">
+          <Upload className="size-10" aria-hidden />
+          {t("dropToSend")}
+        </div>
+      )}
       <header className="flex min-h-14 items-center gap-2 border-b border-line bg-surface px-2 py-2 lg:px-4">
         <Link
           href="/messages"
@@ -1023,6 +1165,15 @@ export function ChatView({
                         <Reply className="size-3.5" aria-hidden /> {t("reply")}
                       </button>
                     )}
+                    {!m.deleted && m.body.trim() !== "" && (
+                      <button
+                        type="button"
+                        onClick={() => copyText(m.body)}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
+                      >
+                        <Copy className="size-3.5" aria-hidden /> {t("copy")}
+                      </button>
+                    )}
                     {!m.deleted && (
                       <button
                         type="button"
@@ -1060,10 +1211,7 @@ export function ChatView({
                       }
                       onCopy={() => {
                         setMoreFor(null);
-                        navigator.clipboard
-                          .writeText(m.body)
-                          .then(() => toast.success(t("copied")))
-                          .catch(() => toast.error(t("copyFailed")));
+                        copyText(m.body);
                       }}
                       onForward={() => {
                         setMoreFor(null);
@@ -1210,6 +1358,40 @@ export function ChatView({
             </ul>
           )}
 
+          {outbox.length > 0 && !recording && (
+            <div className="border-b border-line px-3 pt-1 pb-2">
+              <p className="text-sm text-muted" aria-live="polite">
+                {t("readyToSend", { count: outbox.length })}
+              </p>
+              <ul className="flex gap-3 overflow-x-auto pt-3 pr-3 pb-1">
+                {outbox.map((item) => (
+                  <li key={item.id} className="relative shrink-0">
+                    {item.preview ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- local preview (blob URL)
+                      <img
+                        src={item.preview}
+                        alt={item.file.name}
+                        className="size-16 rounded-lg border border-line object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-16 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-sunken px-1 text-center">
+                        <FileText className="size-6 text-red" aria-hidden />
+                        <span className="w-full truncate text-[10px]">{item.file.name}</span>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => removeFromOutbox(item.id)}
+                      aria-label={t("removeFile", { name: item.file.name })}
+                      className="absolute -top-2.5 -right-2.5 flex size-7 items-center justify-center rounded-full bg-text text-surface shadow pointer-coarse:size-9"
+                    >
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {recording ? (
             <div className="flex items-center gap-3 p-2 lg:p-3">
               <button
@@ -1242,15 +1424,14 @@ export function ChatView({
                 ref={fileRef}
                 type="file"
                 accept="image/*,application/pdf"
+                multiple
                 className="sr-only"
                 tabIndex={-1}
                 aria-hidden
                 onChange={(e) => {
-                  const f = e.target.files?.[0];
+                  const files = [...(e.target.files ?? [])];
                   e.target.value = "";
-                  if (f) {
-                    void shrinkImage(f).then(({ blob, name }) => sendFile(blob, name));
-                  }
+                  addFiles(files);
                 }}
               />
               <button
@@ -1274,6 +1455,13 @@ export function ChatView({
                 onChange={(e) =>
                   onTextChange(e.target.value, e.target.selectionStart ?? e.target.value.length)
                 }
+                onPaste={(e) => {
+                  const files = filesFrom(e.clipboardData);
+                  // Copied text stays text (Word / Excel also offer a picture of it).
+                  if (files.length === 0 || e.clipboardData.getData("text/plain").trim()) return;
+                  e.preventDefault();
+                  addFiles(files);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Escape" && mentionQuery !== null) {
                     setMentionQuery(null);
@@ -1285,10 +1473,16 @@ export function ChatView({
                     else e.currentTarget.form?.requestSubmit();
                   }
                 }}
-                placeholder={members.length > 0 ? t("typeMessageMention") : t("typeMessage")}
+                placeholder={
+                  outbox.length > 0
+                    ? t("addCaption")
+                    : members.length > 0
+                      ? t("typeMessageMention")
+                      : t("typeMessage")
+                }
                 className="max-h-36 min-h-12 flex-1 resize-none rounded-3xl border border-line bg-surface px-4 py-3 text-base placeholder:text-muted"
               />
-              {text.trim() ? (
+              {text.trim() || outbox.length > 0 ? (
                 <button
                   type="submit"
                   disabled={busy}
