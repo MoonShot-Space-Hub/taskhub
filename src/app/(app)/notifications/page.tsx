@@ -29,7 +29,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
   const items = all.filter((n) => matchesInbox(n, show));
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
         {unread > 0 && (

@@ -65,7 +65,7 @@ export function WorkCalendarView({
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:max-w-3xl">
+    <div className="flex flex-col gap-4 lg:max-w-5xl">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="icon" onClick={() => shift(-1)} aria-label={t("prev")}>
           <ChevronLeft />

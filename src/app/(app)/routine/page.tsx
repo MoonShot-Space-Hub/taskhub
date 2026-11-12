@@ -74,7 +74,7 @@ export default async function RoutinePage() {
     );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <header className="flex items-center gap-2">
         <Link
           href="/notes"

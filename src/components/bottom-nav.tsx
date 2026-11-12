@@ -14,14 +14,18 @@ import {
   KanbanSquare,
   MessageCircle,
   NotebookPen,
+  PanelLeftClose,
+  PanelLeftOpen,
   UserRound,
   Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { BellLink, useBellCount } from "@/components/notifications/alerts-provider";
 import { SearchButton } from "@/components/search/search-dialog";
+import { SIDENAV_COOKIE } from "@/lib/sidenav";
 import { cn } from "@/lib/utils";
 
 // Golden rule 1 (changed by the owner 2026-10-17): five main places —
@@ -177,52 +181,104 @@ function useSideActive() {
   };
 }
 
-export function SideNav({ name, email, unread }: { name: string; email: string; unread: number }) {
+/**
+ * Computer side menu. The button at the top hides it to icons only (more room for the
+ * page) or expands it again; the choice is remembered on this device (cookie, so the
+ * page opens the same way without a jump).
+ */
+export function SideNav({
+  name,
+  email,
+  unread,
+  initiallyCollapsed = false,
+}: {
+  name: string;
+  email: string;
+  unread: number;
+  initiallyCollapsed?: boolean;
+}) {
   const t = useTranslations("nav");
   const tApp = useTranslations("app");
   const isActive = useSideActive();
   const bell = useBellCount();
+  const [collapsed, setCollapsed] = useState(initiallyCollapsed);
+
+  const toggle = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    document.cookie = `${SIDENAV_COOKIE}=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`;
+  };
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
-      <div className="flex items-center gap-2 px-5 pt-6 pb-3">
-        <Link href="/" className="flex min-w-0 flex-1 items-center gap-3">
+    <aside
+      className={cn(
+        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex",
+        collapsed ? "w-[4.5rem]" : "w-64",
+      )}
+    >
+      <div
+        className={cn("flex items-center gap-2 pt-6 pb-3", collapsed ? "flex-col px-2" : "px-5")}
+      >
+        <Link
+          href="/"
+          className="flex min-w-0 flex-1 items-center gap-3"
+          aria-label={collapsed ? tApp("name") : undefined}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="" width={36} height={36} className="rounded-lg" />
-          <span className="truncate text-lg font-bold">{tApp("name")}</span>
+          {!collapsed && <span className="truncate text-lg font-bold">{tApp("name")}</span>}
         </Link>
         <BellLink className="size-11 shrink-0" />
       </div>
-      <div className="px-3 pb-2">
-        <SearchButton />
+      <div className={cn("pb-2", collapsed ? "flex justify-center px-2" : "px-3")}>
+        {collapsed ? <SearchButton compact className="size-11" /> : <SearchButton />}
       </div>
-      <nav aria-label={t("main")} className="flex-1 overflow-y-auto px-3 pb-3">
+      <nav
+        aria-label={t("main")}
+        className={cn("flex-1 overflow-y-auto pb-3", collapsed ? "px-2" : "px-3")}
+      >
         {SIDE_GROUPS.map((group) => (
           <div key={group.key} className="mt-3 first:mt-1">
-            <p className="mb-1 px-4 text-xs font-bold tracking-wide text-muted uppercase">
+            <p
+              className={cn(
+                "mb-1 px-4 text-xs font-bold tracking-wide text-muted uppercase",
+                collapsed && "sr-only",
+              )}
+            >
               {t(`groups.${group.key}`)}
             </p>
             <ul className="flex flex-col gap-1">
               {group.items.map(({ href, key, Icon }) => {
                 const active = isActive(key);
+                const count = key === "messages" ? unread : key === "inbox" ? bell : 0;
                 return (
                   <li key={href}>
                     <Link
                       href={href}
                       prefetch
                       aria-current={active ? "page" : undefined}
+                      title={collapsed ? t(key) : undefined}
                       className={cn(
-                        "flex min-h-11 items-center gap-3 rounded-xl border-l-4 px-4 text-base font-semibold",
+                        "relative flex min-h-11 items-center gap-3 rounded-xl text-base font-semibold",
+                        collapsed ? "justify-center" : "border-l-4 px-4",
                         active
                           ? "border-ink bg-ink/10 text-ink"
                           : "border-transparent text-muted hover:bg-sunken hover:text-text",
                       )}
                     >
-                      <Icon className="size-5" strokeWidth={active ? 2.5 : 2} aria-hidden />
-                      {t(key)}
-                      {key === "messages" && <UnreadBadge count={unread} className="ml-auto" />}
-                      {key === "inbox" && (
-                        <UnreadBadge count={bell} kind="alerts" className="ml-auto" />
+                      <Icon
+                        className="size-5 shrink-0"
+                        strokeWidth={active ? 2.5 : 2}
+                        aria-hidden
+                      />
+                      <span className={cn(collapsed && "sr-only")}>{t(key)}</span>
+                      {(key === "messages" || key === "inbox") && (
+                        <UnreadBadge
+                          count={count}
+                          kind={key === "inbox" ? "alerts" : "messages"}
+                          className={collapsed ? "absolute top-0.5 right-0.5" : "ml-auto"}
+                        />
                       )}
                     </Link>
                   </li>
@@ -232,9 +288,28 @@ export function SideNav({ name, email, unread }: { name: string; email: string; 
           </div>
         ))}
       </nav>
-      <div className="border-t border-line px-5 py-4">
-        <p className="truncate font-semibold">{name}</p>
-        <p className="truncate text-sm text-muted">{email}</p>
+      <div
+        className={cn(
+          "flex items-center gap-2 border-t border-line",
+          collapsed ? "justify-center px-2 py-3" : "px-3 py-3",
+        )}
+      >
+        {!collapsed && (
+          <div className="min-w-0 flex-1 px-2">
+            <p className="truncate font-semibold">{name}</p>
+            <p className="truncate text-sm text-muted">{email}</p>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? t("expandMenu") : t("hideMenu")}
+          title={collapsed ? t("expandMenu") : t("hideMenu")}
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-sunken hover:text-text"
+        >
+          <ToggleIcon className="size-5" aria-hidden />
+        </button>
       </div>
     </aside>
   );

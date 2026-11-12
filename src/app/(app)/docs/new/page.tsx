@@ -26,7 +26,7 @@ export default async function NewDocPage() {
   // My own team first.
   const first = choices.find((c) => c.id === me.mainTeamId) ?? choices[0]!;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
       <p className="text-sm">
         <Link href="/docs" className="text-ink underline">
           {t("allPages")}

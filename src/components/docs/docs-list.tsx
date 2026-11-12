@@ -86,7 +86,7 @@ export function DocsList({
           {docs.length === 0 ? t("none") : t("noMatch")}
         </p>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {visible.map((d) => (
             <li key={d.id}>
               <Link
