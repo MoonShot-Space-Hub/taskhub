@@ -300,7 +300,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
           }}
         />
       ) : (
-        <div className={cn("grid gap-3", view === "week" && "lg:grid-cols-2")}>
+        <div className={cn("grid grid-cols-1 gap-3", view === "week" && "lg:grid-cols-2")}>
           {days.map((day) => {
             const list = sorted(day);
             const isToday = day === today;

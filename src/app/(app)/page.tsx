@@ -309,7 +309,7 @@ export default async function HomePage() {
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
       </Link>
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
         <RoutineCard items={routine} />
         <TodayCard
           meetings={meetingsToday}
@@ -322,7 +322,7 @@ export default async function HomePage() {
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
         <Section title={d("myWork")}>
           {myToday.length === 0 ? (
             <p className="px-4 py-4 text-muted">{d("myWorkEmpty")}</p>
@@ -376,7 +376,7 @@ export default async function HomePage() {
             (p) => p.mainTeamId === teamId || p.extraTeamIds.includes(teamId),
           );
           return (
-            <div key={teamId} className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            <div key={teamId} className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
               <Section title={`${d("teamProgress")} · ${team.name}`}>
                 <PeopleLoad
                   rows={personRows(members, teamTasks, today, teams, false)}
@@ -418,7 +418,7 @@ export default async function HomePage() {
           <Section title={d("routineByTeam")}>
             <TeamRoutine rows={routineByTeam} nameOf={nameOf} />
           </Section>
-          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
             <Section title={isTopLevel(me) ? d("topRisks") : d("needsAttention")}>
               <AttentionList tasks={needsAttention(tasks, today, 10)} empty={d("nothingUrgent")} />
             </Section>
@@ -576,7 +576,7 @@ async function PeopleAccess({ people, tasks }: { people: DirectoryPerson[]; task
         </a>
       }
     >
-      <div className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
         {groups.map((g) => (
           <div key={g.label} className="bg-surface px-4 py-3">
             <p className="text-sm text-muted">{g.label}</p>

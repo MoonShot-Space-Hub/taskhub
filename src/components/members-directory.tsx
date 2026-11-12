@@ -61,7 +61,7 @@ export function MembersDirectory({ groups, meId }: { groups: MemberGroup[]; meId
           {t("noMembers")}
         </p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           {shown.map((g) => (
             <Card key={g.id} className={g.top ? "border-ink/40 p-0 lg:col-span-2" : "p-0"}>
               <h2 className="flex items-center justify-between gap-2 border-b border-line px-4 py-3 text-lg font-bold">

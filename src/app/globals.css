@@ -169,3 +169,11 @@ legend {
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* Swipe-able chip rows: scroll sideways without a visible bar (like phone apps). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

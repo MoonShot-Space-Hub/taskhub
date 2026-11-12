@@ -140,7 +140,7 @@ export function SopsView({
               <h2 className="border-b border-line pb-1 text-lg font-bold text-ink">
                 {teamName(id)}
               </h2>
-              <ul className="grid gap-2 lg:grid-cols-2 lg:items-start">
+              <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:items-start">
                 {visible
                   .filter((s) => s.teamId === id)
                   .map((s) => (

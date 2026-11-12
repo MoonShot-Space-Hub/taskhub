@@ -58,7 +58,7 @@ export function DocsList({
         placeholder={t("search")}
         aria-label={t("search")}
       />
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+      <div className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
         {[
           { id: "all", name: t("all") },
           { id: COMPANY, name: t("companyWide") },
@@ -86,7 +86,7 @@ export function DocsList({
           {docs.length === 0 ? t("none") : t("noMatch")}
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((d) => (
             <li key={d.id}>
               <Link

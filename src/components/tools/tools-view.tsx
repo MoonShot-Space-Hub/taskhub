@@ -193,7 +193,7 @@ export function ToolsView({
             className="flex scroll-mt-16 flex-col gap-2"
           >
             <h2 className="border-b border-line pb-1 text-lg font-bold text-ink">{g.letter}</h2>
-            <ul className="grid gap-2 lg:grid-cols-2 lg:items-start">
+            <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:items-start">
               {g.rows.map((r) => (
                 <ToolCard
                   key={r.tool.id}

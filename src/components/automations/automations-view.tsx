@@ -205,7 +205,7 @@ function RuleForm({
         </Select>
       </Field>
       {kind === "task_status" ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t("inTeam")}>
             <Select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
               {teamChoices.map((x) => (
@@ -226,7 +226,7 @@ function RuleForm({
           </Field>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t("inTracker")}>
             <Select
               value={trackerId}
@@ -253,7 +253,7 @@ function RuleForm({
           </Field>
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={t("tell")}>
           <Select value={target} onChange={(e) => setTarget(e.target.value as TargetKind)}>
             {TARGET_KINDS.map((k) => (

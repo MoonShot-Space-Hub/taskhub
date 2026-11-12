@@ -44,7 +44,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
 
       <nav
         aria-label={t("title")}
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0"
+        className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0"
       >
         {INBOX_FILTERS.map((f) => {
           const count = all.filter((n) => !n.read && matchesInbox(n, f)).length;

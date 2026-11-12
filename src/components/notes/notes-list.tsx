@@ -398,7 +398,7 @@ export function NotesList({
               {q ? t("noMatch") : t("empty")}
             </p>
           ) : (
-            <ul className="grid gap-3 lg:grid-cols-2 lg:items-start">
+            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
               {shown.map((n) => (
                 <NoteCard key={n.id} note={n} />
               ))}
