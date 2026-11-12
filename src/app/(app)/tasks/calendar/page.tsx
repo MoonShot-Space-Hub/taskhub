@@ -506,14 +506,14 @@ function MonthGrid({
                 <span className="flex items-center justify-between">
                   <span
                     className={cn(
-                      "inline-flex size-6 items-center justify-center rounded-full text-xs font-bold tabular-nums",
+                      "inline-flex size-5 items-center justify-center rounded-full text-xs font-bold tabular-nums sm:size-6",
                       d === today && "bg-ink text-ink-foreground",
                     )}
                   >
                     {Number(d.slice(8))}
                   </span>
                   {n > 0 && (
-                    <span className="rounded-full bg-ink/10 px-1.5 text-[11px] font-bold text-ink tabular-nums sm:hidden">
+                    <span className="rounded-full bg-ink/10 px-1 text-[11px] font-bold text-ink tabular-nums sm:hidden">
                       {n}
                     </span>
                   )}

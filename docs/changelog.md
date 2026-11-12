@@ -2,6 +2,22 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.6 — AI by permission + AI reports + phone fixes (2026-11-12)
+
+- **Who can use AI:** the Super Admin and the Admins use AI straight away. Everyone else
+  sees "Ask Super Admin" on the Task Assistant and AI reports pages (with an optional
+  reason). The Super Admin gets an alert and decides in **Admin → AI access**, where they
+  can also give AI to someone directly or take it back. The server checks this before
+  every AI call. Nothing is deleted.
+- **AI reports** (`/reports`, Me → AI reports, left menu): pick whose work (mine, a team I
+  lead, or the whole company for leaders) and a period (last 7 days, this month, last
+  month). The numbers come from the tasks; the AI writes Summary / What got done / What
+  needs attention / Suggestions. Reports are saved, marked AI, max 10 a day.
+- **Phone fixes:** long links no longer push chats and sheets sideways; iPhone no longer
+  zooms when tapping small fields; the + button and assistant box sit above the iPhone
+  home bar; bigger tap targets; analytics chart, timeline, calendar and routine day
+  buttons fit a 360px screen.
+
 ## Version 2.5 — New name MV Connect + Malkansview colours (2026-11-03)
 
 - The app is now called **MV Connect** (was MK TaskHub) everywhere people see it: sign-in,

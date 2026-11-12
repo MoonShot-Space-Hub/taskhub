@@ -82,7 +82,7 @@ export function TaskTable({ tasks }: { tasks: TaskRow[] }) {
               setKey(k as SortKey);
               setAscending(dir === "up");
             }}
-            className="min-h-11 flex-1 rounded-xl border border-line bg-surface px-3"
+            className="min-h-11 flex-1 rounded-xl border border-line bg-surface px-3 text-base font-normal"
           >
             {SORT_KEYS.flatMap((k) => [
               <option key={`${k}:up`} value={`${k}:up`}>

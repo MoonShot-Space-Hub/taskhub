@@ -85,7 +85,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/tasks/hi
             type="date"
             name="from"
             defaultValue={range.from}
-            className="min-h-11 rounded-xl border border-line bg-surface px-3 text-text"
+            className="min-h-11 rounded-xl border border-line bg-surface px-3 text-base text-text"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm text-muted">
@@ -94,7 +94,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/tasks/hi
             type="date"
             name="to"
             defaultValue={range.to}
-            className="min-h-11 rounded-xl border border-line bg-surface px-3 text-text"
+            className="min-h-11 rounded-xl border border-line bg-surface px-3 text-base text-text"
           />
         </label>
         <button type="submit" className={chip(period === "custom")}>

@@ -162,7 +162,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
         {task.details && (
           <div>
             <h3 className="mb-1 font-semibold">{t("details")}</h3>
-            <p className="whitespace-pre-wrap">{task.details}</p>
+            <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">{task.details}</p>
           </div>
         )}
 
@@ -349,7 +349,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
                     <span className="font-semibold text-text">{person(item.authorId)}</span> ·{" "}
                     {when(item.createdAt)}
                   </p>
-                  <p className="whitespace-pre-wrap">{item.body}</p>
+                  <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">{item.body}</p>
                 </li>
               ) : (
                 <li key={`h${item.id}`} className="border-l-2 border-line pl-3 text-sm">

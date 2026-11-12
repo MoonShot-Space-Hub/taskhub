@@ -33,7 +33,7 @@ export function PersonFilter({
           else next.set("person", e.target.value);
           router.push(`${pathname}?${next.toString()}`);
         }}
-        className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal"
+        className="min-h-11 rounded-xl border border-line bg-surface px-3 text-base font-normal"
       >
         {people.map((p) => (
           <option key={p.id} value={p.id}>

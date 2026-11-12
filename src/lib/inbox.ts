@@ -21,6 +21,7 @@ const APPROVALS = new Set([
   "request_received",
   "tool_access_requested",
   "tool_suggested",
+  "ai_access_requested",
 ]);
 const ASSIGNED = new Set([
   "task_assigned",

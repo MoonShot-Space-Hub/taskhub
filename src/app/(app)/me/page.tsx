@@ -1,5 +1,7 @@
 import {
+  Bot,
   CalendarDays,
+  ChartNoAxesColumn,
   ChevronRight,
   HelpCircle,
   KeyRound,
@@ -60,7 +62,7 @@ export default async function MePage() {
         <div className="flex flex-col gap-4">
           <Card>
             <p className="text-xl font-semibold">{me.name}</p>
-            <p className="text-muted">{me.email}</p>
+            <p className="break-all text-muted">{me.email}</p>
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
               {rows.map(([label, value]) => (
                 <div key={label} className="contents">
@@ -89,6 +91,18 @@ export default async function MePage() {
               icon={<CalendarDays />}
               title={t("workCalendar")}
               hint={t("workCalendarHint")}
+            />
+            <MenuLink
+              href="/assistant"
+              icon={<Bot />}
+              title={t("assistant")}
+              hint={t("assistantHint")}
+            />
+            <MenuLink
+              href="/reports"
+              icon={<ChartNoAxesColumn />}
+              title={t("aiReports")}
+              hint={t("aiReportsHint")}
             />
             <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
             <MenuLink

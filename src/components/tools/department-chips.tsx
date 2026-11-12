@@ -24,7 +24,7 @@ export function DepartmentChips({
             aria-pressed={on}
             onClick={() => onChange(on ? value.filter((id) => id !== x.id) : [...value, x.id])}
             className={cn(
-              "inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-sm font-semibold",
+              "inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-sm font-semibold pointer-coarse:min-h-11",
               on
                 ? "border-ink bg-ink text-ink-foreground"
                 : "border-line bg-surface text-muted hover:bg-sunken",

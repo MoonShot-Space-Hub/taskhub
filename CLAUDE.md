@@ -89,6 +89,12 @@
   **MV Connect** (was MK TaskHub) and took the colours from the Malkansview logo: main
   `#24408A` (navy), focus `#0277C5` (blue); icon = the logo mark (`src/app/icon.svg`, PNGs
   made from it). Repo, Supabase and Vercel names stay `taskhub`. Done/overdue colours unchanged.
+- **Version 2.6** (branch `v2.6-ai-access-reports`, migration 4200): AI only for Super Admin
+  - Admins (`hasAiByLevel`); others ask the Super Admin (`ai_access`, kinds `ai` / `reports`,
+    `src/lib/ai-access.ts`, `src/server/ai-access.ts`, screen `/admin/ai`); every AI call checks
+    `aiAllowed` on the server. AI reports = `/reports` (`createAiReport`, numbers from
+    `summarizeTasks` in `src/lib/ai-reports.ts`, saved as `reports.kind = 'ai_report'`, 10/day).
+    Phone layout pass (iOS 16px inputs, home-bar offsets, long links, 44px targets).
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

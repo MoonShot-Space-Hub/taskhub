@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, FileUp, HardDrive, Users } from "lucide-react";
+import { ArrowLeft, Bot, ChevronRight, FileUp, HardDrive, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -15,9 +15,10 @@ export default async function AdminPage() {
   const items = [
     { href: "/admin/people", icon: <Users />, title: t("people"), hint: t("peopleHint") },
     { href: "/admin/import", icon: <FileUp />, title: t("import"), hint: t("importHint") },
-    // Space usage: Super Admin only.
+    // AI access and space usage: Super Admin only.
     ...((await getCurrentEmployee()).accessLevel === "SUPER_ADMIN"
       ? [
+          { href: "/admin/ai", icon: <Bot />, title: t("ai"), hint: t("aiHint") },
           {
             href: "/admin/storage",
             icon: <HardDrive />,

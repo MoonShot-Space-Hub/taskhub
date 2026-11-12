@@ -178,7 +178,7 @@ export function AssistantChat({ ready }: { ready: boolean }) {
       <div ref={end} />
 
       <form
-        className="sticky bottom-24 flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 shadow-lg lg:bottom-4"
+        className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 shadow-lg lg:bottom-4"
         onSubmit={(e) => {
           e.preventDefault();
           ask(text);

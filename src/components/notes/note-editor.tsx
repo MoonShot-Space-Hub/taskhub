@@ -139,7 +139,7 @@ export function NoteEditor({ note }: { note: Note }) {
       <span className="flex shrink-0 items-center">
         <a
           href={fileUrl(f, true)}
-          className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-sunken"
+          className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
           aria-label={t("downloadFile", { name: f.name })}
         >
           <Download className="size-4" aria-hidden />
@@ -147,7 +147,7 @@ export function NoteEditor({ note }: { note: Note }) {
         <button
           type="button"
           onClick={() => setSharing({ kind: "file", file: f })}
-          className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-sunken"
+          className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
           aria-label={t("sendFile", { name: f.name })}
         >
           <Send className="size-4" aria-hidden />
@@ -164,14 +164,14 @@ export function NoteEditor({ note }: { note: Note }) {
                   else toast.error(te("generic"));
                 })
               }
-              className="min-h-10 rounded-full px-2 text-sm font-semibold text-red hover:bg-sunken"
+              className="min-h-10 rounded-full px-2 text-sm font-semibold text-red hover:bg-sunken pointer-coarse:min-h-11"
             >
               {t("removeYes")}
             </button>
             <button
               type="button"
               onClick={() => setConfirmRemove(null)}
-              className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-sunken"
+              className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
               aria-label={t("cancel")}
             >
               <X className="size-4" aria-hidden />
@@ -181,7 +181,7 @@ export function NoteEditor({ note }: { note: Note }) {
           <button
             type="button"
             onClick={() => setConfirmRemove(f.id)}
-            className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-sunken"
+            className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
             aria-label={t("removeFile", { name: f.name })}
           >
             <Trash2 className="size-4" aria-hidden />

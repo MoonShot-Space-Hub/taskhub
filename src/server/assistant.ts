@@ -7,6 +7,7 @@ import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { countTasks, isOverdue, isOpen, type TaskRow } from "@/lib/tasks/model";
 import { AI_MODEL, aiFailure, claude, featureOn, logRun, underDailyLimit } from "./ai";
+import { aiAllowed } from "./ai-access";
 import { loadDirectory } from "./directory";
 import { loadPeopleFacts } from "./people-facts";
 import { loadTaskDetail, loadVisibleTasks } from "./task-queries";
@@ -30,7 +31,10 @@ export type ProposedTask = {
 
 export type AssistantResult =
   | { ok: true; reply: string; proposals: ProposedTask[]; sources: string[] }
-  | { ok: false; error: "notSetUp" | "off" | "limit" | "busy" | "failed" | "refused" };
+  | {
+      ok: false;
+      error: "notSetUp" | "noAccess" | "off" | "limit" | "busy" | "failed" | "refused";
+    };
 
 const MAX_STEPS = 6;
 
@@ -288,6 +292,7 @@ export async function runAssistant(
   const ai = claude();
   if (!ai) return { ok: false, error: "notSetUp" };
   const db = createServiceClient(actor.id);
+  if (!(await aiAllowed(db, actor, "ai"))) return { ok: false, error: "noAccess" };
   if (!(await featureOn(db, "assistant"))) return { ok: false, error: "off" };
   if (!(await underDailyLimit(db, actor.id, "assistant"))) return { ok: false, error: "limit" };
 

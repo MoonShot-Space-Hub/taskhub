@@ -173,7 +173,7 @@ export function DocEditor({
           onChange={(e) => setBody(e.target.value)}
           aria-label={t("text")}
           placeholder={t("placeholder")}
-          className="min-h-80 w-full rounded-xl border border-line bg-surface p-4 font-mono text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-ink"
+          className="min-h-80 w-full rounded-xl border border-line bg-surface p-4 font-mono text-base leading-relaxed focus-visible:outline-2 focus-visible:outline-ink lg:text-sm"
         />
       )}
       <p className="text-sm text-muted">{t("formatHint")}</p>

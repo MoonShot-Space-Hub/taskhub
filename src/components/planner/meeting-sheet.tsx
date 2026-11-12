@@ -211,7 +211,7 @@ export function MeetingSheet({ onClose }: { onClose: () => void }) {
                   key={id}
                   type="button"
                   onClick={() => setAttendeeIds(attendeeIds.filter((x) => x !== id))}
-                  className="inline-flex min-h-10 items-center gap-1 rounded-full border border-ink bg-ink/10 px-3 text-sm font-semibold text-ink"
+                  className="inline-flex min-h-10 items-center gap-1 rounded-full border border-ink bg-ink/10 px-3 text-sm font-semibold text-ink pointer-coarse:min-h-11"
                   aria-label={t("removePerson", { name: names.people[id] ?? "" })}
                 >
                   {names.people[id] ?? "—"} ✕

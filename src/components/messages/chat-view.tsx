@@ -935,7 +935,7 @@ export function ChatView({
                     )}
                     {m.file && renderFile(m.file)}
                     {m.body && (
-                      <span className="break-words whitespace-pre-wrap">
+                      <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
                         {renderBody(m)}
                         {/* space so the time never covers the last word */}
                         <span className="inline-block w-16" aria-hidden />
@@ -999,7 +999,7 @@ export function ChatView({
                             aria-label={t("reactedBy", { emoji: r.emoji, names: who })}
                             title={who}
                             className={cn(
-                              "inline-flex min-h-7 items-center gap-1 rounded-full border bg-surface px-1.5 text-xs shadow-xs",
+                              "inline-flex min-h-7 items-center gap-1 rounded-full border bg-surface px-1.5 text-xs shadow-xs pointer-coarse:min-h-9 pointer-coarse:px-2",
                               byMe ? "border-wa-green font-semibold" : "border-line",
                             )}
                           >

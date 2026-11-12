@@ -17,7 +17,11 @@ export const AI_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 export const AI_MODEL_CHEAP = process.env.ANTHROPIC_MODEL_CHEAP || "claude-haiku-5-5";
 
 /** AI calls one person may make per day, per feature (keeps the monthly bill small). */
-export const DAILY_LIMIT: Record<string, number> = { assistant: 40, smart_create: 60 };
+export const DAILY_LIMIT: Record<string, number> = {
+  assistant: 40,
+  smart_create: 60,
+  ai_report: 10,
+};
 
 export function aiConfigured(): boolean {
   return Boolean(process.env.ANTHROPIC_API_KEY);

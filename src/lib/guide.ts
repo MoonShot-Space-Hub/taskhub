@@ -33,7 +33,7 @@ export function guideSections(who: {
     { key: "talk", topics: ["messages", "meetings"] },
     {
       key: "knowledge",
-      topics: ["notes", "projects", "trackers", "docs", "tools", "assistant", "me"],
+      topics: ["notes", "projects", "trackers", "docs", "tools", "assistant", "aiReports", "me"],
     },
     ...(who.isHod || who.leader
       ? [{ key: "hod", topics: ["hodTeam", "hodApprovals", "hodSetup"] }]

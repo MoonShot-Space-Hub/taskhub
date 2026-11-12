@@ -103,7 +103,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
   return (
     <LabelsProvider labels={labels}>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold lg:text-3xl">{tt("title")}</h1>
         <div className="flex items-center gap-3">
           <ListCalendarSwitch current={layout} query={queryWith({ layout: "" })} />
@@ -206,7 +206,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         <TaskGroups groups={groupTasks(list, today)} />
       )}
 
-      <div className="lg:hidden">
+      <div className="h-16 lg:hidden">
         <AddTaskButton label={t("add")} floating />
       </div>
     </LabelsProvider>

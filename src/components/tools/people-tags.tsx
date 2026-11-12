@@ -36,7 +36,7 @@ export function PeopleTags({
           const person = people.find((p) => p.id === id);
           return (
             <li key={id}>
-              <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-ink/40 bg-ink/10 pr-1 pl-3 text-sm font-semibold text-ink">
+              <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-ink/40 bg-ink/10 pr-1 pl-3 text-sm font-semibold text-ink pointer-coarse:min-h-11">
                 {person?.name ?? "—"}
                 <button
                   type="button"

@@ -216,7 +216,9 @@ function SopCard({
       {open && (
         <div className="flex flex-col gap-3 border-t border-line px-4 py-3">
           {sop.body ? (
-            <div className="text-sm leading-relaxed whitespace-pre-wrap">{sop.body}</div>
+            <div className="text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
+              {sop.body}
+            </div>
           ) : (
             <p className="text-sm text-muted">{t("noText")}</p>
           )}

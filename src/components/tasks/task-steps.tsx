@@ -64,7 +64,7 @@ export function TaskSteps({
               aria-checked={s.done}
               disabled={!canEdit || pending}
               onClick={() => onToggle(s.id, !s.done)}
-              className="flex min-h-11 flex-1 items-center gap-3 rounded-lg px-1 text-left hover:bg-sunken disabled:cursor-default disabled:hover:bg-transparent"
+              className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-1 text-left hover:bg-sunken disabled:cursor-default disabled:hover:bg-transparent"
             >
               <span
                 className={cn(
