@@ -290,7 +290,7 @@ export function ProjectsView({
           onForm={setForm}
         />
       ) : (
-        <ul className="grid items-start gap-2 2xl:grid-cols-2">
+        <ul className="grid grid-cols-1 items-start gap-2 2xl:grid-cols-2">
           {pageItems.map((p) => (
             <ProjectCard
               key={p.id}

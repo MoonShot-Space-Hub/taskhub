@@ -143,7 +143,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         </nav>
       )}
 
-      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
+      <div className="-mx-4 mb-3 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
         {SHOW_FILTERS.map((s) => (
           <Link
             key={s}
@@ -157,7 +157,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       </div>
 
       {(view === "all" || view === "team") && !person && (
-        <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+        <div className="-mx-4 mb-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
           <Link href={href({ team: "" })} className={chip(!team)}>
             {t("allTeams")}
           </Link>
@@ -172,7 +172,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       )}
 
       {labels.length > 0 && (
-        <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+        <div className="-mx-4 mb-3 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
           <Link href={href({ label: "" })} className={chip(!label)}>
             {t("anyLabel")}
           </Link>

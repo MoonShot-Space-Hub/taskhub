@@ -126,7 +126,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/tasks/hi
         ))}
       </ul>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           {tables.map((sheet) => (
             <HistoryTable

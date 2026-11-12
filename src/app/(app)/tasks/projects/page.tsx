@@ -61,7 +61,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/tasks/p
       {choices.teams.length > 1 && (
         <nav
           aria-label={tp("teamPicker")}
-          className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0"
+          className="-mx-4 mb-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0"
         >
           {choices.teams.map((x) => (
             <Link

@@ -89,7 +89,7 @@ export default async function RoutinePage() {
         </div>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-5">
           <section className="overflow-hidden rounded-2xl border border-line bg-surface">
             <h2 className="border-b border-line px-4 py-2.5 font-semibold">{t("mine")}</h2>

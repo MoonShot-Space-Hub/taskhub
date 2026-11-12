@@ -117,7 +117,7 @@ export function ItemSheet({
             ))}
           </Select>
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t("who")}>
             <Select value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
               <option value="">{t("nobody")}</option>

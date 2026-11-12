@@ -58,7 +58,7 @@ export default async function MePage() {
       <h1 className="mb-4 text-2xl font-bold lg:text-3xl">{t("title")}</h1>
 
       {/* One column on phones, two side by side on computers. */}
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
         <div className="flex flex-col gap-4">
           <Card>
             <p className="text-xl font-semibold">{me.name}</p>

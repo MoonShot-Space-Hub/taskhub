@@ -12,7 +12,7 @@ export function MessagesShell({ list, children }: { list: ReactNode; children: R
   const pathname = usePathname();
   const inChat = pathname !== "/messages";
   return (
-    <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[22rem_1fr]">
       <aside className={cn(inChat && "hidden lg:block")}>{list}</aside>
       <section className={cn(!inChat && "hidden lg:block")}>{children}</section>
     </div>

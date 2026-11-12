@@ -2,6 +2,18 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.7.1 — Phone layout fixed on every page (2026-11-12)
+
+- Pages no longer scroll sideways on phones. Many pages used a layout grid that only had
+  columns on computers; on phones one long line (a link name, a long note title) made the
+  whole column wider than the screen (Home was 488px wide on a 373px phone; Notes 857px;
+  People 431px). All 26 such grids now have one phone column that fits the screen.
+- Checked live at phone width on 25 screens (Home, Tasks, Calendar, History, Projects,
+  Messages + a chat, Notes + a note, Routine, Me, People, Inbox, Trackers + a tracker,
+  Analytics, Assistant, AI reports, Automations, Docs + a doc, SOPs, Tools, Admin).
+- Swipe-able filter chips no longer show a grey scrollbar.
+- A test now fails if a new grid is added without a phone column.
+
 ## Version 2.6 — AI by permission + AI reports + phone fixes (2026-11-12)
 
 - **Who can use AI:** the Super Admin and the Admins use AI straight away. Everyone else
