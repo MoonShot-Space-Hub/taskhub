@@ -152,7 +152,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
       <div className="flex flex-wrap gap-2">
         <Link
           href="/messages/starred"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken pointer-coarse:min-h-11"
         >
           <Star className="size-4" aria-hidden /> {t("starredTitle")}
         </Link>
@@ -162,7 +162,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
             onClick={() => setShowArchived((v) => !v)}
             aria-pressed={showArchived}
             className={cn(
-              "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold",
+              "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold pointer-coarse:min-h-11",
               showArchived
                 ? "border-ink bg-ink/10 text-ink"
                 : "border-line bg-surface hover:bg-sunken",

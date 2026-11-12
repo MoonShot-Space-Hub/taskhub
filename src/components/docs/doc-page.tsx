@@ -226,7 +226,7 @@ export function DocPage({
                 <span className="font-semibold text-text">{names[c.authorId] ?? "—"}</span> ·{" "}
                 {when(c.createdAt)}
               </p>
-              <p className="whitespace-pre-wrap">{c.body}</p>
+              <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">{c.body}</p>
             </li>
           ))}
         </ul>

@@ -105,7 +105,7 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
               </span>
               <a
                 href={`/api/files/${f.id}?download=1`}
-                className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
                 aria-label={t("downloadFile", { name: f.name })}
               >
                 <Download className="size-4" aria-hidden />

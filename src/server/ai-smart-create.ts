@@ -6,6 +6,7 @@ import { canAssignTo } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { AI_MODEL_CHEAP, aiFailure, claude, featureOn, logRun, underDailyLimit } from "./ai";
+import { aiAllowed } from "./ai-access";
 import { loadPeopleFacts } from "./people-facts";
 
 /**
@@ -32,7 +33,10 @@ export type SmartFill =
       dueDate: string | null;
       priority: "low" | "medium" | "high";
     }
-  | { ok: false; error: "notSetUp" | "off" | "limit" | "busy" | "failed" | "empty" };
+  | {
+      ok: false;
+      error: "notSetUp" | "noAccess" | "off" | "limit" | "busy" | "failed" | "empty";
+    };
 
 export async function smartFill(
   actor: CurrentEmployee,
@@ -44,6 +48,7 @@ export async function smartFill(
   const ai = claude();
   if (!ai) return { ok: false, error: "notSetUp" };
   const db = createServiceClient(actor.id);
+  if (!(await aiAllowed(db, actor, "ai"))) return { ok: false, error: "noAccess" };
   if (!(await featureOn(db, "smart_create"))) return { ok: false, error: "off" };
   if (!(await underDailyLimit(db, actor.id, "smart_create"))) return { ok: false, error: "limit" };
 

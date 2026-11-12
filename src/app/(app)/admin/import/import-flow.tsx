@@ -145,7 +145,7 @@ export function ImportFlow() {
                     </span>
                     <span className="flex-1">
                       <span className="block font-medium">{r.name}</span>
-                      <span className="block text-sm text-muted">
+                      <span className="block text-sm [overflow-wrap:anywhere] text-muted">
                         {r.email} · {tl(r.makeLead ? "LEAD" : (r.accessLevel as "MEMBER"))}
                       </span>
                       {r.changes.length > 0 && (

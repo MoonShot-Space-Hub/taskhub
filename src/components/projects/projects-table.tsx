@@ -22,7 +22,7 @@ type Saver = () => Promise<{ ok: boolean; error?: string }>;
 
 const cell = "border-b border-r border-line px-1.5 py-1 align-top";
 const input =
-  "w-full min-w-0 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-sm hover:border-line focus:border-ink focus:bg-surface focus:outline-none disabled:opacity-60";
+  "w-full min-w-0 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-base hover:border-line lg:text-sm focus:border-ink focus:bg-surface focus:outline-none disabled:opacity-60";
 
 /** Saves a change and tells the person if it failed (the page refreshes by itself). */
 function useSaver() {

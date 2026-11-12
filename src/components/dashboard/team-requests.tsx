@@ -46,7 +46,7 @@ export function TeamRequests({ items }: { items: TeamRequest[] }) {
               team: names.teams[r.teamId] ?? "",
             })}
           </p>
-          <p className="whitespace-pre-wrap">“{r.message}”</p>
+          <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">“{r.message}”</p>
           {r.requestedDueDate && (
             <p className="text-sm text-muted">
               {t("neededBy", {

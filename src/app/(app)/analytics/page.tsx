@@ -174,11 +174,11 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
           {t("trendTitle")}
         </h2>
         <div className="rounded-2xl border border-line bg-surface p-4">
-          <div className="flex h-48 items-end gap-2 sm:gap-4" aria-hidden>
+          <div className="flex h-48 items-end gap-1 sm:gap-4" aria-hidden>
             {trend.map((w) => (
               <div
                 key={w.weekStart}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
               >
                 <span className="text-xs font-bold tabular-nums">{w.done}</span>
                 <div className="flex h-3/4 w-full items-end justify-center gap-0.5">
@@ -196,7 +196,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
                     />
                   </span>
                 </div>
-                <span className="text-[11px] whitespace-nowrap text-muted">
+                <span className="text-[10px] whitespace-nowrap text-muted sm:text-[11px]">
                   {week(w.weekStart)}
                 </span>
               </div>

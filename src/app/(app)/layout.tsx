@@ -10,6 +10,7 @@ import { WorkCalendarProvider } from "@/components/work-calendar-provider";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { aiConfigured } from "@/server/ai";
+import { loadMyAiAccess } from "@/server/ai-access";
 import { loadDirectory } from "@/server/directory";
 import { loadUnreadCount } from "@/server/message-queries";
 import { loadBellCount } from "@/server/notification-queries";
@@ -27,12 +28,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Names for task rows and the task panel (only people this person may see).
   // Everything runs at the same time instead of one after another.
   const supabase = await createSessionClient();
-  const [{ teams, people }, unread, bell, , calendar] = await Promise.all([
+  const [{ teams, people }, unread, bell, , calendar, aiAccess] = await Promise.all([
     loadDirectory(),
     loadUnreadCount(),
     loadBellCount(),
     supabase.rpc("touch_last_seen"),
     loadWorkCalendar(),
+    loadMyAiAccess(me),
   ]);
   const names = {
     people: Object.fromEntries(people.map((p) => [p.id, p.name])),
@@ -55,7 +57,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             meId={me.id}
             askTeams={askTeams}
             contacts={contacts}
-            aiReady={aiConfigured()}
+            aiReady={aiConfigured() && aiAccess.ai}
           >
             <SearchProvider>
               <div className="flex min-h-dvh">

@@ -114,7 +114,7 @@ export function RoutineForm({ teams }: { teams: { id: string; name: string }[] }
                 type="button"
                 aria-pressed={weekday === d}
                 onClick={() => setWeekday(d)}
-                className={chip(weekday === d)}
+                className={cn(chip(weekday === d), "px-1")}
               >
                 {t(`weekdays.${d}`)}
               </button>

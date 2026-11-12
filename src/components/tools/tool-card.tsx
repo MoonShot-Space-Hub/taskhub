@@ -138,7 +138,7 @@ function AccountRow({
             href={account.loginUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-sunken"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-sunken"
             aria-label={t("openSite", { tool: account.label })}
           >
             <ExternalLink className="size-4" aria-hidden />
@@ -171,7 +171,9 @@ function AccountRow({
         <p className="-mt-1 text-sm [overflow-wrap:anywhere] text-muted">{details.join(" · ")}</p>
       )}
       {account.notes && keeper && (
-        <p className="text-sm whitespace-pre-wrap text-muted">{account.notes}</p>
+        <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-muted">
+          {account.notes}
+        </p>
       )}
 
       {(keeper || seePrices) && (
@@ -357,7 +359,9 @@ export function ToolCard({
             )}
           </div>
 
-          {tool.notes && <p className="text-sm whitespace-pre-wrap">{tool.notes}</p>}
+          {tool.notes && (
+            <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">{tool.notes}</p>
+          )}
 
           {tool.accounts.length > 0 && (
             <ul className="divide-y divide-line border-t border-line">
@@ -470,7 +474,7 @@ export function ToolCard({
                           <button
                             type="button"
                             onClick={() => setConfirmRevoke(p.accessId)}
-                            className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line px-3 text-text hover:bg-sunken"
+                            className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line px-3 text-text hover:bg-sunken pointer-coarse:min-h-11"
                             aria-label={t("takeBack", { name: p.name })}
                           >
                             {p.name} <UserMinus className="size-3.5 text-muted" aria-hidden />

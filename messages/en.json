@@ -47,7 +47,8 @@
     "analytics": "Analytics",
     "assistant": "Assistant",
     "automations": "Automations",
-    "guide": "Guide"
+    "guide": "Guide",
+    "reports": "AI reports"
   },
   "search": {
     "title": "Search",
@@ -297,7 +298,11 @@
     "automations": "Automations",
     "automationsHint": "When something happens, tell the right person",
     "guide": "How to use MV Connect",
-    "guideHint": "Short steps for every part of the app"
+    "guideHint": "Short steps for every part of the app",
+    "assistant": "Task Assistant (AI)",
+    "assistantHint": "Ask about your work in your own words",
+    "aiReports": "AI reports",
+    "aiReportsHint": "Let the AI write a report on your work or your team"
   },
   "admin": {
     "title": "Admin",
@@ -307,7 +312,9 @@
     "importHint": "Add or update many people from a file",
     "laterHint": "AI settings, storage and usage come in later updates.",
     "storage": "Storage",
-    "storageHint": "Space used by files, notes and recordings"
+    "storageHint": "Space used by files, notes and recordings",
+    "ai": "AI access",
+    "aiHint": "Who may use AI: requests, people who have it, give or take back"
   },
   "people": {
     "title": "Members",
@@ -817,6 +824,22 @@
     "tool_access_revoked": {
       "title": "Login access taken back",
       "body": "{tool} — by {from}"
+    },
+    "ai_access_requested": {
+      "title": "{from} asks to use {tool}",
+      "body": "{text}"
+    },
+    "ai_access_approved": {
+      "title": "You can use {tool} now ✓",
+      "body": "Allowed by {from}. {note}"
+    },
+    "ai_access_declined": {
+      "title": "Request for {tool} declined",
+      "body": "{note}"
+    },
+    "ai_access_revoked": {
+      "title": "Access to {tool} taken back",
+      "body": "By {from}"
     },
     "tool_renewal_2d": {
       "title": "Tool renews in 2 days",
@@ -1983,6 +2006,7 @@
     "filledNoPerson": "Filled in by AI. You can't give tasks to \"{name}\" (or no one has that name) — pick the person below.",
     "errors": {
       "notSetUp": "AI is not switched on yet. An admin needs to add the API key on Vercel.",
+      "noAccess": "You don't have AI yet. Ask the Super Admin for it on the Task Assistant page.",
       "off": "This AI feature is switched off by an admin.",
       "limit": "You have used AI a lot today. Please try again tomorrow.",
       "busy": "AI is busy right now. Please try again in a minute.",
@@ -2299,7 +2323,7 @@
           "It reads only what you are allowed to see, and names the tasks it used.",
           "If you ask it to make a task, it shows a suggestion. Nothing is created until you confirm."
         ],
-        "tip": "There is a daily limit per person. It only shows if AI is switched on for the company."
+        "tip": "The Super Admin and the Admins can use it straight away. Everyone else taps \"Ask Super Admin\" on the assistant page first. There is a daily limit per person."
       },
       "me": {
         "title": "Me and settings",
@@ -2377,7 +2401,90 @@
           "Storage shows how much space files, notes and recordings use."
         ],
         "tip": "HR Admins can give only Employee or HR Admin access. Only the Super Admin can make a Super Admin."
+      },
+      "aiReports": {
+        "title": "AI reports",
+        "what": "Let the AI write a short report on your work, your team or the company.",
+        "steps": [
+          "Open AI reports from the left menu on a computer, or Me → AI reports on a phone.",
+          "If you don't have it yet, write why you need it and tap \"Ask Super Admin\". You'll get an alert when they decide.",
+          "Pick whose work (My work, a team you lead, or the whole company if you see it all) and the period.",
+          "Tap \"Write report\" and wait about 20 seconds. The report is saved under My reports."
+        ],
+        "tip": "The AI only writes the words — every number comes from the tasks. Check it before you share it."
       }
+    }
+  },
+  "aiAccess": {
+    "kind": {
+      "ai": "the AI assistant",
+      "reports": "AI reports"
+    },
+    "askTitle": "Ask to use {what}",
+    "askBody": "AI is for the Super Admin and the Admins. Others can ask the Super Admin — they'll get an alert and you'll be told when they decide.",
+    "notForYou": "AI is not available for this account.",
+    "reason": "Why do you need it? (optional)",
+    "reasonHint": "For example: weekly report for my team.",
+    "askButton": "Ask Super Admin",
+    "sent": "Request sent to the Super Admin",
+    "waitingTitle": "Waiting for the Super Admin",
+    "waitingBody": "You asked to use {what}. You'll get an alert when it is decided.",
+    "adminTitle": "AI access",
+    "adminIntro": "The Super Admin and the Admins always have AI. Everyone else needs your yes. You can take it back any time.",
+    "requests": "Requests",
+    "noRequests": "No requests right now.",
+    "approve": "Allow",
+    "decline": "Decline",
+    "approved": "Allowed",
+    "declined": "Declined",
+    "whoHas": "People you allowed",
+    "alwaysHave": "Not listed: the Super Admin and the Admins, who always have AI.",
+    "revoke": "Take back",
+    "revoked": "Taken back",
+    "give": "Give AI to someone",
+    "person": "Person",
+    "what": "What",
+    "giveButton": "Give access",
+    "someone": "Someone",
+    "errors": {
+      "notAllowed": "Only the Super Admin can do this.",
+      "notFound": "That request is no longer open. Refresh the page.",
+      "alreadyAsked": "You already asked. Please wait for the Super Admin.",
+      "alreadyHas": "This person already has it.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "reports": {
+    "title": "AI reports",
+    "intro": "The AI writes a short report from the tasks: what got done, what is late or stuck, and what to do next. The numbers come straight from the tasks.",
+    "whose": "Whose work",
+    "scope": {
+      "me": "My work",
+      "team": "A team",
+      "company": "Whole company"
+    },
+    "team": "Team",
+    "period": "Period",
+    "periods": {
+      "last7": "Last 7 days",
+      "thisMonth": "This month",
+      "lastMonth": "Last month"
+    },
+    "write": "Write report",
+    "writing": "Writing… (about 20 seconds)",
+    "hint": "Up to 10 reports a day. Every report is saved below and counted as AI use.",
+    "ready": "Report ready",
+    "mine": "My reports",
+    "madeOn": "Made {date}",
+    "errors": {
+      "notSetUp": "AI is not switched on yet. An admin needs to add the API key on Vercel.",
+      "noAccess": "You don't have AI reports yet. Ask the Super Admin on this page.",
+      "off": "AI reports are switched off by an admin.",
+      "limit": "You have made 10 reports today. Please try again tomorrow.",
+      "busy": "AI is busy right now. Please try again in a minute.",
+      "failed": "The report could not be written. Please try again.",
+      "refused": "AI can't help with that request.",
+      "notAllowed": "You can't make a report on that work."
     }
   }
 }

@@ -175,7 +175,8 @@ export function AddTaskButton({
       onClick={() => openNewTask(ownerId)}
       className={cn(
         "inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-ink px-5 font-semibold text-ink-foreground shadow-lg hover:opacity-90",
-        floating && "fixed right-4 bottom-24 z-20 min-h-14 lg:right-10 lg:bottom-10",
+        floating &&
+          "fixed right-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 min-h-14 lg:right-10 lg:bottom-10",
       )}
     >
       <span className="text-2xl leading-none" aria-hidden>

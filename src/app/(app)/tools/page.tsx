@@ -183,12 +183,14 @@ export default async function ToolsPage() {
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
           <h2 className="text-lg font-semibold">{t("spending")}</h2>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-sunken p-3">
-              <p className="text-2xl font-bold tabular-nums">{rupees(totalMonthly)}</p>
+            <div className="min-w-0 rounded-xl bg-sunken p-3">
+              <p className="text-xl font-bold tabular-nums sm:text-2xl">{rupees(totalMonthly)}</p>
               <p className="text-sm text-muted">{t("perMonthTotal")}</p>
             </div>
-            <div className="rounded-xl bg-sunken p-3">
-              <p className="text-2xl font-bold tabular-nums">{rupees(totalMonthly * 12)}</p>
+            <div className="min-w-0 rounded-xl bg-sunken p-3">
+              <p className="text-xl font-bold tabular-nums sm:text-2xl">
+                {rupees(totalMonthly * 12)}
+              </p>
               <p className="text-sm text-muted">{t("perYearTotal")}</p>
             </div>
           </div>

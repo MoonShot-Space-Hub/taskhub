@@ -125,7 +125,7 @@ export function ProjectsTimeline({
       <div style={{ width: `calc(14rem + ${width}px)` }} className="relative">
         {/* Month and day header. */}
         <div className="sticky top-0 z-10 flex border-b border-line bg-surface">
-          <div className="sticky left-0 z-20 w-56 shrink-0 border-r border-line bg-surface px-3 py-2 text-xs font-bold tracking-wide text-muted uppercase">
+          <div className="sticky left-0 z-20 w-36 shrink-0 border-r border-line bg-surface px-3 py-2 text-xs font-bold tracking-wide text-muted uppercase sm:w-56">
             {t("timelineName")}
           </div>
           <div className="relative" style={{ width }}>
@@ -176,7 +176,7 @@ export function ProjectsTimeline({
               <li key={row.key} className="flex border-b border-line last:border-b-0">
                 <div
                   className={cn(
-                    "sticky left-0 z-10 flex w-56 shrink-0 flex-col justify-center border-r border-line bg-surface py-1.5 pr-2",
+                    "sticky left-0 z-10 flex w-36 shrink-0 flex-col justify-center border-r border-line bg-surface py-1.5 pr-2 sm:w-56",
                     row.level === "project" ? "pl-3" : row.level === "task" ? "pl-6" : "pl-9",
                   )}
                 >

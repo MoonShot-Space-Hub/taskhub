@@ -240,7 +240,7 @@ export function GroupInfo({
                   <button
                     type="button"
                     onClick={() => setEditing(true)}
-                    className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                    className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
                     aria-label={t("editName")}
                   >
                     <Pencil className="size-4" aria-hidden />
@@ -257,7 +257,11 @@ export function GroupInfo({
                   }),
                 })}
               </p>
-              {description && <p className="max-w-md whitespace-pre-wrap">{description}</p>}
+              {description && (
+                <p className="max-w-md [overflow-wrap:anywhere] whitespace-pre-wrap">
+                  {description}
+                </p>
+              )}
             </>
           )}
         </div>
@@ -373,7 +377,7 @@ export function GroupInfo({
                       type="button"
                       onClick={() => setMenu(menu === m.id ? null : m.id)}
                       aria-expanded={menu === m.id}
-                      className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                      className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
                       aria-label={t("optionsFor", { name: m.name })}
                     >
                       ⋮
@@ -385,7 +389,7 @@ export function GroupInfo({
                     {m.id !== meId && (
                       <Link
                         href={`/messages/dm/${m.id}`}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold hover:bg-sunken"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold hover:bg-sunken pointer-coarse:min-h-11"
                       >
                         <MessageCircle className="size-4" aria-hidden /> {t("message")}
                       </Link>
@@ -404,7 +408,7 @@ export function GroupInfo({
                             },
                           )
                         }
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold hover:bg-sunken"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold hover:bg-sunken pointer-coarse:min-h-11"
                       >
                         <Shield className="size-4" aria-hidden />{" "}
                         {m.role === "admin" ? t("removeAdmin") : t("makeAdmin")}
@@ -424,7 +428,7 @@ export function GroupInfo({
                             },
                           )
                         }
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red/50 px-3 text-sm font-semibold text-red hover:bg-red/10"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red/50 px-3 text-sm font-semibold text-red hover:bg-red/10 pointer-coarse:min-h-11"
                       >
                         <UserMinus className="size-4" aria-hidden /> {t("remove")}
                       </button>

@@ -227,7 +227,7 @@ export function ProjectsView({
               aria-pressed={view === k}
               onClick={() => chooseView(k)}
               className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold",
+                "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold pointer-coarse:min-h-11",
                 view === k ? "bg-surface text-ink shadow-xs" : "text-muted",
               )}
             >
@@ -250,7 +250,7 @@ export function ProjectsView({
               aria-pressed={show === k}
               onClick={() => setShow(k)}
               className={cn(
-                "min-h-9 rounded-lg px-3 text-sm font-semibold",
+                "min-h-9 rounded-lg px-3 text-sm font-semibold pointer-coarse:min-h-11",
                 show === k ? "bg-surface text-ink shadow-xs" : "text-muted",
               )}
             >
@@ -262,7 +262,7 @@ export function ProjectsView({
           value={person}
           onChange={(e) => setPerson(e.target.value)}
           aria-label={t("person")}
-          className="min-h-9 w-auto flex-1 py-1 text-sm sm:flex-none"
+          className="min-h-9 w-auto flex-1 py-1 text-base sm:flex-none lg:text-sm pointer-coarse:min-h-11"
         >
           <option value="">{t("everyone")}</option>
           {team.map((p) => (
@@ -526,7 +526,9 @@ function ProjectCard({
       {open && (
         <div className="flex flex-col gap-3 border-t border-line px-3 pt-3 pb-4 sm:px-4">
           {project.details && (
-            <p className="text-sm whitespace-pre-wrap text-muted">{project.details}</p>
+            <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-muted">
+              {project.details}
+            </p>
           )}
 
           <ProjectFlow project={project} sops={sops} />
@@ -779,7 +781,9 @@ function ProjectFlow({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{t(`stages.${stage}`)}</span>
-                <span className="block text-sm whitespace-pre-wrap">{project.flow[stage]}</span>
+                <span className="block text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">
+                  {project.flow[stage]}
+                </span>
               </span>
             </li>
           ))}

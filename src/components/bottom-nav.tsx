@@ -5,6 +5,7 @@ import {
   BookOpen,
   Bot,
   CalendarDays,
+  ChartNoAxesColumn,
   CheckSquare,
   FileText,
   HelpCircle,
@@ -44,7 +45,9 @@ function useActiveTab() {
         (key === "me" &&
           (pathname.startsWith("/admin") ||
             pathname.startsWith("/tools") ||
-            pathname.startsWith("/guide"))) ||
+            pathname.startsWith("/guide") ||
+            pathname.startsWith("/reports") ||
+            pathname.startsWith("/assistant"))) ||
         (key === "tasks" && pathname.startsWith("/meetings"));
 }
 
@@ -111,6 +114,7 @@ const SIDE_GROUPS = [
       { href: "/trackers", key: "trackers", Icon: KanbanSquare },
       { href: "/analytics", key: "analytics", Icon: BarChart3 },
       { href: "/assistant", key: "assistant", Icon: Bot },
+      { href: "/reports", key: "reports", Icon: ChartNoAxesColumn },
     ],
   },
   { key: "talk", items: [{ href: "/messages", key: "messages", Icon: MessageCircle }] },
@@ -151,6 +155,8 @@ function useSideActive() {
         return under("/analytics");
       case "assistant":
         return under("/assistant");
+      case "reports":
+        return under("/reports");
       case "automations":
         return under("/automations");
       case "guide":

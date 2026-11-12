@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { getCurrentEmployee } from "@/lib/session";
+import { requestAiAccess } from "@/server/ai-access";
 import { smartFill } from "@/server/ai-smart-create";
 import { runAssistant, type ChatTurn } from "@/server/assistant";
 import { assignablePeopleAction } from "../tasks/actions";
@@ -23,4 +24,9 @@ export async function smartFillAction(text: string) {
   const me = await getCurrentEmployee();
   const people = await assignablePeopleAction();
   return smartFill(me, text, people);
+}
+
+/** "Ask the Super Admin" for the AI assistant or AI reports. */
+export async function requestAiAccessAction(kind: string, reason: string) {
+  return requestAiAccess(await getCurrentEmployee(), kind, reason);
 }
