@@ -106,20 +106,27 @@ async function runDaily<T>(
 
 /** Takes today's run of a job; returns its row id, or null when it is done / in hand. */
 async function claimDaily(db: Db, job: string, runKey: string): Promise<string | null> {
-  const { data: fresh } = await db
-    .from("job_runs")
-    .insert({ job, run_key: runKey, status: "running" })
-    .select("id")
-    .maybeSingle<{ id: string }>();
-  if (fresh) return fresh.id;
+  const findRow = () =>
+    db
+      .from("job_runs")
+      .select("id, status, started_at")
+      .eq("job", job)
+      .eq("run_key", runKey)
+      .maybeSingle<{ id: string; status: string; started_at: string }>();
+  // Look first: most ticks find today's run already done, and a blind insert would log
+  // a "duplicate key" error in the database every 5 minutes.
+  let { data: row } = await findRow();
+  if (!row) {
+    const { data: fresh } = await db
+      .from("job_runs")
+      .insert({ job, run_key: runKey, status: "running" })
+      .select("id")
+      .maybeSingle<{ id: string }>();
+    if (fresh) return fresh.id;
+    ({ data: row } = await findRow()); // another tick made it a moment ago
+  }
 
   // Already there: take it over only if it failed, or got stuck while running.
-  const { data: row } = await db
-    .from("job_runs")
-    .select("id, status, started_at")
-    .eq("job", job)
-    .eq("run_key", runKey)
-    .maybeSingle<{ id: string; status: string; started_at: string }>();
   if (!row || row.status === "succeeded") return null;
   if (row.status === "running" && Date.now() - Date.parse(row.started_at) < STUCK_MS) return null;
   const { data: taken } = await db
