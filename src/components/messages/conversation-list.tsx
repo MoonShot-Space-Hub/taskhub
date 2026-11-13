@@ -378,16 +378,19 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                       </button>
                     ))
                   )}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={menuItem}
-                    onClick={() => act(() => setArchivedAction(c.id, !c.archived))}
-                  >
-                    <Archive className="size-4" aria-hidden />{" "}
-                    {c.archived ? t("unarchive") : t("archive")}
-                  </button>
-                  {c.archived && (
+                  {/* Announcements always stay in the list: no archive / delete. */}
+                  {(c.kind !== "announcement" || c.archived) && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={menuItem}
+                      onClick={() => act(() => setArchivedAction(c.id, !c.archived))}
+                    >
+                      <Archive className="size-4" aria-hidden />{" "}
+                      {c.archived ? t("unarchive") : t("archive")}
+                    </button>
+                  )}
+                  {c.archived && c.kind !== "announcement" && (
                     <button
                       type="button"
                       role="menuitem"
