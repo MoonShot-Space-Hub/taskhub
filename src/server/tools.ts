@@ -575,7 +575,7 @@ export async function restoreTool(actor: CurrentEmployee, toolId: string): Promi
 }
 
 // ---------------------------------------------------------------------------
-// Access: ask → AI Automation / Devang approves → show logins (until taken back)
+// Access: ask → AI Automation / the Manager approves → show logins (until taken back)
 // ---------------------------------------------------------------------------
 
 export async function requestToolAccess(
