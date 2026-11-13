@@ -250,7 +250,9 @@ async function sendMeetingSoon(db: Db, now: Date) {
 async function makeNextMeetings(db: Db, now: Date) {
   const { data: ended } = await db
     .from("meetings")
-    .select("id, title, starts_at, ends_at, place, link, agenda, repeat, created_by")
+    .select(
+      "id, title, starts_at, ends_at, place, link, agenda, repeat, created_by, kind, team_ids",
+    )
     .neq("repeat", "none")
     .is("cancelled_at", null)
     .lt("ends_at", now.toISOString())
@@ -270,6 +272,8 @@ async function makeNextMeetings(db: Db, now: Date) {
         repeat: m.repeat,
         repeated_from: m.id,
         created_by: m.created_by,
+        kind: m.kind,
+        team_ids: m.team_ids,
       })
       .select("id")
       .maybeSingle<{ id: string }>();

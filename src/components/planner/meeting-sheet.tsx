@@ -24,8 +24,18 @@ function nextHalfHour() {
   return isoToIst(d.toISOString());
 }
 
-/** New meeting: what, when, how long, who, where / link. */
-export function MeetingSheet({ onClose }: { onClose: () => void }) {
+/**
+ * New meeting: what, when, how long, who, where / link. kind="training" (Super Admin):
+ * a training for whole departments — at least one department must be picked.
+ */
+export function MeetingSheet({
+  onClose,
+  kind = "meeting",
+}: {
+  onClose: () => void;
+  kind?: "meeting" | "training";
+}) {
+  const training = kind === "training";
   const t = useTranslations("meetings");
   const te = useTranslations("errors");
   const router = useRouter();
@@ -74,6 +84,7 @@ export function MeetingSheet({ onClose }: { onClose: () => void }) {
         attendeeIds,
         teamIds,
         repeat,
+        kind,
       });
       if (result.ok) {
         toast.success(t("created"));
@@ -94,7 +105,11 @@ export function MeetingSheet({ onClose }: { onClose: () => void }) {
     );
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("new")}>
+    <Sheet
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={training ? t("newTraining") : t("new")}
+    >
       <form onSubmit={submit} className="flex flex-col gap-5">
         <Field label={t("what")}>
           <Input
@@ -162,8 +177,8 @@ export function MeetingSheet({ onClose }: { onClose: () => void }) {
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 font-medium">{t("who")}</legend>
-          <p className="text-sm text-muted">{t("wholeTeam")}</p>
+          <legend className="mb-1.5 font-medium">{training ? t("departments") : t("who")}</legend>
+          <p className="text-sm text-muted">{training ? t("departmentsHint") : t("wholeTeam")}</p>
           <div className="flex flex-wrap gap-2">
             {teams.map((team) => (
               <button
@@ -264,10 +279,14 @@ export function MeetingSheet({ onClose }: { onClose: () => void }) {
           type="submit"
           size="lg"
           block
-          disabled={pending || !title.trim() || (teamIds.length === 0 && attendeeIds.length === 0)}
+          disabled={
+            pending ||
+            !title.trim() ||
+            (training ? teamIds.length === 0 : teamIds.length === 0 && attendeeIds.length === 0)
+          }
         >
           <CalendarPlus />
-          {t("invite")}
+          {training ? t("scheduleTraining") : t("invite")}
         </Button>
       </form>
     </Sheet>

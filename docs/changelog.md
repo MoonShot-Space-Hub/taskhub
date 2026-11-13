@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.10 — Super Admin in every group, announcements, trainings (2026-11-13)
+
+- **Super Admin in every group:** every team group and every group anyone makes — old and
+  new — includes the Super Admin as a group admin. They can't be removed and can't leave.
+  1-to-1 chats stay private.
+- **📢 Announcements:** a megaphone button (top of Home on phones, next to the bell on
+  computers) opens "All staff – announcements". Only the Super Admin and the people the
+  Super Admin picks in **Admin → Announcements** can post; everyone else reads.
+- **Trainings:** the Super Admin schedules a training for one or more departments (date,
+  time, link/place, agenda, repeat). Everyone in those departments is invited and alerted.
+  **Trainings** page (left menu / Me) lists upcoming and past trainings by department; on a
+  training the Super Admin marks **Attended / Absent** for each person.
+
 ## Version 2.8 — Full-width desktop + hide/expand side menu (2026-11-12)
 
 - On computers the page now uses the whole screen (was capped at 1440px, leaving empty

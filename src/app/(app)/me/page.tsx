@@ -2,6 +2,7 @@ import {
   Bot,
   CalendarDays,
   ChartNoAxesColumn,
+  GraduationCap,
   ChevronRight,
   HelpCircle,
   KeyRound,
@@ -103,6 +104,12 @@ export default async function MePage() {
               icon={<ChartNoAxesColumn />}
               title={t("aiReports")}
               hint={t("aiReportsHint")}
+            />
+            <MenuLink
+              href="/trainings"
+              icon={<GraduationCap />}
+              title={t("trainings")}
+              hint={t("trainingsHint")}
             />
             <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
             <MenuLink
