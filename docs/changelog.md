@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.9 — Import tasks from Excel (2026-11-13)
+
+- **Tasks → Import**: download the sample Excel (a "Tasks" sheet + "How to fill" with
+  examples), fill one row per task (What · Who (email) · By when · Priority · Details) and
+  upload it. Every row is checked first with the same rules as Add task; **if anything is
+  wrong nothing is imported** and the app lists each row + column to fix. When it's all
+  correct you see the list and confirm; each person gets the usual alert. Up to 300 tasks.
+- Reads real Excel files (no new library): Excel dates, 20-11-2026, 20/11/2026, 2026-11-20.
+
 ## Version 2.8 — Full-width desktop + hide/expand side menu (2026-11-12)
 
 - On computers the page now uses the whole screen (was capped at 1440px, leaving empty
