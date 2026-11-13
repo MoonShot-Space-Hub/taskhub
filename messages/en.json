@@ -259,7 +259,16 @@
     "readyToSend": "{count, plural, one {1 file ready} other {# files ready}} — add a message if you like, then tap Send.",
     "removeFile": "Remove {name}",
     "tooManyFiles": "You can send up to {max} files at a time.",
-    "addCaption": "Add a message (optional)"
+    "addCaption": "Add a message (optional)",
+    "filterChats": "Show chats",
+    "filters": {
+      "all": "All",
+      "unread": "Unread",
+      "dm": "Direct",
+      "group": "Groups",
+      "team": "Teams"
+    },
+    "noChatsInFilter": "No chats here. Tap \"All\" to see every chat."
   },
   "askTeam": {
     "title": "Ask another team",
@@ -2260,6 +2269,7 @@
         "what": "Chat like WhatsApp, but only with your company.",
         "steps": [
           "Messages → “New chat” to talk to one person, “New group” to make a group.",
+          "Use the chips above the list to show All chats, only Unread, Direct (1-to-1), Groups or Teams. \"All staff – announcements\" is always at the top.",
           "Your team group and “All staff – announcements” are there already. Only leaders can post announcements.",
           "Send text, photos, PDFs or a voice message (tap the mic). Type @ to mention someone.",
           "To send photos or PDFs: tap 📎 (pick several at once), paste a copied photo or screenshot (Ctrl + V), or drag files onto the chat on a computer. They wait above the box — add a message, then tap Send.",

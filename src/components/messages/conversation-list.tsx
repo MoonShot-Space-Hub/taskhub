@@ -38,6 +38,10 @@ import type { ConversationSummary } from "@/server/message-queries";
 import { NewChatSheet } from "./new-chat-sheet";
 import { useOnline } from "./presence-provider";
 
+/** Chat list filters (owner, 2026-11-13): like WhatsApp's chips above the list. */
+const FILTERS = ["all", "unread", "dm", "group", "team"] as const;
+type ChatFilter = (typeof FILTERS)[number];
+
 const menuItem =
   "inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken";
 
@@ -61,6 +65,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
   const [sheet, setSheet] = useState<null | "person" | "group">(null);
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
+  const [filter, setFilter] = useState<ChatFilter>("all");
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [, startTransition] = useTransition();
@@ -98,13 +103,21 @@ export function ConversationList({ conversations }: { conversations: Conversatio
     ) : null;
 
   const archivedCount = conversations.filter((c) => c.archived).length;
-  const shown = conversations
-    .filter((c) => (query.trim() ? true : c.archived === showArchived))
+  const matches = (c: ConversationSummary, f: ChatFilter) =>
+    f === "all" || (f === "unread" ? c.unread > 0 : c.kind === f);
+  const inView = conversations.filter((c) => (query.trim() ? true : c.archived === showArchived));
+  const counts = Object.fromEntries(
+    FILTERS.map((f) => [f, inView.filter((c) => matches(c, f)).length]),
+  ) as Record<ChatFilter, number>;
+  const shown = inView
+    .filter((c) => matches(c, filter))
     .filter((c) =>
       query.trim()
         ? conversationTitle(c, names).toLowerCase().includes(query.trim().toLowerCase())
         : true,
-    );
+    )
+    // "All staff – announcements" always stays on top, even before its first message.
+    .sort((a, b) => Number(b.kind === "announcement") - Number(a.kind === "announcement"));
   const chatTitle = (id: string) => {
     const c = conversations.find((x) => x.id === id);
     return c ? conversationTitle(c, names) : "";
@@ -149,6 +162,39 @@ export function ConversationList({ conversations }: { conversations: Conversatio
         />
       </label>
 
+      <div
+        role="group"
+        aria-label={t("filterChats")}
+        className="-mx-1 no-scrollbar flex gap-2 overflow-x-auto px-1 pb-0.5"
+      >
+        {FILTERS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => setFilter(f)}
+            aria-pressed={filter === f}
+            className={cn(
+              "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold whitespace-nowrap pointer-coarse:min-h-11",
+              filter === f
+                ? "border-wa-green bg-wa-green text-white"
+                : "border-line bg-surface hover:bg-sunken",
+            )}
+          >
+            {t(`filters.${f}`)}
+            {f !== "all" && counts[f] > 0 && (
+              <span
+                className={cn(
+                  "rounded-full px-1.5 text-xs leading-5",
+                  filter === f ? "bg-white/25" : "bg-sunken",
+                )}
+              >
+                {counts[f]}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap gap-2">
         <Link
           href="/messages/starred"
@@ -177,7 +223,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
       <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
         {shown.length === 0 && (
           <li className="px-4 py-6 text-center text-muted">
-            {query ? t("noChatsFound") : t("noChats")}
+            {query ? t("noChatsFound") : filter !== "all" ? t("noChatsInFilter") : t("noChats")}
           </li>
         )}
         {shown.map((c) => {

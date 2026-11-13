@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.11 — Chat filters, announcements on top (2026-11-13)
+
+- **Messages filters:** chips above the chat list — All · Unread · Direct (1-to-1) · Groups ·
+  Teams — each with a count.
+- **"All staff – announcements" is always at the top** of the chat list (before, a new
+  announcements chat with no messages sat at the very bottom and was hard to find).
+- The 5-minute timer no longer writes a "duplicate key" error to the database log on every
+  run (it now checks today's run before writing).
+
 ## Version 2.10 — Super Admin in every group, announcements, trainings (2026-11-13)
 
 - **Super Admin in every group:** every team group and every group anyone makes — old and
