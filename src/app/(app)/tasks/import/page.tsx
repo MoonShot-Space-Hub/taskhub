@@ -4,6 +4,9 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { TaskImport } from "@/components/tasks/task-import";
 
+/** Large imports make many tasks one after another: allow up to 5 minutes. */
+export const maxDuration = 300;
+
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("taskImport"))("title") };
 }

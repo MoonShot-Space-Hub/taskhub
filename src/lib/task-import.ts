@@ -31,6 +31,7 @@ export type ImportProblem =
   | "badPriority"
   | "tooLong"
   | "duplicate"
+  | "alreadyExists"
   | "tooManyRows"
   | "noRows";
 export type ImportError = {

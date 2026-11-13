@@ -154,7 +154,12 @@ export const newTaskInput = z.object({
 export async function createTask(
   actor: CurrentEmployee,
   raw: z.input<typeof newTaskInput>,
-  origin: { source: "app" | "message"; sourceRef?: Record<string, string> } = { source: "app" },
+  origin: {
+    source: "app" | "message";
+    sourceRef?: Record<string, string>;
+    /** Excel import: no alert per task (one summary alert is sent after). */
+    quiet?: boolean;
+  } = { source: "app" },
 ): Promise<TaskResult> {
   const parsed = newTaskInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
@@ -183,14 +188,15 @@ export async function createTask(
     .select("id, code")
     .single<{ id: string; code: string }>();
   if (error || !data) return fail("create task", error?.message);
-  await notify(db, actor.id, [
-    {
-      to: owner.id,
-      kind: "task_assigned",
-      link: taskLink(data.id),
-      params: { from: actor.name, task: input.title, date: input.dueDate },
-    },
-  ]);
+  if (!origin.quiet)
+    await notify(db, actor.id, [
+      {
+        to: owner.id,
+        kind: "task_assigned",
+        link: taskLink(data.id),
+        params: { from: actor.name, task: input.title, date: input.dueDate },
+      },
+    ]);
   return { ok: true, id: data.id, code: data.code };
 }
 

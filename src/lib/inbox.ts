@@ -25,6 +25,7 @@ const APPROVALS = new Set([
 ]);
 const ASSIGNED = new Set([
   "task_assigned",
+  "tasks_imported",
   "due_changed",
   "meeting_invite",
   "training_invite",
