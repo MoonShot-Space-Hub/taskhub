@@ -25,6 +25,7 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { PRIORITIES, type Priority, type TaskStatus } from "@/lib/tasks/model";
 import { REPEATS, nextDueDate, type Repeat } from "@/lib/tasks/repeat";
 import { taskLink } from "@/lib/notifications";
+import { autoTaskTitle } from "@/lib/tasks/auto-title";
 import { STATUS_WORDS, runAutomations } from "./automations";
 import { attachedFile, uploadInput, type UploadResult } from "./chat-files";
 import { notify, type Alert } from "./notify";
@@ -143,7 +144,8 @@ export async function loadTaskFacts(
 // ---------------------------------------------------------------------------
 
 export const newTaskInput = z.object({
-  title: z.string().trim().min(1, "titleRequired").max(300),
+  /** Optional (owner, 2026-11-13): empty → "Task for <name> – <date>". */
+  title: z.string().trim().max(300).default(""),
   ownerId: z.uuid("personRequired"),
   dueDate: isoDate,
   priority: z.enum(PRIORITIES).default("medium"),
@@ -174,7 +176,7 @@ export async function createTask(
   const { data, error } = await db
     .from("tasks")
     .insert({
-      title: input.title,
+      title: input.title || autoTaskTitle(owner.name, input.dueDate),
       details: input.details,
       owner_id: owner.id,
       created_by: actor.id,
@@ -194,7 +196,11 @@ export async function createTask(
         to: owner.id,
         kind: "task_assigned",
         link: taskLink(data.id),
-        params: { from: actor.name, task: input.title, date: input.dueDate },
+        params: {
+          from: actor.name,
+          task: input.title || autoTaskTitle(owner.name, input.dueDate),
+          date: input.dueDate,
+        },
       },
     ]);
   return { ok: true, id: data.id, code: data.code };

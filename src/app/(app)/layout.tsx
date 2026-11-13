@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/bottom-nav";
 import { LiveRefresh } from "@/components/live/live-refresh";
+import { PollRefresh } from "@/components/live/poll-refresh";
 import { PullToRefresh } from "@/components/live/pull-to-refresh";
 import { PresenceProvider } from "@/components/messages/presence-provider";
 import { SearchProvider } from "@/components/search/search-dialog";
@@ -78,6 +79,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                 </div>
                 <BottomNav unread={unread} />
                 <LiveRefresh meId={me.id} />
+                <PollRefresh />
                 <PullToRefresh />
               </div>
             </SearchProvider>

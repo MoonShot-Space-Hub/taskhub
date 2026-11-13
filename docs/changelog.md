@@ -2,6 +2,21 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.13 — Channels, real logo, 45-second refresh (2026-11-13)
+
+- **Channels** in Messages: Broadcast, Webinar, Stats, Calling Data & Stats, ADS, Sales,
+  Content Team, YouTube Channel, Customer Support (Internal), Automation & AI, Support,
+  Social Media, Bukkansview, Digital, Zoom Team, Pages, Studio, Next Event, Creative Team,
+  DLA Unofficial, HODs, AV Team, Trading. Group chats where everyone in them can post; the
+  Super Admin adds the members. New **Channels** chip (# icon).
+- **The message box grows** as you type a longer message.
+- **Fresh counts:** every open screen refreshes every 45 seconds, and opening a chat marks
+  its alerts (mentions, replies, announcements) as read — no more alerts left after reading.
+- **Real Malkansview logo:** app icon (phone, computer, browser tab) made from the logo;
+  the full logo on the sign-in page; a very light logo behind every chat.
+- **Add task:** "What needs to be done?" is optional — left empty, the task is called
+  "Task for <name> – <date>" (rename it any time).
+
 ## Version 2.12 — Bug fixes from a full check (2026-11-13)
 
 - **Super Admin couldn't create a group** (and each try left an empty group): fixed.
