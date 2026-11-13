@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.15 — Logo colours everywhere (2026-11-13)
+
+- The app now uses the two Malkansview logo colours throughout: **navy #213880** and
+  **blue #066DBE**. Chats lost their WhatsApp green and beige: the send / New chat buttons,
+  unread counts and your own message bubbles are logo blue, and the chat background is a pale
+  blue with the light logo. Meeting "Join", the timeline's "today" line and chat highlights
+  follow the logo too. Dark mode uses matching blues.
+- Green (done), amber (due today) and red (late / blocked) stay — they tell people what needs
+  attention.
+
 ## Version 2.14 — Deleted messages are kept (2026-11-13)
 
 - "Delete for everyone" still shows **"This message was deleted"** in the chat, like

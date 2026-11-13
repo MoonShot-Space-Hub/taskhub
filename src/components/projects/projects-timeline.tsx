@@ -211,7 +211,7 @@ export function ProjectsTimeline({
                     ) : null,
                   )}
                   <span
-                    className="absolute inset-y-0 w-0.5 bg-green"
+                    className="absolute inset-y-0 w-0.5 bg-[var(--focus)]"
                     style={{ left: todayAt * DAY + DAY / 2 }}
                     aria-hidden
                   />

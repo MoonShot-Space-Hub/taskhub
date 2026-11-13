@@ -4,10 +4,12 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ---------------------------------------------------------------------------
-   MV Connect design tokens · white + Malkansview blue (owner, 2026-11-03, from the logo)
+   MV Connect design tokens · white + the two Malkansview logo colours (owner, 2026-11-13):
+   navy #213880 and blue #066DBE everywhere; green / amber / red only for meaning (done,
+   due today, late / blocked)
    --------------------------------------------------------------------------- */
 :root {
-  --ink: #24408a;
+  --ink: #213880;
   --ink-foreground: #ffffff;
   --paper: #f7f8fa;
   --surface: #ffffff;
@@ -18,13 +20,14 @@
   --haldi: #b45309;
   --red: #dc2626;
   --green: #047857;
-  --focus: #0277c5;
-  --chat-bg: #efeae2;
-  --bubble-mine: #d9fdd3;
+  --focus: #066dbe;
+  --chat-bg: #eef3f9;
+  --bubble-mine: #dceaf8;
   --bubble-other: #ffffff;
-  --bubble-text: #111b21;
-  --tick-read: #0b8fe0;
-  --wa-green: #1f9e60;
+  --bubble-text: #111827;
+  --tick-read: #066dbe;
+  /* Chat accent (send, New chat, unread) — was WhatsApp green, now the logo blue. */
+  --wa-green: #066dbe;
   color-scheme: light;
 }
 
@@ -42,12 +45,12 @@
     --red: #f87171;
     --green: #34d399;
     --focus: #4aa8f0;
-    --chat-bg: #0b141a;
-    --bubble-mine: #005c4b;
-    --bubble-other: #202c33;
+    --chat-bg: #0b1220;
+    --bubble-mine: #1c3460;
+    --bubble-other: #1a2335;
     --bubble-text: #e9edef;
-    --tick-read: #53bdeb;
-    --wa-green: #25a868;
+    --tick-read: #7cb6f5;
+    --wa-green: #1f6fb8;
     color-scheme: dark;
   }
 }
@@ -65,12 +68,12 @@
   --red: #f87171;
   --green: #34d399;
   --focus: #4aa8f0;
-  --chat-bg: #0b141a;
-  --bubble-mine: #005c4b;
-  --bubble-other: #202c33;
+  --chat-bg: #0b1220;
+  --bubble-mine: #1c3460;
+  --bubble-other: #1a2335;
   --bubble-text: #e9edef;
-  --tick-read: #53bdeb;
-  --wa-green: #25a868;
+  --tick-read: #7cb6f5;
+  --wa-green: #1f6fb8;
   color-scheme: dark;
 }
 

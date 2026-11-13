@@ -397,8 +397,8 @@ export function ChatView({
     const id = setTimeout(() => {
       const el = document.getElementById(target);
       el?.scrollIntoView({ block: "center" });
-      el?.classList.add("bg-haldi/20");
-      setTimeout(() => el?.classList.remove("bg-haldi/20"), 2000);
+      el?.classList.add("bg-ink/15");
+      setTimeout(() => el?.classList.remove("bg-ink/15"), 2000);
     }, 300);
     return () => clearTimeout(id);
   }, []);
@@ -1341,8 +1341,8 @@ export function ChatView({
         <div className="border-t border-line bg-surface">
           {editing && (
             <div className="flex items-start gap-2 px-3 pt-2">
-              <div className="min-w-0 flex-1 rounded-md border-l-4 border-haldi bg-sunken px-2 py-1 text-sm">
-                <p className="font-semibold text-haldi">{t("editing")}</p>
+              <div className="min-w-0 flex-1 rounded-md border-l-4 border-ink bg-sunken px-2 py-1 text-sm">
+                <p className="font-semibold text-ink">{t("editing")}</p>
                 <p className="truncate text-muted">{editing.body}</p>
               </div>
               <button

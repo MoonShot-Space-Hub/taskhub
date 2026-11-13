@@ -266,7 +266,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                   className={cn(
                     "relative flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-bold",
                     c.kind === "announcement"
-                      ? "bg-haldi/15 text-haldi"
+                      ? "bg-ink/10 text-ink"
                       : "bg-wa-green/15 text-wa-green",
                   )}
                   aria-hidden
