@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.16 — Team usage for the Super Admin (2026-11-13)
+
+- New **Admin → Team usage** (Super Admin only): for every person — last sign-in, last
+  active, whether they installed the app, and whether phone / computer alerts are on.
+- Counts at the top (active today, this week, not active 7+ days, never signed in, app
+  installed, alerts on) and filters: All · Not using · Never signed in · No app · No alerts.
+- "Installed" is noted when someone opens MV Connect from the home-screen or computer app
+  (at most once a day per device), so it fills in from this update on.
+- Database (migration 4800): `employees.app_installed_at` and `app_last_opened_at`.
+
 ## Version 2.15 — Logo colours everywhere (2026-11-13)
 
 - The app now uses the two Malkansview logo colours throughout: **navy #213880** and

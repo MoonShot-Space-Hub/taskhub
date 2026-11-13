@@ -333,7 +333,37 @@
     "ai": "AI access",
     "aiHint": "Who may use AI: requests, people who have it, give or take back",
     "announcements": "Announcements",
-    "announcementsHint": "Pick who can post company announcements"
+    "announcementsHint": "Pick who can post company announcements",
+    "usage": "Team usage",
+    "usageHint": "Who signed in, installed the app and turned on alerts"
+  },
+  "teamUsage": {
+    "title": "Team usage",
+    "intro": "Who is using MV Connect: last sign-in, last active, installed app and alerts.",
+    "activeToday": "Active today",
+    "thisWeek": "Active this week",
+    "notActive": "Not active 7+ days",
+    "never": "Never signed in",
+    "appInstalled": "Installed the app",
+    "alertsOn": "Alerts on",
+    "filters": {
+      "all": "All",
+      "inactive": "Not using",
+      "never": "Never signed in",
+      "noApp": "No app",
+      "noAlerts": "No alerts"
+    },
+    "lastSignIn": "Last sign-in",
+    "lastActive": "Last active",
+    "app": "App",
+    "alerts": "Alerts",
+    "installedOn": "Installed {date}",
+    "notInstalled": "Not installed",
+    "alertsDevices": "{count, plural, one {On (# device)} other {On (# devices)}}",
+    "alertsOff": "Off",
+    "neverShort": "Never",
+    "none": "Nobody here.",
+    "appNote": "\"Installed\" shows once the person opens MV Connect from the home-screen or computer app (counted from this update)."
   },
   "people": {
     "title": "Members",

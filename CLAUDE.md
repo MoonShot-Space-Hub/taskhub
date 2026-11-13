@@ -106,6 +106,10 @@
   Super Admin adds members; "Channels" chip); `PollRefresh` reloads every 45 s; reading a chat marks
   its alerts read (`markRead`); chat box grows; logo files `public/logo.png`, `logo-mark.png`,
   `logo-watermark.png` (chat background `.chat-watermark`); icons made from the real logo.
+- **Version 2.16** (migration 4800): Super Admin "Team usage" `/admin/usage` (`loadTeamUsage`,
+  src/server/team-usage.ts; status/filters in `src/lib/team-usage.ts`): last sign-in from Auth,
+  `last_seen_at`, `employees.app_installed_at` / `app_last_opened_at` (set by
+  `AppInstallBeacon` when opened as the installed app), alerts = `push_subscriptions` count.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
