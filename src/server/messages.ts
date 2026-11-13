@@ -340,6 +340,13 @@ export async function markRead(actor: CurrentEmployee, conversationId: string) {
     .update({ last_read_at: new Date().toISOString() })
     .eq("conversation_id", conversationId)
     .eq("employee_id", actor.id);
+  // Alerts about this chat (mentions, replies, announcements) are done once it is read.
+  await db
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("employee_id", actor.id)
+    .is("read_at", null)
+    .like("link", `/messages/${conversationId}%`);
 }
 
 // ---------------------------------------------------------------------------

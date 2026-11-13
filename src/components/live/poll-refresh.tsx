@@ -1,0 +1,23 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+/** How often an open screen fetches fresh counts (owner, 2026-11-13: every 45 seconds). */
+const POLL_MS = 45_000;
+
+/**
+ * Safety net next to live updates: while the app is open on screen, the page quietly
+ * reloads its data every 45 s, so the bell, unread counts and lists never stay stale
+ * (e.g. an alert already read on another device). Nothing happens in a hidden tab.
+ */
+export function PollRefresh() {
+  const router = useRouter();
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, POLL_MS);
+    return () => clearInterval(id);
+  }, [router]);
+  return null;
+}

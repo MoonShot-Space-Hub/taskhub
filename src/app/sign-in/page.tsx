@@ -18,7 +18,13 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       <ClearSavedScreens />
       <div className="flex flex-col items-center gap-3 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon.svg" alt="" width={72} height={72} className="rounded-2xl" />
+        <img
+          src="/logo.png"
+          alt="Malkansview"
+          width={240}
+          height={114}
+          className="h-auto w-56 dark:rounded-xl dark:bg-white dark:p-2"
+        />
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-muted">{t("subtitle")}</p>
       </div>

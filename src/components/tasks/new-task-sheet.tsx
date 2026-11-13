@@ -216,9 +216,8 @@ export function NewTaskSheet({
             }}
           />
         )}
-        <Field label={t("what")}>
+        <Field label={t("what")} hint={t("whatHint")}>
           <Input
-            required
             autoFocus
             maxLength={300}
             value={title}
@@ -332,7 +331,7 @@ export function NewTaskSheet({
         )}
 
         {error && <ErrorText>{error}</ErrorText>}
-        <Button type="submit" size="lg" block disabled={pending || !title.trim()}>
+        <Button type="submit" size="lg" block disabled={pending}>
           <Plus />
           {pending ? t("creating") : t("create")}
         </Button>

@@ -860,6 +860,14 @@ export function ChatView({
     [],
   );
 
+  // The message box grows with what you type (up to about 40% of the screen).
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+
   const busy = pending || uploading;
   const seconds = recording ? Math.floor((now - recording.started) / 1000) : 0;
 
@@ -1002,7 +1010,7 @@ export function ChatView({
       <div
         ref={scrollRef}
         data-no-pull
-        className="flex-1 overflow-y-auto bg-chat-bg px-3 py-4 lg:px-8"
+        className="chat-watermark flex-1 overflow-y-auto bg-chat-bg px-3 py-4 lg:px-8"
       >
         {loadFailed && (
           <p
@@ -1515,7 +1523,7 @@ export function ChatView({
                       ? t("typeMessageMention")
                       : t("typeMessage")
                 }
-                className="max-h-36 min-h-12 flex-1 resize-none rounded-3xl border border-line bg-surface px-4 py-3 text-base placeholder:text-muted"
+                className="max-h-[40dvh] min-h-12 flex-1 resize-none overflow-y-auto rounded-3xl border border-line bg-surface px-4 py-3 text-base placeholder:text-muted"
               />
               {text.trim() || outbox.length > 0 ? (
                 <button

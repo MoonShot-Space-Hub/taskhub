@@ -177,3 +177,11 @@ legend {
     display: none;
   }
 }
+
+/* Chats: the Malkansview logo, very light, in the middle behind the messages. */
+.chat-watermark {
+  background-image: url("/logo-watermark.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: min(55%, 340px) auto;
+}

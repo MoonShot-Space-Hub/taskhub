@@ -102,6 +102,10 @@
   Super Admin, `/admin/announcements`; `can_post_in_for` + `mayPostAnnouncement`). Trainings =
   `meetings.kind = 'training'` + `team_ids`, attendance `meeting_attendees.attended`
   (`markAttendance`), page `/trainings`.
+- **Version 2.13** (migration 4600): channels = groups with `conversations.is_channel` (23 seeded,
+  Super Admin adds members; "Channels" chip); `PollRefresh` reloads every 45 s; reading a chat marks
+  its alerts read (`markRead`); chat box grows; logo files `public/logo.png`, `logo-mark.png`,
+  `logo-watermark.png` (chat background `.chat-watermark`); icons made from the real logo.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
@@ -236,7 +240,8 @@ One place: `src/lib/permissions.ts`, mirrored by Row Level Security.
 
 1. Only five big bottom buttons (owner changed 2026-10-17, was four): **Home · Tasks · Messages ·
    Notes · Me**. Notes holds My Notes, the recorder and Reminders (routine).
-2. Creating a task = 3 fields: **What · Who · By when** (chips Today / Tomorrow / In a week + date
+2. Creating a task = 3 fields: **What · Who · By when** (owner, 2026-11-13: What is optional — empty →
+   "Task for <name> – <date>", `autoTaskTitle`) (chips Today / Tomorrow / In a week + date
    picker). Priority optional, default Medium.
 3. Nothing is ever deleted: no delete buttons, endpoints or SQL for tasks, people, messages,
    comments, history, files, notifications. Tasks "Cancelled", people "switched off", files

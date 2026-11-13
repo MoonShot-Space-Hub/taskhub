@@ -23,12 +23,18 @@ export type ConversationSummary = {
   pinned: boolean;
   /** Everyone else has read the chat up to here (✓✓ blue). */
   othersReadAt: string | null;
+  /** A company channel (a named group, Version 2.13). */
+  isChannel: boolean;
 };
 
 export async function loadMyConversations(): Promise<ConversationSummary[]> {
   const supabase = await createSessionClient();
-  const { data, error } = await supabase.rpc("my_conversations");
+  const [{ data, error }, channels] = await Promise.all([
+    supabase.rpc("my_conversations"),
+    supabase.from("conversations").select("id").eq("is_channel", true),
+  ]);
   if (error) throw new Error(error.message);
+  const channelIds = new Set((channels.data ?? []).map((c) => c.id as string));
   return (data as Record<string, unknown>[]).map((r) => ({
     id: r.id as string,
     kind: r.kind as ConversationSummary["kind"],
@@ -46,6 +52,7 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
     unread: r.unread as number,
     pinned: Boolean(r.pinned),
     othersReadAt: r.others_read_at as string | null,
+    isChannel: channelIds.has(r.id as string),
   }));
 }
 

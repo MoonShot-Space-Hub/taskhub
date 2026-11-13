@@ -266,7 +266,8 @@
       "unread": "Unread",
       "dm": "Direct",
       "group": "Groups",
-      "team": "Teams"
+      "team": "Teams",
+      "channel": "Channels"
     },
     "noChatsInFilter": "No chats here. Tap \"All\" to see every chat."
   },
@@ -458,7 +459,7 @@
   },
   "taskNew": {
     "title": "New task",
-    "what": "What needs to be done?",
+    "what": "What needs to be done? (optional)",
     "whatPlaceholder": "e.g. Reel script for the Diwali offer",
     "who": "Who will do it?",
     "me": "Me",
@@ -488,7 +489,8 @@
     "subTaskUnder": "Sub task under: {task}",
     "newMainTask": "+ New main task in this project",
     "newMainHint": "A new main task in the project, from the start date to \"By when\". You can add sub tasks to it later.",
-    "createdMainTask": "Main task added to the project"
+    "createdMainTask": "Main task added to the project",
+    "whatHint": "Leave empty and it will be called \"Task for <name> – <date>\". You can rename it later."
   },
   "taskSheet": {
     "loading": "Loading the task…",
@@ -2150,7 +2152,7 @@
         "what": "A task needs only three things: What, Who and By when.",
         "steps": [
           "Tap “Add task” (Home, or the + on Tasks). On a computer, Alt + T also works.",
-          "What needs to be done? Write it in a few words, e.g. “Reel script for the Diwali offer”.",
+          "What needs to be done? Write it in a few words, e.g. “Reel script for the Diwali offer” (What is optional — empty gives \"Task for <name> – <date>\").",
           "Who will do it? Pick “Me” or a person. You can only pick people you are allowed to give tasks to.",
           "By when? Tap Today, Tomorrow or In a week, or pick a date. Tomorrow and In a week skip weekends and holidays.",
           "Optional: Priority (Medium if you skip it), More details, a Start date and Repeat (every day, week or month).",
@@ -2273,7 +2275,7 @@
         "what": "Chat like WhatsApp, but only with your company.",
         "steps": [
           "Messages → “New chat” to talk to one person, “New group” to make a group.",
-          "Use the chips above the list to show All chats, only Unread, Direct (1-to-1), Groups or Teams. \"All staff – announcements\" is always at the top.",
+          "Use the chips above the list to show All chats, only Unread, Direct (1-to-1), Channels (company channels like Sales or Webinar), Groups or Teams. \"All staff – announcements\" is always at the top.",
           "Your team group and “All staff – announcements” are there already. Only leaders can post announcements.",
           "Send text, photos, PDFs or a voice message (tap the mic). Type @ to mention someone.",
           "To send photos or PDFs: tap 📎 (pick several at once), paste a copied photo or screenshot (Ctrl + V), or drag files onto the chat on a computer. They wait above the box — add a message, then tap Send.",

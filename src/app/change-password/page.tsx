@@ -18,7 +18,13 @@ export default async function ChangePasswordPage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col justify-center gap-6 px-4 py-10">
       <div className="flex flex-col items-center gap-3 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon.svg" alt="" width={64} height={64} className="rounded-2xl" />
+        <img
+          src="/logo.png"
+          alt="Malkansview"
+          width={200}
+          height={95}
+          className="h-auto w-48 dark:rounded-xl dark:bg-white dark:p-2"
+        />
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-muted">
           {me.mustChangePassword ? t("introFirst", { name: firstName(me.name) }) : t("intro")}
