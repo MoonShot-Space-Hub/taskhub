@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.14 — Deleted messages are kept (2026-11-13)
+
+- "Delete for everyone" still shows **"This message was deleted"** in the chat, like
+  WhatsApp — but the message itself is **never deleted** any more: its text, every edit,
+  its file, @mentions and reply are kept in a record that can't be changed or removed, which
+  only the Super Admin can read. Photos / PDFs / voice notes are no longer removed from storage.
+
 ## Version 2.13 — Channels, real logo, 45-second refresh (2026-11-13)
 
 - **Channels** in Messages: Broadcast, Webinar, Stats, Calling Data & Stats, ADS, Sales,

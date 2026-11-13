@@ -155,7 +155,8 @@ export async function editMessage(
 
 /**
  * "Delete for everyone", like WhatsApp: only my own messages. It stays in its place as
- * "This message was deleted"; its text and file are removed (delete_my_message).
+ * "This message was deleted" for everyone; the original is kept in message_deletions
+ * (Super Admin only) and its file stays (delete_my_message, migration 4700).
  */
 export async function deleteForEveryone(
   actor: CurrentEmployee,
