@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/bottom-nav";
+import { AppInstallBeacon } from "@/components/live/app-install-beacon";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PollRefresh } from "@/components/live/poll-refresh";
 import { PullToRefresh } from "@/components/live/pull-to-refresh";
@@ -81,6 +82,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                 <LiveRefresh meId={me.id} />
                 <PollRefresh />
                 <PullToRefresh />
+                <AppInstallBeacon />
               </div>
             </SearchProvider>
           </TaskSheetProvider>
