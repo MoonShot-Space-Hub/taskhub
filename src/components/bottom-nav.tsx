@@ -235,11 +235,19 @@ export function SideNav({
           <img src="/icon.svg" alt="" width={36} height={36} className="rounded-lg" />
           {!collapsed && <span className="truncate text-lg font-bold">{tApp("name")}</span>}
         </Link>
-        <AnnouncementsLink className="size-11 shrink-0 border-0" />
+        {collapsed && <AnnouncementsLink className="size-11 shrink-0 border-0" />}
         <BellLink className="size-11 shrink-0" />
       </div>
       <div className={cn("pb-2", collapsed ? "flex justify-center px-2" : "px-3")}>
-        {collapsed ? <SearchButton compact className="size-11" /> : <SearchButton />}
+        {collapsed ? (
+          <SearchButton compact className="size-11" />
+        ) : (
+          // 📢 sits beside search here, so the app name above has room.
+          <div className="flex items-center gap-2">
+            <SearchButton className="min-w-0 flex-1" />
+            <AnnouncementsLink className="size-11 shrink-0" />
+          </div>
+        )}
       </div>
       <nav
         aria-label={t("main")}
