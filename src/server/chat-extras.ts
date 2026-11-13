@@ -229,6 +229,7 @@ export async function setArchived(
   on: boolean,
 ): Promise<ChatResult> {
   if (!uuid.safeParse(conversationId).success) return { ok: false, error: "notFound" };
+  if (on && (await isAnnouncements(conversationId))) return { ok: false, error: "notAllowed" };
   const { data } = await createServiceClient(actor.id)
     .from("conversation_members")
     .update({ archived_at: on ? new Date().toISOString() : null })
@@ -249,6 +250,7 @@ export async function deleteChatForMe(
   conversationId: string,
 ): Promise<ChatResult> {
   if (!uuid.safeParse(conversationId).success) return { ok: false, error: "notFound" };
+  if (await isAnnouncements(conversationId)) return { ok: false, error: "notAllowed" };
   const now = new Date().toISOString();
   const { data } = await createServiceClient(actor.id)
     .from("conversation_members")
@@ -259,6 +261,16 @@ export async function deleteChatForMe(
     .not("archived_at", "is", null) // only archived chats
     .select("employee_id");
   return data?.length ? { ok: true } : { ok: false, error: "notAllowed" };
+}
+
+/** "All staff – announcements" always stays in everyone's chat list (no archive / delete). */
+async function isAnnouncements(conversationId: string): Promise<boolean> {
+  const { data } = await createServiceClient(null)
+    .from("conversations")
+    .select("kind")
+    .eq("id", conversationId)
+    .maybeSingle<{ kind: string }>();
+  return data?.kind === "announcement";
 }
 
 /** Group photo: whoever may rename the group. The photo is an uploaded chat file. */

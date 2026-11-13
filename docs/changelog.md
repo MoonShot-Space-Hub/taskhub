@@ -20,6 +20,9 @@ Plain-words list of what changed in each version. Newest first.
 ## Version 2.12 — Bug fixes from a full check (2026-11-13)
 
 - **Super Admin couldn't create a group** (and each try left an empty group): fixed.
+- **Announcements chat was missing from some chat lists** ("Delete chat" / Archive hid it,
+  and with no new message it never came back): it can no longer be archived or deleted and
+  is back for everyone (migration 4500).
 - **Announcements:** alerts now also appear in the Inbox / bell (before: only as a phone
   alert, so people without phone alerts never saw them). The "who can post" texts now say
   "the Super Admin and the people they pick" (they still said Admins / HR / Manager).
