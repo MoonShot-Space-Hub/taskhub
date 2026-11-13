@@ -96,7 +96,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
           href={meeting.link}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-green px-6 text-lg font-semibold text-white"
+          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-ink px-6 text-lg font-semibold text-ink-foreground"
         >
           <Video className="size-5" aria-hidden />
           {tp("join")}

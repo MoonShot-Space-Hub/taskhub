@@ -35,7 +35,7 @@ const OFFLINE_HTML =
   '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
   '<title>MV Connect</title><body style="font-family:system-ui;padding:2rem;text-align:center;color:#1f2633">' +
   "<h1>MV Connect</h1><p>No internet. Please try again when you are back online.</p>" +
-  '<p><button onclick="location.reload()" style="min-height:44px;padding:0 1.5rem;border-radius:12px;border:0;background:#24408A;color:#fff;font-weight:600">Try again</button></p>';
+  '<p><button onclick="location.reload()" style="min-height:44px;padding:0 1.5rem;border-radius:12px;border:0;background:#213880;color:#fff;font-weight:600">Try again</button></p>';
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;

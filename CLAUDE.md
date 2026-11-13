@@ -424,8 +424,8 @@ ready, morning list, evening check-in, escalation, Monday report, follow-ups, da
 
 ## Design
 
-- Colours (owner, 2026-11-03: white + Malkansview logo blue): ink/main `#24408A`, focus
-  `#0277C5` (dark mode ink `#7CB6F5`; was white + green `#047857`), paper `#F7F8FA`, surface
+- Colours (owner, 2026-11-13: the two logo colours everywhere): ink/main `#213880`, focus and chat
+  accent `#066DBE` (dark mode ink `#7CB6F5`; was white + green `#047857`), paper `#F7F8FA`, surface
   `#FFFFFF`, text `#111827`, muted `#6B7280`, line `#E5E7EB`, haldi `#B45309` (due today), red
   `#DC2626` (overdue/blocked), green `#047857` (done) + dark mode. Light is the default theme.
 - Task lists are cards (grid on desktop), not rows. SOPs: own item in the desktop side menu,
