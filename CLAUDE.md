@@ -250,7 +250,7 @@ One place: `src/lib/permissions.ts`, mirrored by Row Level Security.
    tasks and archived notes (with their files) — only through the `purge_*` database
    functions (service role, after `canPurge`). **Chat (owner, 2026-10-22, like WhatsApp):**
    anyone may "Delete for everyone" only their own messages (`delete_my_message`, leaves
-   "This message was deleted"); "Delete for me" hides any message for that person.
+   "This message was deleted"; since 2.14 the original is kept in `message_deletions`, Super Admin only); "Delete for me" hides any message for that person.
 4. Permissions enforced on the server (`src/lib/permissions.ts`) AND by Supabase RLS. Never trust
    the client or the AI.
 5. Every task change lands in an append-only `task_history` (who, when, old → new), written by a
