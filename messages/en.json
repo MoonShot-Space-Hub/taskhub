@@ -2141,7 +2141,8 @@
           "Who will do it? Pick “Me” or a person. You can only pick people you are allowed to give tasks to.",
           "By when? Tap Today, Tomorrow or In a week, or pick a date. Tomorrow and In a week skip weekends and holidays.",
           "Optional: Priority (Medium if you skip it), More details, a Start date and Repeat (every day, week or month).",
-          "Tap “Add task”. The person gets an alert at once."
+          "Tap “Add task”. The person gets an alert at once.",
+          "Many tasks at once: Tasks → Import → download the sample Excel, fill one row per task, upload it. If any row is wrong, nothing is imported and you see what to fix."
         ],
         "tip": "Project work: choose “Project work” at the top, pick the project, then add it as a sub task under a main task or as a new main task."
       },
@@ -2559,5 +2560,86 @@
     "absent": "Absent",
     "notMarked": "Not marked",
     "markFailed": "Could not save. Please try again."
+  },
+  "taskImport": {
+    "link": "Import",
+    "title": "Import tasks from Excel",
+    "intro": "Give many tasks at once. The app checks every row first — if anything is wrong, nothing is imported and it shows exactly what to fix.",
+    "step1": "Download the sample sheet",
+    "step1Hint": "Use this file so the columns are right. It has a \"Tasks\" sheet to fill and a \"How to fill\" sheet with examples.",
+    "download": "Download sample (.xlsx)",
+    "step2": "Fill one row per task",
+    "colColumn": "Column",
+    "colRequired": "Must fill?",
+    "colExample": "Example",
+    "cols": {
+      "what": {
+        "name": "What",
+        "required": "Yes",
+        "example": "Design the festival poster"
+      },
+      "who": {
+        "name": "Who (email)",
+        "required": "Yes",
+        "example": "name@yourcompany.com — their MV Connect email"
+      },
+      "due": {
+        "name": "By when (DD-MM-YYYY)",
+        "required": "Yes",
+        "example": "20-11-2026 (today or later)"
+      },
+      "priority": {
+        "name": "Priority",
+        "required": "No",
+        "example": "Low, Medium or High (empty = Medium)"
+      },
+      "details": {
+        "name": "Details",
+        "required": "No",
+        "example": "Use the new logo"
+      }
+    },
+    "rules": "Keep the first row (column names) as it is. Up to 300 tasks per file. You can only give tasks to people you may give tasks to in the app.",
+    "step3": "Upload the filled sheet",
+    "upload": "Choose Excel file",
+    "checking": "Checking…",
+    "notImported": "{count, plural, one {1 problem} other {# problems}} — nothing was imported",
+    "fixAndUpload": "Fix these in your Excel file, save it and upload it again.",
+    "row": "Row",
+    "column": "Column",
+    "problem": "What to fix",
+    "problems": {
+      "missingColumn": "This column is missing. Use the sample sheet's first row.",
+      "unknownColumn": "Unknown column. Use only the sample's column names.",
+      "required": "This must be filled.",
+      "unknownPerson": "No one on the team list has the email \"{value}\".",
+      "notAllowed": "You can't give tasks to {value}.",
+      "badDate": "\"{value}\" is not a date. Write it like 20-11-2026.",
+      "datePast": "This date has already passed.",
+      "dateTooFar": "The date is more than 2 years away.",
+      "badPriority": "\"{value}\" is not a priority. Write Low, Medium or High (or leave empty).",
+      "tooLong": "This is too long.",
+      "duplicate": "Same task as row {value}.",
+      "tooManyRows": "The sheet has {value} tasks. Import up to 300 at a time.",
+      "noRows": "The \"Tasks\" sheet has no tasks. Fill at least one row under the column names."
+    },
+    "readyTitle": "{count, plural, one {1 task} other {# tasks}} ready — everything is correct",
+    "readyHint": "Check the list. Each person gets an alert, like when you add a task by hand.",
+    "importButton": "{count, plural, one {Import 1 task} other {Import # tasks}}",
+    "importing": "Importing…",
+    "created": "{count, plural, one {1 task created} other {# tasks created}}",
+    "someFailed": "Rows {rows} could not be created — please add them by hand.",
+    "openTasks": "Open Tasks",
+    "whoShort": "Who",
+    "dueShort": "By when",
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "file": {
+      "notExcel": "This isn't an Excel (.xlsx) file. Download the sample, fill it and upload that.",
+      "tooBig": "The file is too big (max 1 MB)."
+    }
   }
 }
