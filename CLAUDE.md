@@ -95,6 +95,13 @@
     `aiAllowed` on the server. AI reports = `/reports` (`createAiReport`, numbers from
     `summarizeTasks` in `src/lib/ai-reports.ts`, saved as `reports.kind = 'ai_report'`, 10/day).
     Phone layout pass (iOS 16px inputs, home-bar offsets, long links, 44px targets).
+- **Version 2.9** (no DB change): Tasks → Import (`/tasks/import`, `validateTaskImport` in
+  `src/lib/task-import.ts`, reader `src/lib/xlsx-read.ts`); any bad row → nothing imported.
+- **Version 2.10** (migration 4300): Super Admin in every group/team group (`sync_super_admin_groups`,
+  triggers; can't be removed/leave). Announcements posters = `announcement_posters` (picked by
+  Super Admin, `/admin/announcements`; `can_post_in_for` + `mayPostAnnouncement`). Trainings =
+  `meetings.kind = 'training'` + `team_ids`, attendance `meeting_attendees.attended`
+  (`markAttendance`), page `/trainings`.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

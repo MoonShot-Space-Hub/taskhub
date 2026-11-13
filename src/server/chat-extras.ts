@@ -1,7 +1,7 @@
 import "server-only";
+import { mayPostAnnouncement } from "./announcements";
 import { z } from "zod";
 import { CHAT_BUCKET } from "@/lib/chat-files";
-import { canPostAnnouncement } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -272,7 +272,10 @@ export async function setGroupPhoto(
   if (!group) return { ok: false, error: "notFound" };
   const teamOrHods = group.facts.kind === "team" || group.facts.systemKey;
   const allowed = group.powers.rename || (teamOrHods && group.powers.manageMembers);
-  if (!allowed || (group.facts.kind === "announcement" && !canPostAnnouncement(actor))) {
+  if (
+    !allowed ||
+    (group.facts.kind === "announcement" && !(await mayPostAnnouncement(db, actor)))
+  ) {
     return { ok: false, error: "notAllowed" };
   }
   const fileId = await recordChatFile(actor, conversationId, file);

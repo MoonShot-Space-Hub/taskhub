@@ -8,7 +8,7 @@ import {
   isAllowedMime,
   safeFileName,
 } from "@/lib/chat-files";
-import { canPostAnnouncement } from "@/lib/permissions";
+import { mayPostAnnouncement } from "./announcements";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 
@@ -47,7 +47,7 @@ export async function canPostInChat(actor: CurrentEmployee, conversationId: stri
       .maybeSingle(),
   ]);
   if (!conversation || !member) return false;
-  return conversation.kind !== "announcement" || canPostAnnouncement(actor);
+  return conversation.kind !== "announcement" || mayPostAnnouncement(db, actor);
 }
 
 export async function prepareChatUpload(

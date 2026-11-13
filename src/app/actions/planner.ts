@@ -5,6 +5,7 @@ import { getCurrentEmployee } from "@/lib/session";
 import {
   cancelMeeting,
   createMeeting,
+  markAttendance,
   respondToMeeting,
   saveMeetingNotes,
   type meetingInput,
@@ -54,4 +55,13 @@ export async function cancelMeetingAction(meetingId: string) {
 
 export async function saveMeetingNotesAction(meetingId: string, notes: string) {
   return refresh(await saveMeetingNotes(await getCurrentEmployee(), meetingId, notes));
+}
+
+/** Training: the Super Admin marks one person attended / absent / not marked. */
+export async function markAttendanceAction(
+  meetingId: string,
+  employeeId: string,
+  attended: boolean | null,
+) {
+  return refresh(await markAttendance(await getCurrentEmployee(), meetingId, employeeId, attended));
 }

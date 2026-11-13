@@ -50,7 +50,8 @@
     "guide": "Guide",
     "reports": "AI reports",
     "hideMenu": "Hide menu (icons only)",
-    "expandMenu": "Show full menu"
+    "expandMenu": "Show full menu",
+    "trainings": "Trainings"
   },
   "search": {
     "title": "Search",
@@ -309,7 +310,9 @@
     "assistant": "Task Assistant (AI)",
     "assistantHint": "Ask about your work in your own words",
     "aiReports": "AI reports",
-    "aiReportsHint": "Let the AI write a report on your work or your team"
+    "aiReportsHint": "Let the AI write a report on your work or your team",
+    "trainings": "Trainings",
+    "trainingsHint": "Training sessions for your department"
   },
   "admin": {
     "title": "Admin",
@@ -321,7 +324,9 @@
     "storage": "Storage",
     "storageHint": "Space used by files, notes and recordings",
     "ai": "AI access",
-    "aiHint": "Who may use AI: requests, people who have it, give or take back"
+    "aiHint": "Who may use AI: requests, people who have it, give or take back",
+    "announcements": "Announcements",
+    "announcementsHint": "Pick who can post company announcements"
   },
   "people": {
     "title": "Members",
@@ -867,6 +872,10 @@
     "automation": {
       "title": "{rule}",
       "body": "{task} → {note} (by {from})"
+    },
+    "training_invite": {
+      "title": "New training: {title}",
+      "body": "From {from} · open to see the time and join"
     }
   },
   "language": {
@@ -933,7 +942,8 @@
       "timeInvalid": "Please pick a time in the future.",
       "linkInvalid": "The link must start with https://",
       "peopleRequired": "Please invite at least one person or team.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "departmentsRequired": "Pick at least one department."
     },
     "tool": {
       "notAllowed": "You are not allowed to do this for this tool.",
@@ -1144,7 +1154,11 @@
     "makeTask": "Make task",
     "cancelConfirm": "Cancel this meeting? Everyone invited will be told.",
     "cancelMeeting": "Cancel meeting",
-    "cancelledToast": "Meeting cancelled"
+    "cancelledToast": "Meeting cancelled",
+    "newTraining": "New training",
+    "departments": "Departments",
+    "departmentsHint": "Everyone in the departments you pick is invited. You can add more people below.",
+    "scheduleTraining": "Schedule training"
   },
   "live": {
     "offline": "No internet. Showing saved data.",
@@ -2251,7 +2265,8 @@
           "To send photos or PDFs: tap 📎 (pick several at once), paste a copied photo or screenshot (Ctrl + V), or drag files onto the chat on a computer. They wait above the box — add a message, then tap Send.",
           "On a message: Reply, Copy, React, or More → Forward, Star, Edit (within 15 minutes), Delete.",
           "“Make task” on any message turns it into a task.",
-          "Tap ⋮ next to a chat to Pin, Mute, Archive or “Delete chat” (for you only)."
+          "Tap ⋮ next to a chat to Pin, Mute, Archive or “Delete chat” (for you only).",
+          "📢 at the top opens \"All staff – announcements\". Only the Super Admin and people they pick can post there; everyone reads."
         ],
         "tip": "“Delete for everyone” works only on your own messages and leaves “This message was deleted”."
       },
@@ -2422,6 +2437,17 @@
           "Tap \"Write report\" and wait about 20 seconds. The report is saved under My reports."
         ],
         "tip": "The AI only writes the words — every number comes from the tasks. Check it before you share it."
+      },
+      "trainings": {
+        "title": "Trainings",
+        "what": "Training sessions the Super Admin runs for departments.",
+        "steps": [
+          "Open Trainings from the left menu on a computer, or Me → Trainings on a phone.",
+          "You see the trainings for your department, upcoming and past. Tap one for time, place or Join link.",
+          "Answer Yes / Maybe / No like a meeting, and join on time.",
+          "After the training the Super Admin marks who attended. You can see yours on the training."
+        ],
+        "tip": "Super Admin: tap \"New training\", pick the departments, date and time. Mark Attended / Absent for each person on the training page."
       }
     }
   },
@@ -2497,6 +2523,43 @@
       "refused": "AI can't help with that request.",
       "notAllowed": "You can't make a report on that work."
     }
+  },
+  "announcements": {
+    "open": "Announcements",
+    "adminTitle": "Who can post announcements",
+    "adminIntro": "Everyone reads \"All staff – announcements\". Only you and the people you pick here can post in it. Tap 📢 at the top to open it.",
+    "whoPosts": "Can post",
+    "youAlways": "You (Super Admin) — always",
+    "add": "Let someone post",
+    "person": "Person",
+    "addButton": "Allow to post",
+    "added": "They can post announcements now",
+    "remove": "Stop",
+    "removed": "They can no longer post",
+    "failed": "Something went wrong. Please try again."
+  },
+  "trainings": {
+    "title": "Trainings",
+    "intro": "Training sessions for your department. Join on time — your attendance is marked.",
+    "introAdmin": "Schedule trainings for one or more departments. Everyone in them is invited and gets an alert. Mark attendance on each training.",
+    "new": "New training",
+    "badge": "Training",
+    "back": "Back to trainings",
+    "byDepartment": "Trainings by department",
+    "allDepartments": "All",
+    "upcomingTitle": "Upcoming",
+    "pastTitle": "Past",
+    "none": "No trainings for you right now.",
+    "noneAdmin": "No upcoming trainings. Tap \"New training\" to schedule one.",
+    "online": "Online",
+    "cancelled": "Cancelled",
+    "upcoming": "Upcoming",
+    "attendance": "Attendance",
+    "attendedCount": "{done} of {total} attended",
+    "attended": "Attended",
+    "absent": "Absent",
+    "notMarked": "Not marked",
+    "markFailed": "Could not save. Please try again."
   },
   "taskImport": {
     "link": "Import",

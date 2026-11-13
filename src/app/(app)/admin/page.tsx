@@ -1,4 +1,4 @@
-import { ArrowLeft, Bot, ChevronRight, FileUp, HardDrive, Users } from "lucide-react";
+import { ArrowLeft, Bot, ChevronRight, FileUp, HardDrive, Megaphone, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -19,6 +19,12 @@ export default async function AdminPage() {
     ...((await getCurrentEmployee()).accessLevel === "SUPER_ADMIN"
       ? [
           { href: "/admin/ai", icon: <Bot />, title: t("ai"), hint: t("aiHint") },
+          {
+            href: "/admin/announcements",
+            icon: <Megaphone />,
+            title: t("announcements"),
+            hint: t("announcementsHint"),
+          },
           {
             href: "/admin/storage",
             icon: <HardDrive />,

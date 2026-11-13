@@ -10,6 +10,7 @@ import {
   canManageTask,
   canManageTools,
   canPostAnnouncement,
+  isSuperAdmin,
   canRequestTool,
   canSeeLoginDirectly,
   isToolsKeeper,
@@ -199,11 +200,11 @@ describe("people and access", () => {
     expect(canSetLevel(founder, member, "FOUNDER")).toBe(true);
   });
 
-  it("only admin, manager and founders post announcements", () => {
-    expect(canPostAnnouncement(admin)).toBe(true);
-    expect(canPostAnnouncement(manager)).toBe(true);
-    expect(canPostAnnouncement(lead)).toBe(false);
-    expect(canPostAnnouncement(member)).toBe(false);
+  it("announcements: only people the Super Admin picked (plus the Super Admin)", () => {
+    for (const p of [founder, admin, manager, lead, member]) {
+      expect(canPostAnnouncement(p, false)).toBe(false);
+      expect(canPostAnnouncement(p, true)).toBe(true);
+    }
   });
 });
 
@@ -271,7 +272,9 @@ describe("Super Admin (above Admin)", () => {
 
   it("Super Admin manages people and posts announcements", () => {
     expect(canManagePeople(superAdmin)).toBe(true);
-    expect(canPostAnnouncement(superAdmin)).toBe(true);
+    expect(canPostAnnouncement(superAdmin, false)).toBe(true);
+    expect(isSuperAdmin(superAdmin)).toBe(true);
+    expect(isSuperAdmin(founder)).toBe(false);
   });
 
   it("an Admin's 'need more time' goes to the Super Admin", () => {

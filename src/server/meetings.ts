@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { isTopLevel } from "@/lib/permissions";
+import { isSuperAdmin, isTopLevel } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -16,6 +16,7 @@ export type MeetingError =
   | "timeInvalid"
   | "linkInvalid"
   | "peopleRequired"
+  | "departmentsRequired"
   | "generic";
 export type MeetingResult = { ok: true; id?: string } | { ok: false; error: MeetingError };
 
@@ -36,6 +37,8 @@ export const meetingInput = z.object({
   attendeeIds: z.array(z.uuid()).max(100).default([]),
   teamIds: z.array(z.uuid()).max(20).default([]),
   repeat: z.enum(["none", "weekly", "monthly"]).default("none"),
+  /** "training" = a training for whole departments, made only by the Super Admin. */
+  kind: z.enum(["meeting", "training"]).default("meeting"),
 });
 
 const MEETING_ERRORS: MeetingError[] = ["titleRequired", "timeInvalid", "linkInvalid"];
@@ -50,6 +53,9 @@ export async function createMeeting(
     return { ok: false, error: MEETING_ERRORS.includes(m) ? m : "generic" };
   }
   const input = parsed.data;
+  const training = input.kind === "training";
+  if (training && !isSuperAdmin(actor)) return { ok: false, error: "notAllowed" };
+  if (training && input.teamIds.length === 0) return { ok: false, error: "departmentsRequired" };
   const startsAt = istToIso(input.date, input.start);
   if (new Date(startsAt).getTime() < Date.now() - 5 * 60_000) {
     return { ok: false, error: "timeInvalid" };
@@ -94,6 +100,8 @@ export async function createMeeting(
       agenda: input.agenda,
       repeat: input.repeat,
       created_by: actor.id,
+      kind: input.kind,
+      team_ids: training ? input.teamIds : [],
     })
     .select("id")
     .single<{ id: string }>();
@@ -112,7 +120,7 @@ export async function createMeeting(
     actor.id,
     invited.map((to) => ({
       to,
-      kind: "meeting_invite" as const,
+      kind: training ? ("training_invite" as const) : ("meeting_invite" as const),
       link: `/meetings/${meeting.id}`,
       params: { from: actor.name, title: input.title, at: startsAt },
     })),
@@ -193,6 +201,38 @@ export async function cancelMeeting(
   return { ok: true };
 }
 
+/** Training: the Super Admin marks who attended (null = not marked). */
+export async function markAttendance(
+  actor: CurrentEmployee,
+  meetingId: string,
+  employeeId: string,
+  attended: boolean | null,
+): Promise<MeetingResult> {
+  if (!isSuperAdmin(actor)) return { ok: false, error: "notAllowed" };
+  if (!z.uuid().safeParse(meetingId).success || !z.uuid().safeParse(employeeId).success)
+    return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const { data: meeting } = await db
+    .from("meetings")
+    .select("kind")
+    .eq("id", meetingId)
+    .maybeSingle<{ kind: string }>();
+  if (meeting?.kind !== "training") return { ok: false, error: "notFound" };
+  const { data, error } = await db
+    .from("meeting_attendees")
+    .update({
+      attended,
+      attendance_marked_by: attended === null ? null : actor.id,
+      attendance_marked_at: attended === null ? null : new Date().toISOString(),
+    })
+    .eq("meeting_id", meetingId)
+    .eq("employee_id", employeeId)
+    .is("removed_at", null)
+    .select("employee_id");
+  if (error) return fail("mark attendance", error.message);
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
 /** Meeting notes: the organiser and anyone invited can write them. */
 export async function saveMeetingNotes(
   actor: CurrentEmployee,
@@ -229,11 +269,19 @@ export type Meeting = {
   repeat: "none" | "weekly" | "monthly";
   createdBy: string;
   cancelled: boolean;
-  attendees: { employeeId: string; response: "pending" | "yes" | "no" | "maybe" }[];
+  kind: "meeting" | "training";
+  /** Departments a training is for. */
+  teamIds: string[];
+  attendees: {
+    employeeId: string;
+    response: "pending" | "yes" | "no" | "maybe";
+    /** Trainings: null = not marked yet. */
+    attended: boolean | null;
+  }[];
 };
 
 const MEETING_COLUMNS =
-  "id, title, starts_at, ends_at, place, link, agenda, notes, repeat, created_by, cancelled_at, attendees:meeting_attendees(employee_id, response, removed_at)";
+  "id, title, starts_at, ends_at, place, link, agenda, notes, repeat, created_by, cancelled_at, kind, team_ids, attendees:meeting_attendees(employee_id, response, removed_at, attended)";
 
 type MeetingRow = {
   id: string;
@@ -247,10 +295,13 @@ type MeetingRow = {
   repeat: Meeting["repeat"];
   created_by: string;
   cancelled_at: string | null;
+  kind: Meeting["kind"];
+  team_ids: string[] | null;
   attendees: {
     employee_id: string;
     response: Meeting["attendees"][number]["response"];
     removed_at: string | null;
+    attended: boolean | null;
   }[];
 };
 
@@ -266,9 +317,11 @@ const toMeeting = (r: MeetingRow): Meeting => ({
   repeat: r.repeat,
   createdBy: r.created_by,
   cancelled: r.cancelled_at !== null,
+  kind: r.kind ?? "meeting",
+  teamIds: r.team_ids ?? [],
   attendees: r.attendees
     .filter((a) => !a.removed_at)
-    .map((a) => ({ employeeId: a.employee_id, response: a.response })),
+    .map((a) => ({ employeeId: a.employee_id, response: a.response, attended: a.attended })),
 });
 
 /** My meetings between two instants (not cancelled). */
@@ -281,6 +334,18 @@ export async function loadMeetings(fromIso: string, toIso: string): Promise<Meet
     .gte("ends_at", fromIso)
     .lt("starts_at", toIso)
     .order("starts_at");
+  return ((data ?? []) as unknown as MeetingRow[]).map(toMeeting);
+}
+
+/** Trainings I was invited to (the Super Admin: the ones they made), newest first. */
+export async function loadTrainings(): Promise<Meeting[]> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("meetings")
+    .select(MEETING_COLUMNS)
+    .eq("kind", "training")
+    .order("starts_at", { ascending: false })
+    .limit(200);
   return ((data ?? []) as unknown as MeetingRow[]).map(toMeeting);
 }
 

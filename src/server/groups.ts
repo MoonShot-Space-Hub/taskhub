@@ -129,6 +129,13 @@ export async function removeGroupMember(
   const group = await loadGroup(db, actor, conversationId);
   if (!group) return { ok: false, error: "notFound" };
   if (!group.powers.manageMembers) return { ok: false, error: "notAllowed" };
+  // The Super Admin is in every group and cannot be removed (owner, 2026-11-13).
+  const { data: target } = await db
+    .from("employees")
+    .select("access_level")
+    .eq("id", employeeId)
+    .maybeSingle<{ access_level: string }>();
+  if (target?.access_level === "SUPER_ADMIN") return { ok: false, error: "notAllowed" };
 
   if (group.powers.guestsOnly) {
     // Team members belong to the team group; change their team in People instead.

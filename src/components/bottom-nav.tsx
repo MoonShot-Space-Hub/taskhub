@@ -8,6 +8,7 @@ import {
   ChartNoAxesColumn,
   CheckSquare,
   FileText,
+  GraduationCap,
   HelpCircle,
   House,
   Inbox,
@@ -23,6 +24,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { AnnouncementsLink } from "@/components/announcements/announcements-link";
 import { BellLink, useBellCount } from "@/components/notifications/alerts-provider";
 import { SearchButton } from "@/components/search/search-dialog";
 import { SIDENAV_COOKIE } from "@/lib/sidenav";
@@ -51,6 +53,7 @@ function useActiveTab() {
             pathname.startsWith("/tools") ||
             pathname.startsWith("/guide") ||
             pathname.startsWith("/reports") ||
+            pathname.startsWith("/trainings") ||
             pathname.startsWith("/assistant"))) ||
         (key === "tasks" && pathname.startsWith("/meetings"));
 }
@@ -119,6 +122,7 @@ const SIDE_GROUPS = [
       { href: "/analytics", key: "analytics", Icon: BarChart3 },
       { href: "/assistant", key: "assistant", Icon: Bot },
       { href: "/reports", key: "reports", Icon: ChartNoAxesColumn },
+      { href: "/trainings", key: "trainings", Icon: GraduationCap },
     ],
   },
   { key: "talk", items: [{ href: "/messages", key: "messages", Icon: MessageCircle }] },
@@ -161,6 +165,8 @@ function useSideActive() {
         return under("/assistant");
       case "reports":
         return under("/reports");
+      case "trainings":
+        return under("/trainings");
       case "automations":
         return under("/automations");
       case "guide":
@@ -229,6 +235,7 @@ export function SideNav({
           <img src="/icon.svg" alt="" width={36} height={36} className="rounded-lg" />
           {!collapsed && <span className="truncate text-lg font-bold">{tApp("name")}</span>}
         </Link>
+        <AnnouncementsLink className="size-11 shrink-0 border-0" />
         <BellLink className="size-11 shrink-0" />
       </div>
       <div className={cn("pb-2", collapsed ? "flex justify-center px-2" : "px-3")}>

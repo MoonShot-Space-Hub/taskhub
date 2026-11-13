@@ -20,6 +20,7 @@ export const ALERT_KINDS = [
   "announcement",
   "reminder",
   "meeting_invite",
+  "training_invite",
   "meeting_cancelled",
   "meeting_soon",
   "routine_morning",

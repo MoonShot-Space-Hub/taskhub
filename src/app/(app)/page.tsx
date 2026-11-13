@@ -12,6 +12,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
 import { TeamRequests } from "@/components/dashboard/team-requests";
+import { AnnouncementsLink } from "@/components/announcements/announcements-link";
 import { BellLink } from "@/components/notifications/alerts-provider";
 import { SearchButton } from "@/components/search/search-dialog";
 import { NotesCard } from "@/components/notes/notes-list";
@@ -196,6 +197,7 @@ export default async function HomePage() {
           </div>
           <span className="flex shrink-0 gap-2 lg:hidden">
             <SearchButton compact />
+            <AnnouncementsLink />
             <BellLink />
           </span>
         </div>

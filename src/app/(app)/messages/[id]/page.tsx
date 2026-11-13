@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ChatView } from "@/components/messages/chat-view";
-import { canPostAnnouncement } from "@/lib/permissions";
+import { canIPostAnnouncement } from "@/server/announcements";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
 import { markRead } from "@/server/messages";
@@ -54,7 +54,7 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
         .filter((m) => m !== me.id)
         .map((m) => ({ id: m, name: nameOf(m) }))
         .filter((m) => m.name !== "—")}
-      canPost={conversation.kind !== "announcement" || canPostAnnouncement(me)}
+      canPost={conversation.kind !== "announcement" || (await canIPostAnnouncement(me))}
     />
   );
 }

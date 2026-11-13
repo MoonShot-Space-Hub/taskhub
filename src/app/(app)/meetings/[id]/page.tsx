@@ -1,11 +1,12 @@
-import { ArrowLeft, MapPin, Repeat, Video } from "lucide-react";
+import { ArrowLeft, GraduationCap, MapPin, Repeat, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { MeetingActions } from "@/components/planner/meeting-actions";
+import { AttendanceList } from "@/components/trainings/attendance-list";
 import { IST_TIME_ZONE } from "@/lib/dates";
-import { isTopLevel } from "@/lib/permissions";
+import { isSuperAdmin, isTopLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
 import { loadMeeting } from "@/server/meetings";
@@ -20,10 +21,12 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
   const me = await getCurrentEmployee();
   const t = await getTranslations("meetings");
   const tp = await getTranslations("planner");
+  const tt = await getTranslations("trainings");
   const format = await getFormatter();
   const meeting = await loadMeeting(id); // null unless invited (RLS)
   if (!meeting) notFound();
-  const { people } = await loadDirectory();
+  const { people, teams } = await loadDirectory();
+  const training = meeting.kind === "training";
   const nameOf = (pid: string) => people.find((p) => p.id === pid)?.name ?? "—";
 
   const when = `${format.dateTime(new Date(meeting.startsAt), {
@@ -46,13 +49,18 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
     <div className="flex w-full flex-col gap-5">
       <header className="flex items-start gap-2">
         <Link
-          href="/tasks/calendar"
+          href={training ? "/trainings" : "/tasks/calendar"}
           className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
-          aria-label={t("backToCalendar")}
+          aria-label={training ? tt("back") : t("backToCalendar")}
         >
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
         <div className="min-w-0">
+          {training && (
+            <p className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-ink/10 px-2.5 py-0.5 text-sm font-semibold text-ink">
+              <GraduationCap className="size-4" aria-hidden /> {tt("badge")}
+            </p>
+          )}
           <h1 className="text-2xl font-bold break-words lg:text-3xl">{meeting.title}</h1>
           <p className="mt-1 font-medium">{when}</p>
           {meeting.cancelled && <p className="mt-1 font-semibold text-red">{t("cancelled")}</p>}
@@ -71,6 +79,15 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
             )}
             <span>{t("organiser", { name: nameOf(meeting.createdBy) })}</span>
           </p>
+          {training && meeting.teamIds.length > 0 && (
+            <p className="mt-2 flex flex-wrap gap-1.5">
+              {meeting.teamIds.map((id) => (
+                <span key={id} className="rounded-full bg-sunken px-2 py-0.5 text-xs font-semibold">
+                  {teams.find((x) => x.id === id)?.name ?? "—"}
+                </span>
+              ))}
+            </p>
+          )}
         </div>
       </header>
 
@@ -100,6 +117,21 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
         cancelled={meeting.cancelled}
         notes={meeting.notes}
       />
+
+      {training && (
+        <AttendanceList
+          meetingId={meeting.id}
+          canMark={isSuperAdmin(me)}
+          rows={meeting.attendees
+            .filter((a) => a.employeeId !== meeting.createdBy)
+            .map((a) => ({
+              employeeId: a.employeeId,
+              name: nameOf(a.employeeId),
+              attended: a.attended,
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name))}
+        />
+      )}
 
       <section className="overflow-hidden rounded-2xl border border-line bg-surface">
         <h2 className="border-b border-line px-4 py-2.5 font-semibold">

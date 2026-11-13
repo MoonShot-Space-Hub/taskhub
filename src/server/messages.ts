@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { istDate } from "@/lib/dates";
-import { canPostAnnouncement, hasCompanyView, isTopLevel } from "@/lib/permissions";
+import { hasCompanyView, isTopLevel } from "@/lib/permissions";
+import { mayPostAnnouncement } from "./announcements";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { taskLink } from "@/lib/notifications";
@@ -168,7 +169,7 @@ export async function sendMessage(
   if (!conversation || !(await isMember(db, conversationId, actor.id))) {
     return { ok: false, error: "notFound" };
   }
-  if (conversation.kind === "announcement" && !canPostAnnouncement(actor)) {
+  if (conversation.kind === "announcement" && !(await mayPostAnnouncement(db, actor))) {
     return { ok: false, error: "notAllowed" };
   }
 

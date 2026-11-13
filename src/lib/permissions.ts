@@ -210,8 +210,23 @@ export function canChangeAppSettings(actor: Pick<Person, "accessLevel" | "active
 // ---------------------------------------------------------------------------
 
 /** Only ADMIN / MANAGER / FOUNDER (and the system account) post in "All staff – announcements". */
-export function canPostAnnouncement(actor: Pick<Person, "accessLevel" | "active">): boolean {
-  return hasCompanyView(actor);
+/**
+ * Announcements (owner, 2026-11-13): the Super Admin and the people the Super Admin
+ * picked (announcement_posters) post; everyone else reads.
+ */
+export function canPostAnnouncement(
+  actor: Pick<Person, "accessLevel" | "active">,
+  isPicked: boolean,
+): boolean {
+  return (
+    actor.active &&
+    (actor.accessLevel === "SUPER_ADMIN" || actor.accessLevel === "SYSTEM" || isPicked)
+  );
+}
+
+/** Only the Super Admin picks who may post announcements and runs trainings. */
+export function isSuperAdmin(actor: Pick<Person, "accessLevel" | "active">): boolean {
+  return actor.active && actor.accessLevel === "SUPER_ADMIN";
 }
 
 // ---------------------------------------------------------------------------
@@ -369,6 +384,7 @@ export function groupPowers(actor: Person, group: GroupFacts): GroupPowers {
     guestsOnly: false,
     rename: can,
     makeAdmin: can,
-    leave: group.myRole !== null,
+    // The Super Admin is in every group and stays (owner, 2026-11-13).
+    leave: group.myRole !== null && actor.accessLevel !== "SUPER_ADMIN",
   };
 }
