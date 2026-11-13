@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MessagesPage() {
   const t = await getTranslations("messages");
   return (
-    <div className="flex h-[calc(100dvh-5rem)] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line text-muted">
+    <div className="flex h-[calc(100dvh-8.5rem)] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line text-muted lg:h-full">
       <MessageCircle className="size-10" aria-hidden />
       <p>{t("pickChat")}</p>
     </div>

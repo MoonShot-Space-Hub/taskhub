@@ -873,7 +873,7 @@ export function ChatView({
 
   return (
     <div
-      className="relative flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-[calc(100dvh-5rem)]"
+      className="relative flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-full"
       onDragEnter={(e) => {
         if (!canPost || !hasFiles(e)) return;
         e.preventDefault();
@@ -1010,7 +1010,7 @@ export function ChatView({
       <div
         ref={scrollRef}
         data-no-pull
-        className="chat-watermark flex-1 overflow-y-auto bg-chat-bg px-3 py-4 lg:px-8"
+        className="chat-watermark min-h-0 flex-1 overflow-y-auto overscroll-contain bg-chat-bg px-3 py-4 lg:px-8"
       >
         {loadFailed && (
           <p
