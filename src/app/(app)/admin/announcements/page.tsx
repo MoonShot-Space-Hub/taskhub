@@ -42,6 +42,7 @@ export default async function AnnouncementPostersPage() {
       <h1 className="text-2xl font-bold">{t("adminTitle")}</h1>
       <p className="mt-1 mb-4 text-muted">{t("adminIntro")}</p>
       <PostersAdmin
+        key={candidates.map((c) => c.id).join()}
         posters={posters.map((p) => ({ id: p.id, name: nameOf(p.employeeId) }))}
         candidates={candidates}
       />

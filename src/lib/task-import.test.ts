@@ -126,3 +126,14 @@ describe("readXlsx", () => {
     expect(() => readXlsx(new TextEncoder().encode("name,email\nA,b"))).toThrow();
   });
 });
+
+describe("readXlsx empty rows", () => {
+  it("an empty self-closing row doesn't swallow the next row", () => {
+    // Build a sheet by hand: row 2 is <row r="2"/>.
+    const bytes = buildXlsx([
+      { name: "Tasks", rows: [HEADER, [], ["Poster", "asha@example.com", "20-11-2026"]] },
+    ]);
+    const rows = readXlsx(bytes, "Tasks");
+    expect(rows[2]?.[0]).toBe("Poster");
+  });
+});

@@ -97,7 +97,7 @@ export function readXlsx(bytes: Uint8Array, sheetName?: string): ReadCell[][] {
   );
 
   const rows: ReadCell[][] = [];
-  for (const row of sheet.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
+  for (const row of sheet.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
     const rowNumber = Number(/\br="(\d+)"/.exec(row[1] ?? "")?.[1] ?? rows.length + 1);
     const cells: ReadCell[] = [];
     for (const c of (row[2] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {

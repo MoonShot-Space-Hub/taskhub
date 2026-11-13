@@ -216,7 +216,7 @@ export async function loadConversation(conversationId: string) {
       }>(),
     supabase
       .from("conversation_members")
-      .select("employee_id, last_read_at")
+      .select("employee_id, last_read_at, employee:employees!inner(access_level)")
       .eq("conversation_id", conversationId)
       .is("left_at", null),
     loadMessagesPage(conversationId),
@@ -230,6 +230,17 @@ export async function loadConversation(conversationId: string) {
     teamId: conversation.data.team_id,
     photoFileId: conversation.data.photo_file_id,
     memberIds: (members.data ?? []).map((m) => m.employee_id as string),
+    /** Super Admins in a group / team group: there to see everything, so ✓✓ doesn't wait for them. */
+    tickObserverIds:
+      conversation.data.kind === "group" || conversation.data.kind === "team"
+        ? (members.data ?? [])
+            .filter(
+              (m) =>
+                (m.employee as unknown as { access_level: string } | null)?.access_level ===
+                "SUPER_ADMIN",
+            )
+            .map((m) => m.employee_id as string)
+        : [],
     /** When each member last read this chat (for ✓✓). */
     readAt: Object.fromEntries(
       (members.data ?? []).map((m) => [

@@ -290,11 +290,40 @@ async function makeNextMeetings(db: Db, now: Date) {
       .select("employee_id")
       .eq("meeting_id", m.id)
       .is("removed_at", null);
+    const ids = new Set((people ?? []).map((p) => p.employee_id as string));
+    // A repeating training follows its departments: people who joined since are invited.
+    const teamIds = (m.team_ids as string[] | null) ?? [];
+    if (m.kind === "training" && teamIds.length) {
+      const [{ data: main }, { data: extra }] = await Promise.all([
+        db
+          .from("employees")
+          .select("id")
+          .in("main_team_id", teamIds)
+          .eq("active", true)
+          .eq("is_hidden", false),
+        db
+          .from("employee_teams")
+          .select("employee_id")
+          .in("team_id", teamIds)
+          .is("removed_at", null),
+      ]);
+      for (const r of main ?? []) ids.add(r.id as string);
+      const { data: activeExtra } = await db
+        .from("employees")
+        .select("id")
+        .in(
+          "id",
+          (extra ?? []).map((r) => r.employee_id as string),
+        )
+        .eq("active", true)
+        .eq("is_hidden", false);
+      for (const r of activeExtra ?? []) ids.add(r.id as string);
+    }
     await db.from("meeting_attendees").insert(
-      (people ?? []).map((p) => ({
+      [...ids].map((id) => ({
         meeting_id: next.id,
-        employee_id: p.employee_id,
-        response: p.employee_id === m.created_by ? "yes" : "pending",
+        employee_id: id,
+        response: id === m.created_by ? "yes" : "pending",
       })),
     );
     made += 1;

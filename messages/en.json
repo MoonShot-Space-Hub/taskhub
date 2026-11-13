@@ -163,7 +163,7 @@
     "typeMessage": "Write a message",
     "send": "Send",
     "makeTask": "Make task",
-    "announcementsOnly": "Only Admins, HR Admins and the Manager can post here.",
+    "announcementsOnly": "Only the Super Admin and the people they pick can post here.",
     "announcementHint": "Everyone in the company",
     "members": "{count, plural, one {# person} other {# people}}",
     "messagePerson": "Message {name}",
@@ -885,6 +885,10 @@
     "training_invite": {
       "title": "New training: {title}",
       "body": "From {from} · open to see the time and join"
+    },
+    "tasks_imported": {
+      "title": "{count} new tasks for you",
+      "body": "Imported by {from} · open Tasks to see them"
     }
   },
   "language": {
@@ -1457,7 +1461,7 @@
     "createdOn": "Made on {date}",
     "teamNote": "Everyone in this team is in this group automatically. HODs and leaders can add guests from other teams.",
     "hodsNote": "All HODs, the Manager, Admins and Super Admin are in this group automatically.",
-    "announcementNote": "Everyone in the company is here. Only leaders can post.",
+    "announcementNote": "Everyone in the company is here. Only the Super Admin and the people they pick can post.",
     "searchPeople": "Search people",
     "nobodyFound": "Nobody found",
     "addCount": "{count, plural, =0 {Add} other {Add # people}}",
@@ -2631,7 +2635,8 @@
       "tooLong": "This is too long.",
       "duplicate": "Same task as row {value}.",
       "tooManyRows": "The sheet has {value} tasks. Import up to 300 at a time.",
-      "noRows": "The \"Tasks\" sheet has no tasks. Fill at least one row under the column names."
+      "noRows": "The \"Tasks\" sheet has no tasks. Fill at least one row under the column names.",
+      "alreadyExists": "This task is already in MV Connect ({value}). Remove the row so it isn’t made twice."
     },
     "readyTitle": "{count, plural, one {1 task} other {# tasks}} ready — everything is correct",
     "readyHint": "Check the list. Each person gets an alert, like when you add a task by hand.",

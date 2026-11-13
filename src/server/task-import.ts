@@ -7,6 +7,7 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { validateTaskImport, type ImportError, type ImportTask } from "@/lib/task-import";
 import { readXlsx } from "@/lib/xlsx-read";
+import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { createTask } from "./tasks";
 
@@ -49,7 +50,7 @@ export async function checkTaskImport(
     db,
     people.map((p) => p.id),
   );
-  return validateTaskImport(rows, {
+  const checked = validateTaskImport(rows, {
     today: istDate(),
     findPerson: (email) => {
       const p = byEmail.get(email);
@@ -60,6 +61,30 @@ export async function checkTaskImport(
       return !!person && canAssignTo(actor, person);
     },
   });
+  if (!checked.ok) return checked;
+
+  // Same task already in MV Connect (e.g. the file uploaded twice): don't make it again.
+  const { data: existing } = await db
+    .from("tasks")
+    .select("code, title, owner_id, due_date")
+    .in("owner_id", [...new Set(checked.tasks.map((t) => t.ownerId))])
+    .in("due_date", [...new Set(checked.tasks.map((t) => t.dueDate))])
+    .neq("status", "cancelled");
+  const key = (title: string, owner: string, due: string) =>
+    `${title.trim().toLowerCase()}|${owner}|${due}`;
+  const codes = new Map(
+    (existing ?? []).map((t) => [
+      key(t.title as string, t.owner_id as string, t.due_date as string),
+      t.code as string,
+    ]),
+  );
+  const errors = checked.tasks.flatMap((t) => {
+    const code = codes.get(key(t.title, t.ownerId, t.dueDate));
+    return code
+      ? [{ row: t.row, column: "What", problem: "alreadyExists" as const, value: code }]
+      : [];
+  });
+  return errors.length ? { ok: false, errors } : checked;
 }
 
 export type ImportRun =
@@ -83,10 +108,26 @@ export async function runTaskImport(actor: CurrentEmployee, bytes: Uint8Array): 
         priority: task.priority,
         details: task.details,
       },
-      { source: "app", sourceRef: { import: batch } },
+      { source: "app", sourceRef: { import: batch }, quiet: true },
     );
     if (result.ok) created.push(result.code ?? "");
     else failed.push({ row: task.row, error: result.error });
   }
+  // One alert per person ("12 tasks imported for you"), not one per row.
+  const failedRows = new Set(failed.map((f) => f.row));
+  const perOwner = new Map<string, number>();
+  for (const task of check.tasks)
+    if (!failedRows.has(task.row))
+      perOwner.set(task.ownerId, (perOwner.get(task.ownerId) ?? 0) + 1);
+  await notify(
+    createServiceClient(actor.id),
+    actor.id,
+    [...perOwner].map(([to, count]) => ({
+      to,
+      kind: "tasks_imported" as const,
+      link: "/tasks",
+      params: { from: actor.name, count: String(count) },
+    })),
+  );
   return { ok: true, created, failed };
 }

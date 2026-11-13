@@ -179,6 +179,15 @@ export async function setGroupAdmin(
   const group = await loadGroup(db, actor, conversationId);
   if (!group) return { ok: false, error: "notFound" };
   if (!group.powers.makeAdmin) return { ok: false, error: "notAllowed" };
+  if (!on) {
+    // The Super Admin stays admin of every group (owner, 2026-11-13).
+    const { data: target } = await db
+      .from("employees")
+      .select("access_level")
+      .eq("id", employeeId)
+      .maybeSingle<{ access_level: string }>();
+    if (target?.access_level === "SUPER_ADMIN") return { ok: false, error: "notAllowed" };
+  }
   const { data, error } = await db
     .from("conversation_members")
     .update({ role: on ? "admin" : "member" })
@@ -245,13 +254,18 @@ export async function leaveGroup(
     .eq("employee_id", actor.id);
   if (error) return fail("leave group", error.message);
 
-  const { data: rest } = await db
+  const { data: everyone } = await db
     .from("conversation_members")
-    .select("employee_id, role")
+    .select("employee_id, role, employee:employees!inner(access_level)")
     .eq("conversation_id", conversationId)
     .is("left_at", null)
     .order("joined_at");
-  if (rest?.length && !rest.some((m) => m.role === "admin")) {
+  // The Super Admin is admin of every group but doesn't run it day to day: if no one
+  // else is admin, the longest member takes over.
+  const rest = (everyone ?? []).filter(
+    (m) => (m.employee as unknown as { access_level: string }).access_level !== "SUPER_ADMIN",
+  );
+  if (rest.length && !rest.some((m) => m.role === "admin")) {
     await db
       .from("conversation_members")
       .update({ role: "admin" })

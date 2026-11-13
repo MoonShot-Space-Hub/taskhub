@@ -80,6 +80,8 @@ type Props = {
   canPost: boolean;
   /** Group photo (a chat file), if any. */
   photoFileId?: string | null;
+  /** Members the blue ✓✓ doesn't wait for (Super Admins in every group). */
+  tickObserverIds?: string[];
 };
 
 type DbMessage = {
@@ -157,6 +159,7 @@ export function ChatView({
   members,
   canPost,
   photoFileId = null,
+  tickObserverIds = [],
 }: Props) {
   const t = useTranslations("messages");
   const tg = useTranslations("groups");
@@ -432,7 +435,9 @@ export function ChatView({
   })();
 
   // --- read ticks ---------------------------------------------------------------
-  const others = Object.keys(readAt).filter((id) => id !== meId);
+  const allOthers = Object.keys(readAt).filter((id) => id !== meId);
+  const counted = allOthers.filter((id) => !tickObserverIds.includes(id));
+  const others = counted.length > 0 ? counted : allOthers;
   const readByAll = (m: ChatMessage) =>
     others.length > 0 && others.every((id) => (readAt[id] ?? "") >= m.createdAt);
 
@@ -506,6 +511,8 @@ export function ChatView({
    */
   function send(event?: React.FormEvent) {
     event?.preventDefault();
+    // Files are still going out: Enter must not send the caption a second time.
+    if (uploading) return;
     if (!editing && outbox.length > 0) {
       void sendOutbox();
       return;
@@ -565,15 +572,24 @@ export function ChatView({
     });
   }
 
+  /** Sends one file; true when it went out. clearBox: empty the box after (single sends). */
   async function sendFile(
     blob: Blob,
     name: string,
     caption: string = text.trim(),
     reply: ChatMessage | null = replyTo,
-  ) {
+    clearBox = true,
+    mentions: string[] = [],
+  ): Promise<boolean> {
     const mime = baseMime(blob.type || "application/octet-stream");
-    if (!isAllowedMime(mime)) return setError(t("fileType"));
-    if (blob.size > MAX_FILE_BYTES) return setError(te("fileTooBig"));
+    if (!isAllowedMime(mime)) {
+      setError(t("fileType"));
+      return false;
+    }
+    if (blob.size > MAX_FILE_BYTES) {
+      setError(te("fileTooBig"));
+      return false;
+    }
     setError(null);
     setUploading(true);
     try {
@@ -586,7 +602,7 @@ export function ChatView({
               ? t("fileType")
               : te("generic"),
         );
-        return;
+        return false;
       }
       const supabase = createBrowserSupabase();
       const { error: uploadError } = await supabase.storage
@@ -595,14 +611,19 @@ export function ChatView({
       if (uploadError) throw uploadError;
       const result = await sendMessageAction(conversationId, caption, {
         replyTo: reply?.id ?? null,
+        mentions,
         file: { path: prepared.path, name, mime, size: blob.size },
       });
       if (!result.ok) throw new Error(result.error);
-      setText("");
-      setReplyTo(null);
+      if (clearBox) {
+        setText("");
+        setReplyTo(null);
+      }
       // The live update brings the file details; until then show the message without them.
+      return true;
     } catch {
       setError(te("generic"));
+      return false;
     } finally {
       setUploading(false);
     }
@@ -642,14 +663,28 @@ export function ChatView({
   /** Sends every waiting file, one after another; the typed text goes with the first. */
   async function sendOutbox() {
     const items = outbox;
-    const caption = text.trim();
-    const reply = replyTo;
+    let caption = text.trim();
+    let reply = replyTo;
+    let mentions = picked.filter((p) => caption.includes(`@${p.name}`)).map((p) => p.id);
+    // The box is emptied once, now: anything typed while the files go out is kept.
     setOutbox([]);
-    for (const [i, item] of items.entries()) {
+    setText("");
+    setReplyTo(null);
+    setPicked([]);
+    for (const item of items) {
       const { blob, name } = await shrinkImage(item.file);
-      await sendFile(blob, name, i === 0 ? caption : "", i === 0 ? reply : null);
+      // The message (and reply / @mentions) goes with the first file that gets through.
+      const sent = await sendFile(blob, name, caption, reply, false, mentions);
+      if (sent) {
+        caption = "";
+        reply = null;
+        mentions = [];
+      }
       if (item.preview) URL.revokeObjectURL(item.preview);
     }
+    // Nothing got through: give the typed message back instead of losing it.
+    const left = caption;
+    if (left) setText((now) => (now.trim() ? now : left));
   }
 
   function copyText(body: string) {

@@ -2,6 +2,26 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.12 — Bug fixes from a full check (2026-11-13)
+
+- **Super Admin couldn't create a group** (and each try left an empty group): fixed.
+- **Announcements:** alerts now also appear in the Inbox / bell (before: only as a phone
+  alert, so people without phone alerts never saw them). The "who can post" texts now say
+  "the Super Admin and the people they pick" (they still said Admins / HR / Manager).
+- **Read ticks in groups:** the blue ✓✓ no longer waits for the Super Admins (who are in
+  every group), and a Super Admin's unread badge doesn't count every group's whole history.
+- **Chat files:** sending several files no longer sends the caption twice or wipes what you
+  type meanwhile; if nothing could be sent your message is kept; @mentions go with files.
+- **Excel import:** one alert per person ("12 new tasks for you") instead of one per task;
+  rows that already exist as tasks are refused (uploading the same file twice); more time
+  for big files; files up to 1 MB reach the app's own size check.
+- **Groups:** the Super Admin can't be un-made admin (the chat said they were, but they
+  weren't); when the last other admin leaves, the next member becomes admin again.
+- **Announcement posters screen:** "Allow to post" for a second person added the first again.
+- **Repeating trainings** invite people who joined the department since.
+- **Someone who stops being Super Admin** leaves other teams' groups and is no longer admin
+  of every group. Excel files with empty rows show the right row numbers in errors.
+
 ## Version 2.11 — Chat filters, announcements on top (2026-11-13)
 
 - **Messages filters:** chips above the chat list — All · Unread · Direct (1-to-1) · Groups ·

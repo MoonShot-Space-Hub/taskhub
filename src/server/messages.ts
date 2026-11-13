@@ -109,11 +109,14 @@ export async function createGroup(
     .single<{ id: string }>();
   if (error || !data) return fail("create group", error?.message);
 
-  const { error: membersError } = await db.from("conversation_members").insert(
+  // upsert: the Super Admin is already in every new group (database trigger), and may
+  // also be the maker or one of the picked members.
+  const { error: membersError } = await db.from("conversation_members").upsert(
     [actor.id, ...members.map((m) => m.id)].map((employeeId) => ({
       conversation_id: data.id,
       employee_id: employeeId,
     })),
+    { onConflict: "conversation_id,employee_id", ignoreDuplicates: true },
   );
   if (membersError) return fail("add group members", membersError.message);
   await markGroupCreated(db, data.id, actor.id);

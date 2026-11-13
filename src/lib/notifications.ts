@@ -1,6 +1,7 @@
 /** What people get told about. Texts live in messages/*.json under "notify". */
 export const ALERT_KINDS = [
   "task_assigned",
+  "tasks_imported",
   "due_changed",
   "comment",
   "task_done",
@@ -54,7 +55,6 @@ export type AlertKind = (typeof ALERT_KINDS)[number];
  */
 const PUSH_ONLY: ReadonlySet<AlertKind> = new Set([
   "new_message",
-  "announcement",
   "meeting_soon",
   "routine_morning",
   "routine_evening",
