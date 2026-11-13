@@ -264,10 +264,7 @@
     "filters": {
       "all": "All",
       "unread": "Unread",
-      "dm": "Direct",
-      "group": "Groups",
-      "team": "Teams",
-      "channel": "Channels"
+      "group": "Groups"
     },
     "noChatsInFilter": "No chats here. Tap \"All\" to see every chat."
   },
@@ -2275,7 +2272,7 @@
         "what": "Chat like WhatsApp, but only with your company.",
         "steps": [
           "Messages → “New chat” to talk to one person, “New group” to make a group.",
-          "Use the chips above the list to show All chats, only Unread, Direct (1-to-1), Channels (company channels like Sales or Webinar), Groups or Teams. \"All staff – announcements\" is always at the top.",
+          "Use the chips above the list: All, Unread, or Groups (every group chat — team groups and company groups like Sales or Webinar). Search finds any chat or message. \"All staff – announcements\" is always at the top.",
           "Your team group and “All staff – announcements” are there already. Only leaders can post announcements.",
           "Send text, photos, PDFs or a voice message (tap the mic). Type @ to mention someone.",
           "To send photos or PDFs: tap 📎 (pick several at once), paste a copied photo or screenshot (Ctrl + V), or drag files onto the chat on a computer. They wait above the box — add a message, then tap Send.",

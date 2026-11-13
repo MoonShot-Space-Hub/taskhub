@@ -7,7 +7,6 @@ import {
   BellOff,
   Check,
   CheckCheck,
-  Hash,
   Megaphone,
   MoreVertical,
   Star,
@@ -16,7 +15,6 @@ import {
   PinOff,
   Search,
   Users,
-  UsersRound,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -39,8 +37,11 @@ import type { ConversationSummary } from "@/server/message-queries";
 import { NewChatSheet } from "./new-chat-sheet";
 import { useOnline } from "./presence-provider";
 
-/** Chat list filters (owner, 2026-11-13): like WhatsApp's chips above the list. */
-const FILTERS = ["all", "unread", "dm", "channel", "group", "team"] as const;
+/**
+ * Chat list filters (owner, 2026-11-13): just All · Unread · Groups. "Groups" holds every
+ * group chat — groups people made, the company channels and the team groups.
+ */
+const FILTERS = ["all", "unread", "group"] as const;
 type ChatFilter = (typeof FILTERS)[number];
 
 const menuItem =
@@ -94,27 +95,17 @@ export function ConversationList({ conversations }: { conversations: Conversatio
     return format.dateTime(d, { day: "numeric", month: "short" });
   };
 
-  const icon = (kind: ConversationSummary["kind"], isChannel = false) =>
-    isChannel ? (
-      <Hash className="size-5" aria-hidden />
-    ) : kind === "announcement" ? (
+  // Channels and team chats look like any other group.
+  const icon = (kind: ConversationSummary["kind"]) =>
+    kind === "announcement" ? (
       <Megaphone className="size-5" aria-hidden />
-    ) : kind === "team" ? (
-      <UsersRound className="size-5" aria-hidden />
-    ) : kind === "group" ? (
+    ) : kind === "team" || kind === "group" ? (
       <Users className="size-5" aria-hidden />
     ) : null;
 
   const archivedCount = conversations.filter((c) => c.archived).length;
   const matches = (c: ConversationSummary, f: ChatFilter) =>
-    f === "all" ||
-    (f === "unread"
-      ? c.unread > 0
-      : f === "channel"
-        ? c.isChannel
-        : f === "group"
-          ? c.kind === "group" && !c.isChannel
-          : c.kind === f);
+    f === "all" || (f === "unread" ? c.unread > 0 : c.kind === "group" || c.kind === "team");
   const inView = conversations.filter((c) => (query.trim() ? true : c.archived === showArchived));
   const counts = Object.fromEntries(
     FILTERS.map((f) => [f, inView.filter((c) => matches(c, f)).length]),
@@ -289,7 +280,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                       className="size-12 rounded-full object-cover"
                     />
                   ) : (
-                    (icon(c.kind, c.isChannel) ?? title.slice(0, 1).toUpperCase())
+                    (icon(c.kind) ?? title.slice(0, 1).toUpperCase())
                   )}
                   {c.kind === "dm" && c.otherEmployeeId && online.has(c.otherEmployeeId) && (
                     <span className="absolute right-0 bottom-0 size-3.5 rounded-full border-2 border-surface bg-wa-green" />
