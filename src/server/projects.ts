@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { istDate } from "@/lib/dates";
+import { earliestNewTaskDate } from "@/lib/dates";
 import { taskLink } from "@/lib/notifications";
 import { canAssignTo } from "@/lib/permissions";
 import { canEditProject, canSeeProject, isProjectsMember, subTaskAction } from "@/lib/projects";
@@ -383,7 +383,7 @@ export async function saveSubTask(
     return { ok: true, id: input.id };
   }
 
-  if (input.endDate < istDate()) return { ok: false, error: "dates" };
+  if (input.endDate < earliestNewTaskDate()) return { ok: false, error: "dates" };
   const { data, error } = await db
     .from("tasks")
     .insert({

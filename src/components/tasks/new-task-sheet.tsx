@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { useWorkCalendar } from "@/components/work-calendar-provider";
-import { dueDateChips } from "@/lib/dates";
+import { dueDateChips, earliestNewTaskDate } from "@/lib/dates";
 import { workingDueChips } from "@/lib/workdays";
 import { PRIORITIES, type Priority } from "@/lib/tasks/model";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
@@ -46,12 +46,13 @@ export function NewTaskSheet({
   const { meId, names, aiReady } = useTaskSheet();
   const calendar = useWorkCalendar();
   const chips = workingDueChips(dueDateChips().today, calendar);
+  const earliest = earliestNewTaskDate();
 
   const [people, setPeople] = useState<{ id: string; name: string; teamId: string }[] | null>(null);
   const [title, setTitle] = useState(options.title ?? "");
   const [ownerId, setOwnerId] = useState(options.ownerId ?? meId);
   const [dueDate, setDueDate] = useState(
-    options.dueDate && options.dueDate >= chips.today ? options.dueDate : chips.today,
+    options.dueDate && options.dueDate >= earliest ? options.dueDate : chips.today,
   );
   const [priority, setPriority] = useState<Priority>("medium");
   const [details, setDetails] = useState("");
@@ -264,11 +265,16 @@ export function NewTaskSheet({
             <Input
               type="date"
               required
-              min={chips.today}
+              min={earliest}
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
             />
           </label>
+          {dueDate < chips.today && (
+            <p className="text-sm text-haldi" role="status">
+              {t("pastDateHint")}
+            </p>
+          )}
         </fieldset>
 
         {kind === "general" && (

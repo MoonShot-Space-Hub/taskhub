@@ -495,6 +495,7 @@
     "tomorrow": "Tomorrow",
     "inAWeek": "In a week",
     "pickDate": "Pick a date",
+    "pastDateHint": "This date has passed. You can add work from the last 15 days; mark it done if it is finished.",
     "priority": "Priority",
     "details": "More details (optional)",
     "create": "Add task",
@@ -942,7 +943,7 @@
       "titleRequired": "Please write what needs to be done.",
       "personRequired": "Please choose who will do it.",
       "dateInvalid": "Please choose a date.",
-      "datePast": "Please choose a date that is not in the past.",
+      "datePast": "Please choose a later date.",
       "blockerRequired": "Please write what is blocking you.",
       "reasonRequired": "Please write a reason.",
       "alreadyAsked": "You already asked for more time. Please wait for the answer.",
@@ -1080,6 +1081,8 @@
     "setByMe": "Routine I set for others"
   },
   "planner": {
+    "addTaskShort": "Task",
+    "addTaskOn": "Add a task on {day}",
     "addReminder": "Reminder",
     "newMeeting": "Meeting",
     "today": "Today",
@@ -2273,7 +2276,8 @@
           "Tasks → Calendar. Choose Day, Week or Month and use the arrows or “Today”.",
           "A task shows from its start date to its end date. Finished tasks show on the day they were done.",
           "Weekends and holidays say “Day off”.",
-          "Add from here: “Meeting” or “Reminder”."
+          "Add from here: “Meeting” or “Reminder”, or “+ Task” on a day.",
+          "Forgot to add some work? “+ Task” also works on the last 15 days."
         ],
         "tip": "Saturday and Sunday are off. HR marks holidays and working Saturdays in Me → “Work calendar”."
       },

@@ -110,6 +110,9 @@
   src/server/team-usage.ts; status/filters in `src/lib/team-usage.ts`): last sign-in from Auth,
   `last_seen_at`, `employees.app_installed_at` / `app_last_opened_at` (set by
   `AppInstallBeacon` when opened as the installed app), alerts = `push_subscriptions` count.
+- **Version 2.17** (no DB change): new tasks (`createTask`, project tasks) may be dated back to
+  `earliestNewTaskDate()` = today − `BACKDATE_DAYS` (15, src/lib/dates.ts); calendar "+ Task" per day
+  (`AddTaskOnDay`). Moving an existing task's date into the past is still refused.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
