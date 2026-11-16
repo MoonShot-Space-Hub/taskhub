@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.17 — Add forgotten work from the last 15 days (2026-11-16)
+
+- Add task now accepts a date up to **15 days back**, so work people forgot to add can go on
+  the right day. A note says the date has passed and to mark it done if it is finished.
+- Calendar (Day and Week): each day from 15 days back onwards has a **+ Task** button that
+  opens Add task with that date filled in.
+- Changing the date of an existing task still can't go into the past. Excel import is unchanged.
+
 ## Version 2.16 — Team usage for the Super Admin (2026-11-13)
 
 - New **Admin → Team usage** (Super Admin only): for every person — last sign-in, last

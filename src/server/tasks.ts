@@ -8,7 +8,7 @@ import {
   isAllowedMime,
   safeFileName,
 } from "@/lib/chat-files";
-import { addDays, istDate } from "@/lib/dates";
+import { addDays, earliestNewTaskDate, istDate } from "@/lib/dates";
 import {
   canAskMoreTime,
   canAssignTo,
@@ -166,7 +166,7 @@ export async function createTask(
   const parsed = newTaskInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const input = parsed.data;
-  if (input.dueDate < istDate()) return { ok: false, error: "datePast" };
+  if (input.dueDate < earliestNewTaskDate()) return { ok: false, error: "datePast" };
 
   const db = createServiceClient(actor.id);
   const people = await loadPeopleFacts(db, [input.ownerId]);

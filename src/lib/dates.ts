@@ -48,6 +48,17 @@ export function dueDateChips(now: Date = new Date()) {
   return { today, tomorrow: addDays(today, 1), inAWeek: addDays(today, 7) };
 }
 
+/**
+ * A new task may be dated up to this many days back (owner, 2026-11-16: people forget to
+ * add work on the day). Moving an existing task's date still can't go into the past.
+ */
+export const BACKDATE_DAYS = 15;
+
+/** The earliest date a new task may have. */
+export function earliestNewTaskDate(now: Date = new Date()): string {
+  return addDays(istDate(now), -BACKDATE_DAYS);
+}
+
 export function isOverdue(dueDate: string, now: Date = new Date()): boolean {
   return dueDate < istDate(now);
 }

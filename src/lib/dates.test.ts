@@ -3,6 +3,7 @@ import {
   addDays,
   dayName,
   dueDateChips,
+  earliestNewTaskDate,
   isOverdue,
   istDate,
   istHour,
@@ -58,5 +59,12 @@ describe("India dates", () => {
 
   it("reads the hour in India", () => {
     expect(istHour(new Date("2026-10-15T04:00:00Z"))).toBe(9); // 09:30 IST
+  });
+});
+
+describe("earliestNewTaskDate", () => {
+  it("is 15 days back in India time", () => {
+    // 20:00 UTC on 15 Nov = 01:30 on 16 Nov in India.
+    expect(earliestNewTaskDate(new Date("2026-11-15T20:00:00Z"))).toBe("2026-11-01");
   });
 });

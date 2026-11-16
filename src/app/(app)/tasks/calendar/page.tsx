@@ -3,11 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { AddTaskOnDay } from "@/components/planner/add-task-on-day";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import { PersonFilter } from "@/components/planner/person-filter";
 import { PlannerButtons } from "@/components/planner/planner-buttons";
 import { Stamp } from "@/components/stamp";
-import { IST_TIME_ZONE, addDays, istDate, weekday } from "@/lib/dates";
+import { IST_TIME_ZONE, addDays, earliestNewTaskDate, istDate, weekday } from "@/lib/dates";
 import { dueDateInPeriod } from "@/lib/routine";
 import { getCurrentEmployee } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -217,6 +218,8 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
     "inline-flex size-11 items-center justify-center rounded-full border border-line bg-surface hover:bg-sunken";
 
   const offDay = (d: string) => !isWorkingDay(d, workCalendar);
+  // "+ Task" on my own calendar, from 15 days back onwards.
+  const earliest = earliestNewTaskDate();
 
   return (
     <div className="flex flex-col gap-4">
@@ -332,6 +335,14 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
                       <span className="rounded-full bg-ink px-2 text-xs text-ink-foreground">
                         {t("todayLabel")}
                       </span>
+                    )}
+                    {own && day >= earliest && (
+                      <AddTaskOnDay
+                        day={day}
+                        label={t("addTaskOn", {
+                          day: fmt(day, { weekday: "long", day: "numeric", month: "long" }),
+                        })}
+                      />
                     )}
                   </span>
                 </h2>
