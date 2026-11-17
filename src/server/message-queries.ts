@@ -121,6 +121,7 @@ type DbMessageRow = {
 export async function loadMessagesPage(
   conversationId: string,
   before: string | null = null,
+  pageSize: number = MESSAGE_PAGE,
 ): Promise<{ messages: ChatMessage[]; hasOlder: boolean; failed: boolean }> {
   const supabase = await createSessionClient();
   const me = await getCurrentEmployee();
@@ -137,7 +138,7 @@ export async function loadMessagesPage(
     )
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: false })
-    .limit(MESSAGE_PAGE + 1);
+    .limit(pageSize + 1);
   if (before) query = query.lt("created_at", before);
   if (mine?.cleared_at) query = query.gt("created_at", mine.cleared_at);
   const { data, error } = await query;
@@ -146,8 +147,8 @@ export async function loadMessagesPage(
     return { messages: [], hasOlder: false, failed: true };
   }
   const rows = (data ?? []) as unknown as DbMessageRow[];
-  const hasOlder = rows.length > MESSAGE_PAGE;
-  const page = rows.slice(0, MESSAGE_PAGE);
+  const hasOlder = rows.length > pageSize;
+  const page = rows.slice(0, pageSize);
 
   const ids = page.map((m) => m.id);
   const none = { data: [] as Record<string, unknown>[] };

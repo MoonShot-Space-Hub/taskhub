@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeMessages, sortMessages } from "./chat-merge";
+import { hasNewFromOthers, mergeMessages, sortMessages } from "./chat-merge";
 
 const m = (id: string, createdAt: string, body = id) => ({ id, createdAt, body });
 
@@ -21,5 +21,15 @@ describe("chat merging", () => {
   it("puts a photo that arrived late back in its place", () => {
     const list = [m("text", "2026-10-29T10:02:00Z"), m("photo", "2026-10-29T10:01:00Z")];
     expect(sortMessages(list).map((x) => x.id)).toEqual(["photo", "text"]);
+  });
+});
+
+describe("hasNewFromOthers", () => {
+  const on = [{ id: "a" }];
+  it("only counts messages from someone else that are not on screen yet", () => {
+    expect(hasNewFromOthers(on, [{ id: "a", senderId: "p2" }], "me")).toBe(false);
+    expect(hasNewFromOthers(on, [{ id: "b", senderId: "me" }], "me")).toBe(false);
+    expect(hasNewFromOthers(on, [{ id: "c", senderId: null }], "me")).toBe(false);
+    expect(hasNewFromOthers(on, [{ id: "d", senderId: "p2" }], "me")).toBe(true);
   });
 });

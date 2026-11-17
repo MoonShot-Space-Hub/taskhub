@@ -20,3 +20,13 @@ export function sortMessages<T extends Mergeable>(list: T[]): T[] {
     a.createdAt === b.createdAt ? a.id.localeCompare(b.id) : a.createdAt.localeCompare(b.createdAt),
   );
 }
+
+/** Did a fetch bring a message from someone else that is not on screen yet? */
+export function hasNewFromOthers(
+  current: { id: string }[],
+  incoming: { id: string; senderId: string | null }[],
+  meId: string,
+): boolean {
+  const seen = new Set(current.map((m) => m.id));
+  return incoming.some((m) => !seen.has(m.id) && m.senderId !== null && m.senderId !== meId);
+}

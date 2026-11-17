@@ -230,6 +230,19 @@ export async function myChatsAction() {
   }));
 }
 
+/**
+ * Polling (owner, 2026-11-17): the newest messages of an open chat, fetched every few
+ * seconds next to live updates so nothing is missed if the live link drops (RLS decides).
+ */
+export async function loadLatestMessagesAction(conversationId: string) {
+  await getCurrentEmployee();
+  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) {
+    return { messages: [], hasOlder: false, failed: true };
+  }
+  return loadMessagesPage(conversationId, null, LATEST_PAGE);
+}
+const LATEST_PAGE = 30;
+
 /** "Load earlier messages": the page before the oldest one on screen (RLS decides). */
 export async function loadOlderMessagesAction(conversationId: string, before: string) {
   await getCurrentEmployee();

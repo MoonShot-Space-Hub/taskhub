@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.18 — Chats fetch new messages by themselves (2026-11-17)
+
+- An open chat now checks for new messages **every 5 seconds** while it is on screen (next to
+  the live updates), and straight away when you come back to the app or get back online. New
+  messages, edits and "This message was deleted" show without pulling down to refresh.
+- The Messages list (unread counts, last message) refreshes every 15 seconds instead of 45.
+- Nothing is fetched while the app is in the background.
+
 ## Version 2.17 — Add forgotten work from the last 15 days (2026-11-16)
 
 - Add task now accepts a date up to **15 days back**, so work people forgot to add can go on
