@@ -34,6 +34,7 @@ import {
   sendMessageAction,
   toggleReactionAction,
   toggleStarAction,
+  loadLatestMessagesAction,
   loadOlderMessagesAction,
 } from "@/app/(app)/messages/actions";
 import { ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
@@ -49,7 +50,7 @@ import {
   pickRecordingType,
   recordingExt,
 } from "@/lib/chat-files";
-import { mergeMessages, sortMessages } from "@/lib/chat-merge";
+import { hasNewFromOthers, mergeMessages, sortMessages } from "@/lib/chat-merge";
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
@@ -120,6 +121,8 @@ const asDeleted = (m: ChatMessage): ChatMessage => ({
 
 /** At most this many photos / PDFs wait to be sent at once. */
 const MAX_OUTBOX = 10;
+/** An open chat fetches its newest messages this often (next to live updates). */
+const CHAT_POLL_MS = 5_000;
 
 /** Files on the clipboard or in a drop; pasted screenshots get a readable name. */
 function filesFrom(data: DataTransfer | null): File[] {
@@ -366,6 +369,41 @@ export function ChatView({
     );
     return () => clearTimeout(id);
   }, [recording]);
+
+  // Polling (owner, 2026-11-17): every 5 s while the chat is on screen — and at once when
+  // the app comes back to the screen — fetch the newest messages, so new messages, edits
+  // and deletes show even if the live link dropped (phones sleeping, weak network).
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  });
+  useEffect(() => {
+    let busy = false;
+    const poll = async () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const page = await loadLatestMessagesAction(conversationId);
+        if (page.failed) return;
+        const fresh = hasNewFromOthers(messagesRef.current, page.messages, meId);
+        setMessages((list) => mergeMessages(list, page.messages));
+        if (fresh) void markReadAction(conversationId);
+      } catch {
+        // Offline for a moment: the next poll tries again.
+      } finally {
+        busy = false;
+      }
+    };
+    const id = setInterval(() => void poll(), CHAT_POLL_MS);
+    const onShow = () => void poll();
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("online", onShow);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("online", onShow);
+    };
+  }, [conversationId, meId]);
 
   // Scroll down when a newer message arrives (not when older ones are loaded above).
   const lastId = messages[messages.length - 1]?.id;
