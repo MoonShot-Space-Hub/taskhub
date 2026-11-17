@@ -12,7 +12,7 @@ const MESSAGES_POLL_MS = 15_000;
  * Safety net next to live updates: while the app is open on screen, the page quietly
  * reloads its data (every 15 s on Messages, 45 s elsewhere), so the bell, unread counts
  * and lists never stay stale (e.g. an alert already read on another device). Nothing
- * happens in a hidden tab. An open chat also fetches its own newest messages every 5 s.
+ * happens in a hidden tab. An open chat also fetches its own newest messages every second.
  */
 export function PollRefresh() {
   const router = useRouter();
