@@ -122,7 +122,7 @@ const asDeleted = (m: ChatMessage): ChatMessage => ({
 /** At most this many photos / PDFs wait to be sent at once. */
 const MAX_OUTBOX = 10;
 /** An open chat fetches its newest messages this often (next to live updates). */
-const CHAT_POLL_MS = 5_000;
+const CHAT_POLL_MS = 1_000;
 
 /** Files on the clipboard or in a drop; pasted screenshots get a readable name. */
 function filesFrom(data: DataTransfer | null): File[] {
@@ -370,7 +370,7 @@ export function ChatView({
     return () => clearTimeout(id);
   }, [recording]);
 
-  // Polling (owner, 2026-11-17): every 5 s while the chat is on screen — and at once when
+  // Polling (owner, 2026-11-17: every 1 s): while the chat is on screen — and at once when
   // the app comes back to the screen — fetch the newest messages, so new messages, edits
   // and deletes show even if the live link dropped (phones sleeping, weak network).
   const messagesRef = useRef(messages);

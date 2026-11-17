@@ -2,6 +2,11 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.18.1 — Chats check every second (2026-11-17)
+
+- An open chat now checks for new messages **every second** (was every 5 seconds), only while
+  it is on screen. A check never starts before the last one has finished.
+
 ## Version 2.18 — Chats fetch new messages by themselves (2026-11-17)
 
 - An open chat now checks for new messages **every 5 seconds** while it is on screen (next to
