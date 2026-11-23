@@ -1,10 +1,12 @@
+import { z } from "zod";
 import type { Person } from "./permissions";
 
 /**
- * Trainings (owner, 2026-11-23): documents, not meetings — the problem it solves, the
- * steps to follow, and a PDF / link. Read like SOPs (can_read_sop_for in the database).
- * Added and changed only by the AI Automation team (app setting "tools_team": its
- * members and HOD) and the Super Admin.
+ * Trainings (owner, 2026-11-23): documents, not meetings — one simple template
+ * (problem · what you need · steps as cards · common mistakes · done when) with a PDF /
+ * link. Read like SOPs (can_read_sop_for in the database). Added, changed and assigned
+ * only by the AI Automation team (app setting "tools_team": members and HOD) and the
+ * Super Admin. Everyone completes their own; leaders see progress.
  */
 export function canEditTraining(actor: Person, aiTeamId: string | null): boolean {
   if (!actor.active) return false;
@@ -14,4 +16,156 @@ export function canEditTraining(actor: Person, aiTeamId: string | null): boolean
   );
 }
 
+/**
+ * Whose progress this person may see: "all" (trainers, Admins, Manager, HR Admins), the
+ * departments they lead (HOD), or nobody (null).
+ */
+export function trainingProgressScope(
+  actor: Person,
+  aiTeamId: string | null,
+): "all" | string[] | null {
+  if (!actor.active) return null;
+  if (canEditTraining(actor, aiTeamId)) return "all";
+  if (["SUPER_ADMIN", "FOUNDER", "MANAGER", "ADMIN"].includes(actor.accessLevel)) return "all";
+  return actor.leadTeamIds.length ? [...actor.leadTeamIds] : null;
+}
+
 export const TRAINING_PDF_MAX_BYTES = 15 * 1024 * 1024;
+export const TRAINING_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const TRAINING_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const TRAINING_MAX_STEPS = 50;
+
+/** One step card: a short instruction and, optionally, a picture (storage path). */
+export const trainingStepSchema = z.object({
+  text: z.string().trim().min(1, "stepEmpty").max(1000),
+  image: z.string().max(500).nullable().default(null),
+});
+export type TrainingStep = z.infer<typeof trainingStepSchema>;
+export const trainingStepsSchema = z.array(trainingStepSchema).max(TRAINING_MAX_STEPS);
+
+/** Steps saved in the database, cleaned (bad rows dropped, never throws). */
+export function readSteps(raw: unknown): TrainingStep[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r) => {
+    const parsed = trainingStepSchema.safeParse(r);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+/**
+ * Old trainings had the steps as one text ("1. … 2. …"): each non-empty line becomes a
+ * card, without its "1." / "-" in front, so the editor starts from cards.
+ */
+export function stepsFromText(text: string): TrainingStep[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .trim()
+        .replace(/^(\d+[.)]|[-*•])\s*/u, "")
+        .trim(),
+    )
+    .filter(Boolean)
+    .slice(0, TRAINING_MAX_STEPS)
+    .map((text) => ({ text: text.slice(0, 1000), image: null }));
+}
+
+// ---------------------------------------------------------------------------
+// Who must do a training, and who finished
+// ---------------------------------------------------------------------------
+
+export type Assignment = {
+  id: string;
+  trainingId: string;
+  teamId: string | null;
+  employeeId: string | null;
+  dueDate: string | null;
+};
+
+export type TeamMember = {
+  id: string;
+  active: boolean;
+  isHidden: boolean;
+  mainTeamId: string;
+  extraTeamIds: readonly string[];
+};
+
+/**
+ * Everyone a training is assigned to (a department means its active people, main or
+ * extra team), with the earliest "finish by" date that applies to them.
+ */
+export function assigneesOf(
+  assignments: Assignment[],
+  people: TeamMember[],
+): Map<string, string | null> {
+  const out = new Map<string, string | null>();
+  const add = (id: string, due: string | null) => {
+    if (!out.has(id)) return void out.set(id, due);
+    const before = out.get(id) ?? null;
+    out.set(id, before === null ? due : due === null ? before : due < before ? due : before);
+  };
+  const live = people.filter((p) => p.active && !p.isHidden);
+  for (const a of assignments) {
+    if (a.employeeId) {
+      if (live.some((p) => p.id === a.employeeId)) add(a.employeeId, a.dueDate);
+    } else if (a.teamId) {
+      for (const p of live) {
+        if (p.mainTeamId === a.teamId || p.extraTeamIds.includes(a.teamId)) add(p.id, a.dueDate);
+      }
+    }
+  }
+  return out;
+}
+
+export type MyTrainingState = "done" | "late" | "dueToday" | "todo";
+
+/** One person's state on an assigned training (India dates "YYYY-MM-DD"). */
+export function myTrainingState(
+  dueDate: string | null,
+  completed: boolean,
+  today: string,
+): MyTrainingState {
+  if (completed) return "done";
+  if (dueDate && dueDate < today) return "late";
+  if (dueDate === today) return "dueToday";
+  return "todo";
+}
+
+export type TeamProgress = {
+  teamId: string;
+  done: number;
+  total: number;
+  /** People not done yet (ids), A → Z by the caller. */
+  pending: string[];
+};
+
+/**
+ * Progress of one training per department (people counted in their main team), limited
+ * to what this person may see.
+ */
+export function progressByTeam(
+  assignees: Map<string, string | null>,
+  completed: Set<string>,
+  people: TeamMember[],
+  scope: "all" | string[],
+): TeamProgress[] {
+  const byTeam = new Map<string, TeamProgress>();
+  for (const id of assignees.keys()) {
+    const person = people.find((p) => p.id === id);
+    if (!person) continue;
+    // An HOD sees people of the departments they lead, listed under that department.
+    const teamId =
+      scope === "all"
+        ? person.mainTeamId
+        : scope.includes(person.mainTeamId)
+          ? person.mainTeamId
+          : scope.find((t) => person.extraTeamIds.includes(t));
+    if (!teamId) continue;
+    const row = byTeam.get(teamId) ?? { teamId, done: 0, total: 0, pending: [] };
+    row.total += 1;
+    if (completed.has(id)) row.done += 1;
+    else row.pending.push(id);
+    byTeam.set(teamId, row);
+  }
+  return [...byTeam.values()];
+}

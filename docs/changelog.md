@@ -2,6 +2,22 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.21 — Trainings people can follow and finish (2026-11-23)
+
+- Every training uses one simple template: **What problem does this solve?** · **What you need** ·
+  **Steps** as cards (one action each, with an optional picture) · **Common mistakes** ·
+  **You're done when…** — plus the PDF and link as before. Old trainings show their steps as
+  cards too.
+- People tick steps as they go and tap **"I've completed it"** at the end.
+- **Given to me** at the top of Trainings: what you must do, with the finish-by date (late ones
+  in red).
+- The AI Automation team taps **Give it** to give a training to departments or people, with an
+  optional finish-by date, and can take it back.
+- **Who has finished:** per department, "6 of 8 done" with the names still pending — for the AI
+  Automation team, Admins, the Manager, HR Admins (everyone) and HODs (their departments).
+- Alerts: a new training given to you; a training you have was updated; and a reminder on the
+  finish-by day if you have not finished (sent with the morning list on working days).
+
 ## Version 2.20 — Trainings are guides, not meetings (2026-11-23)
 
 - **Trainings** is now a library of how-to guides. Each training says **what problem it solves**

@@ -29,6 +29,9 @@ const ASSIGNED = new Set([
   "due_changed",
   "meeting_invite",
   "training_invite",
+  "training_assigned",
+  "training_assigned_due",
+  "training_due",
   "added_to_group",
   "tracker_assigned",
 ]);
