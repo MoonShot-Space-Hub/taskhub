@@ -129,6 +129,12 @@
 - **Version 2.19.2** (no DB change): old automatic names on project tasks show
   "<project> · <main task>" (`shownTaskTitle` / `isAutoTitle`, src/lib/tasks/project-title.ts,
   used by `toTaskRow`; `TASK_COLUMNS` embeds `project_task:project_tasks(title, project:projects(name))`).
+- **Version 2.20** (branch `v2.20-training-library`, migration 5000): owner (2026-11-23): trainings are
+  documents, not meetings. `trainings` (team_id null = everyone, title, `problem`, `body` = steps,
+  link, PDF at `trainings/<id>/…` in `chat-files`, version, archived_at); read = `can_read_sop_for`;
+  write = `canEditTraining` (src/lib/trainings.ts: AI Automation team via app setting `tools_team`
+  - Super Admin); server src/server/trainings.ts, page `TrainingsView`, PDF `/api/trainings/<id>/pdf`.
+    "New training" meetings removed from the UI; old `meetings.kind = 'training'` rows kept.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
