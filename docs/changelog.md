@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.19.2 — Project name instead of "Task for …" (2026-11-23)
+
+- A project task that still has an old automatic name ("Task for Harsh – 23 Nov") now shows the
+  project name (and its main task) on the card, in the task and on the calendar. Renaming the
+  task gives it its own name. Tasks without a project keep their name.
+
 ## Version 2.19.1 — Task cards show the work (2026-11-23)
 
 - "What needs to be done?" must be filled in again when adding a task (also project tasks). Tasks

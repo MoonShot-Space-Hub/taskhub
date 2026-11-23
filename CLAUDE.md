@@ -126,6 +126,9 @@
   sw.js never clears it on a push.
 - **Version 2.19.1** (no DB change): task name required again (`newTaskInput`, `projectTaskInput`,
   `subTaskInput` → `titleRequired`); `autoTaskTitle` removed; task cards always show the owner's name.
+- **Version 2.19.2** (no DB change): old automatic names on project tasks show
+  "<project> · <main task>" (`shownTaskTitle` / `isAutoTitle`, src/lib/tasks/project-title.ts,
+  used by `toTaskRow`; `TASK_COLUMNS` embeds `project_task:project_tasks(title, project:projects(name))`).
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
