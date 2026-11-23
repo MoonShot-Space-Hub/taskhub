@@ -12,7 +12,14 @@ import { TaskTable } from "@/components/tasks/task-table";
 import { istDate } from "@/lib/dates";
 import { effectiveLevel, hasCompanyView } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
-import { SHOW_FILTERS, groupTasks, matchesShow, type ShowFilter } from "@/lib/tasks/model";
+import {
+  SHOW_FILTERS,
+  givenSummary,
+  groupTasks,
+  isGivenBy,
+  matchesShow,
+  type ShowFilter,
+} from "@/lib/tasks/model";
 import { LAYOUTS, boardTasks, cleanViewQuery } from "@/lib/tasks/views";
 import { cn } from "@/lib/utils";
 import { loadDirectory } from "@/server/directory";
@@ -27,10 +34,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("tasks"))("title") };
 }
 
-type View = "mine" | "team" | "all";
+type View = "mine" | "given" | "team" | "all";
 
 /**
- * Tasks: Mine / My team / All (by access) · chips Open · Overdue · Blocked · Finished ·
+ * Tasks: For me / I gave / My team / All (by access) · chips Open · Overdue · Blocked · Finished ·
  * team filter · label filter · saved views · shown as a grouped list, a Board or a Table (`layout`). Everything is in
  * the address, so dashboard tiles can link straight to a filtered list
  * (e.g. /tasks?view=all&show=overdue&team=…).
@@ -53,7 +60,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
   const companyView = hasCompanyView(me);
   const isLead = effectiveLevel(me) === "LEAD";
-  const views: View[] = ["mine", "team", ...(companyView ? (["all"] as View[]) : [])];
+  const views: View[] = ["mine", "given", "team", ...(companyView ? (["all"] as View[]) : [])];
   const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
     typeof value === "string" && (allowed as readonly string[]).includes(value)
       ? (value as T)
@@ -72,12 +79,15 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const myTeams = isLead ? [...new Set([...me.leadTeamIds, ...me.teamIds])] : me.teamIds;
   let list = tasks.filter((task) => {
     if (person) return task.ownerId === person.id;
-    if (view === "mine") return task.ownerId === me.id || task.createdById === me.id;
+    // "For me" = work I must do; "I gave" = work I gave to others, so I can follow it.
+    if (view === "mine") return task.ownerId === me.id;
+    if (view === "given") return isGivenBy(task, me.id);
     if (view === "team") return myTeams.includes(task.teamId);
     return true;
   });
   if (team) list = list.filter((task) => task.teamId === team.id);
   if (label) list = list.filter((task) => task.labelIds.includes(label.id));
+  const givenCounts = view === "given" && !person ? givenSummary(list, today) : null;
   // The board's "Open" also shows what was finished this week, so Done is not empty.
   const onBoard = layout === "board" && show === "open" ? boardTasks(list, today) : null;
   list = list.filter((task) => matchesShow(task, show as ShowFilter, today));
@@ -131,7 +141,11 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         </p>
       ) : (
         <nav
-          className="mb-3 grid grid-cols-3 gap-2 lg:inline-grid lg:w-auto"
+          className={
+            views.length === 4
+              ? "mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:inline-grid lg:w-auto"
+              : "mb-3 grid grid-cols-3 gap-2 lg:inline-grid lg:w-auto"
+          }
           aria-label={tt("title")}
         >
           {views.map((v) => (
@@ -202,6 +216,36 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       )}
 
       <SavedViews views={savedViews} currentQuery={cleanViewQuery(queryWith({}))} />
+
+      {givenCounts && (
+        <section aria-label={t("given.summary")} className="mb-4">
+          <p className="mb-2 text-sm text-muted">{t("given.hint")}</p>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(
+              [
+                ["open", givenCounts.open, "text-ink"],
+                ["overdue", givenCounts.overdue, givenCounts.overdue ? "text-red" : "text-muted"],
+                ["blocked", givenCounts.blocked, givenCounts.blocked ? "text-red" : "text-muted"],
+                ["finished", givenCounts.done, givenCounts.done ? "text-green" : "text-muted"],
+              ] as const
+            ).map(([key, value, tone]) => (
+              <li key={key}>
+                <Link
+                  href={href({ show: key })}
+                  aria-current={show === key ? "true" : undefined}
+                  className={cn(
+                    "flex min-h-16 flex-col justify-center rounded-2xl border bg-surface px-4 py-2 hover:bg-sunken",
+                    show === key ? "border-ink" : "border-line",
+                  )}
+                >
+                  <span className={cn("text-2xl font-bold tabular-nums", tone)}>{value}</span>
+                  <span className="text-sm text-muted">{t(`given.${key}`)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {view === "team" && !isLead && !companyView && (
         <p className="mb-3 text-sm text-muted">{t("readOnly")}</p>

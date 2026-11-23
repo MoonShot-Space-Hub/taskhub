@@ -98,11 +98,14 @@ self.addEventListener("push", (event) => {
     renotify: Boolean(data.tag),
     data: { url: data.url || "/" },
   });
+  // A push means something new arrived, so never clear the badge here (a chat message
+  // is not a bell item, so its count can be 0): show the count, or a dot when it is 0.
+  // The app clears the badge itself when everything is read.
   const badge =
     typeof data.badge === "number" && "setAppBadge" in self.navigator
       ? data.badge > 0
         ? self.navigator.setAppBadge(data.badge)
-        : self.navigator.clearAppBadge()
+        : self.navigator.setAppBadge()
       : Promise.resolve();
   event.waitUntil(Promise.all([shown, badge.catch(() => {})]));
 });

@@ -7,7 +7,9 @@ import { toast } from "sonner";
 import { acceptRequestAction, makeTaskFromMessageAction } from "@/app/(app)/messages/actions";
 import { assignablePeopleAction, createTaskAction } from "@/app/(app)/tasks/actions";
 import {
+  newProjectTeamsAction,
   projectChoicesAction,
+  saveProjectAction,
   saveProjectTaskAction,
   saveSubTaskAction,
 } from "@/app/(app)/tasks/projects/actions";
@@ -28,9 +30,11 @@ import type { ProjectChoice } from "@/server/projects";
  * Golden rule 2: What · Who · By when. Priority optional (Medium).
  * Owner (2026-10-30): first choose "General work" or "Project work". Project work: pick
  * the project, then add a sub task under one of its main tasks, or a new main task —
- * without opening Projects.
+ * without opening Projects. Owner (2026-11-23): "+ New project" starts a project right
+ * here too (its first main task is this task).
  */
 const NEW_MAIN = "__new_main__";
+const NEW_PROJECT = "__new_project__";
 
 export function NewTaskSheet({
   options,
@@ -64,6 +68,11 @@ export function NewTaskSheet({
   /** A main task id (→ new sub task under it) or NEW_MAIN (→ new main task). */
   const [target, setTarget] = useState(NEW_MAIN);
   const [startDate, setStartDate] = useState(chips.today);
+  /** Teams where this person may start a project ("+ New project"). */
+  const [projectTeams, setProjectTeams] = useState<{ id: string; name: string }[]>([]);
+  const [newProjectName, setNewProjectName] = useState("");
+  const [newProjectTeam, setNewProjectTeam] = useState("");
+  const isNewProject = projectId === NEW_PROJECT;
   const project = projects.find((p) => p.id === projectId);
   const pickProject = (id: string) => {
     setProjectId(id);
@@ -79,6 +88,11 @@ export function NewTaskSheet({
     assignablePeopleAction().then((list) => alive && setPeople(list));
     if (plainTask) {
       projectChoicesAction().then((list) => alive && setProjects(list));
+      newProjectTeamsAction().then((choice) => {
+        if (!alive) return;
+        setProjectTeams(choice.teams);
+        setNewProjectTeam(choice.defaultTeamId ?? "");
+      });
     }
     return () => {
       alive = false;
@@ -92,11 +106,24 @@ export function NewTaskSheet({
       if (kind === "project") {
         if (!projectId) return setError(t("pickProject"));
         const start = startDate > dueDate ? dueDate : startDate;
+        let inProject = projectId;
+        if (isNewProject) {
+          if (!newProjectName.trim()) return setError(t("newProjectNameNeeded"));
+          const made = await saveProjectAction({
+            id: null,
+            teamId: newProjectTeam || null,
+            name: newProjectName,
+            ownerId: meId,
+          });
+          if (!made.ok) return setError(tpr(`errors.${made.error}`));
+          if (!made.id) return setError(tpr("errors.generic"));
+          inProject = made.id;
+        }
         const saved =
-          target === NEW_MAIN
+          target === NEW_MAIN || isNewProject
             ? await saveProjectTaskAction({
                 id: null,
-                projectId,
+                projectId: inProject,
                 title,
                 ownerId: ownerId || null,
                 status: "not_started",
@@ -114,8 +141,26 @@ export function NewTaskSheet({
                 repeat,
               });
         if (saved.ok) {
-          toast.success(t(target === NEW_MAIN ? "createdMainTask" : "createdInProject"));
+          toast.success(
+            t(
+              isNewProject
+                ? "createdNewProject"
+                : target === NEW_MAIN
+                  ? "createdMainTask"
+                  : "createdInProject",
+            ),
+          );
           onClose();
+        } else if (isNewProject) {
+          // The project was made; only its first task failed. Keep it picked, so a
+          // second tap does not make the project twice.
+          setProjects((list) => [
+            ...list,
+            { id: inProject, name: newProjectName.trim(), team: "", tasks: [] },
+          ]);
+          setProjectId(inProject);
+          setTarget(NEW_MAIN);
+          setError(tpr(`errors.${saved.error}`));
         } else {
           setError(tpr(`errors.${saved.error}`));
         }
@@ -146,7 +191,7 @@ export function NewTaskSheet({
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()} title={t("title")}>
       <form onSubmit={submit} className="flex flex-col gap-5">
-        {plainTask && projects.length > 0 && (
+        {plainTask && (projects.length > 0 || projectTeams.length > 0) && (
           <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("kind")}>
             {(["general", "project"] as const).map((k) => (
               <button
@@ -155,7 +200,10 @@ export function NewTaskSheet({
                 aria-pressed={kind === k}
                 onClick={() => {
                   setKind(k);
-                  if (k === "project" && !projectId && projects[0]) pickProject(projects[0].id);
+                  if (k === "project" && !projectId) {
+                    if (projects[0]) pickProject(projects[0].id);
+                    else setProjectId(NEW_PROJECT);
+                  }
                 }}
                 className={cn(
                   "flex min-h-14 flex-col items-center justify-center rounded-xl border px-2 font-semibold",
@@ -180,18 +228,46 @@ export function NewTaskSheet({
                     {p.team ? ` · ${p.team}` : ""}
                   </option>
                 ))}
+                {projectTeams.length > 0 && <option value={NEW_PROJECT}>{t("newProject")}</option>}
               </Select>
             </Field>
-            <Field label={t("addTo")}>
-              <Select value={target} onChange={(e) => setTarget(e.target.value)}>
-                {project?.tasks.map((task) => (
-                  <option key={task.id} value={task.id}>
-                    {t("subTaskUnder", { task: task.title })}
-                  </option>
-                ))}
-                <option value={NEW_MAIN}>{t("newMainTask")}</option>
-              </Select>
-            </Field>
+            {isNewProject ? (
+              <>
+                <Field label={t("newProjectName")}>
+                  <Input
+                    maxLength={200}
+                    value={newProjectName}
+                    onChange={(e) => setNewProjectName(e.target.value)}
+                    placeholder={t("newProjectPlaceholder")}
+                  />
+                </Field>
+                {projectTeams.length > 1 && (
+                  <Field label={t("newProjectTeam")}>
+                    <Select
+                      value={newProjectTeam}
+                      onChange={(e) => setNewProjectTeam(e.target.value)}
+                    >
+                      {projectTeams.map((team) => (
+                        <option key={team.id} value={team.id}>
+                          {team.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                )}
+              </>
+            ) : (
+              <Field label={t("addTo")}>
+                <Select value={target} onChange={(e) => setTarget(e.target.value)}>
+                  {project?.tasks.map((task) => (
+                    <option key={task.id} value={task.id}>
+                      {t("subTaskUnder", { task: task.title })}
+                    </option>
+                  ))}
+                  <option value={NEW_MAIN}>{t("newMainTask")}</option>
+                </Select>
+              </Field>
+            )}
             <Field label={t("startDate")}>
               <Input
                 type="date"
@@ -202,7 +278,11 @@ export function NewTaskSheet({
               />
             </Field>
             <p className="text-sm text-muted">
-              {target === NEW_MAIN ? t("newMainHint") : t("projectHint")}
+              {isNewProject
+                ? t("newProjectHint")
+                : target === NEW_MAIN
+                  ? t("newMainHint")
+                  : t("projectHint")}
             </p>
           </div>
         )}
@@ -301,7 +381,7 @@ export function NewTaskSheet({
           </fieldset>
         )}
 
-        {!(kind === "project" && target === NEW_MAIN) && (
+        {!(kind === "project" && (target === NEW_MAIN || isNewProject)) && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1.5 font-medium">{t("repeat")}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
