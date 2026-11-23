@@ -4,7 +4,7 @@ import { addDays, istDate } from "@/lib/dates";
 import { createSessionClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Label, Priority, TaskRow, TaskStatus } from "@/lib/tasks/model";
-import { shownTaskTitle } from "@/lib/tasks/project-title";
+import { isAutoTitle, shownTaskTitle } from "@/lib/tasks/project-title";
 import type { Repeat } from "@/lib/tasks/repeat";
 
 /** Reads go through the signed-in person's session: Row Level Security decides. */
@@ -46,6 +46,7 @@ export function toTaskRow(r: DbTask): TaskRow {
         ? { name: r.project_task.project.name, mainTask: r.project_task.title }
         : null,
     ),
+    needsName: isAutoTitle(r.title) && !r.project_task?.project,
     ownerId: r.owner_id,
     createdById: r.created_by,
     teamId: r.team_id,

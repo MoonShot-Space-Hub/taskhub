@@ -29,7 +29,7 @@ export default async function StoragePage() {
   const files = usage.rows.reduce((n, r) => n + r.files, 0);
   const limitBytes = usage.limitGb * 1024 ** 3;
   const percent = Math.min(100, (total / limitBytes) * 100);
-  const byKind = (["chat", "notes", "sops"] as const).map((kind) => {
+  const byKind = (["chat", "notes", "sops", "trainings"] as const).map((kind) => {
     const rows = usage.rows.filter((r) => r.kind === kind);
     return {
       kind,

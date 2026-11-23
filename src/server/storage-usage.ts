@@ -2,10 +2,10 @@ import "server-only";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 
-/** Space used by files (chat, notes / recordings, SOP PDFs) — Super Admin only. */
+/** Space used by files (chat, notes / recordings, SOP PDFs, trainings) — Super Admin only. */
 
 export type StorageRow = {
-  kind: "chat" | "notes" | "sops";
+  kind: "chat" | "notes" | "sops" | "trainings";
   employeeId: string | null;
   files: number;
   bytes: number;
