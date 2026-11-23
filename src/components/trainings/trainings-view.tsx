@@ -211,7 +211,8 @@ export function TrainingsView({
 
       {visible.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-muted">
-          {trainings.length === 0 ? (canEdit ? t("emptyEditor") : t("empty")) : t("noMatch")}
+          {/* "No match" only when a search / department hides trainings that exist. */}
+          {pool.length === 0 ? (canEdit ? t("emptyEditor") : t("empty")) : t("noMatch")}
         </p>
       ) : (
         groupIds
