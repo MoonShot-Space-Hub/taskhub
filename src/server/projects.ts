@@ -6,7 +6,6 @@ import { canAssignTo } from "@/lib/permissions";
 import { canEditProject, canSeeProject, isProjectsMember, subTaskAction } from "@/lib/projects";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
-import { autoTaskTitle } from "@/lib/tasks/auto-title";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
 import { loadDirectory } from "./directory";
@@ -207,24 +206,13 @@ export async function archiveProject(
 export const projectTaskInput = z.object({
   id: uuid.nullable().default(null),
   projectId: uuid,
-  /** Optional when adding (empty → "Task for <name> – <date>"); needed when editing. */
-  title: z.string().trim().max(300).default(""),
+  /** Required (owner, 2026-11-23: the task name, never "Task for <name>"). */
+  title: z.string().trim().min(1, "titleRequired").max(300),
   ownerId: uuid.nullable().default(null),
   status: z.enum(STATUSES).default("not_started"),
   startDate: isoDate.nullable().default(null),
   endDate: isoDate.nullable().default(null),
 });
-
-/** Name of the person for an automatic task title. */
-async function ownerName(db: ReturnType<typeof createServiceClient>, id: string | null) {
-  if (!id) return null;
-  const { data } = await db
-    .from("employees")
-    .select("name")
-    .eq("id", id)
-    .maybeSingle<{ name: string }>();
-  return data?.name ?? null;
-}
 
 export async function saveProjectTask(
   actor: CurrentEmployee,
@@ -233,9 +221,7 @@ export async function saveProjectTask(
   const parsed = projectTaskInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const input = parsed.data;
-  if (!input.title && input.id) return { ok: false, error: "titleRequired" };
   const db = createServiceClient(actor.id);
-  if (!input.title) input.title = autoTaskTitle(await ownerName(db, input.ownerId), input.endDate);
   const allowed = await check(db, actor, await teamOfProject(db, input.projectId), [input.ownerId]);
   if (!allowed.ok) return allowed;
   const { data: project } = await db
@@ -301,8 +287,8 @@ export async function archiveProjectTask(
 export const subTaskInput = z.object({
   id: uuid.nullable().default(null),
   projectTaskId: uuid,
-  /** Optional when adding (empty → "Task for <name> – <date>"); needed when editing. */
-  title: z.string().trim().max(300).default(""),
+  /** Required (owner, 2026-11-23: the task name, never "Task for <name>"). */
+  title: z.string().trim().min(1, "titleRequired").max(300),
   ownerId: z.uuid("personRequired"),
   startDate: isoDate,
   endDate: isoDate,
@@ -321,9 +307,7 @@ export async function saveSubTask(
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const input = parsed.data;
   if (input.endDate < input.startDate) return { ok: false, error: "dates" };
-  if (!input.title && input.id) return { ok: false, error: "titleRequired" };
   const db = createServiceClient(actor.id);
-  if (!input.title) input.title = autoTaskTitle(await ownerName(db, input.ownerId), input.endDate);
   const allowed = await check(db, actor, await teamOfProjectTask(db, input.projectTaskId), [
     input.ownerId,
   ]);

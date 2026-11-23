@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.19.1 — Task cards show the work (2026-11-23)
+
+- "What needs to be done?" must be filled in again when adding a task (also project tasks). Tasks
+  are no longer named "Task for <name> – <date>", so the card shows the actual work.
+- Every task card shows the person's name at the bottom, also on your own tasks.
+- Tasks already named "Task for …" keep that name: open the task and rename it.
+
 ## Version 2.19 — Follow the work you gave, new project from Add task, faster (2026-11-23)
 
 - Tasks has a new tab **I gave**: the work you gave to other people, with numbers on top

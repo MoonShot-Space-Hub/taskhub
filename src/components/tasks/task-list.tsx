@@ -22,13 +22,13 @@ function initials(name: string) {
 
 /**
  * One task as a card: code, priority and status stamp on top, the title, then the due
- * date and who it is for. A coloured left edge helps (red late, amber today, green done),
+ * date and who it is for (always, also on my own tasks). A coloured left edge helps (red late, amber today, green done),
  * but the words always say it too. Tap opens it.
  */
 export function TaskItem({ task, showOwner = true }: { task: TaskRow; showOwner?: boolean }) {
   const t = useTranslations("taskList");
   const format = useFormatter();
-  const { openTask, names, meId } = useTaskSheet();
+  const { openTask, names } = useTaskSheet();
   const today = istDate();
   const late = isOverdue(task, today);
   const done = task.status === "done";
@@ -38,7 +38,8 @@ export function TaskItem({ task, showOwner = true }: { task: TaskRow; showOwner?
     month: "short",
   });
 
-  const who = task.ownerId === meId ? null : names.people[task.ownerId];
+  // Owner (2026-11-23): the title says the work; who does it always shows at the bottom.
+  const who = names.people[task.ownerId];
   const from = task.createdById !== task.ownerId ? names.people[task.createdById] : null;
   const labels = useTaskLabels(task.labelIds);
 

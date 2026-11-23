@@ -332,7 +332,7 @@ export default async function HomePage() {
             <ul className="flex flex-col gap-2 p-3">
               {myToday.slice(0, 8).map((task) => (
                 <li key={task.id}>
-                  <TaskItem task={task} showOwner={false} />
+                  <TaskItem task={task} />
                 </li>
               ))}
             </ul>
