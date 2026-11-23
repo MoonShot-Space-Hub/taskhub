@@ -4,10 +4,16 @@ import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { getCurrentEmployee } from "@/lib/session";
 import {
+  assignTraining,
+  attachStepImages,
   attachTrainingPdf,
+  completeTraining,
+  prepareStepImage,
   prepareTrainingPdf,
+  removeTrainingAssignment,
   saveTraining,
   setTrainingArchived,
+  type assignInput,
   type trainingInput,
 } from "@/server/trainings";
 
@@ -33,4 +39,30 @@ export async function prepareTrainingPdfAction(
 
 export async function attachTrainingPdfAction(id: string, file: { path: string; name: string }) {
   return refresh(await attachTrainingPdf(await getCurrentEmployee(), id, file));
+}
+
+export async function prepareStepImageAction(
+  id: string,
+  file: { name: string; size: number; mime: string },
+) {
+  return prepareStepImage(await getCurrentEmployee(), id, file);
+}
+
+export async function attachStepImagesAction(
+  id: string,
+  images: { index: number; path: string }[],
+) {
+  return refresh(await attachStepImages(await getCurrentEmployee(), id, images));
+}
+
+export async function assignTrainingAction(input: z.input<typeof assignInput>) {
+  return refresh(await assignTraining(await getCurrentEmployee(), input));
+}
+
+export async function removeTrainingAssignmentAction(assignmentId: string) {
+  return refresh(await removeTrainingAssignment(await getCurrentEmployee(), assignmentId));
+}
+
+export async function completeTrainingAction(trainingId: string) {
+  return refresh(await completeTraining(await getCurrentEmployee(), trainingId));
 }

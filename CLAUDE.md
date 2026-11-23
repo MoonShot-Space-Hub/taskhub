@@ -135,6 +135,12 @@
   write = `canEditTraining` (src/lib/trainings.ts: AI Automation team via app setting `tools_team`
   - Super Admin); server src/server/trainings.ts, page `TrainingsView`, PDF `/api/trainings/<id>/pdf`.
     "New training" meetings removed from the UI; old `meetings.kind = 'training'` rows kept.
+- **Version 2.21** (migration 5100): training template `needs`, `steps` (JSON cards {text, image},
+  `trainingStepsSchema` / `readSteps`, pictures `trainings/<id>/steps/…` via `/api/trainings/<id>/steps/<n>`),
+  `mistakes`, `done_when`; `training_assignments` (team or person, `due_date`, removed_at) →
+  `assigneesOf`; `training_completions` ("I've completed it", own rows only by RLS); progress =
+  `trainingProgressScope` + `progressByTeam` (server reads with service client). Alerts
+  `training_assigned(_due)`, `training_updated`, `training_due` (tick morning job "training_due").
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

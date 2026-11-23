@@ -8,6 +8,7 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { isoToIst, nextMeetingTime, nextRepeat } from "@/lib/when";
 import { notify } from "./notify";
 import { toolsHousekeeping } from "./tools";
+import { sendTrainingDueReminders } from "./trainings";
 
 /**
  * The 5-minute timer (Supabase pg_cron → /api/cron/tick). Every step "claims" its
@@ -46,6 +47,13 @@ export async function runTick(now = new Date()) {
       (await runDaily(db, "routine_morning", date, () =>
         sendDaySummary(db, date, "morning", calendar),
       )) ?? "already sent";
+  }
+  // Trainings whose "finish by" day is today (any day, holidays too): one reminder to
+  // whoever has not finished.
+  if (time >= "09:30" && time < "12:00") {
+    report.trainingsDue =
+      (await runDaily(db, "training_due", date, () => sendTrainingDueReminders(db, date))) ??
+      "already sent";
   }
   if (workingDay && time >= "18:00" && time < "21:00") {
     report.evening =

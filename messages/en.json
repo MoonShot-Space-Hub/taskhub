@@ -319,7 +319,7 @@
     "aiReports": "AI reports",
     "aiReportsHint": "Let the AI write a report on your work or your team",
     "trainings": "Trainings",
-    "trainingsHint": "How-to guides: the problem and the steps, with PDFs"
+    "trainingsHint": "How-to guides given to you, step by step"
   },
   "admin": {
     "title": "Admin",
@@ -930,6 +930,22 @@
     "training_invite": {
       "title": "New training: {title}",
       "body": "From {from} · open to see the time and join"
+    },
+    "training_assigned": {
+      "title": "New training for you: {title}",
+      "body": "From {from} · open it and follow the steps"
+    },
+    "training_assigned_due": {
+      "title": "New training for you: {title}",
+      "body": "From {from} · finish by {date}"
+    },
+    "training_updated": {
+      "title": "Training updated: {title}",
+      "body": "{from} changed it · have a look at the new steps"
+    },
+    "training_due": {
+      "title": "Finish today: {title}",
+      "body": "Tap \"I've completed it\" when you have done it"
     },
     "tasks_imported": {
       "title": "{count} new tasks for you",
@@ -2502,14 +2518,14 @@
       },
       "trainings": {
         "title": "Trainings",
-        "what": "How-to guides from the AI Automation team: the problem each one solves and the steps to follow, often with a PDF.",
+        "what": "How-to guides from the AI Automation team: the problem each one solves, what you need, the steps (with pictures), common mistakes and when you are done.",
         "steps": [
           "Open Trainings from the left menu on a computer, or Me → Trainings on a phone.",
-          "You see trainings for everyone and for your department. Use Search or a department button to find one.",
-          "Tap a training to read the problem it solves and the steps. Tap Open PDF to read it, or Download to keep it.",
-          "Follow the steps in your work. If something is not clear, message the AI Automation team."
+          "\"Given to me\" at the top shows the trainings you must do and the finish-by date.",
+          "Tap a training. Read the problem, then follow the steps one by one — tick each step as you do it.",
+          "When you have finished, tap \"I've completed it\". You get a reminder on the finish-by day if you have not."
         ],
-        "tip": "AI Automation team: tap \"New training\", write the title, the problem and the steps, and add a PDF or a link. Editing makes a new version; Archive hides an old training."
+        "tip": "AI Automation team: tap \"New training\", fill the template and add a picture to steps where it helps. Then tap \"Give it\" to choose departments or people and a finish-by date. Open a training to see who has finished. HODs and leaders see their people's progress too."
       }
     }
   },
@@ -2602,8 +2618,8 @@
   },
   "trainings": {
     "title": "Trainings",
-    "intro": "Learn how we work: each training says what problem it solves and the steps to follow, with a PDF to read or download.",
-    "introEditor": "You add and update trainings (AI Automation team). Write the problem it solves and the steps, and add a PDF or a link.",
+    "intro": "How-to guides: the problem each one solves and the steps to follow. Trainings given to you are at the top — tap \"I've completed it\" when you have done them.",
+    "introEditor": "You write, give and follow up trainings (AI Automation team). Fill the template, add pictures to the steps, then tap Give it to choose departments or people.",
     "add": "New training",
     "editTitle": "Edit training",
     "search": "Search trainings",
@@ -2648,9 +2664,65 @@
       "titleRequired": "Write a title",
       "linkInvalid": "The link must start with https:// or http://",
       "fileTooBig": "PDF too big — up to 15 MB",
-      "fileType": "Only PDF files",
-      "generic": "Something went wrong. Please try again."
+      "fileType": "Only PDF files, or JPG / PNG / WebP pictures",
+      "generic": "Something went wrong. Please try again.",
+      "stepEmpty": "Write what to do in every step that has a picture",
+      "imageTooBig": "Picture too big — up to 5 MB",
+      "pickSomeone": "Pick at least one department or person",
+      "dateInvalid": "The finish-by date can't be in the past",
+      "outsideTeam": "This training is only for one department. To give it to others, set \"For who?\" to For everyone first.",
+      "givenToOthers": "Some people outside that department have this training. Take it back from them first (Give it → Take back)."
     },
+    "givenToMe": "Given to me",
+    "leftToDo": "{count, plural, one {# left to do} other {# left to do}}",
+    "allDone": "All done 🎉",
+    "state": {
+      "done": "Completed",
+      "late": "Late · was due {date}",
+      "dueToday": "Finish today",
+      "by": "By {date}",
+      "todo": "To do"
+    },
+    "stepCount": "{count, plural, one {# step} other {# steps}}",
+    "doneCount": "{done} of {total} done",
+    "needs": "What you need",
+    "needsPlaceholder": "e.g. MV Connect on your phone, the Leads sheet, the WhatsApp Business login",
+    "stepsHint": "One small action per card. Add a screenshot where it helps.",
+    "stepN": "Step {n}",
+    "stepPlaceholder": "e.g. Open Leads and tap the newest lead",
+    "tickStep": "Done with step {n}",
+    "stepPicture": "Picture for step {n}",
+    "ticked": "{done} of {total} steps ticked (only on this device)",
+    "addStep": "Add step",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeStep": "Remove step",
+    "addPicture": "Add picture",
+    "changePicture": "Change picture",
+    "removePicture": "Remove picture",
+    "mistakes": "Common mistakes",
+    "mistakesPlaceholder": "e.g. Replying after 1 hour — the lead goes cold",
+    "doneWhen": "You're done when…",
+    "doneWhenPlaceholder": "e.g. Every new lead has a reply and a status",
+    "complete": "I've completed it",
+    "completedToast": "Well done! Marked as completed.",
+    "completedOn": "You completed this on {date}",
+    "progress": "Who has finished",
+    "pendingNames": "Not yet: {names}",
+    "teamAllDone": "Everyone has finished.",
+    "givenTo": "Given to: {who}",
+    "assign": "Give it",
+    "assignTitle": "Give this training",
+    "alreadyGiven": "Already given to",
+    "takeBack": "Take back",
+    "takenBack": "Taken back",
+    "departments": "Departments",
+    "people": "People",
+    "findPerson": "Find a person",
+    "finishBy": "Finish by (optional)",
+    "finishByHint": "They get a reminder on this day if they have not finished.",
+    "give": "Give training",
+    "assigned": "Training given. They got an alert.",
     "badge": "Training",
     "back": "Back to trainings",
     "attendance": "Attendance",
