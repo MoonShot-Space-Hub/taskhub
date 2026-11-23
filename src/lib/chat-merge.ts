@@ -21,6 +21,22 @@ export function sortMessages<T extends Mergeable>(list: T[]): T[] {
   );
 }
 
+/**
+ * After a long time away the newest page can skip messages: a full page that shares no
+ * message with the screen and starts after the newest one on screen. Then the screen
+ * shows that page and "Load earlier messages" fills in, instead of a silent hole.
+ */
+export function hasGap(current: Mergeable[], incoming: Mergeable[], pageSize: number): boolean {
+  if (incoming.length < pageSize) return false;
+  const real = current.filter((m) => !m.id.startsWith("tmp-"));
+  if (real.length === 0) return false;
+  const seen = new Set(real.map((m) => m.id));
+  if (incoming.some((m) => seen.has(m.id))) return false;
+  const newestOnScreen = real.reduce((a, b) => (a.createdAt > b.createdAt ? a : b)).createdAt;
+  const oldestIncoming = incoming.reduce((a, b) => (a.createdAt < b.createdAt ? a : b)).createdAt;
+  return oldestIncoming > newestOnScreen;
+}
+
 /** Did a fetch bring a message from someone else that is not on screen yet? */
 export function hasNewFromOthers(
   current: { id: string }[],
