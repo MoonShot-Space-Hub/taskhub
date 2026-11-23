@@ -4,12 +4,15 @@ import { addDays, istDate } from "@/lib/dates";
 import { createSessionClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Label, Priority, TaskRow, TaskStatus } from "@/lib/tasks/model";
+import { shownTaskTitle } from "@/lib/tasks/project-title";
 import type { Repeat } from "@/lib/tasks/repeat";
 
 /** Reads go through the signed-in person's session: Row Level Security decides. */
 
+// The project (and main task) come along so old automatic names can show the project
+// instead (shownTaskTitle). Row Level Security may hide them: then the name stays.
 export const TASK_COLUMNS =
-  "id, code, title, owner_id, created_by, team_id, due_date, priority, status, progress, blocker, done_at, created_at, last_update_at, steps_total, steps_done, repeat, start_date";
+  "id, code, title, owner_id, created_by, team_id, due_date, priority, status, progress, blocker, done_at, created_at, last_update_at, steps_total, steps_done, repeat, start_date, project_task:project_tasks(title, project:projects(name))";
 
 type DbTask = {
   id: string;
@@ -30,13 +33,19 @@ type DbTask = {
   steps_done: number;
   repeat: Repeat;
   start_date: string | null;
+  project_task?: { title: string; project: { name: string } | null } | null;
 };
 
 export function toTaskRow(r: DbTask): TaskRow {
   return {
     id: r.id,
     code: r.code,
-    title: r.title,
+    title: shownTaskTitle(
+      r.title,
+      r.project_task?.project
+        ? { name: r.project_task.project.name, mainTask: r.project_task.title }
+        : null,
+    ),
     ownerId: r.owner_id,
     createdById: r.created_by,
     teamId: r.team_id,
