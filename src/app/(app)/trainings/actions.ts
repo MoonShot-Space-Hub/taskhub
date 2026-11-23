@@ -1,0 +1,36 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { z } from "zod";
+import { getCurrentEmployee } from "@/lib/session";
+import {
+  attachTrainingPdf,
+  prepareTrainingPdf,
+  saveTraining,
+  setTrainingArchived,
+  type trainingInput,
+} from "@/server/trainings";
+
+function refresh<T extends { ok: boolean }>(result: T): T {
+  if (result.ok) revalidatePath("/trainings");
+  return result;
+}
+
+export async function saveTrainingAction(input: z.input<typeof trainingInput>) {
+  return refresh(await saveTraining(await getCurrentEmployee(), input));
+}
+
+export async function setTrainingArchivedAction(id: string, archived: boolean) {
+  return refresh(await setTrainingArchived(await getCurrentEmployee(), id, archived));
+}
+
+export async function prepareTrainingPdfAction(
+  id: string,
+  file: { name: string; size: number; mime: string },
+) {
+  return prepareTrainingPdf(await getCurrentEmployee(), id, file);
+}
+
+export async function attachTrainingPdfAction(id: string, file: { path: string; name: string }) {
+  return refresh(await attachTrainingPdf(await getCurrentEmployee(), id, file));
+}

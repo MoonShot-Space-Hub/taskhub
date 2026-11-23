@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.20 — Trainings are guides, not meetings (2026-11-23)
+
+- **Trainings** is now a library of how-to guides. Each training says **what problem it solves**
+  and the **steps to follow**, with a **PDF** to open or download (and an optional link). A
+  training is for everyone or for one department. Search and department buttons help find one.
+- Only the **AI Automation team** (and the Super Admin) add, edit and archive trainings. Editing
+  makes a new version. Everyone else reads.
+- Training sessions (meetings with attendance) can no longer be scheduled. Old ones stay saved.
+
 ## Version 2.19.2 — Project name instead of "Task for …" (2026-11-23)
 
 - A project task that still has an old automatic name ("Task for Harsh – 23 Nov") now shows the
