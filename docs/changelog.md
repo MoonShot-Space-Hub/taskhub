@@ -2,7 +2,24 @@
 
 Plain-words list of what changed in each version. Newest first.
 
-## Version 2.18.1 — Chats check every second (2026-11-17)
+## Version 2.19 — Follow the work you gave, new project from Add task, faster (2026-11-23)
+
+- Tasks has a new tab **I gave**: the work you gave to other people, with numbers on top
+  (still open, late, blocked / on hold, finished in the last 3 weeks). Tap a number to see
+  those tasks. **Mine** is now called **For me** and shows only the work you must do. The
+  person who got the task still sees "from <name>" on it; you still get an alert when it is
+  done or blocked.
+- **Add task** (Ctrl + Z, Alt + T or the + button) → Project work → **+ New project**: write
+  the project name (and pick the team if you can start projects in more than one). The
+  project is made and this task becomes its first main task — no need to open Projects.
+- Speed: new database indexes (migration 4900) for messages, task comments, files, approvals,
+  follow-ups, projects and the "I gave" list. Indexes only, no data changes.
+- Chats: "Delete for me" no longer brings the message back a second later; your own message
+  no longer shows twice for a moment while sending; a chat open in a background tab is not
+  marked read until you look at it.
+- App icon badge now counts unread chat messages too, and a chat alert no longer clears it.
+
+— Chats check every second (2026-11-17)
 
 - An open chat now checks for new messages **every second** (was every 5 seconds), only while
   it is on screen. A check never starts before the last one has finished.

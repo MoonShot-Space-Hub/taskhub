@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   countTasks,
   groupOf,
+  givenSummary,
   groupTasks,
+  isGivenBy,
   matchesShow,
   needsAttention,
   type TaskRow,
@@ -122,5 +124,23 @@ describe("needsAttention", () => {
       TODAY,
     );
     expect(list.map((t) => t.id)).toEqual(["old", "blocked"]);
+  });
+});
+
+describe("tasks I gave", () => {
+  it("are tasks I made for someone else, not my own", () => {
+    expect(isGivenBy(task({ createdById: "me", ownerId: "friend" }), "me")).toBe(true);
+    expect(isGivenBy(task({ createdById: "me", ownerId: "me" }), "me")).toBe(false);
+    expect(isGivenBy(task({ createdById: "boss", ownerId: "me" }), "me")).toBe(false);
+  });
+
+  it("are counted as open, late, blocked and finished", () => {
+    const list = [
+      task({ dueDate: "2026-10-14" }),
+      task({ status: "blocked", dueDate: "2026-10-20" }),
+      task({ status: "done", doneAt: "2026-10-14T05:00:00Z" }),
+      task({}),
+    ];
+    expect(givenSummary(list, TODAY)).toEqual({ open: 3, overdue: 1, blocked: 1, done: 1 });
   });
 });

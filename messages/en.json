@@ -419,9 +419,18 @@
   "taskList": {
     "add": "Add task",
     "views": {
-      "mine": "Mine",
+      "mine": "For me",
+      "given": "I gave",
       "team": "My team",
       "all": "All"
+    },
+    "given": {
+      "summary": "Tasks I gave",
+      "hint": "Work you gave to others. Tap a number to see those tasks. You get an alert when one is done or blocked.",
+      "open": "Still open",
+      "overdue": "Late",
+      "blocked": "Blocked / on hold",
+      "finished": "Finished (last 3 weeks)"
     },
     "shows": {
       "open": "Open",
@@ -518,6 +527,13 @@
     "newMainTask": "+ New main task in this project",
     "newMainHint": "A new main task in the project, from the start date to \"By when\". You can add sub tasks to it later.",
     "createdMainTask": "Main task added to the project",
+    "newProject": "+ New project",
+    "newProjectName": "Name of the new project",
+    "newProjectPlaceholder": "e.g. Diwali campaign",
+    "newProjectTeam": "Team of the project",
+    "newProjectNameNeeded": "Please write a name for the new project.",
+    "newProjectHint": "A new project is made, and this task becomes its first main task. Add more in Projects later.",
+    "createdNewProject": "Project made and task added",
     "whatHint": "Leave empty and it will be called \"Task for <name> – <date>\". You can rename it later."
   },
   "taskSheet": {
@@ -2206,7 +2222,7 @@
         "title": "Find your tasks",
         "what": "The Tasks screen shows every task you are allowed to see.",
         "steps": [
-          "At the top pick Mine, My team or All (you see the choices your access allows).",
+          "At the top pick For me (work you must do), I gave (work you gave to others, to see if it is done), My team or All (you see the choices your access allows).",
           "Tap Open, Overdue, Blocked or Finished to filter.",
           "Tasks are grouped: Overdue, Due today, Blocked / on hold, Next 7 days, Later, Finished.",
           "Change how they show: List, Board (drag a card to another column to change its status), Table or Calendar.",

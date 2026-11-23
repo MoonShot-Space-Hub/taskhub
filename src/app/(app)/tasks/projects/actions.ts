@@ -15,6 +15,7 @@ import {
   setMilestoneDone,
   setProjectRepeat,
   loadProjectChoices,
+  projectTeamChoices,
   setProjectStatus,
   type ProjectStatus,
   type milestoneInput,
@@ -84,4 +85,19 @@ export async function setProjectRepeatAction(
 /** Add task → "Project work": projects I may change, with their open main tasks. */
 export async function projectChoicesAction() {
   return loadProjectChoices(await getCurrentEmployee());
+}
+
+/**
+ * Add task → "Project work" → "+ New project": the teams where this person may start a
+ * project (same rule as the Projects page), and the one to pick first.
+ */
+export async function newProjectTeamsAction() {
+  const { teams, defaultTeamId } = await projectTeamChoices(await getCurrentEmployee());
+  const editable = teams.filter((t) => t.canEdit).map((t) => ({ id: t.id, name: t.name }));
+  return {
+    teams: editable,
+    defaultTeamId: editable.some((t) => t.id === defaultTeamId)
+      ? defaultTeamId
+      : (editable[0]?.id ?? null),
+  };
 }

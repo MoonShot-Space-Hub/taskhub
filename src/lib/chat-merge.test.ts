@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasNewFromOthers, mergeMessages, sortMessages } from "./chat-merge";
+import { dropEchoedTemps, hasNewFromOthers, mergeMessages, sortMessages } from "./chat-merge";
 
 const m = (id: string, createdAt: string, body = id) => ({ id, createdAt, body });
 
@@ -31,5 +31,28 @@ describe("hasNewFromOthers", () => {
     expect(hasNewFromOthers(on, [{ id: "b", senderId: "me" }], "me")).toBe(false);
     expect(hasNewFromOthers(on, [{ id: "c", senderId: null }], "me")).toBe(false);
     expect(hasNewFromOthers(on, [{ id: "d", senderId: "p2" }], "me")).toBe(true);
+  });
+});
+
+describe("dropEchoedTemps", () => {
+  const msg = (id: string, body: string, senderId: string | null = "me") => ({
+    id,
+    createdAt: "2026-11-23T10:00:00Z",
+    body,
+    senderId,
+    replyTo: null,
+  });
+  it("my message that came back with its real id replaces the sending copy", () => {
+    const screen = [msg("a", "hi", "p2"), msg("tmp-1", "ok")];
+    expect(dropEchoedTemps(screen, [msg("r1", "ok")], "me").map((x) => x.id)).toEqual(["a"]);
+  });
+  it("two same words sent fast: each real one takes one copy", () => {
+    const screen = [msg("tmp-1", "ok"), msg("tmp-2", "ok")];
+    expect(dropEchoedTemps(screen, [msg("r1", "ok")], "me").map((x) => x.id)).toEqual(["tmp-2"]);
+  });
+  it("leaves copies alone for messages already on screen or from others", () => {
+    const screen = [msg("r0", "ok"), msg("tmp-1", "ok")];
+    expect(dropEchoedTemps(screen, [msg("r0", "ok")], "me")).toBe(screen);
+    expect(dropEchoedTemps(screen, [msg("x", "ok", "p2")], "me")).toBe(screen);
   });
 });

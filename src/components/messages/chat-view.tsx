@@ -50,7 +50,7 @@ import {
   pickRecordingType,
   recordingExt,
 } from "@/lib/chat-files";
-import { hasNewFromOthers, mergeMessages, sortMessages } from "@/lib/chat-merge";
+import { dropEchoedTemps, hasNewFromOthers, mergeMessages, sortMessages } from "@/lib/chat-merge";
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
@@ -148,6 +148,18 @@ const fileUrl = (f: ChatFile, download = false) =>
  * (blue when everyone has read it), photos / PDFs / voice notes, online / last seen /
  * typing… Messages, reactions and read ticks arrive live (Supabase Realtime + RLS).
  */
+/** Server copy merged in: my own echoes replace their sending copy; hidden stay hidden. */
+function mergeServerCopy(
+  list: ChatMessage[],
+  incoming: ChatMessage[],
+  meId: string,
+  hidden: Set<string>,
+): ChatMessage[] {
+  return mergeMessages(dropEchoedTemps(list, incoming, meId), incoming).filter(
+    (m) => !hidden.has(m.id),
+  );
+}
+
 export function ChatView({
   conversationId,
   kind,
@@ -171,12 +183,17 @@ export function ChatView({
   const { names, meId, openNewTask } = useTaskSheet();
   const online = useOnline();
   const [messages, setMessages] = useState(initialMessages);
+  /** "Delete for me" on this screen: a fetch that started before must not bring it back. */
+  const hiddenIds = useRef(new Set<string>());
+  /** Server copy merged in (see mergeServerCopy). */
+  const mergeIn = (list: ChatMessage[], incoming: ChatMessage[]) =>
+    mergeServerCopy(list, incoming, meId, hiddenIds.current);
   // A fresh copy from the server (after the phone wakes up, live refresh…) is merged
   // into the open chat, so messages that arrived meanwhile appear without leaving it.
   const [serverCopy, setServerCopy] = useState(initialMessages);
   if (serverCopy !== initialMessages) {
     setServerCopy(initialMessages);
-    setMessages((list) => mergeMessages(list, initialMessages));
+    setMessages((list) => mergeIn(list, initialMessages));
   }
   const [hasOlder, setHasOlder] = useState(initialHasOlder);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -242,11 +259,26 @@ export function ChatView({
         async (payload) => {
           const m = payload.new as DbMessage;
           const file = m.file_id ? await loadFile(m.file_id) : null;
+          if (hiddenIds.current.has(m.id)) return;
           setMessages((list) =>
             list.some((x) => x.id === m.id)
               ? list
               : sortMessages([
-                  ...list,
+                  ...(m.sender_id === meId
+                    ? dropEchoedTemps(
+                        list,
+                        [
+                          {
+                            id: m.id,
+                            createdAt: m.created_at,
+                            senderId: m.sender_id,
+                            body: m.body,
+                            replyTo: m.reply_to,
+                          },
+                        ],
+                        meId,
+                      )
+                    : list),
                   {
                     id: m.id,
                     senderId: m.sender_id,
@@ -266,7 +298,10 @@ export function ChatView({
               Object.fromEntries(Object.entries(map).filter(([id]) => id !== sender)),
             );
           }
-          if (m.sender_id !== meId) void markReadAction(conversationId);
+          if (m.sender_id !== meId) {
+            if (document.visibilityState === "visible") void markReadAction(conversationId);
+            else unreadWhileHidden.current = true;
+          }
         },
       )
       .on(
@@ -374,6 +409,8 @@ export function ChatView({
   // the app comes back to the screen — fetch the newest messages, so new messages, edits
   // and deletes show even if the live link dropped (phones sleeping, weak network).
   const messagesRef = useRef(messages);
+  /** A message came while the app was in the background: mark read when it is seen. */
+  const unreadWhileHidden = useRef(false);
   useEffect(() => {
     messagesRef.current = messages;
   });
@@ -386,8 +423,11 @@ export function ChatView({
         const page = await loadLatestMessagesAction(conversationId);
         if (page.failed) return;
         const fresh = hasNewFromOthers(messagesRef.current, page.messages, meId);
-        setMessages((list) => mergeMessages(list, page.messages));
-        if (fresh) void markReadAction(conversationId);
+        setMessages((list) => mergeServerCopy(list, page.messages, meId, hiddenIds.current));
+        if (fresh || unreadWhileHidden.current) {
+          unreadWhileHidden.current = false;
+          void markReadAction(conversationId);
+        }
       } catch {
         // Offline for a moment: the next poll tries again.
       } finally {
@@ -422,7 +462,7 @@ export function ChatView({
     setLoadingOlder(false);
     if (page.failed) return void toast.error(te("generic"));
     setHasOlder(page.hasOlder);
-    setMessages((list) => mergeMessages(list, page.messages));
+    setMessages((list) => mergeIn(list, page.messages));
     requestAnimationFrame(() => {
       if (box) box.scrollTop = box.scrollHeight - fromBottom;
     });
@@ -1325,6 +1365,7 @@ export function ChatView({
                       }}
                       onHide={() => {
                         setMoreFor(null);
+                        hiddenIds.current.add(m.id);
                         setMessages((list) => list.filter((x) => x.id !== m.id));
                         void hideForMeAction(m.id);
                       }}

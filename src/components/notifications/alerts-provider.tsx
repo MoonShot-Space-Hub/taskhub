@@ -20,10 +20,13 @@ const Ctx = createContext(0);
 export function AlertsProvider({
   meId,
   initialCount,
+  chatUnread = 0,
   children,
 }: {
   meId: string;
   initialCount: number;
+  /** Unread chat messages: they are not bell items, but belong on the app icon too. */
+  chatUnread?: number;
   children: ReactNode;
 }) {
   const t = useTranslations("alerts");
@@ -50,9 +53,10 @@ export function AlertsProvider({
       setAppBadge?: (n: number) => Promise<void>;
       clearAppBadge?: () => Promise<void>;
     };
-    if (count > 0) nav.setAppBadge?.(count).catch(() => {});
+    const total = count + chatUnread;
+    if (total > 0) nav.setAppBadge?.(total).catch(() => {});
     else nav.clearAppBadge?.().catch(() => {});
-  }, [count]);
+  }, [count, chatUnread]);
 
   useEffect(() => {
     const supabase = createBrowserSupabase();

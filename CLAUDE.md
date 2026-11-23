@@ -116,6 +116,14 @@
 - **Version 2.18** (no DB change): open chat polls `loadLatestMessagesAction` (newest 30) every 1 s (owner, 2026-11-17)
   when visible + on visibilitychange / online (`CHAT_POLL_MS`, chat-view.tsx; `hasNewFromOthers` →
   markRead); `PollRefresh` is 15 s on `/messages*`, 45 s elsewhere.
+- **Version 2.19** (branch `v2.19-given-tasks-speed`, migration 4900 = indexes only): Tasks views
+  For me (`ownerId = me`) / I gave (`isGivenBy`, numbers from `givenSummary` in
+  src/lib/tasks/model.ts) / My team / All. Add task → Project work → "+ New project"
+  (`newProjectTeamsAction` = teams with `canEdit` from `projectTeamChoices`; saves the project,
+  then its first main task). Chat: `dropEchoedTemps` (src/lib/chat-merge.ts) removes the
+  "tmp-…" copy when my message comes back; `hiddenIds` keeps "Delete for me" hidden; background
+  tabs mark read only when visible. App badge = bell + chat unread (`AlertsProvider chatUnread`);
+  sw.js never clears it on a push.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

@@ -78,6 +78,20 @@ export function matchesShow(t: TaskRow, show: ShowFilter, today: string): boolea
   }
 }
 
+/** A task this person gave to someone else (owner, 2026-11-23: "see if my friend did it"). */
+export const isGivenBy = (t: Pick<TaskRow, "ownerId" | "createdById">, giverId: string) =>
+  t.createdById === giverId && t.ownerId !== giverId;
+
+/** Numbers on top of "I gave": how many are open, late, blocked and finished. */
+export function givenSummary(tasks: TaskRow[], today: string) {
+  return {
+    open: tasks.filter((t) => matchesShow(t, "open", today)).length,
+    overdue: tasks.filter((t) => matchesShow(t, "overdue", today)).length,
+    blocked: tasks.filter((t) => matchesShow(t, "blocked", today)).length,
+    done: tasks.filter((t) => matchesShow(t, "finished", today)).length,
+  };
+}
+
 export const GROUPS = ["overdue", "today", "blocked", "week", "later", "finished"] as const;
 export type Group = (typeof GROUPS)[number];
 

@@ -53,7 +53,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <AlertsProvider meId={me.id} initialCount={bell}>
+    <AlertsProvider meId={me.id} initialCount={bell} chatUnread={unread}>
       <PresenceProvider meId={me.id}>
         <WorkCalendarProvider calendar={calendar}>
           <TaskSheetProvider
