@@ -297,9 +297,10 @@ export function NewTaskSheet({
             }}
           />
         )}
-        <Field label={t("what")} hint={t("whatHint")}>
+        <Field label={t("what")}>
           <Input
             autoFocus
+            required
             maxLength={300}
             value={title}
             onChange={(e) => setTitle(e.target.value)}

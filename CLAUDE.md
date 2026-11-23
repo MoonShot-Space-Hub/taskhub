@@ -124,6 +124,8 @@
   "tmp-…" copy when my message comes back; `hiddenIds` keeps "Delete for me" hidden; background
   tabs mark read only when visible. App badge = bell + chat unread (`AlertsProvider chatUnread`);
   sw.js never clears it on a push.
+- **Version 2.19.1** (no DB change): task name required again (`newTaskInput`, `projectTaskInput`,
+  `subTaskInput` → `titleRequired`); `autoTaskTitle` removed; task cards always show the owner's name.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
@@ -258,9 +260,10 @@ One place: `src/lib/permissions.ts`, mirrored by Row Level Security.
 
 1. Only five big bottom buttons (owner changed 2026-10-17, was four): **Home · Tasks · Messages ·
    Notes · Me**. Notes holds My Notes, the recorder and Reminders (routine).
-2. Creating a task = 3 fields: **What · Who · By when** (owner, 2026-11-13: What is optional — empty →
-   "Task for <name> – <date>", `autoTaskTitle`) (chips Today / Tomorrow / In a week + date
-   picker). Priority optional, default Medium.
+2. Creating a task = 3 fields: **What · Who · By when** — all required (owner, 2026-11-23: What
+   is required again; the card title is the work and the person's name is at the bottom; the
+   2026-11-13 "Task for <name> – <date>" auto title was removed) (chips Today / Tomorrow / In a
+   week + date picker). Priority optional, default Medium.
 3. Nothing is ever deleted: no delete buttons, endpoints or SQL for tasks, people, messages,
    comments, history, files, notifications. Tasks "Cancelled", people "switched off", files
    "archived". Enforce with database triggers. **Only exception (owner, 2026-10-21):** the

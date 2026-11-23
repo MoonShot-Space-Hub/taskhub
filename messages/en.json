@@ -495,7 +495,7 @@
   },
   "taskNew": {
     "title": "New task",
-    "what": "What needs to be done? (optional)",
+    "what": "What needs to be done?",
     "whatPlaceholder": "e.g. Reel script for the Diwali offer",
     "who": "Who will do it?",
     "me": "Me",
@@ -533,8 +533,7 @@
     "newProjectTeam": "Team of the project",
     "newProjectNameNeeded": "Please write a name for the new project.",
     "newProjectHint": "A new project is made, and this task becomes its first main task. Add more in Projects later.",
-    "createdNewProject": "Project made and task added",
-    "whatHint": "Leave empty and it will be called \"Task for <name> – <date>\". You can rename it later."
+    "createdNewProject": "Project made and task added"
   },
   "taskSheet": {
     "loading": "Loading the task…",
@@ -2198,7 +2197,7 @@
         "what": "A task needs only three things: What, Who and By when.",
         "steps": [
           "Tap “Add task” (Home, or the + on Tasks). On a computer, Alt + T also works.",
-          "What needs to be done? Write it in a few words, e.g. “Reel script for the Diwali offer” (What is optional — empty gives \"Task for <name> – <date>\").",
+          "What needs to be done? Write it in a few words, e.g. “Reel script for the Diwali offer” — the task name shows on the card, so write the work itself.",
           "Who will do it? Pick “Me” or a person. You can only pick people you are allowed to give tasks to.",
           "By when? Tap Today, Tomorrow or In a week, or pick a date. Tomorrow and In a week skip weekends and holidays.",
           "Optional: Priority (Medium if you skip it), More details, a Start date and Repeat (every day, week or month).",
