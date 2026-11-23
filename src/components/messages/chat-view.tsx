@@ -34,7 +34,6 @@ import {
   sendMessageAction,
   toggleReactionAction,
   toggleStarAction,
-  loadLatestMessagesAction,
   loadOlderMessagesAction,
 } from "@/app/(app)/messages/actions";
 import { ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
@@ -50,7 +49,13 @@ import {
   pickRecordingType,
   recordingExt,
 } from "@/lib/chat-files";
-import { dropEchoedTemps, hasNewFromOthers, mergeMessages, sortMessages } from "@/lib/chat-merge";
+import {
+  dropEchoedTemps,
+  hasGap,
+  hasNewFromOthers,
+  mergeMessages,
+  sortMessages,
+} from "@/lib/chat-merge";
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
@@ -123,6 +128,10 @@ const asDeleted = (m: ChatMessage): ChatMessage => ({
 const MAX_OUTBOX = 10;
 /** An open chat fetches its newest messages this often (next to live updates). */
 const CHAT_POLL_MS = 1_000;
+/** Messages the check for new ones brings (/api/chats/<id>/latest). */
+const LATEST_PAGE = 30;
+/** Redraw the chat list / unread badge after "read" at most this often. */
+const LIST_REFRESH_MS = 15_000;
 
 /** Files on the clipboard or in a drop; pasted screenshots get a readable name. */
 function filesFrom(data: DataTransfer | null): File[] {
@@ -143,11 +152,6 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const fileUrl = (f: ChatFile, download = false) =>
   `/api/files/${f.id}${download ? "?download=1" : ""}`;
 
-/**
- * One chat, WhatsApp style: green bubbles for mine, time and ✓ / ✓✓ inside the bubble
- * (blue when everyone has read it), photos / PDFs / voice notes, online / last seen /
- * typing… Messages, reactions and read ticks arrive live (Supabase Realtime + RLS).
- */
 /** Server copy merged in: my own echoes replace their sending copy; hidden stay hidden. */
 function mergeServerCopy(
   list: ChatMessage[],
@@ -160,6 +164,22 @@ function mergeServerCopy(
   );
 }
 
+/**
+ * Marks the open chat read. Redrawing the chat list and unread badge is heavy, so it is
+ * asked for at most every LIST_REFRESH_MS (busy groups used to redraw on every message).
+ */
+function markReadNow(conversationId: string, lastListRefresh: { current: number }) {
+  const now = Date.now();
+  const refreshList = now - lastListRefresh.current >= LIST_REFRESH_MS;
+  if (refreshList) lastListRefresh.current = now;
+  void markReadAction(conversationId, refreshList);
+}
+
+/**
+ * One chat, WhatsApp style: green bubbles for mine, time and ✓ / ✓✓ inside the bubble
+ * (blue when everyone has read it), photos / PDFs / voice notes, online / last seen /
+ * typing… Messages, reactions and read ticks arrive live (Supabase Realtime + RLS).
+ */
 export function ChatView({
   conversationId,
   kind,
@@ -185,6 +205,8 @@ export function ChatView({
   const [messages, setMessages] = useState(initialMessages);
   /** "Delete for me" on this screen: a fetch that started before must not bring it back. */
   const hiddenIds = useRef(new Set<string>());
+  /** When the chat list / unread badge was last redrawn after "read" (see markReadNow). */
+  const lastListRefresh = useRef(0);
   /** Server copy merged in (see mergeServerCopy). */
   const mergeIn = (list: ChatMessage[], incoming: ChatMessage[]) =>
     mergeServerCopy(list, incoming, meId, hiddenIds.current);
@@ -299,7 +321,8 @@ export function ChatView({
             );
           }
           if (m.sender_id !== meId) {
-            if (document.visibilityState === "visible") void markReadAction(conversationId);
+            if (document.visibilityState === "visible")
+              markReadNow(conversationId, lastListRefresh);
             else unreadWhileHidden.current = true;
           }
         },
@@ -420,13 +443,34 @@ export function ChatView({
       if (busy || document.visibilityState !== "visible") return;
       busy = true;
       try {
-        const page = await loadLatestMessagesAction(conversationId);
+        // A plain GET: it never makes Send, reactions or "read" wait behind it.
+        const res = await fetch(`/api/chats/${conversationId}/latest`, { cache: "no-store" });
+        if (!res.ok || res.redirected) return;
+        const page = (await res.json()) as {
+          messages: ChatMessage[];
+          hasOlder: boolean;
+          failed: boolean;
+        };
         if (page.failed) return;
         const fresh = hasNewFromOthers(messagesRef.current, page.messages, meId);
-        setMessages((list) => mergeServerCopy(list, page.messages, meId, hiddenIds.current));
+        if (hasGap(messagesRef.current, page.messages, LATEST_PAGE)) {
+          // Away for long: show the newest page (+ anything still sending); "Load earlier"
+          // fills in the rest instead of a hole in the middle.
+          setMessages((list) =>
+            mergeServerCopy(
+              list.filter((m) => m.id.startsWith("tmp-")),
+              page.messages,
+              meId,
+              hiddenIds.current,
+            ),
+          );
+          setHasOlder(true);
+        } else {
+          setMessages((list) => mergeServerCopy(list, page.messages, meId, hiddenIds.current));
+        }
         if (fresh || unreadWhileHidden.current) {
           unreadWhileHidden.current = false;
-          void markReadAction(conversationId);
+          markReadNow(conversationId, lastListRefresh);
         }
       } catch {
         // Offline for a moment: the next poll tries again.

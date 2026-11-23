@@ -69,9 +69,13 @@ export async function toggleReactionAction(messageId: string, emoji: string) {
   return toggleReaction(await getCurrentEmployee(), messageId, emoji);
 }
 
-export async function markReadAction(conversationId: string) {
+/**
+ * Marks a chat read. refreshList: also redraw the chat list and unread badge (heavy: the
+ * open chat asks for it at most every 15 s, not for every incoming message).
+ */
+export async function markReadAction(conversationId: string, refreshList = true) {
   await markRead(await getCurrentEmployee(), conversationId);
-  revalidatePath("/messages", "layout");
+  if (refreshList) revalidatePath("/messages", "layout");
 }
 
 export async function createGroupAction(title: string, memberIds: string[]) {
@@ -230,18 +234,7 @@ export async function myChatsAction() {
   }));
 }
 
-/**
- * Polling (owner, 2026-11-17): the newest messages of an open chat, fetched every few
- * seconds next to live updates so nothing is missed if the live link drops (RLS decides).
- */
-export async function loadLatestMessagesAction(conversationId: string) {
-  await getCurrentEmployee();
-  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) {
-    return { messages: [], hasOlder: false, failed: true };
-  }
-  return loadMessagesPage(conversationId, null, LATEST_PAGE);
-}
-const LATEST_PAGE = 30;
+// The open chat's check for new messages is a plain GET: /api/chats/<id>/latest.
 
 /** "Load earlier messages": the page before the oldest one on screen (RLS decides). */
 export async function loadOlderMessagesAction(conversationId: string, before: string) {

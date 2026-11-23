@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { dropEchoedTemps, hasNewFromOthers, mergeMessages, sortMessages } from "./chat-merge";
+import {
+  dropEchoedTemps,
+  hasGap,
+  hasNewFromOthers,
+  mergeMessages,
+  sortMessages,
+} from "./chat-merge";
 
 const m = (id: string, createdAt: string, body = id) => ({ id, createdAt, body });
 
@@ -54,5 +60,20 @@ describe("dropEchoedTemps", () => {
     const screen = [msg("r0", "ok"), msg("tmp-1", "ok")];
     expect(dropEchoedTemps(screen, [msg("r0", "ok")], "me")).toBe(screen);
     expect(dropEchoedTemps(screen, [msg("x", "ok", "p2")], "me")).toBe(screen);
+  });
+});
+
+describe("hasGap", () => {
+  const at = (id: string, minute: number) => ({
+    id,
+    createdAt: `2026-11-23T10:${String(minute).padStart(2, "0")}:00Z`,
+  });
+  it("a full page after the newest on screen, sharing nothing, is a gap", () => {
+    expect(hasGap([at("a", 1)], [at("x", 5), at("y", 6)], 2)).toBe(true);
+  });
+  it("no gap when the page overlaps, is not full, or the screen is empty", () => {
+    expect(hasGap([at("a", 1)], [at("a", 1), at("y", 6)], 2)).toBe(false);
+    expect(hasGap([at("a", 1)], [at("y", 6)], 2)).toBe(false);
+    expect(hasGap([at("tmp-1", 1)], [at("x", 5), at("y", 6)], 2)).toBe(false);
   });
 });

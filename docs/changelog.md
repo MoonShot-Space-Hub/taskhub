@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.22 — Faster, more exact chat (2026-11-23)
+
+- Sending a message, a reaction or "read" no longer waits behind the open chat's
+  every-second check for new messages.
+- Reading messages in a busy group no longer reloads the whole chat list every time (at most
+  every 15 seconds).
+- Unread numbers no longer count deleted messages or messages you hid with "Delete for me".
+- Coming back after a long time: the chat shows the newest messages and "Load earlier
+  messages" instead of silently skipping some in the middle.
+
 ## Version 2.21 — Trainings people can follow and finish (2026-11-23)
 
 - Every training uses one simple template: **What problem does this solve?** · **What you need** ·
