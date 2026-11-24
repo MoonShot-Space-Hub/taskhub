@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.24 — Simpler Home (2026-11-24)
+
+- Home no longer pushes "How to use MV Connect", Analytics and Team trackers at you as quick-link
+  cards — it's just your numbers, "My work today", and (if your team has one) SOPs.
+- Analytics and Team trackers moved to the Me screen, right where Trainings and Tools already are,
+  so they're still one tap away on a phone.
+
 ## Version 2.23 — Small fixes (2026-11-23)
 
 - The open chat's check for new messages is lighter (fewer trips to the database).

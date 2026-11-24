@@ -304,6 +304,10 @@
     "saved": "Saved",
     "tools": "Tools & Credentials",
     "toolsHint": "All company tools, accounts and logins",
+    "trackers": "Team trackers",
+    "trackersHint": "Content, sales leads, student support",
+    "analytics": "Analytics",
+    "analyticsHint": "How work is going: done, on time, late",
     "searchMembers": "Search name, email or department",
     "noMembers": "Nobody matches",
     "sops": "SOPs",
@@ -697,13 +701,7 @@
     "toolRequestsGo": "Answer",
     "sopsTitle": "SOPs",
     "sopsHint": "How we do things, by department",
-    "trackersTitle": "Team trackers",
-    "trackersHint": "Content, sales leads, student support",
-    "analyticsTitle": "Analytics",
-    "analyticsHint": "How work is going: done, on time, late",
-    "askAssistant": "Ask assistant",
-    "guideTitle": "How to use MV Connect",
-    "guideHint": "New here? Short steps for everything"
+    "askAssistant": "Ask assistant"
   },
   "alerts": {
     "title": "Inbox",
@@ -2389,7 +2387,7 @@
         "title": "Team trackers",
         "what": "Your team's pipeline from start to finish, e.g. content, sales leads, student support.",
         "steps": [
-          "Home → Trackers (or Trackers in the left menu). Open your team's tracker.",
+          "Me → Trackers (or Trackers in the left menu). Open your team's tracker.",
           "Board: each column is a stage. Drag a card to the next column as work moves.",
           "“New …” or “Add here” adds an item. Fill the boxes and pick who and by when.",
           "Table shows everything in rows. Mine / Everyone and Search narrow it.",
@@ -2488,7 +2486,7 @@
         "steps": [
           "Home shows all teams in rows: open, late, blocked, done this week and on time.",
           "Tap any number to open the matching task list.",
-          "Analytics (Home → Analytics) shows done per week, on time, late tasks, teams and workload.",
+          "Analytics (Me → Analytics) shows done per week, on time, late tasks, teams and workload.",
           "Calendar → “Whose calendar” lets Admins and the Super Admin look at one person's calendar.",
           "Only leaders can post in “All staff – announcements”."
         ]

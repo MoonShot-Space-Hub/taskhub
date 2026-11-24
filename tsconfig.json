@@ -33,5 +33,12 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "wp-ai-lead-generation",
+    "leaddesk",
+    "leaddesk-short",
+    "mv-explainer",
+    ".claude/worktrees"
+  ]
 }

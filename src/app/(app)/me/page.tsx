@@ -1,10 +1,12 @@
 import {
+  BarChart3,
   Bot,
   CalendarDays,
   ChartNoAxesColumn,
   GraduationCap,
   ChevronRight,
   HelpCircle,
+  KanbanSquare,
   KeyRound,
   LogOut,
   Shield,
@@ -110,6 +112,18 @@ export default async function MePage() {
               icon={<GraduationCap />}
               title={t("trainings")}
               hint={t("trainingsHint")}
+            />
+            <MenuLink
+              href="/trackers"
+              icon={<KanbanSquare />}
+              title={t("trackers")}
+              hint={t("trackersHint")}
+            />
+            <MenuLink
+              href="/analytics"
+              icon={<BarChart3 />}
+              title={t("analytics")}
+              hint={t("analyticsHint")}
             />
             <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
             <MenuLink

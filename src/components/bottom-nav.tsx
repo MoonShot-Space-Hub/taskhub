@@ -54,6 +54,8 @@ function useActiveTab() {
             pathname.startsWith("/guide") ||
             pathname.startsWith("/reports") ||
             pathname.startsWith("/trainings") ||
+            pathname.startsWith("/trackers") ||
+            pathname.startsWith("/analytics") ||
             pathname.startsWith("/assistant"))) ||
         (key === "tasks" && pathname.startsWith("/meetings"));
 }
