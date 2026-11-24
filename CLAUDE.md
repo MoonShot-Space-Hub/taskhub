@@ -150,6 +150,11 @@
   messages read together (2 trips); `MY_CHANGE_WINS_MS` / `noteMyChange` keep my star, reaction,
   edit or delete for 3 s against older fetched copies; `storage_usage()` kind `trainings`;
   `TaskRow.needsName` (old auto name outside a project) → "Add a name" chip on the card.
+- **Version 2.24** (branch `v2.24-simpler-home`, no DB change): Home drops its "How to use
+  MV Connect" / Analytics / Team trackers quick-link cards (SOPs stays); Analytics and Team
+  trackers moved to the Me screen (`src/app/(app)/me/page.tsx`) next to Trainings/Tools, so
+  phones keep one-tap access. First of the owner's 2026-11-24 nine-item request list; build
+  order agreed: 3 → 1 → 8 → 4 → 7 → 9 → 6 → 5 → 2.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
