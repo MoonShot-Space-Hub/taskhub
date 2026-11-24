@@ -158,10 +158,19 @@ function mergeServerCopy(
   incoming: ChatMessage[],
   meId: string,
   hidden: Set<string>,
+  /** Messages I just changed (star, reaction, edit, delete): keep my copy for now. */
+  keep: Set<string> = new Set(),
 ): ChatMessage[] {
-  return mergeMessages(dropEchoedTemps(list, incoming, meId), incoming).filter(
-    (m) => !hidden.has(m.id),
-  );
+  const fresh = keep.size ? incoming.filter((m) => !keep.has(m.id)) : incoming;
+  return mergeMessages(dropEchoedTemps(list, fresh, meId), fresh).filter((m) => !hidden.has(m.id));
+}
+
+/** How long my own change wins over a copy fetched before the server saved it. */
+const MY_CHANGE_WINS_MS = 3_000;
+
+/** Notes that I just changed a message here (called from taps, never while drawing). */
+function noteMyChange(changes: Map<string, number>, id: string) {
+  changes.set(id, Date.now());
 }
 
 /**
@@ -207,6 +216,8 @@ export function ChatView({
   const hiddenIds = useRef(new Set<string>());
   /** When the chat list / unread badge was last redrawn after "read" (see markReadNow). */
   const lastListRefresh = useRef(0);
+  /** Message id → when I last changed it here (so an older fetched copy can't undo it). */
+  const myChanges = useRef(new Map<string, number>());
   /** Server copy merged in (see mergeServerCopy). */
   const mergeIn = (list: ChatMessage[], incoming: ChatMessage[]) =>
     mergeServerCopy(list, incoming, meId, hiddenIds.current);
@@ -444,6 +455,7 @@ export function ChatView({
       busy = true;
       try {
         // A plain GET: it never makes Send, reactions or "read" wait behind it.
+        const started = Date.now();
         const res = await fetch(`/api/chats/${conversationId}/latest`, { cache: "no-store" });
         if (!res.ok || res.redirected) return;
         const page = (await res.json()) as {
@@ -452,6 +464,14 @@ export function ChatView({
           failed: boolean;
         };
         if (page.failed) return;
+        // A star / reaction / edit / delete I made while this was on its way (or that the
+        // server may not have saved yet) stays as I see it — no flicker back.
+        const now = Date.now();
+        const keep = new Set<string>();
+        for (const [id, at] of myChanges.current) {
+          if (at > started || now - at < MY_CHANGE_WINS_MS) keep.add(id);
+          else myChanges.current.delete(id);
+        }
         const fresh = hasNewFromOthers(messagesRef.current, page.messages, meId);
         if (hasGap(messagesRef.current, page.messages, LATEST_PAGE)) {
           // Away for long: show the newest page (+ anything still sending); "Load earlier"
@@ -466,7 +486,9 @@ export function ChatView({
           );
           setHasOlder(true);
         } else {
-          setMessages((list) => mergeServerCopy(list, page.messages, meId, hiddenIds.current));
+          setMessages((list) =>
+            mergeServerCopy(list, page.messages, meId, hiddenIds.current, keep),
+          );
         }
         if (fresh || unreadWhileHidden.current) {
           unreadWhileHidden.current = false;
@@ -645,6 +667,7 @@ export function ChatView({
       const target = editing;
       setEditing(null);
       setText("");
+      noteMyChange(myChanges.current, target.id);
       setMessages((list) =>
         list.map((m) => (m.id === target.id ? { ...m, body, edited: true } : m)),
       );
@@ -858,6 +881,7 @@ export function ChatView({
   function react(message: ChatMessage, emoji: string) {
     setReactFor(null);
     const mine = message.reactions.find((r) => r.emoji === emoji)?.by.includes(meId) ?? false;
+    noteMyChange(myChanges.current, message.id);
     setMessages((list) =>
       list.map((m) =>
         m.id === message.id
@@ -1384,6 +1408,7 @@ export function ChatView({
                       }}
                       onStar={() => {
                         setMoreFor(null);
+                        noteMyChange(myChanges.current, m.id);
                         setMessages((list) =>
                           list.map((x) => (x.id === m.id ? { ...x, starred: !x.starred } : x)),
                         );
@@ -1418,6 +1443,7 @@ export function ChatView({
                           ? () => {
                               setMoreFor(null);
                               const before = m;
+                              noteMyChange(myChanges.current, m.id);
                               setMessages((list) =>
                                 list.map((x) => (x.id === m.id ? asDeleted(x) : x)),
                               );

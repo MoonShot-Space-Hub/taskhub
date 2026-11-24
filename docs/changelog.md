@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.23 — Small fixes (2026-11-23)
+
+- The open chat's check for new messages is lighter (fewer trips to the database).
+- A star, reaction, edit or "Delete for everyone" no longer jumps back for a moment.
+- Admin → Storage shows training PDFs and pictures on their own line.
+- Tasks still called "Task for <name> – <date>" (not in a project) show **Add a name**, so
+  someone renames them.
+
 ## Version 2.22 — Faster, more exact chat (2026-11-23)
 
 - Sending a message, a reaction or "read" no longer waits behind the open chat's

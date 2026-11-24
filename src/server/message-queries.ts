@@ -1,6 +1,5 @@
 import "server-only";
 import { cache } from "react";
-import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 
 /** Chat reads go through the signed-in person's session (Row Level Security). */
@@ -124,13 +123,12 @@ export async function loadMessagesPage(
   pageSize: number = MESSAGE_PAGE,
 ): Promise<{ messages: ChatMessage[]; hasOlder: boolean; failed: boolean }> {
   const supabase = await createSessionClient();
-  const me = await getCurrentEmployee();
-  const { data: mine } = await supabase
-    .from("conversation_members")
-    .select("cleared_at")
-    .eq("conversation_id", conversationId)
-    .eq("employee_id", me.id)
-    .maybeSingle<{ cleared_at: string | null }>();
+  // Runs every second for an open chat, so it is kept to two trips to the database:
+  // the signed token is checked locally (no employee lookup), then "my membership" and
+  // the messages are read at the same time, then reactions / edits / stars / hidden.
+  const { data: auth } = await supabase.auth.getClaims();
+  const userId = auth?.claims?.sub;
+  if (!userId) return { messages: [], hasOlder: false, failed: true };
   let query = supabase
     .from("messages")
     .select(
@@ -140,14 +138,25 @@ export async function loadMessagesPage(
     .order("created_at", { ascending: false })
     .limit(pageSize + 1);
   if (before) query = query.lt("created_at", before);
-  if (mine?.cleared_at) query = query.gt("created_at", mine.cleared_at);
-  const { data, error } = await query;
+  const [{ data: mine }, { data, error }] = await Promise.all([
+    supabase
+      .from("conversation_members")
+      .select("cleared_at, employee:employees!inner(auth_user_id)")
+      .eq("conversation_id", conversationId)
+      .eq("employee.auth_user_id", userId)
+      .maybeSingle<{ cleared_at: string | null }>(),
+    query,
+  ]);
   if (error) {
     console.error("Could not load messages:", error.message);
     return { messages: [], hasOlder: false, failed: true };
   }
-  const rows = (data ?? []) as unknown as DbMessageRow[];
-  const hasOlder = rows.length > pageSize;
+  // "Delete chat": messages from before cleared_at are not shown to me (and are not
+  // "older messages" either).
+  const cleared = mine?.cleared_at ?? null;
+  const all = (data ?? []) as unknown as DbMessageRow[];
+  const rows = cleared ? all.filter((m) => m.created_at > cleared) : all;
+  const hasOlder = all.length > pageSize && rows.length === all.length;
   const page = rows.slice(0, pageSize);
 
   const ids = page.map((m) => m.id);

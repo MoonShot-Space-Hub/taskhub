@@ -480,7 +480,8 @@
       "priority": "Priority",
       "status": "Status",
       "updated": "Last update"
-    }
+    },
+    "addName": "Add a name"
   },
   "priority": {
     "low": "Low",
@@ -1844,7 +1845,7 @@
   },
   "storage": {
     "title": "Storage",
-    "intro": "Space used by chat photos / voice / files, notes and recordings, and SOP PDFs.",
+    "intro": "Space used by chat photos / voice / files, notes and recordings, SOP PDFs and trainings.",
     "ofLimit": "of {limit}",
     "summary": "{percent}% used · {files, plural, one {# file} other {# files}}",
     "limitLabel": "Plan size (GB)",
@@ -1856,7 +1857,8 @@
     "kinds": {
       "chat": "Chat files",
       "notes": "Notes & recordings",
-      "sops": "SOP PDFs"
+      "sops": "SOP PDFs",
+      "trainings": "Trainings (PDFs and pictures)"
     },
     "files": "{count, plural, one {# file} other {# files}}",
     "split": "chat {chat} · notes {notes}",

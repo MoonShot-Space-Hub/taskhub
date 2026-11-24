@@ -146,6 +146,10 @@
   `markReadAction(id, refreshList)` redraws the list / badge at most every 15 s from the open
   chat (`markReadNow`); `hasGap` (chat-merge.ts) shows the newest page + "Load earlier" after a
   long time away; `my_conversations().unread` skips deleted and "Delete for me" messages.
+- **Version 2.23** (migration 5300): `loadMessagesPage` = token checked locally + membership and
+  messages read together (2 trips); `MY_CHANGE_WINS_MS` / `noteMyChange` keep my star, reaction,
+  edit or delete for 3 s against older fetched copies; `storage_usage()` kind `trainings`;
+  `TaskRow.needsName` (old auto name outside a project) → "Add a name" chip on the card.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

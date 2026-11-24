@@ -40,6 +40,8 @@ export type TaskRow = {
   repeat: Repeat;
   /** Start date (project sub tasks; optional for other tasks). */
   startDate?: string | null;
+  /** An old automatic name ("Task for Priya – 20 Nov") outside a project: ask for a name. */
+  needsName?: boolean;
   /** Labels on the task (only filled where a screen shows them). */
   labelIds?: string[];
 };
