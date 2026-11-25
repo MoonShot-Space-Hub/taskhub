@@ -11,6 +11,12 @@ Plain-words list of what changed in each version. Newest first.
   that request is approved, declined or taken back, since they may no longer be able to open
   Tools themselves.
 
+## Version 2.26 — Fewer side-menu buttons (2026-11-25)
+
+- The side menu (computer) and the Me screen (phone) no longer show **Team trackers** to
+  someone with no tracker they're allowed to use, or **Automations** to someone who can't set
+  up a rule for any team. Everything else in the menu stays the same for everyone.
+
 ## Version 2.25 — Simpler Manager and Admin dashboards (2026-11-24)
 
 - Devang's (Manager) and Vishal/Meghana's (Admin) Home now shows just two things: all teams'

@@ -160,6 +160,14 @@
   "Workload by person" (`isManagementSimple` in `src/app/(app)/page.tsx`) — the this-week
   KPI strip (`OwnerKpis`), "Top risks" and the routine-by-team table are Super Admin only
   now. HR Admin's dashboard is unchanged. Item 1 of the owner's 2026-11-24 list.
+- **Version 2.26** (branch `v2.24-fewer-side-buttons`, no DB change): the side menu (and the
+  matching links on the Me screen) leave out Trackers for someone with no tracker they may
+  use, and Automations for someone who cannot set up a rule for any team
+  (`sideGroups()` in `src/components/bottom-nav.tsx`, `showTrackers`/`showAutomations` computed
+  in `layout.tsx` and in `me/page.tsx`). Every other side-menu link (including Guide) stays for
+  everyone, since each of those pages always has something useful to show (a chat, an
+  "ask for access" form, or an empty state with an action). Item 8 of the owner's
+  2026-11-24 list.
 - **Version 2.27** (branch `v2.24-tools-hide-from-employees`, no DB change): Tools &
   Credentials (`/tools`) is for keepers, HR Admins and HODs now — `canSeeToolsList`
   (`src/lib/permissions.ts`), guarded by `src/app/(app)/tools/layout.tsx` (`notFound()`
