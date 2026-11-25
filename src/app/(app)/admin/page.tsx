@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FileUp,
   HardDrive,
+  KeyRound,
   Megaphone,
   Users,
 } from "lucide-react";
@@ -27,6 +28,12 @@ export default async function AdminPage() {
     // AI access and space usage: Super Admin only.
     ...((await getCurrentEmployee()).accessLevel === "SUPER_ADMIN"
       ? [
+          {
+            href: "/admin/access",
+            icon: <KeyRound />,
+            title: t("access"),
+            hint: t("accessHint"),
+          },
           { href: "/admin/usage", icon: <Activity />, title: t("usage"), hint: t("usageHint") },
           { href: "/admin/ai", icon: <Bot />, title: t("ai"), hint: t("aiHint") },
           {

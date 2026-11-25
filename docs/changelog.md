@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.31 — Access & grants for the Super Admin (2026-11-25)
+
+- New Admin → "Access & grants" screen (Super Admin only): everyone's access level, AI
+  access and tool access in one place. It's additive — Admin → Members, Tools and AI
+  access work exactly as before; this just puts them together so Harsh doesn't need to
+  jump between three screens to see or change what one person can do.
+
 ## Version 2.30 — Archive a group; HR Admins rename groups too (2026-11-25)
 
 - Manager, Admin (Founder) and Super Admin can now archive a custom group, in the group's
