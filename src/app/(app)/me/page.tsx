@@ -34,6 +34,7 @@ import { vapidPublicKey } from "@/lib/push";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
+import { loadMyAiAccess } from "@/server/ai-access";
 import { loadDirectory } from "@/server/directory";
 import { loadToolsTeamId } from "@/server/tool-queries";
 import { loadMyTrackers } from "@/server/trackers";
@@ -47,20 +48,27 @@ export default async function MePage() {
   const t = await getTranslations("me");
   const tl = await getTranslations("levels");
   const supabase = await createSessionClient();
-  const [{ teams, people }, myTrackers, toolsTeamId, approver] = await Promise.all([
+  const [{ teams, people }, myTrackers, toolsTeamId, approver, aiAccess] = await Promise.all([
     loadDirectory(),
     loadMyTrackers(me.id),
     loadToolsTeamId(),
     supabase.rpc("approver_for", { p_employee: me.id }),
+    loadMyAiAccess(me),
   ]);
   const approverId = approver.data as string | null;
   const approverPerson = people.find((p) => p.id === approverId);
   const savedTheme = (await cookies()).get(THEME_COOKIE)?.value;
   // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
   // to do there, and Tools & Credentials for a plain Employee (owner, 2026-11-24).
+  // Employee and HOD also lose Analytics, and Assistant / AI reports unless they were
+  // personally granted that (owner, 2026-11-25).
   const showTrackers = myTrackers.length > 0;
   const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
   const showTools = canSeeToolsList(me, toolsTeamId);
+  const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
+  const showAnalytics = !isEmployeeOrHod;
+  const showAssistant = !isEmployeeOrHod || aiAccess.ai;
+  const showAiReports = !isEmployeeOrHod || aiAccess.reports;
 
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "";
   const extraTeams = me.teamIds.filter((id) => id !== me.mainTeamId).map(teamName);
@@ -160,18 +168,22 @@ export default async function MePage() {
               title={t("workCalendar")}
               hint={t("workCalendarHint")}
             />
-            <MenuLink
-              href="/assistant"
-              icon={<Bot />}
-              title={t("assistant")}
-              hint={t("assistantHint")}
-            />
-            <MenuLink
-              href="/reports"
-              icon={<ChartNoAxesColumn />}
-              title={t("aiReports")}
-              hint={t("aiReportsHint")}
-            />
+            {showAssistant && (
+              <MenuLink
+                href="/assistant"
+                icon={<Bot />}
+                title={t("assistant")}
+                hint={t("assistantHint")}
+              />
+            )}
+            {showAiReports && (
+              <MenuLink
+                href="/reports"
+                icon={<ChartNoAxesColumn />}
+                title={t("aiReports")}
+                hint={t("aiReportsHint")}
+              />
+            )}
             <MenuLink
               href="/trainings"
               icon={<GraduationCap />}
@@ -186,12 +198,14 @@ export default async function MePage() {
                 hint={t("trackersHint")}
               />
             )}
-            <MenuLink
-              href="/analytics"
-              icon={<BarChart3 />}
-              title={t("analytics")}
-              hint={t("analyticsHint")}
-            />
+            {showAnalytics && (
+              <MenuLink
+                href="/analytics"
+                icon={<BarChart3 />}
+                title={t("analytics")}
+                hint={t("analyticsHint")}
+              />
+            )}
             {showTools && (
               <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
             )}

@@ -388,6 +388,15 @@
     "cancel": "Cancel",
     "searchPeople": "Search name",
     "nobodyFound": "Nobody matches",
+    "switchTitle": "Switch view",
+    "filterByLevel": "Filter by access level",
+    "level": {
+      "employee": "Employee",
+      "hod": "HOD",
+      "manager": "Manager",
+      "hrAdmin": "HR Admin",
+      "admin": "Admin"
+    },
     "errors": {
       "notAllowed": "Only the Super Admin can switch view",
       "notFound": "Person not found",

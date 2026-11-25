@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.33 — Switch view: shortcuts, filter, fewer side-menu items (2026-11-25)
+
+- "Switch view" is now also a button on Home, and Ctrl + H opens it from anywhere — not
+  only from Admin → Access & grants.
+- The person picker can now be filtered by access level (Employee, HOD, Manager, HR
+  Admin, Admin), as well as by name.
+- The side menu (and Me screen) now also leaves out Analytics for an Employee or HOD,
+  and Assistant / AI reports unless that person was personally granted AI access.
+  Manager, HR Admin, Admin and Super Admin see these exactly as before.
+
 ## Version 2.32 — Super Admin "switch view" (2026-11-25)
 
 - From Admin → Access & grants, the Super Admin can now "Switch view": pick anyone else

@@ -4,6 +4,7 @@ import { canBeSwitchedTo, canSwitchAccount } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
+import type { DirectoryPerson, Team } from "./directory";
 
 /**
  * Super Admin "switch view" (owner, 2026-11-24): act as another active, non-hidden
@@ -89,4 +90,28 @@ export async function endImpersonation(): Promise<ImpersonationResult> {
 function fail(message?: string): ImpersonationResult {
   console.error("Switch view: could not switch:", message);
   return { ok: false, error: "generic" };
+}
+
+export type SwitchCandidate = {
+  id: string;
+  name: string;
+  team: string;
+  accessLevel: CurrentEmployee["accessLevel"];
+  isHod: boolean;
+};
+
+/** Everyone the Super Admin may switch to, for the picker (shared by /admin/access and
+ * the global Ctrl + H dialog). */
+export function switchCandidatesFrom(people: DirectoryPerson[], teams: Team[]): SwitchCandidate[] {
+  const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "—";
+  return people
+    .filter((p) => canBeSwitchedTo(p))
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      team: teamName(p.mainTeamId),
+      accessLevel: p.accessLevel,
+      isHod: p.leadTeamIds.length > 0,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -8,10 +8,12 @@ import { PollRefresh } from "@/components/live/poll-refresh";
 import { PullToRefresh } from "@/components/live/pull-to-refresh";
 import { PresenceProvider } from "@/components/messages/presence-provider";
 import { SearchProvider } from "@/components/search/search-dialog";
+import { SwitchAccountProvider } from "@/components/admin/switch-account-provider";
 import { AlertsProvider } from "@/components/notifications/alerts-provider";
 import { TaskSheetProvider } from "@/components/tasks/task-sheet-provider";
 import { WorkCalendarProvider } from "@/components/work-calendar-provider";
 import { canManageAutomation } from "@/lib/automations";
+import { canSwitchAccount, effectiveLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { SIDENAV_COOKIE, isSideNavCollapsed } from "@/lib/sidenav";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -20,6 +22,7 @@ import { loadMyAiAccess } from "@/server/ai-access";
 import { loadDirectory } from "@/server/directory";
 import { loadUnreadCount } from "@/server/message-queries";
 import { loadBellCount } from "@/server/notification-queries";
+import { switchCandidatesFrom } from "@/server/impersonation";
 import { loadMyTrackers } from "@/server/trackers";
 import { loadWorkCalendar } from "@/server/work-calendar";
 
@@ -45,9 +48,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     loadMyTrackers(me.id),
   ]);
   // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
-  // to do there (owner, 2026-11-24).
+  // to do there (owner, 2026-11-24). Employee and HOD also lose Analytics, and
+  // Assistant / AI reports unless they were personally granted that (owner, 2026-11-25).
   const showTrackers = myTrackers.length > 0;
   const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
+  const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
+  const showAnalytics = !isEmployeeOrHod;
+  const showAssistant = !isEmployeeOrHod || aiAccess.ai;
+  const showAiReports = !isEmployeeOrHod || aiAccess.reports;
+  const switchCandidates = canSwitchAccount(me) ? switchCandidatesFrom(people, teams) : [];
   const names = {
     people: Object.fromEntries(people.map((p) => [p.id, p.name])),
     teams: Object.fromEntries(teams.map((t) => [t.id, t.name])),
@@ -72,34 +81,39 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             aiReady={aiConfigured() && aiAccess.ai}
           >
             <SearchProvider>
-              <div className="flex min-h-dvh">
-                <SideNav
-                  name={me.name}
-                  email={me.email}
-                  unread={unread}
-                  initiallyCollapsed={isSideNavCollapsed(
-                    (await cookies()).get(SIDENAV_COOKIE)?.value,
-                  )}
-                  showTrackers={showTrackers}
-                  showAutomations={showAutomations}
-                />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  {me.actingSuperAdmin && (
-                    <ImpersonationBanner
-                      actingAsName={me.name}
-                      superAdminName={me.actingSuperAdmin.name}
-                    />
-                  )}
-                  <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
-                    {children}
-                  </main>
+              <SwitchAccountProvider enabled={canSwitchAccount(me)} candidates={switchCandidates}>
+                <div className="flex min-h-dvh">
+                  <SideNav
+                    name={me.name}
+                    email={me.email}
+                    unread={unread}
+                    initiallyCollapsed={isSideNavCollapsed(
+                      (await cookies()).get(SIDENAV_COOKIE)?.value,
+                    )}
+                    showTrackers={showTrackers}
+                    showAutomations={showAutomations}
+                    showAnalytics={showAnalytics}
+                    showAssistant={showAssistant}
+                    showAiReports={showAiReports}
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    {me.actingSuperAdmin && (
+                      <ImpersonationBanner
+                        actingAsName={me.name}
+                        superAdminName={me.actingSuperAdmin.name}
+                      />
+                    )}
+                    <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
+                      {children}
+                    </main>
+                  </div>
+                  <BottomNav unread={unread} />
+                  <LiveRefresh meId={me.id} />
+                  <PollRefresh />
+                  <PullToRefresh />
+                  <AppInstallBeacon />
                 </div>
-                <BottomNav unread={unread} />
-                <LiveRefresh meId={me.id} />
-                <PollRefresh />
-                <PullToRefresh />
-                <AppInstallBeacon />
-              </div>
+              </SwitchAccountProvider>
             </SearchProvider>
           </TaskSheetProvider>
         </WorkCalendarProvider>
