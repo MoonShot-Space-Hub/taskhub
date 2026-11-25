@@ -23,12 +23,14 @@ import { PhoneAlerts } from "@/components/notifications/phone-alerts";
 import { ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { canManageAutomation } from "@/lib/automations";
 import { canManagePeople, effectiveLevel } from "@/lib/permissions";
 import { vapidPublicKey } from "@/lib/push";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
 import { loadDirectory } from "@/server/directory";
+import { loadMyTrackers } from "@/server/trackers";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("me"))("title") };
@@ -38,11 +40,19 @@ export default async function MePage() {
   const me = await getCurrentEmployee();
   const t = await getTranslations("me");
   const tl = await getTranslations("levels");
-  const { teams, people } = await loadDirectory();
   const supabase = await createSessionClient();
-  const { data: approverId } = await supabase.rpc("approver_for", { p_employee: me.id });
-  const approver = people.find((p) => p.id === approverId);
+  const [{ teams, people }, myTrackers, approver] = await Promise.all([
+    loadDirectory(),
+    loadMyTrackers(me.id),
+    supabase.rpc("approver_for", { p_employee: me.id }),
+  ]);
+  const approverId = approver.data as string | null;
+  const approverPerson = people.find((p) => p.id === approverId);
   const savedTheme = (await cookies()).get(THEME_COOKIE)?.value;
+  // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
+  // to do there (owner, 2026-11-24).
+  const showTrackers = myTrackers.length > 0;
+  const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
 
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "";
   const extraTeams = me.teamIds.filter((id) => id !== me.mainTeamId).map(teamName);
@@ -53,7 +63,7 @@ export default async function MePage() {
     ...(extraTeams.length > 0
       ? [[t("extraTeams"), extraTeams.join(", ")] as [string, string]]
       : []),
-    [t("approver"), approver?.name ?? t("noApprover")],
+    [t("approver"), approverPerson?.name ?? t("noApprover")],
   ];
 
   return (
@@ -113,12 +123,14 @@ export default async function MePage() {
               title={t("trainings")}
               hint={t("trainingsHint")}
             />
-            <MenuLink
-              href="/trackers"
-              icon={<KanbanSquare />}
-              title={t("trackers")}
-              hint={t("trackersHint")}
-            />
+            {showTrackers && (
+              <MenuLink
+                href="/trackers"
+                icon={<KanbanSquare />}
+                title={t("trackers")}
+                hint={t("trackersHint")}
+              />
+            )}
             <MenuLink
               href="/analytics"
               icon={<BarChart3 />}
@@ -126,12 +138,14 @@ export default async function MePage() {
               hint={t("analyticsHint")}
             />
             <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
-            <MenuLink
-              href="/automations"
-              icon={<Zap />}
-              title={t("automations")}
-              hint={t("automationsHint")}
-            />
+            {showAutomations && (
+              <MenuLink
+                href="/automations"
+                icon={<Zap />}
+                title={t("automations")}
+                hint={t("automationsHint")}
+              />
+            )}
             <MenuLink
               href="/change-password"
               icon={<KeyRound />}
