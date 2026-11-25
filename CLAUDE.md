@@ -274,6 +274,14 @@
   after.** `getCurrentEmployee()` (session.ts) and `signInWithPassword` (actions/
   auth.ts) now `console.error` a real Supabase error instead of treating it the same
   as "not allowed".
+- **Version 2.36.2** (migration 5800, no code change): migration 5700 broke sign-in
+  again — it added `employees.home_access_level` but never granted it to
+  `authenticated` (this project's own rule: **a new column on `employees` or
+  `tool_accounts` must be granted to `authenticated` in its migration** — missed
+  here). Every `getCurrentEmployee()` read lists that column, so Postgres refused
+  the whole row with "permission denied for table employees," indistinguishable
+  from "not on the team list" without the 2.36.1 logging fix, which is what caught
+  it. Fixed with `grant select (home_access_level) on employees to authenticated`.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
