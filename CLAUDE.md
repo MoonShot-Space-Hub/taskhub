@@ -239,6 +239,13 @@
   multi-select, same chip style as the Switch view picker) alongside the name/email
   search, in `src/app/(app)/admin/people/people-manager.tsx` — filters `effectiveLevel(p)`
   against the chosen set before the existing team grouping runs.
+- **Version 2.34.1** (branch `fix-switch-view-password-trap`, no DB change): fixed
+  `(app)/layout.tsx`'s "must change password" redirect, found live in production (owner
+  tried Switch view, it ended within seconds both times) — it fired for whoever
+  `current_employee_id()` resolved to, so switching to view/act as someone who still had
+  a starting password sent the Super Admin to `/change-password` too, a route with no
+  `ImpersonationBanner` and no way back; submitting it would have changed the real
+  person's password. Now gated on `!me.actingSuperAdmin` as well.
 - **Version 2.35** (branch `fix-home-no-own-tasks`, no DB change): Super Admin and
   Management (Manager, Admin/FOUNDER — `noOwnTasks` in `src/app/(app)/page.tsx`) no
   longer see the personal "Due today / Overdue / Done this week" tiles or "My work

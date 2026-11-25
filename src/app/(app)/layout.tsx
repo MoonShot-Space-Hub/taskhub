@@ -33,8 +33,11 @@ import { loadWorkCalendar } from "@/server/work-calendar";
  */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const me = await getCurrentEmployee(); // sends strangers to /sign-in or /not-allowed
-  // People with a starting password must choose their own before using the app.
-  if (me.mustChangePassword) redirect("/change-password");
+  // People with a starting password must choose their own before using the app — but
+  // never while a Super Admin is only switched to view/act as them (owner, 2026-11-25):
+  // that screen has no "Back to Super Admin" banner, and submitting it would change the
+  // real person's password, not the Super Admin's own.
+  if (me.mustChangePassword && !me.actingSuperAdmin) redirect("/change-password");
   // Names for task rows and the task panel (only people this person may see).
   // Everything runs at the same time instead of one after another.
   const supabase = await createSessionClient();

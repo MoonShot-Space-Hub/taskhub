@@ -9,6 +9,15 @@ Plain-words list of what changed in each version. Newest first.
   work today" list. They still assign and manage everyone else's work exactly as
   before — this only drops the personal-task tracking that never applied to them.
 
+## Version 2.34.1 — Fix: Switch view could trap the Super Admin on someone else's password screen (2026-11-25)
+
+- Bug fix: switching to view/act as someone who still had to choose their own starting
+  password sent the Super Admin to that "choose a password" screen too — a screen with
+  no "Back to Super Admin" banner and no way back except closing the tab, and one that
+  would have changed the real person's password, not the Super Admin's own, if
+  submitted. Switching to view/act as someone no longer checks this for them at all;
+  only the real signed-in person is ever asked to choose their own password.
+
 ## Version 2.34 — Filter Members by access level (2026-11-25)
 
 - Admin → Members can now be filtered by access level (Employee, HOD, Manager, HR Admin,
