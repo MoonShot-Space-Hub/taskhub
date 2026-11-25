@@ -198,6 +198,15 @@
   it later. HR Admins also rename a custom group now (`groupPowers().rename`,
   TypeScript-only). Team groups and "All HODs" stay un-renameable and un-archivable.
   Item 6 of the owner's 2026-11-24 list.
+- **Version 2.31** (branch `v2.24-super-admin-access-screen`, no DB change): `/admin/access`
+  (`AdminAccessPage`, `loadAdminAccessOverview` in `src/server/admin-access.ts`) — Super
+  Admin only, additive: access levels read-only (links to `/admin/people` to change one),
+  AI access via the existing `AiAccessAdmin` component (reused as-is), tool requests and
+  suggestions via the existing `AccessRequests` component (reused as-is), and a new "who
+  has tool access" list (`src/components/admin/tool-access-by-person.tsx`) with "Take
+  back" using the existing `revokeToolAccessAction`. No new grant/revoke logic — every
+  write goes through the same functions Admin → People/Tools/AI already use. Item 5 of
+  the owner's 2026-11-24 list.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
