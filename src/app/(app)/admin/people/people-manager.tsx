@@ -8,11 +8,22 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox, ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
-import { effectiveLevel, type AccessLevel } from "@/lib/permissions";
+import { effectiveLevel, type AccessLevel, type EffectiveLevel } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 import type { DirectoryPerson, Team } from "@/server/directory";
 import { savePersonAction } from "./actions";
 
 type Person = DirectoryPerson & { notes: string; editable: boolean };
+
+/** The owner's own order: Employee → HOD → Manager → HR Admin → Admin → Super Admin. */
+const LEVEL_FILTERS: EffectiveLevel[] = [
+  "MEMBER",
+  "LEAD",
+  "MANAGER",
+  "ADMIN",
+  "FOUNDER",
+  "SUPER_ADMIN",
+];
 
 export function PeopleManager({
   meId,
@@ -29,14 +40,25 @@ export function PeopleManager({
   const tl = useTranslations("levels");
   const tc = useTranslations("common");
   const [query, setQuery] = useState("");
+  const [levels, setLevels] = useState<Set<EffectiveLevel>>(new Set());
   const [editing, setEditing] = useState<Person | "new" | null>(null);
+
+  const toggleLevel = (level: EffectiveLevel) =>
+    setLevels((prev) => {
+      const next = new Set(prev);
+      if (next.has(level)) next.delete(level);
+      else next.add(level);
+      return next;
+    });
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q
-      ? people.filter((p) => p.name.toLowerCase().includes(q) || p.email.includes(q))
-      : people;
-  }, [people, query]);
+    return people.filter(
+      (p) =>
+        (!q || p.name.toLowerCase().includes(q) || p.email.includes(q)) &&
+        (levels.size === 0 || levels.has(effectiveLevel(p))),
+    );
+  }, [people, query, levels]);
 
   return (
     <>
@@ -50,7 +72,7 @@ export function PeopleManager({
         </Button>
       </div>
 
-      <label className="relative mb-4 block">
+      <label className="relative mb-3 block">
         <span className="sr-only">{t("searchPlaceholder")}</span>
         <Search className="absolute top-3.5 left-3 size-5 text-muted" aria-hidden />
         <Input
@@ -61,6 +83,25 @@ export function PeopleManager({
           className="pl-10"
         />
       </label>
+
+      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t("filterByLevel")}>
+        {LEVEL_FILTERS.map((level) => (
+          <button
+            key={level}
+            type="button"
+            aria-pressed={levels.has(level)}
+            onClick={() => toggleLevel(level)}
+            className={cn(
+              "min-h-9 rounded-full border px-3 text-sm font-semibold",
+              levels.has(level)
+                ? "border-ink bg-ink text-ink-foreground"
+                : "border-line bg-surface text-text hover:bg-sunken",
+            )}
+          >
+            {tl(level)}
+          </button>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         {[
