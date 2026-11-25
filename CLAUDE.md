@@ -265,6 +265,15 @@
   held that level. `employees.home_access_level` remembers their level before their
   first switch; `RoleSwitchBanner` shows and offers a way back whenever they're away
   from it. `role_switches` keeps every switch forever.
+- **Version 2.36.1** (branch `fix-missing-column-error-swallowed`, no DB change —
+  migration 5700 itself was pushed as part of this incident fix): Version 2.36 was
+  merged/deployed before its migration ran, so `getCurrentEmployee()`'s read of the
+  not-yet-existing `home_access_level` column failed, and — because that error was
+  never checked — sent everyone to `/not-allowed` ("ask your admin to add you").
+  **Lesson: push a feature's migration before merging code that depends on it, not
+  after.** `getCurrentEmployee()` (session.ts) and `signInWithPassword` (actions/
+  auth.ts) now `console.error` a real Supabase error instead of treating it the same
+  as "not allowed".
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

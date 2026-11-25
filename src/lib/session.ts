@@ -61,7 +61,7 @@ export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
   if (!effectiveId) redirect("/not-allowed");
 
   // The lookups run at the same time.
-  const [{ data: row }, extras, leads, status] = await Promise.all([
+  const [{ data: row, error: rowError }, extras, leads, status] = await Promise.all([
     supabase
       .from("employees")
       .select(
@@ -87,6 +87,11 @@ export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
       acting_as_name: string | null;
     }>(),
   ]);
+  // Logged before the redirect: a real database error here (e.g. a column the deployed
+  // code expects but a migration hasn't added yet) would otherwise look exactly like
+  // "not on the team list" to every signed-in person, with no clue why in the UI.
+  if (rowError)
+    console.error("getCurrentEmployee: could not read employees row:", rowError.message);
   if (!row) redirect("/not-allowed");
 
   const extraIds = (extras.data ?? []).map((r) => r.team_id as string);

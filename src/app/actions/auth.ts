@@ -42,7 +42,12 @@ export async function signInWithPassword(
   }
 
   // Links the account to the team list on first sign-in; null = not (or no longer) allowed.
-  const { data: employeeId } = await supabase.rpc("link_me_to_employee");
+  const { data: employeeId, error: linkError } = await supabase.rpc("link_me_to_employee");
+  if (linkError) {
+    console.error("Sign-in: link_me_to_employee failed:", linkError.code, linkError.message);
+    await supabase.auth.signOut();
+    return { status: "error", error: "generic" };
+  }
   if (!employeeId) {
     await supabase.auth.signOut();
     return { status: "error", error: "notOnTeamList" };
