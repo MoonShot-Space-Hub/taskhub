@@ -27,7 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
-import { SOP_PDF_MAX_BYTES } from "@/lib/sops";
+import { SOP_PDF_MAX_BYTES, SOP_VISIBILITY_FLOORS, type SopVisibilityFloor } from "@/lib/sops";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Sop } from "@/server/sops";
@@ -204,6 +204,11 @@ function SopCard({
           <span className="mt-0.5 block text-xs text-muted">
             {t("versionLine", { version: sop.version, date: updated, name: updatedBy })}
           </span>
+          {canEdit && sop.visibilityFloor && (
+            <span className="mt-1 inline-block rounded-full bg-haldi/15 px-2 py-0.5 text-xs font-semibold text-haldi">
+              {t(`visibleTo${sop.visibilityFloor}`)}
+            </span>
+          )}
         </span>
         <ChevronDown
           className={cn(
@@ -294,6 +299,9 @@ function SopForm({
   const [title, setTitle] = useState(sop?.title ?? "");
   const [body, setBody] = useState(sop?.body ?? "");
   const [link, setLink] = useState(sop?.link ?? "");
+  const [visibilityFloor, setVisibilityFloor] = useState<SopVisibilityFloor | "">(
+    sop?.visibilityFloor ?? "",
+  );
   const [pdf, setPdf] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -310,6 +318,7 @@ function SopForm({
         title,
         body,
         link,
+        visibilityFloor: visibilityFloor || null,
       });
       if (!saved.ok || !saved.id)
         return setError(t(`errors.${saved.ok ? "generic" : saved.error}`));
@@ -375,6 +384,19 @@ function SopForm({
             onChange={(e) => setLink(e.target.value)}
             placeholder="https://docs.google.com/…"
           />
+        </Field>
+        <Field label={t("visibleTo")} hint={t("visibleToHint")}>
+          <Select
+            value={visibilityFloor}
+            onChange={(e) => setVisibilityFloor(e.target.value as SopVisibilityFloor | "")}
+          >
+            <option value="">{t("visibleToEmployee")}</option>
+            {SOP_VISIBILITY_FLOORS.map((floor) => (
+              <option key={floor} value={floor}>
+                {t(`visibleTo${floor}`)}
+              </option>
+            ))}
+          </Select>
         </Field>
         <label className="flex flex-col gap-1.5 font-medium">
           {t("pdf")}

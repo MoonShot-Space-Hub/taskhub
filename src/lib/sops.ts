@@ -18,3 +18,12 @@ export function sopTeamsFor(actor: Person, teamIds: string[]): (string | null)[]
 }
 
 export const SOP_PDF_MAX_BYTES = 15 * 1024 * 1024;
+
+/**
+ * SOP visibility floor (owner, 2026-11-24): whoever can edit an SOP may narrow a
+ * sensitive one further, on top of today's department rule. Null = no floor (today's
+ * behaviour). Enforced in the database (the "Read SOPs" RLS policy); whoever may edit
+ * the SOP always reads it too, even below the floor.
+ */
+export const SOP_VISIBILITY_FLOORS = ["HOD", "MANAGER", "ADMIN"] as const;
+export type SopVisibilityFloor = (typeof SOP_VISIBILITY_FLOORS)[number];

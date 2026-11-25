@@ -1831,6 +1831,12 @@
     "steps": "Steps",
     "stepsPlaceholder": "1. …\n2. …\n3. …",
     "link": "Link (Google Doc, video…)",
+    "visibleTo": "Visible to",
+    "visibleToHint": "Leave as Employee unless this one is sensitive.",
+    "visibleToEmployee": "Employee and up (everyone in the department)",
+    "visibleToHOD": "HOD and up",
+    "visibleToMANAGER": "Manager and up",
+    "visibleToADMIN": "Admin and up",
     "pdf": "PDF (up to 15 MB)",
     "choosePdf": "Choose PDF",
     "pdfKept": "The saved PDF stays unless you choose a new one.",
@@ -2409,7 +2415,8 @@
           "Formatting: ## heading, **bold**, - list, 1. numbered, - [ ] checklist. Tap Preview to see it.",
           "Every save is a new version. “Versions” shows older ones and can bring one back.",
           "Comments sit under each page.",
-          "SOPs: Home → SOPs. Pick a department, open an SOP, read the steps, open its link or PDF."
+          "SOPs: Home → SOPs. Pick a department, open an SOP, read the steps, open its link or PDF.",
+          "Whoever can change an SOP can also set “Visible to” on a sensitive one (HOD, Manager or Admin and up), so it's narrower than its department."
         ]
       },
       "tools": {
