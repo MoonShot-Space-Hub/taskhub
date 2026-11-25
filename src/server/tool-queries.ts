@@ -6,6 +6,17 @@ import { createSessionClient } from "@/lib/supabase/server";
 
 /** Tool reads through the signed-in person's session (Row Level Security decides). */
 
+/** The AI Automation team's id (app setting "tools_team"), for `isToolsKeeper` checks. */
+export async function loadToolsTeamId(): Promise<string | null> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("app_settings")
+    .select("value")
+    .eq("key", "tools_team")
+    .maybeSingle();
+  return typeof data?.value === "string" ? data.value : null;
+}
+
 export type PricePeriod = "month" | "year" | "one_time" | "free";
 
 export type ToolAccount = {

@@ -1,4 +1,5 @@
 import "server-only";
+import { canSeeToolsList, type Person } from "@/lib/permissions";
 import { createSessionClient } from "@/lib/supabase/server";
 import {
   MIN_QUERY,
@@ -13,6 +14,7 @@ import {
 import type { TaskStatus } from "@/lib/tasks/model";
 import { loadDirectory } from "./directory";
 import { loadMyConversations } from "./message-queries";
+import { loadToolsTeamId } from "./tool-queries";
 
 /**
  * Search everything one person may see (Ctrl + K): tasks, projects with their tasks and
@@ -57,7 +59,7 @@ type Joined = { id?: string; name?: string; title?: string; team_id?: string | n
 
 export async function searchEverything(
   raw: string,
-  meId: string,
+  me: Pick<Person, "id" | "active" | "accessLevel" | "isHidden" | "teamIds" | "leadTeamIds">,
   filter: SearchFilter = "all",
 ): Promise<SearchHit[]> {
   const q = cleanQuery(raw);
@@ -68,6 +70,9 @@ export async function searchEverything(
   const kinds = new Set<HitKind>(SEARCH_FILTERS[filter]);
   const want = (...k: HitKind[]) => k.some((x) => kinds.has(x));
   const supabase = await createSessionClient();
+  // Tools & Credentials is for keepers, HR Admins and HODs now (owner, 2026-11-24):
+  // don't surface a result a plain Employee could not open.
+  const wantTool = want("tool") && canSeeToolsList(me, await loadToolsTeamId());
 
   const [tasks, projects, projectTasks, docs, sops, notes, items, tools, messages] =
     await Promise.all([
@@ -144,7 +149,7 @@ export async function searchEverything(
             .order("updated_at", { ascending: false })
             .limit(each)
         : none,
-      want("tool")
+      wantTool
         ? supabase
             .from("tools")
             .select("id, name, team_id")
@@ -156,7 +161,7 @@ export async function searchEverything(
       want("message") ? supabase.rpc("search_my_messages", { p_query: q }) : none,
     ]);
 
-  const needPeople = want("person", "chat", "message", "project", "projectTask", "tool");
+  const needPeople = want("person", "chat", "message", "project", "projectTask") || wantTool;
   const [directory, chats] = await Promise.all([
     needPeople ? loadDirectory() : Promise.resolve({ people: [], teams: [] }),
     want("chat", "message") ? loadMyConversations() : Promise.resolve([]),
@@ -217,7 +222,7 @@ export async function searchEverything(
       };
     }),
     ...(kinds.has("person") ? directory.people : [])
-      .filter((p) => p.active && !p.isHidden && p.id !== meId)
+      .filter((p) => p.active && !p.isHidden && p.id !== me.id)
       .filter((p) => p.name.toLowerCase().includes(needle))
       .slice(0, each)
       .map((p): SearchHit => ({

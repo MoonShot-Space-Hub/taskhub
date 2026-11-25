@@ -13,6 +13,7 @@ import {
   isSuperAdmin,
   canRequestTool,
   canSeeLoginDirectly,
+  canSeeToolsList,
   isToolsKeeper,
   canSeeTask,
   canSetLevel,
@@ -302,17 +303,23 @@ describe("tools & credentials", () => {
       expect(canDecideToolAccess(p, "ai")).toBe(true);
     }
   });
-  it("HR Admins, HODs of other teams and employees must ask", () => {
-    for (const p of [admin, lead, member]) {
+  it("HR Admins and HODs of other teams must ask, but still see the list", () => {
+    for (const p of [admin, lead]) {
       expect(canSeeLoginDirectly(p, "ai")).toBe(false);
       expect(canDecideToolAccess(p, "ai")).toBe(false);
-      expect(canRequestTool(p)).toBe(true);
+      expect(canSeeToolsList(p, "ai")).toBe(true);
+      expect(canRequestTool(p, "ai")).toBe(true);
     }
+  });
+  it("a plain Employee no longer sees the list at all (owner, 2026-11-24)", () => {
+    expect(canSeeToolsList(member, "ai")).toBe(false);
+    expect(canRequestTool(member, "ai")).toBe(false);
   });
   it("switched-off people get nothing", () => {
     const gone = { ...aiMember, active: false };
     expect(isToolsKeeper(gone, "ai")).toBe(false);
-    expect(canRequestTool(gone)).toBe(false);
+    expect(canSeeToolsList(gone, "ai")).toBe(false);
+    expect(canRequestTool(gone, "ai")).toBe(false);
   });
   it("without a tools team only leaders are keepers", () => {
     expect(isToolsKeeper(aiMember, null)).toBe(false);

@@ -8,6 +8,15 @@ Plain-words list of what changed in each version. Newest first.
   Manager and HR Admins see a small "The company" card (people, teams, HODs); a HOD also sees
   their own team(s) with how many people are in each. Everyone else's profile is unchanged.
 
+## Version 2.27 — Tools & Credentials for keepers, HR Admins and HODs (2026-11-25)
+
+- Tools & Credentials is no longer shown to a plain Employee — not the menu link, not the
+  page, not a search result. The AI Automation team, Manager, Admins, HR Admins, Super Admin
+  and any HOD still see it exactly as before.
+- Someone who already asked for or had tool access now gets sent to Me (not Tools) when
+  that request is approved, declined or taken back, since they may no longer be able to open
+  Tools themselves.
+
 ## Version 2.26 — Fewer side-menu buttons (2026-11-25)
 
 - The side menu (computer) and the Me screen (phone) no longer show **Team trackers** to

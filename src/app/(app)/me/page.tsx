@@ -24,12 +24,18 @@ import { ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { canManageAutomation } from "@/lib/automations";
-import { canManagePeople, effectiveLevel, hasCompanyView } from "@/lib/permissions";
+import {
+  canManagePeople,
+  canSeeToolsList,
+  effectiveLevel,
+  hasCompanyView,
+} from "@/lib/permissions";
 import { vapidPublicKey } from "@/lib/push";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
 import { loadDirectory } from "@/server/directory";
+import { loadToolsTeamId } from "@/server/tool-queries";
 import { loadMyTrackers } from "@/server/trackers";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,18 +47,20 @@ export default async function MePage() {
   const t = await getTranslations("me");
   const tl = await getTranslations("levels");
   const supabase = await createSessionClient();
-  const [{ teams, people }, myTrackers, approver] = await Promise.all([
+  const [{ teams, people }, myTrackers, toolsTeamId, approver] = await Promise.all([
     loadDirectory(),
     loadMyTrackers(me.id),
+    loadToolsTeamId(),
     supabase.rpc("approver_for", { p_employee: me.id }),
   ]);
   const approverId = approver.data as string | null;
   const approverPerson = people.find((p) => p.id === approverId);
   const savedTheme = (await cookies()).get(THEME_COOKIE)?.value;
   // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
-  // to do there (owner, 2026-11-24).
+  // to do there, and Tools & Credentials for a plain Employee (owner, 2026-11-24).
   const showTrackers = myTrackers.length > 0;
   const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
+  const showTools = canSeeToolsList(me, toolsTeamId);
 
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "";
   const extraTeams = me.teamIds.filter((id) => id !== me.mainTeamId).map(teamName);
@@ -184,7 +192,9 @@ export default async function MePage() {
               title={t("analytics")}
               hint={t("analyticsHint")}
             />
-            <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
+            {showTools && (
+              <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
+            )}
             {showAutomations && (
               <MenuLink
                 href="/automations"

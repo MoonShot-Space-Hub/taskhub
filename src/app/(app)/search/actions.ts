@@ -9,7 +9,7 @@ export async function searchAction(query: string, filter: string = "all"): Promi
   if (typeof query !== "string") return [];
   const me = await getCurrentEmployee();
   try {
-    return await searchEverything(query, me.id, isSearchFilter(filter) ? filter : "all");
+    return await searchEverything(query, me, isSearchFilter(filter) ? filter : "all");
   } catch (error) {
     console.error("Search failed:", error);
     return [];

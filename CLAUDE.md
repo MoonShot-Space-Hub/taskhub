@@ -168,6 +168,14 @@
   everyone, since each of those pages always has something useful to show (a chat, an
   "ask for access" form, or an empty state with an action). Item 8 of the owner's
   2026-11-24 list.
+- **Version 2.27** (branch `v2.24-tools-hide-from-employees`, no DB change): Tools &
+  Credentials (`/tools`) is for keepers, HR Admins and HODs now — `canSeeToolsList`
+  (`src/lib/permissions.ts`), guarded by `src/app/(app)/tools/layout.tsx` (`notFound()`
+  for anyone else) and left out of the Me screen and search (`src/server/search.ts`). A
+  plain Employee no longer sees the page, the menu link or a search result for a tool.
+  Seeing a login directly and deciding requests stays keeper-only (`isToolsKeeper`),
+  unchanged. `tool_access_approved/declined/revoked` and `tool_suggestion_*` alerts to a
+  non-keeper now link to `/me` instead of `/tools`. Item 4 of the owner's 2026-11-24 list.
 - **Version 2.28** (branch `v2.24-full-profile`, no DB change): the Me screen shows more by
   role, from data the app already has — anyone with `hasCompanyView` (Super Admin, Admins,
   Manager, HR Admins) sees company-wide numbers (people, teams, HODs); a HOD also sees
