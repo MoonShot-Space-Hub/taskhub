@@ -404,6 +404,16 @@
       "generic": "Something went wrong. Please try again."
     }
   },
+  "roleSwitch": {
+    "button": "Switch role",
+    "title": "Switch your role",
+    "subtitle": "Pick which access level you want to use right now. You can switch back any time.",
+    "current": "Current",
+    "switched": "Switched to {level}",
+    "error": "Something went wrong. Please try again.",
+    "banner": "Using MV Connect as {level}",
+    "switchBack": "Switch back to {level}"
+  },
   "teamUsage": {
     "title": "Team usage",
     "intro": "Who is using MV Connect: last sign-in, last active, installed app and alerts.",
@@ -449,6 +459,8 @@
     "mainTeam": "Main team",
     "extraTeams": "Extra teams (optional)",
     "accessLevel": "Access level",
+    "switchableRoles": "Also allow switching to",
+    "switchableRolesHint": "This person will be able to switch themselves between their own access level and any of these, from a button on their Home.",
     "reportsTo": "Reports to (optional)",
     "nobody": "Nobody",
     "leadOf": "Team lead of",

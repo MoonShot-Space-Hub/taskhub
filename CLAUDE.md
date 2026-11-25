@@ -251,6 +251,20 @@
   longer see the personal "Due today / Overdue / Done this week" tiles or "My work
   today" on Home, since neither owns tasks themselves (owner, 2026-11-25); assigning
   and managing everyone else's tasks is unchanged.
+- **Version 2.36** (branch `v2.36-multi-role-switch`, migration 5700): multiple roles
+  for one person. The Super Admin ticks extra access levels (`SWITCHABLE_LEVELS` —
+  never Super Admin itself) a specific person may use, in Admin → Members → edit
+  person → "Also allow switching to" (`role_grants`, `canGrantRoles` /
+  `canBeGrantedRoles` in permissions.ts, `src/server/role-grants.ts`,
+  `setRoleGrantsAction`). That person gets a "Switch role" button on Home
+  (`RoleSwitchButton`) and switches with `switch_my_access_level()` (SQL, security
+  definer, checks `role_grants` itself — always the real signed-in person via
+  `real_employee_id()`, never while a Super Admin is only switched to view/act as
+  them) — it changes `employees.access_level` for real, so dashboards, the side menu
+  and Row Level Security all follow with no other code changes, exactly as if they
+  held that level. `employees.home_access_level` remembers their level before their
+  first switch; `RoleSwitchBanner` shows and offers a way back whenever they're away
+  from it. `role_switches` keeps every switch forever.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

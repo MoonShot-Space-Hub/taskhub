@@ -19,6 +19,12 @@ export type CurrentEmployee = Person & {
    * own, so the app behaves exactly as if they were signed in themselves.
    */
   actingSuperAdmin: { id: string; name: string } | null;
+  /**
+   * The access level this person had before their first self-switch between
+   * Super-Admin-granted roles (owner, 2026-11-25); null if they have never switched.
+   * Lets the app offer a way back and show a small reminder banner.
+   */
+  homeAccessLevel: AccessLevel | null;
 };
 
 type EmployeeRow = {
@@ -32,6 +38,7 @@ type EmployeeRow = {
   language: Locale;
   reports_to: string | null;
   must_change_password: boolean;
+  home_access_level: AccessLevel | null;
 };
 
 /**
@@ -58,7 +65,7 @@ export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
     supabase
       .from("employees")
       .select(
-        "id, name, email, access_level, active, is_hidden, main_team_id, language, reports_to, must_change_password",
+        "id, name, email, access_level, active, is_hidden, main_team_id, language, reports_to, must_change_password, home_access_level",
       )
       .eq("id", effectiveId)
       .eq("active", true)
@@ -98,5 +105,6 @@ export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
     reportsTo: row.reports_to,
     mustChangePassword: row.must_change_password,
     actingSuperAdmin: switched ? { id: switched.real_id, name: switched.real_name } : null,
+    homeAccessLevel: row.home_access_level,
   };
 });

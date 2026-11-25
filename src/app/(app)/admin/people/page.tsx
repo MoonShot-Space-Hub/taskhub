@@ -2,9 +2,10 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { canEditPerson, grantableLevels } from "@/lib/permissions";
+import { canEditPerson, canGrantRoles, grantableLevels } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory, loadPeopleNotes } from "@/server/directory";
+import { loadAllRoleGrants } from "@/server/role-grants";
 import { PeopleManager } from "./people-manager";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AdminPeoplePage() {
   const me = await getCurrentEmployee();
   const tc = await getTranslations("common");
-  const [{ teams, people }, notes] = await Promise.all([loadDirectory(), loadPeopleNotes(me)]);
+  const grantRoles = canGrantRoles(me);
+  const [{ teams, people }, notes, roleGrants] = await Promise.all([
+    loadDirectory(),
+    loadPeopleNotes(me),
+    grantRoles ? loadAllRoleGrants() : Promise.resolve({}),
+  ]);
 
   return (
     <>
@@ -30,6 +36,8 @@ export default async function AdminPeoplePage() {
           editable: canEditPerson(me, p),
         }))}
         grantable={grantableLevels(me)}
+        canGrantRoles={grantRoles}
+        roleGrants={roleGrants}
       />
     </>
   );

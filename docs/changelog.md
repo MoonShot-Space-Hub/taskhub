@@ -2,6 +2,21 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.36 — Multiple roles for one person (2026-11-25)
+
+- The Super Admin can now give a specific person extra access levels to use
+  themselves — Admin → Members → edit that person → "Also allow switching to"
+  (Employee, HOD, Manager, HR Admin or Admin; never Super Admin itself).
+- That person then gets a "Switch role" button on Home to pick which access level
+  they're using right now. It's a real switch, not a preview: dashboards, the side
+  menu and everything else follow it exactly as if they held that level, until they
+  switch again. A small banner reminds them which level they're on and offers a
+  one-tap way back to their own, usual level whenever it's not the one they started
+  with. Every switch is kept, forever.
+- This is separate from "Switch view": there, the Super Admin becomes someone else
+  for a while. Here, a person switches between their own granted levels, and only the
+  Super Admin decides which levels each person may use.
+
 ## Version 2.35 — Super Admin and Management: no "my tasks" on Home (2026-11-25)
 
 - The Super Admin and Management (Manager, Admin) don't own tasks themselves, so their

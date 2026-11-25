@@ -13,6 +13,7 @@ import { TeamRoutine } from "@/components/planner/team-routine";
 import { TodayCard } from "@/components/planner/today-card";
 import { AskTeamButton } from "@/components/tasks/ask-team-button";
 import { SwitchViewButton } from "@/components/admin/switch-view-button";
+import { RoleSwitchButton } from "@/components/me/role-switch-button";
 import { createSessionClient } from "@/lib/supabase/server";
 import {
   PeopleLoad,
@@ -41,6 +42,7 @@ import { loadMyLinks, loadMyNotes } from "@/server/notes";
 import { aiConfigured } from "@/server/ai";
 import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
+import { loadRoleGrants } from "@/server/role-grants";
 import { loadMyRoutine, loadTeamRoutine, type PersonRoutine } from "@/server/routine-queries";
 import {
   loadPendingApprovals,
@@ -77,6 +79,7 @@ export default async function HomePage() {
     notes,
     links,
     projectsData,
+    myRoleGrants,
   ] = await Promise.all([
     loadVisibleTasks(),
     loadDirectory(),
@@ -108,6 +111,7 @@ export default async function HomePage() {
     loadMyLinks(),
     // Projects card: the person's own team's projects (Version 1.4).
     projectTeamChoices(me).then((c) => loadProjects(me, c.defaultTeamId)),
+    loadRoleGrants(me.id),
   ]);
   const approverId = (approver.data as string | null) ?? null;
 
@@ -227,6 +231,12 @@ export default async function HomePage() {
             </Link>
           )}
           {canSwitchAccount(me) && <SwitchViewButton />}
+          {!me.actingSuperAdmin && myRoleGrants.length > 0 && (
+            <RoleSwitchButton
+              levels={[...new Set([me.accessLevel, ...myRoleGrants])]}
+              current={me.accessLevel}
+            />
+          )}
         </div>
       </header>
 

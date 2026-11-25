@@ -8,8 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox, ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
-import { effectiveLevel, type AccessLevel, type EffectiveLevel } from "@/lib/permissions";
+import {
+  SWITCHABLE_LEVELS,
+  canBeGrantedRoles,
+  effectiveLevel,
+  type AccessLevel,
+  type EffectiveLevel,
+} from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { setRoleGrantsAction } from "@/app/actions/role-grants";
 import type { DirectoryPerson, Team } from "@/server/directory";
 import { savePersonAction } from "./actions";
 
@@ -30,11 +37,15 @@ export function PeopleManager({
   teams,
   people,
   grantable,
+  canGrantRoles,
+  roleGrants,
 }: {
   meId: string;
   teams: Team[];
   people: Person[];
   grantable: AccessLevel[];
+  canGrantRoles: boolean;
+  roleGrants: Record<string, AccessLevel[]>;
 }) {
   const t = useTranslations("people");
   const tl = useTranslations("levels");
@@ -173,6 +184,8 @@ export function PeopleManager({
           teams={teams}
           people={people}
           grantable={grantable}
+          canGrantRoles={canGrantRoles}
+          currentRoleGrants={editing === "new" ? [] : (roleGrants[editing.id] ?? [])}
           onClose={() => setEditing(null)}
         />
       )}
@@ -206,6 +219,8 @@ function PersonSheet({
   teams,
   people,
   grantable,
+  canGrantRoles,
+  currentRoleGrants,
   onClose,
 }: {
   meId: string;
@@ -213,6 +228,8 @@ function PersonSheet({
   teams: Team[];
   people: Person[];
   grantable: AccessLevel[];
+  canGrantRoles: boolean;
+  currentRoleGrants: AccessLevel[];
   onClose: () => void;
 }) {
   const t = useTranslations("people");
@@ -236,15 +253,28 @@ function PersonSheet({
     notes: person?.notes ?? "",
     password: "",
   });
+  const [roleGrantLevels, setRoleGrantLevels] = useState<Set<AccessLevel>>(
+    new Set(currentRoleGrants),
+  );
   const readOnly = person !== null && !person.editable;
   const isMe = person?.id === meId;
   const levels = Array.from(new Set([...grantable, form.accessLevel]));
+  const showRoleGrants =
+    canGrantRoles && person !== null && !isMe && canBeGrantedRoles(person) && !readOnly;
 
   const toggle = (key: "extraTeamIds" | "leadTeamIds", id: string) =>
     setForm((f) => ({
       ...f,
       [key]: f[key].includes(id) ? f[key].filter((x) => x !== id) : [...f[key], id],
     }));
+
+  const toggleRoleGrant = (level: AccessLevel) =>
+    setRoleGrantLevels((prev) => {
+      const next = new Set(prev);
+      if (next.has(level)) next.delete(level);
+      else next.add(level);
+      return next;
+    });
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -255,14 +285,21 @@ function PersonSheet({
         ...form,
         reportsTo: form.reportsTo || null,
       });
-      if (result.ok) {
-        toast.success(
-          person ? t("updated", { name: result.name }) : t("added", { name: result.name }),
-        );
-        onClose();
-      } else {
+      if (!result.ok) {
         setError(te(result.error));
+        return;
       }
+      if (showRoleGrants) {
+        const roleResult = await setRoleGrantsAction(result.id, Array.from(roleGrantLevels));
+        if (!roleResult.ok) {
+          setError(te(roleResult.error));
+          return;
+        }
+      }
+      toast.success(
+        person ? t("updated", { name: result.name }) : t("added", { name: result.name }),
+      );
+      onClose();
     });
   }
 
@@ -344,6 +381,23 @@ function PersonSheet({
               ))}
             </Select>
           </Field>
+
+          {showRoleGrants && (
+            <fieldset>
+              <legend className="mb-1 font-medium">{t("switchableRoles")}</legend>
+              <p className="mb-2 text-sm text-muted">{t("switchableRolesHint")}</p>
+              <div className="grid grid-cols-2 gap-x-3">
+                {SWITCHABLE_LEVELS.filter((level) => level !== form.accessLevel).map((level) => (
+                  <Checkbox
+                    key={level}
+                    label={tl(level)}
+                    checked={roleGrantLevels.has(level)}
+                    onChange={() => toggleRoleGrant(level)}
+                  />
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           <fieldset>
             <legend className="mb-1 font-medium">{t("leadOf")}</legend>
