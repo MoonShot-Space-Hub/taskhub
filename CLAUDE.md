@@ -207,6 +207,24 @@
   back" using the existing `revokeToolAccessAction`. No new grant/revoke logic — every
   write goes through the same functions Admin → People/Tools/AI already use. Item 5 of
   the owner's 2026-11-24 list.
+- **Version 2.32** (branch `v2.24-super-admin-switch`, migration 5600): Super Admin
+  "switch view" — Admin → Access & grants → "Switch view" picks any other active,
+  non-hidden person (never another Super Admin or SYSTEM) and acts as them, fully, until
+  switching back; a banner stays on every page (`src/components/layout/impersonation-
+banner.tsx`, in `src/app/(app)/layout.tsx` so it survives even an `/admin` 404 while
+  switched). New table `impersonation_sessions` (one active row per Super Admin, never
+  deleted) is the complete record of who switched to whom and when — individual task/
+  chat rows made while switched show the person switched to, exactly as if they had
+  acted themselves (owner's choice: session-level audit, not a second actor on every
+  row). The only two functions this touches: `current_employee_id()` (every RLS policy
+  in the app) now resolves to the person switched to, and a new
+  `my_impersonation_status()` always reports the real signed-in person, switch or not.
+  `getCurrentEmployee()` (`src/lib/session.ts`) reads by `current_employee_id()` rather
+  than the raw signed-in user, so every existing server function and permission check
+  automatically sees the switched-to person's own access — no other function changed.
+  `canSwitchAccount` / `canBeSwitchedTo` in `src/lib/permissions.ts`;
+  `src/server/impersonation.ts`; actions in `src/app/actions/impersonation.ts`. Item 2
+  of the owner's 2026-11-24 list — the last one.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

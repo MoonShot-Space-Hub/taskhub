@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AiAccessAdmin } from "@/components/ai/ai-access-admin";
+import { SwitchAccount } from "@/components/admin/switch-account";
 import { ToolAccessByPerson } from "@/components/admin/tool-access-by-person";
 import { AccessRequests } from "@/components/tools/access-requests";
 import { Card } from "@/components/ui/card";
@@ -35,6 +36,14 @@ export default async function AdminAccessPage() {
       <p className="mt-1 mb-6 text-muted">{t("intro")}</p>
 
       <div className="flex flex-col gap-8">
+        <section aria-labelledby="switch-view" className="flex flex-col gap-2">
+          <h2 id="switch-view" className="text-lg font-semibold">
+            {t("switchTitle")}
+          </h2>
+          <p className="text-sm text-muted">{t("switchHint")}</p>
+          <SwitchAccount candidates={overview.switchCandidates} />
+        </section>
+
         <section aria-labelledby="access-levels" className="flex flex-col gap-2">
           <h2 id="access-levels" className="text-lg font-semibold">
             {t("levelsTitle")}

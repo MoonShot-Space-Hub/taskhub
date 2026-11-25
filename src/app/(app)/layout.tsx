@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/bottom-nav";
+import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { AppInstallBeacon } from "@/components/live/app-install-beacon";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PollRefresh } from "@/components/live/poll-refresh";
@@ -83,6 +84,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                   showAutomations={showAutomations}
                 />
                 <div className="flex min-w-0 flex-1 flex-col">
+                  {me.actingSuperAdmin && (
+                    <ImpersonationBanner
+                      actingAsName={me.name}
+                      superAdminName={me.actingSuperAdmin.name}
+                    />
+                  )}
                   <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
                     {children}
                   </main>

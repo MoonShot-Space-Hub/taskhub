@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.32 — Super Admin "switch view" (2026-11-25)
+
+- From Admin → Access & grants, the Super Admin can now "Switch view": pick anyone else
+  active in the company and see and use MV Connect exactly as they would, to actually
+  help them — not just look. A banner stays on screen the whole time ("X is viewing/
+  acting as Y — Back to Super Admin") so it's never mistaken for really being signed in
+  as them, and switching back is one tap, from anywhere.
+- Every switch — who, as whom, when it started and ended — is kept forever. What gets
+  changed while switched (a task marked done, a message sent) shows the person switched
+  to, exactly as if they had done it themselves; to see what the Super Admin did on
+  someone's behalf, check when that switch was active.
+- Needs a database migration.
+
 ## Version 2.31 — Access & grants for the Super Admin (2026-11-25)
 
 - New Admin → "Access & grants" screen (Super Admin only): everyone's access level, AI

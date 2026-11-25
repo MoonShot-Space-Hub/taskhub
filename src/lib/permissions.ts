@@ -72,6 +72,27 @@ export function isTopLevel(person: Pick<Person, "accessLevel" | "active">): bool
 const overlaps = (a: readonly string[], b: readonly string[]) => a.some((x) => b.includes(x));
 
 // ---------------------------------------------------------------------------
+// Switch view (owner, 2026-11-24)
+// ---------------------------------------------------------------------------
+
+/** Only the Super Admin may switch to view/act as someone else. */
+export function canSwitchAccount(actor: Pick<Person, "accessLevel" | "active">): boolean {
+  return actor.active && actor.accessLevel === "SUPER_ADMIN";
+}
+
+/** Who the Super Admin may switch to: any other active, non-hidden person. */
+export function canBeSwitchedTo(
+  target: Pick<Person, "accessLevel" | "active" | "isHidden">,
+): boolean {
+  return (
+    target.active &&
+    !target.isHidden &&
+    target.accessLevel !== "SUPER_ADMIN" &&
+    target.accessLevel !== "SYSTEM"
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Tasks
 // ---------------------------------------------------------------------------
 
