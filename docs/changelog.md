@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.27 — Tools & Credentials for keepers, HR Admins and HODs (2026-11-25)
+
+- Tools & Credentials is no longer shown to a plain Employee — not the menu link, not the
+  page, not a search result. The AI Automation team, Manager, Admins, HR Admins, Super Admin
+  and any HOD still see it exactly as before.
+- Someone who already asked for or had tool access now gets sent to Me (not Tools) when
+  that request is approved, declined or taken back, since they may no longer be able to open
+  Tools themselves.
+
 ## Version 2.25 — Simpler Manager and Admin dashboards (2026-11-24)
 
 - Devang's (Manager) and Vishal/Meghana's (Admin) Home now shows just two things: all teams'

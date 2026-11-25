@@ -328,9 +328,26 @@ export const canSeeLoginDirectly = isToolsKeeper;
 /** Approve / decline / take back access (Manish and the AI Automation team, Devang…). */
 export const canDecideToolAccess = isToolsKeeper;
 
-/** Everyone can see the list, ask for access and suggest a tool. */
-export function canRequestTool(actor: Person): boolean {
-  return actor.active;
+/**
+ * Tools & Credentials the page: keepers (above), HR Admins (who could already manage
+ * people and settings), and any HOD — department leads already get renewal reminders
+ * for their team's tools and may ask for access on its behalf. Plain Employees no
+ * longer see this page at all (owner, 2026-11-24). This only affects who may open the
+ * page and ask/suggest; seeing a login directly and deciding requests stays
+ * keeper-only (`isToolsKeeper`), unchanged.
+ */
+export function canSeeToolsList(actor: Person, toolsTeamId: string | null): boolean {
+  if (!actor.active) return false;
+  return (
+    isToolsKeeper(actor, toolsTeamId) ||
+    actor.accessLevel === "ADMIN" ||
+    actor.leadTeamIds.length > 0
+  );
+}
+
+/** Ask for access and suggest a tool: anyone who can see the list. */
+export function canRequestTool(actor: Person, toolsTeamId: string | null): boolean {
+  return canSeeToolsList(actor, toolsTeamId);
 }
 
 // ---------------------------------------------------------------------------

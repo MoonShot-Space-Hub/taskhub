@@ -227,8 +227,8 @@ export async function suggestTool(
   const parsed = suggestInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const input = parsed.data;
-  if (!canRequestTool(actor)) return { ok: false, error: "notAllowed" };
   const db = createServiceClient(actor.id);
+  if (!canRequestTool(actor, await toolsTeamId(db))) return { ok: false, error: "notAllowed" };
   const { data, error } = await db
     .from("tools")
     .insert({
@@ -283,7 +283,8 @@ export async function decideSuggestion(
     {
       to: tool.created_by,
       kind: approve ? "tool_suggestion_approved" : "tool_suggestion_declined",
-      link: "/tools",
+      // Tools & Credentials is keepers-only now (owner, 2026-11-24): same reason as above.
+      link: "/me",
       params: { from: actor.name, tool: tool.name },
     },
   ]);
@@ -586,7 +587,7 @@ export async function requestToolAccess(
   const db = createServiceClient(actor.id);
   const tool = await loadTool(db, toolId);
   if (!tool || tool.status !== "active") return { ok: false, error: "notFound" };
-  if (!canRequestTool(actor)) return { ok: false, error: "notAllowed" };
+  if (!canRequestTool(actor, await toolsTeamId(db))) return { ok: false, error: "notAllowed" };
 
   const { data, error } = await db
     .from("tool_access")
@@ -649,7 +650,9 @@ export async function decideToolAccess(
     {
       to: access.employee_id,
       kind: approve ? "tool_access_approved" : "tool_access_declined",
-      link: "/tools",
+      // Tools & Credentials is keepers-only now, so don't link someone who asked for
+      // access to a page they may not be able to open (owner, 2026-11-24).
+      link: "/me",
       params: { from: actor.name, tool: access.tool.name, note: note.trim() },
     },
   ]);
@@ -676,7 +679,8 @@ export async function revokeToolAccess(
     {
       to: row.employee_id as string,
       kind: "tool_access_revoked",
-      link: "/tools",
+      // Tools & Credentials is keepers-only now (owner, 2026-11-24): same reason as above.
+      link: "/me",
       params: { from: actor.name, tool: (row.tool as unknown as { name: string }).name },
     },
   ]);

@@ -160,6 +160,14 @@
   "Workload by person" (`isManagementSimple` in `src/app/(app)/page.tsx`) — the this-week
   KPI strip (`OwnerKpis`), "Top risks" and the routine-by-team table are Super Admin only
   now. HR Admin's dashboard is unchanged. Item 1 of the owner's 2026-11-24 list.
+- **Version 2.27** (branch `v2.24-tools-hide-from-employees`, no DB change): Tools &
+  Credentials (`/tools`) is for keepers, HR Admins and HODs now — `canSeeToolsList`
+  (`src/lib/permissions.ts`), guarded by `src/app/(app)/tools/layout.tsx` (`notFound()`
+  for anyone else) and left out of the Me screen and search (`src/server/search.ts`). A
+  plain Employee no longer sees the page, the menu link or a search result for a tool.
+  Seeing a login directly and deciding requests stays keeper-only (`isToolsKeeper`),
+  unchanged. `tool_access_approved/declined/revoked` and `tool_suggestion_*` alerts to a
+  non-keeper now link to `/me` instead of `/tools`. Item 4 of the owner's 2026-11-24 list.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

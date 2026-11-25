@@ -23,12 +23,13 @@ import { PhoneAlerts } from "@/components/notifications/phone-alerts";
 import { ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { canManagePeople, effectiveLevel } from "@/lib/permissions";
+import { canManagePeople, canSeeToolsList, effectiveLevel } from "@/lib/permissions";
 import { vapidPublicKey } from "@/lib/push";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
 import { loadDirectory } from "@/server/directory";
+import { loadToolsTeamId } from "@/server/tool-queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("me"))("title") };
@@ -38,11 +39,17 @@ export default async function MePage() {
   const me = await getCurrentEmployee();
   const t = await getTranslations("me");
   const tl = await getTranslations("levels");
-  const { teams, people } = await loadDirectory();
   const supabase = await createSessionClient();
-  const { data: approverId } = await supabase.rpc("approver_for", { p_employee: me.id });
-  const approver = people.find((p) => p.id === approverId);
+  const [{ teams, people }, toolsTeamId, approver] = await Promise.all([
+    loadDirectory(),
+    loadToolsTeamId(),
+    supabase.rpc("approver_for", { p_employee: me.id }),
+  ]);
+  const approverId = approver.data as string | null;
+  const approverPerson = people.find((p) => p.id === approverId);
   const savedTheme = (await cookies()).get(THEME_COOKIE)?.value;
+  // Tools & Credentials: keepers, HR Admins and HODs now (owner, 2026-11-24).
+  const showTools = canSeeToolsList(me, toolsTeamId);
 
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "";
   const extraTeams = me.teamIds.filter((id) => id !== me.mainTeamId).map(teamName);
@@ -53,7 +60,7 @@ export default async function MePage() {
     ...(extraTeams.length > 0
       ? [[t("extraTeams"), extraTeams.join(", ")] as [string, string]]
       : []),
-    [t("approver"), approver?.name ?? t("noApprover")],
+    [t("approver"), approverPerson?.name ?? t("noApprover")],
   ];
 
   return (
@@ -125,7 +132,9 @@ export default async function MePage() {
               title={t("analytics")}
               hint={t("analyticsHint")}
             />
-            <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
+            {showTools && (
+              <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
+            )}
             <MenuLink
               href="/automations"
               icon={<Zap />}
