@@ -111,40 +111,45 @@ export function BottomNav({ unread }: { unread: number }) {
 /**
  * Computers: one side menu in groups (Version 1.3) — My work · Talk · Knowledge · Me —
  * with search (Ctrl + K) at the top. Phones keep the five bottom buttons.
+ *
+ * Trackers and Automations are left out for someone who genuinely has nothing to do on
+ * that page (no tracker they may use; no team they may set rules for) — owner, 2026-11-24.
  */
-const SIDE_GROUPS = [
-  {
-    key: "myWork",
-    items: [
-      { href: "/", key: "home", Icon: House },
-      { href: "/tasks", key: "tasks", Icon: CheckSquare },
-      { href: "/notifications", key: "inbox", Icon: Inbox },
-      { href: "/tasks/calendar", key: "calendar", Icon: CalendarDays },
-      { href: "/trackers", key: "trackers", Icon: KanbanSquare },
-      { href: "/analytics", key: "analytics", Icon: BarChart3 },
-      { href: "/assistant", key: "assistant", Icon: Bot },
-      { href: "/reports", key: "reports", Icon: ChartNoAxesColumn },
-      { href: "/trainings", key: "trainings", Icon: GraduationCap },
-    ],
-  },
-  { key: "talk", items: [{ href: "/messages", key: "messages", Icon: MessageCircle }] },
-  {
-    key: "knowledge",
-    items: [
-      { href: "/notes", key: "notes", Icon: NotebookPen },
-      { href: "/docs", key: "docs", Icon: FileText },
-      { href: "/sops", key: "sops", Icon: BookOpen },
-    ],
-  },
-  {
-    key: "you",
-    items: [
-      { href: "/me", key: "me", Icon: UserRound },
-      { href: "/automations", key: "automations", Icon: Zap },
-      { href: "/guide", key: "guide", Icon: HelpCircle },
-    ],
-  },
-] as const;
+function sideGroups(show: { trackers: boolean; automations: boolean }) {
+  return [
+    {
+      key: "myWork",
+      items: [
+        { href: "/", key: "home", Icon: House },
+        { href: "/tasks", key: "tasks", Icon: CheckSquare },
+        { href: "/notifications", key: "inbox", Icon: Inbox },
+        { href: "/tasks/calendar", key: "calendar", Icon: CalendarDays },
+        ...(show.trackers ? [{ href: "/trackers", key: "trackers", Icon: KanbanSquare }] : []),
+        { href: "/analytics", key: "analytics", Icon: BarChart3 },
+        { href: "/assistant", key: "assistant", Icon: Bot },
+        { href: "/reports", key: "reports", Icon: ChartNoAxesColumn },
+        { href: "/trainings", key: "trainings", Icon: GraduationCap },
+      ],
+    },
+    { key: "talk", items: [{ href: "/messages", key: "messages", Icon: MessageCircle }] },
+    {
+      key: "knowledge",
+      items: [
+        { href: "/notes", key: "notes", Icon: NotebookPen },
+        { href: "/docs", key: "docs", Icon: FileText },
+        { href: "/sops", key: "sops", Icon: BookOpen },
+      ],
+    },
+    {
+      key: "you",
+      items: [
+        { href: "/me", key: "me", Icon: UserRound },
+        ...(show.automations ? [{ href: "/automations", key: "automations", Icon: Zap }] : []),
+        { href: "/guide", key: "guide", Icon: HelpCircle },
+      ],
+    },
+  ];
+}
 
 function useSideActive() {
   const pathname = usePathname();
@@ -199,17 +204,22 @@ export function SideNav({
   email,
   unread,
   initiallyCollapsed = false,
+  showTrackers = true,
+  showAutomations = true,
 }: {
   name: string;
   email: string;
   unread: number;
   initiallyCollapsed?: boolean;
+  showTrackers?: boolean;
+  showAutomations?: boolean;
 }) {
   const t = useTranslations("nav");
   const tApp = useTranslations("app");
   const isActive = useSideActive();
   const bell = useBellCount();
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
+  const groups = sideGroups({ trackers: showTrackers, automations: showAutomations });
 
   const toggle = () => {
     const next = !collapsed;
@@ -255,7 +265,7 @@ export function SideNav({
         aria-label={t("main")}
         className={cn("flex-1 overflow-y-auto pb-3", collapsed ? "px-2" : "px-3")}
       >
-        {SIDE_GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.key} className="mt-3 first:mt-1">
             <p
               className={cn(

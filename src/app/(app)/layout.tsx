@@ -10,6 +10,7 @@ import { SearchProvider } from "@/components/search/search-dialog";
 import { AlertsProvider } from "@/components/notifications/alerts-provider";
 import { TaskSheetProvider } from "@/components/tasks/task-sheet-provider";
 import { WorkCalendarProvider } from "@/components/work-calendar-provider";
+import { canManageAutomation } from "@/lib/automations";
 import { getCurrentEmployee } from "@/lib/session";
 import { SIDENAV_COOKIE, isSideNavCollapsed } from "@/lib/sidenav";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -18,6 +19,7 @@ import { loadMyAiAccess } from "@/server/ai-access";
 import { loadDirectory } from "@/server/directory";
 import { loadUnreadCount } from "@/server/message-queries";
 import { loadBellCount } from "@/server/notification-queries";
+import { loadMyTrackers } from "@/server/trackers";
 import { loadWorkCalendar } from "@/server/work-calendar";
 
 /**
@@ -32,14 +34,19 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Names for task rows and the task panel (only people this person may see).
   // Everything runs at the same time instead of one after another.
   const supabase = await createSessionClient();
-  const [{ teams, people }, unread, bell, , calendar, aiAccess] = await Promise.all([
+  const [{ teams, people }, unread, bell, , calendar, aiAccess, myTrackers] = await Promise.all([
     loadDirectory(),
     loadUnreadCount(),
     loadBellCount(),
     supabase.rpc("touch_last_seen"),
     loadWorkCalendar(),
     loadMyAiAccess(me),
+    loadMyTrackers(me.id),
   ]);
+  // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
+  // to do there (owner, 2026-11-24).
+  const showTrackers = myTrackers.length > 0;
+  const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
   const names = {
     people: Object.fromEntries(people.map((p) => [p.id, p.name])),
     teams: Object.fromEntries(teams.map((t) => [t.id, t.name])),
@@ -72,6 +79,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                   initiallyCollapsed={isSideNavCollapsed(
                     (await cookies()).get(SIDENAV_COOKIE)?.value,
                   )}
+                  showTrackers={showTrackers}
+                  showAutomations={showAutomations}
                 />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
