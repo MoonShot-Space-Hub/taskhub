@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.36.1 — Fix: a brief outage, and a swallowed error that hid it (2026-11-25)
+
+- Incident: Version 2.36's code was merged and deployed before its migration was
+  pushed to production, so the app queried a column that didn't exist yet
+  (`employees.home_access_level`). That query's error was never checked, so
+  `getCurrentEmployee()` treated it exactly like "you're not on the team list" —
+  sending every signed-in person to "Ask your admin to add you." Fixed by pushing the
+  migration (the column and the rest of Version 2.36 now exist for real).
+- Hardening: both `getCurrentEmployee()` and the sign-in action now log a real
+  database error instead of silently treating it as "not allowed" — the next time
+  something like this happens, it's visible in the server logs instead of looking
+  identical to a permissions problem.
+
 ## Version 2.36 — Multiple roles for one person (2026-11-25)
 
 - The Super Admin can now give a specific person extra access levels to use
