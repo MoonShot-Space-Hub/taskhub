@@ -21,6 +21,10 @@
 /.next/
 /out/
 
+# OpenNext / Cloudflare Workers build output (spike, not yet deployed)
+/.open-next/
+/.wrangler/
+
 # production
 /build
 
