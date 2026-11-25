@@ -114,8 +114,16 @@ export function BottomNav({ unread }: { unread: number }) {
  *
  * Trackers and Automations are left out for someone who genuinely has nothing to do on
  * that page (no tracker they may use; no team they may set rules for) — owner, 2026-11-24.
+ * Analytics, Assistant and AI reports are also left out for an Employee or HOD unless
+ * they were personally granted AI access (owner, 2026-11-25).
  */
-function sideGroups(show: { trackers: boolean; automations: boolean }) {
+function sideGroups(show: {
+  trackers: boolean;
+  automations: boolean;
+  analytics: boolean;
+  assistant: boolean;
+  aiReports: boolean;
+}) {
   return [
     {
       key: "myWork",
@@ -125,9 +133,9 @@ function sideGroups(show: { trackers: boolean; automations: boolean }) {
         { href: "/notifications", key: "inbox", Icon: Inbox },
         { href: "/tasks/calendar", key: "calendar", Icon: CalendarDays },
         ...(show.trackers ? [{ href: "/trackers", key: "trackers", Icon: KanbanSquare }] : []),
-        { href: "/analytics", key: "analytics", Icon: BarChart3 },
-        { href: "/assistant", key: "assistant", Icon: Bot },
-        { href: "/reports", key: "reports", Icon: ChartNoAxesColumn },
+        ...(show.analytics ? [{ href: "/analytics", key: "analytics", Icon: BarChart3 }] : []),
+        ...(show.assistant ? [{ href: "/assistant", key: "assistant", Icon: Bot }] : []),
+        ...(show.aiReports ? [{ href: "/reports", key: "reports", Icon: ChartNoAxesColumn }] : []),
         { href: "/trainings", key: "trainings", Icon: GraduationCap },
       ],
     },
@@ -206,6 +214,9 @@ export function SideNav({
   initiallyCollapsed = false,
   showTrackers = true,
   showAutomations = true,
+  showAnalytics = true,
+  showAssistant = true,
+  showAiReports = true,
 }: {
   name: string;
   email: string;
@@ -213,13 +224,22 @@ export function SideNav({
   initiallyCollapsed?: boolean;
   showTrackers?: boolean;
   showAutomations?: boolean;
+  showAnalytics?: boolean;
+  showAssistant?: boolean;
+  showAiReports?: boolean;
 }) {
   const t = useTranslations("nav");
   const tApp = useTranslations("app");
   const isActive = useSideActive();
   const bell = useBellCount();
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
-  const groups = sideGroups({ trackers: showTrackers, automations: showAutomations });
+  const groups = sideGroups({
+    trackers: showTrackers,
+    automations: showAutomations,
+    analytics: showAnalytics,
+    assistant: showAssistant,
+    aiReports: showAiReports,
+  });
 
   const toggle = () => {
     const next = !collapsed;

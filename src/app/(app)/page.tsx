@@ -12,6 +12,7 @@ import { RoutineCard } from "@/components/planner/routine-card";
 import { TeamRoutine } from "@/components/planner/team-routine";
 import { TodayCard } from "@/components/planner/today-card";
 import { AskTeamButton } from "@/components/tasks/ask-team-button";
+import { SwitchViewButton } from "@/components/admin/switch-view-button";
 import { createSessionClient } from "@/lib/supabase/server";
 import {
   PeopleLoad,
@@ -24,7 +25,12 @@ import {
 import { AddTaskButton, TaskItem } from "@/components/tasks/task-list";
 import { DATE_LOCALE, isLocale } from "@/i18n/config";
 import { IST_TIME_ZONE, addDays, istDate, istHour, olderThanDays } from "@/lib/dates";
-import { canDecideToolAccess, effectiveLevel, isTopLevel } from "@/lib/permissions";
+import {
+  canDecideToolAccess,
+  canSwitchAccount,
+  effectiveLevel,
+  isTopLevel,
+} from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { byKey, countTasks, isOpen, needsAttention, type TaskRow } from "@/lib/tasks/model";
 import { firstName } from "@/lib/utils";
@@ -216,6 +222,7 @@ export default async function HomePage() {
               })}
             </Link>
           )}
+          {canSwitchAccount(me) && <SwitchViewButton />}
         </div>
       </header>
 
