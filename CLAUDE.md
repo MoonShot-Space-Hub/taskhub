@@ -282,6 +282,15 @@
   the whole row with "permission denied for table employees," indistinguishable
   from "not on the team list" without the 2.36.1 logging fix, which is what caught
   it. Fixed with `grant select (home_access_level) on employees to authenticated`.
+- **Version 2.37** (no DB change): Home's heaviest sections for Super Admin / Manager
+  / Admin (Founder) / HR Admin — company KPIs, all-teams table, workload,
+  people-access, routine-by-team — moved out of Home's own request into
+  `src/server/home-dashboard-summary.ts` (`loadDashboardSummary`), served by
+  `GET /api/home/dashboard-summary` and fetched client-side by
+  `DashboardSummarySection` a moment after the page loads. Built and verified while
+  diagnosing Cloudflare's free-plan CPU-time limit (Home's company-wide queries and
+  number-crunching were tripping it for these roles); a real improvement for every
+  host, not just Cloudflare.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
