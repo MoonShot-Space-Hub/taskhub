@@ -32,6 +32,7 @@ import {
   leaveGroup,
   removeGroupMember,
   setGroupAdmin,
+  setGroupArchived,
   updateGroupInfo,
 } from "@/server/groups";
 import { createTask } from "@/server/tasks";
@@ -156,6 +157,12 @@ export async function updateGroupInfoAction(
 
 export async function leaveGroupAction(conversationId: string) {
   const result = await leaveGroup(await getCurrentEmployee(), conversationId);
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function setGroupArchivedAction(conversationId: string, archived: boolean) {
+  const result = await setGroupArchived(await getCurrentEmployee(), conversationId, archived);
   if (result.ok) revalidatePath("/messages", "layout");
   return result;
 }

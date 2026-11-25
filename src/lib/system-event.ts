@@ -5,7 +5,9 @@ export type SystemEvent =
   | { e: "removed"; by: string; who: string }
   | { e: "left"; who: string }
   | { e: "admin"; by: string; who: string; on: boolean }
-  | { e: "renamed"; by: string; title: string };
+  | { e: "renamed"; by: string; title: string }
+  | { e: "archived"; by: string }
+  | { e: "unarchived"; by: string };
 
 export function parseSystemEvent(body: string | null): SystemEvent | null {
   if (!body || !body.startsWith('{"e":')) return null;
@@ -39,5 +41,9 @@ export function systemEventText(
       });
     case "renamed":
       return t("sys.renamed", { by: name(event.by), title: event.title });
+    case "archived":
+      return t("sys.archived", { by: name(event.by) });
+    case "unarchived":
+      return t("sys.unarchived", { by: name(event.by) });
   }
 }

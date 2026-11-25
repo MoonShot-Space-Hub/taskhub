@@ -189,6 +189,15 @@
   `can_edit_sop_for()` (an editor always reads their own SOP, even below its floor). The
   shared `can_read_sop_for()` (also used by Trainings) is untouched. Item 9 of the owner's
   2026-11-24 list.
+- **Version 2.30** (branch `v2.24-archive-groups`, migration 5500): `conversations.archived_at`
+  (company-wide, separate from `conversation_members.archived_at`, which is per-person) —
+  Manager, Admin (Founder) and Super Admin archive a custom group for everyone
+  (`groupPowers().archive` in `src/lib/permissions.ts`, `setGroupArchived` in
+  `src/server/groups.ts`); it drops off every other member's chat list
+  (`my_conversations()`) but a leader who is still a member keeps seeing it, to restore
+  it later. HR Admins also rename a custom group now (`groupPowers().rename`,
+  TypeScript-only). Team groups and "All HODs" stay un-renameable and un-archivable.
+  Item 6 of the owner's 2026-11-24 list.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

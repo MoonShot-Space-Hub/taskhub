@@ -370,6 +370,8 @@ export type GroupPowers = {
   rename: boolean;
   makeAdmin: boolean;
   leave: boolean;
+  /** Hides the group from everyone's chat list; messages and history are kept. */
+  archive: boolean;
 };
 
 const NONE: GroupPowers = {
@@ -378,12 +380,16 @@ const NONE: GroupPowers = {
   rename: false,
   makeAdmin: false,
   leave: false,
+  archive: false,
 };
 
 /**
  * Admin, Super Admin and Manager manage every group; HODs manage their team's group
- * and groups they are in; a group's own admins manage it. Anyone can leave a normal
- * group; nobody leaves team groups, "All HODs" or announcements.
+ * and groups they are in; a group's own admins manage it. HR Admins also rename a
+ * custom group (owner, 2026-11-24), same as those three already could. Anyone can
+ * leave a normal group; nobody leaves team groups, "All HODs" or announcements. Only
+ * Manager, Admin (Founder) and Super Admin archive a custom group (owner, 2026-11-24) —
+ * team groups and "All HODs" stay un-renameable and un-archivable.
  */
 export function groupPowers(actor: Person, group: GroupFacts): GroupPowers {
   if (!actor.active) return NONE;
@@ -399,9 +405,10 @@ export function groupPowers(actor: Person, group: GroupFacts): GroupPowers {
   return {
     manageMembers: can,
     guestsOnly: false,
-    rename: can,
+    rename: can || actor.accessLevel === "ADMIN",
     makeAdmin: can,
     // The Super Admin is in every group and stays (owner, 2026-11-13).
     leave: group.myRole !== null && actor.accessLevel !== "SUPER_ADMIN",
+    archive: leader,
   };
 }

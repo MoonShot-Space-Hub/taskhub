@@ -17,6 +17,8 @@ export type ConversationSummary = {
   lastFileMime: string | null;
   muted: boolean;
   archived: boolean;
+  /** Archived for everyone by a leader (owner, 2026-11-24); I can still see it to restore it. */
+  companyArchived: boolean;
   photoFileId: string | null;
   unread: number;
   pinned: boolean;
@@ -47,6 +49,7 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
     lastFileMime: r.last_file_mime as string | null,
     muted: Boolean(r.muted),
     archived: Boolean(r.archived),
+    companyArchived: Boolean(r.company_archived),
     photoFileId: r.photo_file_id as string | null,
     unread: r.unread as number,
     pinned: Boolean(r.pinned),

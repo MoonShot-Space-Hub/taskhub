@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.30 — Archive a group; HR Admins rename groups too (2026-11-25)
+
+- Manager, Admin (Founder) and Super Admin can now archive a custom group, in the group's
+  info screen. Nothing is deleted — it just drops off everyone else's chat list; a leader
+  who's still in it keeps seeing it, with a banner, and can restore it any time.
+- HR Admins can now rename a custom group too, same as Founder/Manager/Super Admin already
+  could. Team groups and "All HODs" still can't be renamed or archived by anyone.
+- Needs a database migration.
+
 ## Version 2.29 — SOP visibility floor (2026-11-25)
 
 - When adding or editing an SOP, whoever can already change it can set **Visible to**

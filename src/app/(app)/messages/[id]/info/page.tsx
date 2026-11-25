@@ -21,7 +21,9 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
   const [{ data: conversation }, { data: rows }, { teams, people }] = await Promise.all([
     supabase
       .from("conversations")
-      .select("id, kind, title, description, team_id, system_key, created_at, photo_file_id")
+      .select(
+        "id, kind, title, description, team_id, system_key, created_at, photo_file_id, archived_at",
+      )
       .eq("id", id)
       .maybeSingle<{
         id: string;
@@ -32,6 +34,7 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
         system_key: string | null;
         created_at: string;
         photo_file_id: string | null;
+        archived_at: string | null;
       }>(),
     supabase
       .from("conversation_members")
@@ -102,6 +105,7 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
       members={members}
       powers={powers}
       meId={me.id}
+      archived={Boolean(conversation.archived_at)}
       photoFileId={conversation.photo_file_id}
       canSetPhoto={
         conversation.kind !== "assistant" &&
