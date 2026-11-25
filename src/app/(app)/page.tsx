@@ -125,6 +125,7 @@ export default async function HomePage() {
       ? approvals
       : approvals.filter((a) => a.approverId === me.id);
   const isSenior = me.accessLevel === "MANAGER" || isTopLevel(me);
+  const isManagementSimple = me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER";
   const myRequests = requests.filter(
     (r) => isSenior || r.approverId === me.id || me.leadTeamIds.includes(r.teamId),
   );
@@ -359,9 +360,30 @@ export default async function HomePage() {
         </>
       )}
 
-      {isTopLevel(me) && <OwnerKpis tasks={tasks} today={today} />}
+      {me.accessLevel === "SUPER_ADMIN" && <OwnerKpis tasks={tasks} today={today} />}
 
-      {isSenior && (
+      {/*
+       * The Manager and Admin (Founder) dashboards are kept to two things, per the
+       * owner's 2026-11-24 request: team status and who's doing what. The week-over-week
+       * KPIs, "top risks" and routine-by-team table stay for the Super Admin only.
+       */}
+      {isManagementSimple && (
+        <>
+          <Section title={d("allTeams")}>
+            <TeamTable rows={teamRows(visibleTeams, tasks, today, hodOf)} labels={teamLabels} />
+          </Section>
+          <Section title={d("workload")}>
+            <PeopleLoad
+              rows={personRows(activePeople, tasks, today, teams, true)
+                .filter((r) => r.open > 0 || r.doneWeek > 0)
+                .slice(0, 15)}
+              labels={loadLabels}
+            />
+          </Section>
+        </>
+      )}
+
+      {me.accessLevel === "SUPER_ADMIN" && (
         <>
           <Section title={d("allTeams")}>
             <TeamTable rows={teamRows(visibleTeams, tasks, today, hodOf)} labels={teamLabels} />
@@ -370,7 +392,7 @@ export default async function HomePage() {
             <TeamRoutine rows={routineByTeam} nameOf={nameOf} />
           </Section>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-            <Section title={isTopLevel(me) ? d("topRisks") : d("needsAttention")}>
+            <Section title={d("topRisks")}>
               <AttentionList tasks={needsAttention(tasks, today, 10)} empty={d("nothingUrgent")} />
             </Section>
             <Section title={d("workload")}>
