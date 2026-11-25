@@ -3,10 +3,12 @@ import {
   canManageLabels,
   approverFor,
   canAssignTo,
+  canBeGrantedRoles,
   canBeSwitchedTo,
   canComment,
   canDecideToolAccess,
   canEditPerson,
+  canGrantRoles,
   canManagePeople,
   canManageTask,
   canManageTools,
@@ -23,6 +25,7 @@ import {
   effectiveLevel,
   grantableLevels,
   groupPowers,
+  SWITCHABLE_LEVELS,
   type AccessLevel,
   type Directory,
   type Person,
@@ -410,5 +413,22 @@ describe("switch view (owner, 2026-11-24)", () => {
     expect(canBeSwitchedTo(system)).toBe(false);
     expect(canBeSwitchedTo({ ...member, active: false })).toBe(false);
     expect(canBeSwitchedTo({ ...member, isHidden: true })).toBe(false);
+  });
+});
+
+describe("multiple roles for one person (owner, 2026-11-25)", () => {
+  const superAdmin = person("super", "SUPER_ADMIN", ["management"]);
+  it("only the Super Admin may grant extra roles", () => {
+    for (const p of [founder, manager, admin, lead, member]) {
+      expect(canGrantRoles(p)).toBe(false);
+    }
+    expect(canGrantRoles(superAdmin)).toBe(true);
+  });
+  it("never lets Super Admin itself be a switchable level", () => {
+    expect(SWITCHABLE_LEVELS).not.toContain("SUPER_ADMIN");
+    expect(SWITCHABLE_LEVELS).not.toContain("SYSTEM");
+  });
+  it("who may be granted extra roles is the same as who may be switched to", () => {
+    expect(canBeGrantedRoles).toBe(canBeSwitchedTo);
   });
 });

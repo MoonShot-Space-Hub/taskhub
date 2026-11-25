@@ -92,6 +92,18 @@ export function canBeSwitchedTo(
   );
 }
 
+/** Access levels the Super Admin may let a person switch into themselves — never
+ * Super Admin itself, so there is always exactly one real Super Admin. */
+export const SWITCHABLE_LEVELS: AccessLevel[] = ["FOUNDER", "MANAGER", "ADMIN", "MEMBER"];
+
+/** Only the Super Admin gives out extra, switchable access levels. */
+export function canGrantRoles(actor: Pick<Person, "accessLevel" | "active">): boolean {
+  return isSuperAdmin(actor);
+}
+
+/** Who may be given extra, switchable roles: the same people who may be switched to. */
+export const canBeGrantedRoles = canBeSwitchedTo;
+
 // ---------------------------------------------------------------------------
 // Tasks
 // ---------------------------------------------------------------------------

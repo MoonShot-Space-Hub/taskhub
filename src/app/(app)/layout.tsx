@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/bottom-nav";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
+import { RoleSwitchBanner } from "@/components/layout/role-switch-banner";
 import { AppInstallBeacon } from "@/components/live/app-install-beacon";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PollRefresh } from "@/components/live/poll-refresh";
@@ -106,6 +107,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                         superAdminName={me.actingSuperAdmin.name}
                       />
                     )}
+                    {!me.actingSuperAdmin &&
+                      me.homeAccessLevel &&
+                      me.homeAccessLevel !== me.accessLevel && (
+                        <RoleSwitchBanner
+                          currentLevel={me.accessLevel}
+                          homeLevel={me.homeAccessLevel}
+                        />
+                      )}
                     <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
                       {children}
                     </main>
