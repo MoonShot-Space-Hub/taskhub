@@ -132,6 +132,10 @@ export default async function HomePage() {
       : approvals.filter((a) => a.approverId === me.id);
   const isSenior = me.accessLevel === "MANAGER" || isTopLevel(me);
   const isManagementSimple = me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER";
+  // The Super Admin and Management never own tasks themselves (owner, 2026-11-25) — so
+  // their own Home skips the personal "my tasks" tiles and "My work today" list; they
+  // still assign and manage everyone else's work exactly as before.
+  const noOwnTasks = me.accessLevel === "SUPER_ADMIN" || isManagementSimple;
   const myRequests = requests.filter(
     (r) => isSenior || r.approverId === me.id || me.leadTeamIds.includes(r.teamId),
   );
@@ -226,33 +230,35 @@ export default async function HomePage() {
         </div>
       </header>
 
-      {/* Everyone: my numbers */}
-      <ul className="grid grid-cols-3 gap-3">
-        <li>
-          <Tile
-            label={t("dueToday")}
-            value={myCounts.dueToday}
-            href="/tasks?view=mine&show=open"
-            tone={myCounts.dueToday ? "haldi" : undefined}
-          />
-        </li>
-        <li>
-          <Tile
-            label={t("overdue")}
-            value={myCounts.overdue}
-            href="/tasks?view=mine&show=overdue"
-            tone={myCounts.overdue ? "red" : undefined}
-          />
-        </li>
-        <li>
-          <Tile
-            label={t("doneThisWeek")}
-            value={myCounts.doneThisWeek}
-            href="/tasks?view=mine&show=finished"
-            tone={myCounts.doneThisWeek ? "green" : undefined}
-          />
-        </li>
-      </ul>
+      {/* Everyone who owns tasks: my numbers */}
+      {!noOwnTasks && (
+        <ul className="grid grid-cols-3 gap-3">
+          <li>
+            <Tile
+              label={t("dueToday")}
+              value={myCounts.dueToday}
+              href="/tasks?view=mine&show=open"
+              tone={myCounts.dueToday ? "haldi" : undefined}
+            />
+          </li>
+          <li>
+            <Tile
+              label={t("overdue")}
+              value={myCounts.overdue}
+              href="/tasks?view=mine&show=overdue"
+              tone={myCounts.overdue ? "red" : undefined}
+            />
+          </li>
+          <li>
+            <Tile
+              label={t("doneThisWeek")}
+              value={myCounts.doneThisWeek}
+              href="/tasks?view=mine&show=finished"
+              tone={myCounts.doneThisWeek ? "green" : undefined}
+            />
+          </li>
+        </ul>
+      )}
 
       <Link
         href="/sops"
@@ -282,19 +288,21 @@ export default async function HomePage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-        <Section title={d("myWork")}>
-          {myToday.length === 0 ? (
-            <p className="px-4 py-4 text-muted">{d("myWorkEmpty")}</p>
-          ) : (
-            <ul className="flex flex-col gap-2 p-3">
-              {myToday.slice(0, 8).map((task) => (
-                <li key={task.id}>
-                  <TaskItem task={task} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
+        {!noOwnTasks && (
+          <Section title={d("myWork")}>
+            {myToday.length === 0 ? (
+              <p className="px-4 py-4 text-muted">{d("myWorkEmpty")}</p>
+            ) : (
+              <ul className="flex flex-col gap-2 p-3">
+                {myToday.slice(0, 8).map((task) => (
+                  <li key={task.id}>
+                    <TaskItem task={task} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
 
         {toolRequestsForMe > 0 && (
           <Link
