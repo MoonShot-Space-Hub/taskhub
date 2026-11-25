@@ -234,6 +234,11 @@
   Analytics, and Assistant/AI reports unless personally granted, for an Employee or HOD
   — Manager, HR Admin, Admin and Super Admin are unaffected
   (`src/app/(app)/layout.tsx`, `src/app/(app)/me/page.tsx`).
+- **Version 2.34** (branch `v2.24-people-level-filter`, no DB change): Admin → Members now
+  also filters by access level (Employee/HOD/Manager/HR Admin/Admin/Super Admin,
+  multi-select, same chip style as the Switch view picker) alongside the name/email
+  search, in `src/app/(app)/admin/people/people-manager.tsx` — filters `effectiveLevel(p)`
+  against the chosen set before the existing team grouping runs.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

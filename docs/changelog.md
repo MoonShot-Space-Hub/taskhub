@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.34 — Filter Members by access level (2026-11-25)
+
+- Admin → Members can now be filtered by access level (Employee, HOD, Manager, HR Admin,
+  Admin, Super Admin — pick more than one), the same way the Switch view picker already
+  does, alongside the existing name/email search.
+
 ## Version 2.33 — Switch view: shortcuts, filter, fewer side-menu items (2026-11-25)
 
 - "Switch view" is now also a button on Home, and Ctrl + H opens it from anywhere — not

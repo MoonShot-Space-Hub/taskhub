@@ -437,6 +437,7 @@
     "count": "{count, plural, one {# person} other {# people}}",
     "add": "Add employee",
     "searchPlaceholder": "Search by name or email",
+    "filterByLevel": "Filter by access level",
     "switchedOff": "Switched off",
     "neverSignedIn": "Never signed in",
     "hidden": "Hidden",
