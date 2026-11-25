@@ -3,6 +3,7 @@ import {
   canManageLabels,
   approverFor,
   canAssignTo,
+  canBeSwitchedTo,
   canComment,
   canDecideToolAccess,
   canEditPerson,
@@ -14,6 +15,7 @@ import {
   canRequestTool,
   canSeeLoginDirectly,
   canSeeToolsList,
+  canSwitchAccount,
   isToolsKeeper,
   canSeeTask,
   canSetLevel,
@@ -387,5 +389,26 @@ describe("labels", () => {
     expect(canManageLabels(founder)).toBe(true);
     expect(canManageLabels(member)).toBe(false);
     expect(canManageLabels({ ...lead, active: false })).toBe(false);
+  });
+});
+
+describe("switch view (owner, 2026-11-24)", () => {
+  const superAdmin = person("super", "SUPER_ADMIN", ["management"]);
+  const system = { ...person("system", "SYSTEM", ["system"]), isHidden: true };
+  it("only the Super Admin may switch", () => {
+    for (const p of [founder, manager, admin, lead, member]) {
+      expect(canSwitchAccount(p)).toBe(false);
+    }
+    expect(canSwitchAccount(superAdmin)).toBe(true);
+    expect(canSwitchAccount({ ...superAdmin, active: false })).toBe(false);
+  });
+  it("may switch to any other active, non-hidden person — never a Super Admin or SYSTEM", () => {
+    for (const p of [founder, manager, admin, lead, member]) {
+      expect(canBeSwitchedTo(p)).toBe(true);
+    }
+    expect(canBeSwitchedTo(superAdmin)).toBe(false);
+    expect(canBeSwitchedTo(system)).toBe(false);
+    expect(canBeSwitchedTo({ ...member, active: false })).toBe(false);
+    expect(canBeSwitchedTo({ ...member, isHidden: true })).toBe(false);
   });
 });

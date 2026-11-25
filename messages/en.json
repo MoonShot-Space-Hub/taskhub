@@ -353,6 +353,8 @@
   "adminAccess": {
     "title": "Access & grants",
     "intro": "Everyone's access level, tool access and AI access, in one place. Nothing here is new — it's the same as Admin → Members, Tools and AI access, just together.",
+    "switchTitle": "Switch view",
+    "switchHint": "See and use MV Connect exactly as someone else would, to help them directly. A banner stays on screen the whole time, and you can switch back any time.",
     "levelsTitle": "Access levels",
     "levelsHint": "Read-only here — change a level in Members.",
     "colName": "Name",
@@ -374,6 +376,24 @@
     "revoked": "Access taken back",
     "revoke": "Take back",
     "cancel": "Cancel"
+  },
+  "impersonation": {
+    "banner": "{superAdmin} is viewing/acting as {name}",
+    "exit": "Back to Super Admin",
+    "exited": "Back to your own account",
+    "error": "Something went wrong. Please try again.",
+    "confirm": "Switch to see and use MV Connect as {name}? You can switch back any time.",
+    "switchButton": "Switch",
+    "switched": "Now viewing as {name}",
+    "cancel": "Cancel",
+    "searchPeople": "Search name",
+    "nobodyFound": "Nobody matches",
+    "errors": {
+      "notAllowed": "Only the Super Admin can switch view",
+      "notFound": "Person not found",
+      "alreadySwitched": "Already switched to someone — switch back first",
+      "generic": "Something went wrong. Please try again."
+    }
   },
   "teamUsage": {
     "title": "Team usage",

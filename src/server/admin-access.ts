@@ -1,6 +1,6 @@
 import "server-only";
 import { hasAiByLevel } from "@/lib/ai-access";
-import type { AccessLevel } from "@/lib/permissions";
+import { canBeSwitchedTo, type AccessLevel } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { loadAiAccessAdmin, type AiAccessRow } from "./ai-access";
 import { loadDirectory } from "./directory";
@@ -35,6 +35,7 @@ export type AdminAccessOverview = {
   toolRequests: { id: string; person: string; tool: string; reason: string; requestedAt: string }[];
   toolSuggestions: { id: string; person: string; tool: string; team: string; reason: string }[];
   toolAccessByPerson: ToolAccessByPerson[];
+  switchCandidates: { id: string; name: string; team: string }[];
 };
 
 export async function loadAdminAccessOverview(
@@ -122,5 +123,11 @@ export async function loadAdminAccessOverview(
     toolRequests,
     toolSuggestions,
     toolAccessByPerson,
+    switchCandidates: activePeople
+      .filter((p) =>
+        canBeSwitchedTo({ accessLevel: p.accessLevel, active: p.active, isHidden: p.isHidden }),
+      )
+      .map((p) => ({ id: p.id, name: p.name, team: teamName(p.mainTeamId) }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
   };
 }

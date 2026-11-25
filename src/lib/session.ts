@@ -12,6 +12,13 @@ export type CurrentEmployee = Person & {
   language: Locale;
   reportsTo: string | null;
   mustChangePassword: boolean;
+  /**
+   * Set when a Super Admin is currently switched to view/act as this person
+   * (owner, 2026-11-24): who the real signed-in person is. Everything else about
+   * this object — access level, teams, tasks, what the UI shows — is this person's
+   * own, so the app behaves exactly as if they were signed in themselves.
+   */
+  actingSuperAdmin: { id: string; name: string } | null;
 };
 
 type EmployeeRow = {
@@ -31,38 +38,52 @@ type EmployeeRow = {
  * The signed-in employee, read through Row Level Security. Sends people who are not
  * signed in to /sign-in and people who are not (or no longer) on the team list to
  * /not-allowed. Cached for the duration of one request.
+ *
+ * `current_employee_id()` (the one function every Row Level Security policy calls)
+ * resolves to the person a Super Admin is switched to, once they have switched — so
+ * this reads by that id rather than by the signed-in auth user directly, and every
+ * read in the app then behaves as that person, automatically (owner, 2026-11-24).
  */
 export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
   const supabase = await createSessionClient();
   // Checks the signed sign-in token (no extra trip to the sign-in server when possible).
   const { data: auth } = await supabase.auth.getClaims();
-  const userId = auth?.claims?.sub;
-  if (!userId) redirect("/sign-in");
+  if (!auth?.claims?.sub) redirect("/sign-in");
 
-  // The three lookups run at the same time.
-  const [{ data: row }, extras, leads] = await Promise.all([
+  const { data: effectiveId } = await supabase.rpc("current_employee_id");
+  if (!effectiveId) redirect("/not-allowed");
+
+  // The lookups run at the same time.
+  const [{ data: row }, extras, leads, status] = await Promise.all([
     supabase
       .from("employees")
       .select(
         "id, name, email, access_level, active, is_hidden, main_team_id, language, reports_to, must_change_password",
       )
-      .eq("auth_user_id", userId)
+      .eq("id", effectiveId)
       .eq("active", true)
       .maybeSingle<EmployeeRow>(),
     supabase
       .from("employee_teams")
-      .select("team_id, employee:employees!inner(auth_user_id)")
-      .eq("employee.auth_user_id", userId)
+      .select("team_id")
+      .eq("employee_id", effectiveId)
       .is("removed_at", null),
     supabase
       .from("team_leads")
-      .select("team_id, employee:employees!inner(auth_user_id)")
-      .eq("employee.auth_user_id", userId)
+      .select("team_id")
+      .eq("employee_id", effectiveId)
       .is("removed_at", null),
+    supabase.rpc("my_impersonation_status").maybeSingle<{
+      real_id: string;
+      real_name: string;
+      acting_as_id: string | null;
+      acting_as_name: string | null;
+    }>(),
   ]);
   if (!row) redirect("/not-allowed");
 
   const extraIds = (extras.data ?? []).map((r) => r.team_id as string);
+  const switched = status.data?.acting_as_id === effectiveId ? status.data : null;
   return {
     id: row.id,
     name: row.name,
@@ -76,5 +97,6 @@ export const getCurrentEmployee = cache(async (): Promise<CurrentEmployee> => {
     language: row.language,
     reportsTo: row.reports_to,
     mustChangePassword: row.must_change_password,
+    actingSuperAdmin: switched ? { id: switched.real_id, name: switched.real_name } : null,
   };
 });
