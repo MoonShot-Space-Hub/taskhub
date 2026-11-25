@@ -323,7 +323,13 @@
     "aiReports": "AI reports",
     "aiReportsHint": "Let the AI write a report on your work or your team",
     "trainings": "Trainings",
-    "trainingsHint": "How-to guides given to you, step by step"
+    "trainingsHint": "How-to guides given to you, step by step",
+    "companyTitle": "The company",
+    "peopleCount": "People",
+    "teamsCount": "Teams",
+    "hodsCount": "HODs",
+    "yourTeams": "Your team(s)",
+    "teamPeopleCount": "{count, plural, one {# person} other {# people}}"
   },
   "admin": {
     "title": "Admin",
@@ -2433,6 +2439,7 @@
         "what": "Your profile and your own settings.",
         "steps": [
           "See your access, team, and who approves your work.",
+          "Leaders (Manager, Admins, Super Admin) also see the company's numbers here; a HOD sees their own team(s) and how many people are in them.",
           "Look: Auto, Light or Dark.",
           "Members: everyone in the company by department, with a message button.",
           "Work calendar: working days and holidays.",

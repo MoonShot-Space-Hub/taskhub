@@ -24,7 +24,7 @@ import { ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { canManageAutomation } from "@/lib/automations";
-import { canManagePeople, effectiveLevel } from "@/lib/permissions";
+import { canManagePeople, effectiveLevel, hasCompanyView } from "@/lib/permissions";
 import { vapidPublicKey } from "@/lib/push";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -66,6 +66,17 @@ export default async function MePage() {
     [t("approver"), approverPerson?.name ?? t("noApprover")],
   ];
 
+  // Fuller profile by role (owner, 2026-11-24): company-wide numbers for anyone with the
+  // company view, and a HOD's own team(s) with headcount — all from data the app already
+  // loaded, no new permission rules.
+  const activePeople = people.filter((p) => p.active && !p.isHidden);
+  const visibleTeams = teams.filter((x) => !x.isHidden);
+  const hodCount = activePeople.filter((p) => p.leadTeamIds.length > 0).length;
+  const showCompanyNumbers = hasCompanyView(me);
+  const myLeadTeams = visibleTeams.filter((x) => me.leadTeamIds.includes(x.id));
+  const teamHeadcount = (teamId: string) =>
+    activePeople.filter((p) => p.mainTeamId === teamId || p.extraTeamIds.includes(teamId)).length;
+
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold lg:text-3xl">{t("title")}</h1>
@@ -85,6 +96,42 @@ export default async function MePage() {
               ))}
             </dl>
           </Card>
+
+          {showCompanyNumbers && (
+            <Card>
+              <p className="font-semibold">{t("companyTitle")}</p>
+              <dl className="mt-3 grid grid-cols-3 gap-3 text-center">
+                <div>
+                  <dd className="text-2xl font-bold tabular-nums">{activePeople.length}</dd>
+                  <dt className="text-sm text-muted">{t("peopleCount")}</dt>
+                </div>
+                <div>
+                  <dd className="text-2xl font-bold tabular-nums">{visibleTeams.length}</dd>
+                  <dt className="text-sm text-muted">{t("teamsCount")}</dt>
+                </div>
+                <div>
+                  <dd className="text-2xl font-bold tabular-nums">{hodCount}</dd>
+                  <dt className="text-sm text-muted">{t("hodsCount")}</dt>
+                </div>
+              </dl>
+            </Card>
+          )}
+
+          {myLeadTeams.length > 0 && (
+            <Card>
+              <p className="font-semibold">{t("yourTeams")}</p>
+              <ul className="mt-2 flex flex-col gap-1">
+                {myLeadTeams.map((team) => (
+                  <li key={team.id} className="flex items-center justify-between gap-2">
+                    <span>{team.name}</span>
+                    <span className="text-sm text-muted">
+                      {t("teamPeopleCount", { count: teamHeadcount(team.id) })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <nav className="flex flex-col gap-3">
             <MenuLink
