@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.25 — Simpler Manager and Admin dashboards (2026-11-24)
+
+- Devang's (Manager) and Vishal/Meghana's (Admin) Home now shows just two things: all teams'
+  numbers, and who has how much open work. The week-vs-last-week KPIs, "Top risks" and the
+  routine-by-team table are gone from their Home — Harsh (Super Admin) still sees all of it.
+
 ## Version 2.24 — Simpler Home (2026-11-24)
 
 - Home no longer pushes "How to use MV Connect", Analytics and Team trackers at you as quick-link
