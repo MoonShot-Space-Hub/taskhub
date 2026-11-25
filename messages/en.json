@@ -244,6 +244,7 @@
     "muted": "Muted",
     "archive": "Archive",
     "unarchive": "Unarchive",
+    "companyArchived": "Archived group — only you (and other leaders) see it here",
     "deleteChat": "Delete chat",
     "deleteChatConfirm": "Delete the chat with {name}? It leaves your list and its messages are hidden for you. Others still see them. New messages bring it back.",
     "delete": "Delete",
@@ -1549,6 +1550,12 @@
     "leave": "Leave group",
     "leaveConfirm": "Leave this group? You will stop getting its messages.",
     "left": "You left the group",
+    "archiveGroup": "Archive group",
+    "archiveGroupConfirm": "Archive this group for everyone? Nobody will see it in their chat list any more — you (and other leaders) can still open it from here and restore it. Nothing is deleted.",
+    "archivedGroup": "Group archived",
+    "restoreGroup": "Restore group",
+    "restoredGroup": "Group restored",
+    "archivedBanner": "This group is archived. Only leaders can see it, and it's hidden from everyone's chat list.",
     "sys": {
       "created": "{by} made this group",
       "added": "{by} added {who}",
@@ -1556,7 +1563,9 @@
       "left": "{who} left",
       "madeAdmin": "{by} made {who} an admin",
       "removedAdmin": "{by} removed {who} as admin",
-      "renamed": "{by} changed the group name to \"{title}\""
+      "renamed": "{by} changed the group name to \"{title}\"",
+      "archived": "{by} archived this group",
+      "unarchived": "{by} restored this group"
     },
     "mediaTitle": "Media, docs and links",
     "tabs": {
@@ -2356,7 +2365,8 @@
           "On a message: Reply, Copy, React, or More → Forward, Star, Edit (within 15 minutes), Delete.",
           "“Make task” on any message turns it into a task.",
           "Tap ⋮ next to a chat to Pin, Mute, Archive or “Delete chat” (for you only).",
-          "📢 at the top opens \"All staff – announcements\". Only the Super Admin and people they pick can post there; everyone reads."
+          "📢 at the top opens \"All staff – announcements\". Only the Super Admin and people they pick can post there; everyone reads.",
+          "A group's info screen: HODs, HR Admins and leaders can rename it; Manager, Admins and the Super Admin can also “Archive group”, which removes it from everyone else's list (nothing is deleted, and they can restore it)."
         ],
         "tip": "“Delete for everyone” works only on your own messages and leaves “This message was deleted”."
       },

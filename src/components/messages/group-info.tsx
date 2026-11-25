@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   Camera,
   Check,
@@ -23,6 +25,7 @@ import {
   prepareUploadAction,
   removeGroupMemberAction,
   setGroupAdminAction,
+  setGroupArchivedAction,
   setGroupPhotoAction,
   updateGroupInfoAction,
 } from "@/app/(app)/messages/actions";
@@ -56,6 +59,7 @@ export function GroupInfo({
   members,
   powers,
   meId,
+  archived,
   photoFileId,
   canSetPhoto,
   media,
@@ -69,6 +73,7 @@ export function GroupInfo({
   members: GroupMember[];
   powers: GroupPowers;
   meId: string;
+  archived: boolean;
   photoFileId: string | null;
   canSetPhoto: boolean;
   media: ChatMedia;
@@ -88,6 +93,7 @@ export function GroupInfo({
   const [picked, setPicked] = useState<string[]>([]);
   const [menu, setMenu] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
 
   async function changePhoto(input: File | undefined) {
@@ -269,6 +275,12 @@ export function GroupInfo({
 
       {kindNote && <p className="rounded-xl bg-sunken px-3 py-2 text-sm text-muted">{kindNote}</p>}
 
+      {archived && (
+        <p className="rounded-xl border border-haldi/40 bg-haldi/10 px-3 py-2 text-sm text-haldi">
+          {t("archivedBanner")}
+        </p>
+      )}
+
       <MediaGallery media={media} />
 
       {powers.manageMembers && (
@@ -440,6 +452,50 @@ export function GroupInfo({
           })}
         </ul>
       </section>
+
+      {powers.archive &&
+        (archived ? (
+          <Button
+            variant="secondary"
+            className="self-start"
+            disabled={pending}
+            onClick={() =>
+              run(() => setGroupArchivedAction(conversationId, false), t("restoredGroup"))
+            }
+          >
+            <ArchiveRestore /> {t("restoreGroup")}
+          </Button>
+        ) : confirmArchive ? (
+          <div className="flex flex-col gap-2 rounded-xl border border-red/40 p-3">
+            <p>{t("archiveGroupConfirm")}</p>
+            <div className="flex gap-2">
+              <Button
+                variant="danger"
+                disabled={pending}
+                onClick={() =>
+                  run(
+                    () => setGroupArchivedAction(conversationId, true),
+                    t("archivedGroup"),
+                    () => setConfirmArchive(false),
+                  )
+                }
+              >
+                <Archive /> {t("archiveGroup")}
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirmArchive(false)}>
+                <X /> {t("cancel")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            variant="secondary"
+            className="self-start"
+            onClick={() => setConfirmArchive(true)}
+          >
+            <Archive /> {t("archiveGroup")}
+          </Button>
+        ))}
 
       {powers.leave &&
         (confirmLeave ? (

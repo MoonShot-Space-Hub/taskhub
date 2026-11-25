@@ -316,6 +316,12 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
+                      {c.companyArchived && (
+                        <Archive
+                          className="size-3.5 text-haldi"
+                          aria-label={t("companyArchived")}
+                        />
+                      )}
                       {c.muted && (
                         <BellOff className="size-3.5 text-muted" aria-label={t("muted")} />
                       )}

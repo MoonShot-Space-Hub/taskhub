@@ -237,6 +237,31 @@ export async function updateGroupInfo(
   return { ok: true };
 }
 
+/**
+ * Archive a custom group for everyone (owner, 2026-11-24): it drops off every member's
+ * chat list, but leaders (who may un-archive it) still see it and nothing is deleted.
+ */
+export async function setGroupArchived(
+  actor: CurrentEmployee,
+  conversationId: string,
+  archived: boolean,
+): Promise<GroupResult> {
+  const db = createServiceClient(actor.id);
+  const group = await loadGroup(db, actor, conversationId);
+  if (!group) return { ok: false, error: "notFound" };
+  if (!group.powers.archive) return { ok: false, error: "notAllowed" };
+  const { error } = await db
+    .from("conversations")
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .eq("id", conversationId);
+  if (error) return fail("archive group", error.message);
+  await systemMessage(db, conversationId, actor.id, {
+    e: archived ? "archived" : "unarchived",
+    by: actor.id,
+  });
+  return { ok: true };
+}
+
 /** Leave a normal group. If the last admin leaves, the longest-standing member becomes admin. */
 export async function leaveGroup(
   actor: CurrentEmployee,

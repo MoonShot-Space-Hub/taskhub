@@ -353,6 +353,30 @@ describe("groups", () => {
     expect(groupPowers(manager, hods).manageMembers).toBe(true);
     expect(groupPowers(manager, hods).leave).toBe(false);
   });
+  it("Manager, Admin and Super Admin archive a custom group; nobody else can (owner, 2026-11-24)", () => {
+    const superAdmin = person("super", "SUPER_ADMIN", ["management"]);
+    for (const p of [manager, founder, superAdmin]) {
+      expect(groupPowers(p, custom(null)).archive).toBe(true);
+    }
+    for (const p of [admin, lead, member]) {
+      expect(groupPowers(p, custom("admin")).archive).toBe(false);
+    }
+  });
+  it("HR Admins also rename a custom group, but don't manage members or archive it", () => {
+    expect(groupPowers(admin, custom(null)).rename).toBe(true);
+    expect(groupPowers(admin, custom(null)).manageMembers).toBe(false);
+    expect(groupPowers(admin, custom(null)).archive).toBe(false);
+  });
+  it("team groups and All HODs are never renameable or archivable", () => {
+    const team = { kind: "team", systemKey: null, teamId: "content", myRole: "admin" } as const;
+    const hods = { kind: "group", systemKey: "hods", teamId: null, myRole: "admin" } as const;
+    for (const p of [manager, founder]) {
+      expect(groupPowers(p, team).rename).toBe(false);
+      expect(groupPowers(p, team).archive).toBe(false);
+      expect(groupPowers(p, hods).rename).toBe(false);
+      expect(groupPowers(p, hods).archive).toBe(false);
+    }
+  });
 });
 
 describe("labels", () => {
