@@ -2,6 +2,18 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.36.2 — Fix: a second outage from the same migration (2026-11-25)
+
+- Incident: migration 5700 added `employees.home_access_level` but never granted
+  `authenticated` select on it — breaking this project's own rule that a new column
+  on `employees` must be granted in its own migration. Every sign-in's read of the
+  employees row lists that column, so Postgres refused the whole read with
+  "permission denied for table employees," which looked identical to "not on the
+  team list" to anyone signing in, on both Vercel and the Cloudflare test
+  deployment. Fixed by granting `select (home_access_level)` to `authenticated`
+  (migration 5800). Caught thanks to the error logging added in 2.36.1 — the real
+  Postgres error showed up in the logs instead of being silently swallowed.
+
 ## Version 2.36.1 — Fix: a brief outage, and a swallowed error that hid it (2026-11-25)
 
 - Incident: Version 2.36's code was merged and deployed before its migration was
