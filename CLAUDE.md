@@ -181,6 +181,14 @@
   Manager, HR Admins) sees company-wide numbers (people, teams, HODs); a HOD also sees
   their own team(s) with headcount (`src/app/(app)/me/page.tsx`). Item 7 of the owner's
   2026-11-24 list.
+- **Version 2.29** (branch `v2.24-sop-visibility-floor`, migration 5400): `sops.visibility_floor`
+  (`HOD`/`MANAGER`/`ADMIN`, null = today's behaviour) narrows an SOP further than its
+  department, set by whoever can already edit it (`SOP_VISIBILITY_FLOORS` in
+  `src/lib/sops.ts`). Enforced in the "Read SOPs" policy via `sop_floor_rank_for()` (ranks
+  effective level: Employee 0, HOD 1, Manager 2, HR Admin 3, Admin/Super Admin 4) and
+  `can_edit_sop_for()` (an editor always reads their own SOP, even below its floor). The
+  shared `can_read_sop_for()` (also used by Trainings) is untouched. Item 9 of the owner's
+  2026-11-24 list.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

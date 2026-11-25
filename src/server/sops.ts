@@ -2,7 +2,12 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { CHAT_BUCKET, safeFileName } from "@/lib/chat-files";
-import { SOP_PDF_MAX_BYTES, canEditSop } from "@/lib/sops";
+import {
+  SOP_PDF_MAX_BYTES,
+  SOP_VISIBILITY_FLOORS,
+  canEditSop,
+  type SopVisibilityFloor,
+} from "@/lib/sops";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -48,6 +53,7 @@ export const sopInput = z.object({
     .max(1000)
     .refine((v) => v === "" || /^https?:\/\/\S+$/i.test(v), "linkInvalid")
     .default(""),
+  visibilityFloor: z.enum(SOP_VISIBILITY_FLOORS).nullable().default(null),
 });
 
 export async function saveSop(
@@ -62,7 +68,13 @@ export async function saveSop(
   const input = parsed.data;
   if (!canEditSop(actor, input.teamId)) return { ok: false, error: "notAllowed" };
   const db = createServiceClient(actor.id);
-  const row = { team_id: input.teamId, title: input.title, body: input.body, link: input.link };
+  const row = {
+    team_id: input.teamId,
+    title: input.title,
+    body: input.body,
+    link: input.link,
+    visibility_floor: input.visibilityFloor,
+  };
 
   if (input.id) {
     const existing = await loadSop(db, input.id);
@@ -167,6 +179,7 @@ export type Sop = {
   archived: boolean;
   updatedBy: string | null;
   updatedAt: string;
+  visibilityFloor: SopVisibilityFloor | null;
 };
 
 export async function loadSops(): Promise<Sop[]> {
@@ -174,7 +187,7 @@ export async function loadSops(): Promise<Sop[]> {
   const { data } = await supabase
     .from("sops")
     .select(
-      "id, team_id, title, body, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at",
+      "id, team_id, title, body, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at, visibility_floor",
     )
     .order("title")
     .limit(2000);
@@ -190,5 +203,6 @@ export async function loadSops(): Promise<Sop[]> {
     archived: Boolean(s.archived_at),
     updatedBy: s.updated_by as string | null,
     updatedAt: s.updated_at as string,
+    visibilityFloor: (s.visibility_floor as SopVisibilityFloor | null) ?? null,
   }));
 }

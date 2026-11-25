@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.29 — SOP visibility floor (2026-11-25)
+
+- When adding or editing an SOP, whoever can already change it can set **Visible to**
+  (Employee, HOD, Manager, or Admin and up) to narrow a sensitive one further than its
+  department. Leave it as Employee and nothing changes. Needs a database migration.
+
 ## Version 2.28 — Fuller profile per role (2026-11-25)
 
 - The Me screen now shows more about your place in the company: Super Admin, Admins, the
