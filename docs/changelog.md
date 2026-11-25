@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.35 — Super Admin and Management: no "my tasks" on Home (2026-11-25)
+
+- The Super Admin and Management (Manager, Admin) don't own tasks themselves, so their
+  Home no longer shows the personal "Due today / Overdue / Done this week" tiles or "My
+  work today" list. They still assign and manage everyone else's work exactly as
+  before — this only drops the personal-task tracking that never applied to them.
+
 ## Version 2.34 — Filter Members by access level (2026-11-25)
 
 - Admin → Members can now be filtered by access level (Employee, HOD, Manager, HR Admin,

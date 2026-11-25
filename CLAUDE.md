@@ -239,6 +239,11 @@
   multi-select, same chip style as the Switch view picker) alongside the name/email
   search, in `src/app/(app)/admin/people/people-manager.tsx` — filters `effectiveLevel(p)`
   against the chosen set before the existing team grouping runs.
+- **Version 2.35** (branch `fix-home-no-own-tasks`, no DB change): Super Admin and
+  Management (Manager, Admin/FOUNDER — `noOwnTasks` in `src/app/(app)/page.tsx`) no
+  longer see the personal "Due today / Overdue / Done this week" tiles or "My work
+  today" on Home, since neither owns tasks themselves (owner, 2026-11-25); assigning
+  and managing everyone else's tasks is unchanged.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
