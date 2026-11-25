@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.28 — Fuller profile per role (2026-11-25)
+
+- The Me screen now shows more about your place in the company: Super Admin, Admins, the
+  Manager and HR Admins see a small "The company" card (people, teams, HODs); a HOD also sees
+  their own team(s) with how many people are in each. Everyone else's profile is unchanged.
+
 ## Version 2.27 — Tools & Credentials for keepers, HR Admins and HODs (2026-11-25)
 
 - Tools & Credentials is no longer shown to a plain Employee — not the menu link, not the

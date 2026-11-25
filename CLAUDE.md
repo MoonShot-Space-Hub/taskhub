@@ -176,6 +176,11 @@
   Seeing a login directly and deciding requests stays keeper-only (`isToolsKeeper`),
   unchanged. `tool_access_approved/declined/revoked` and `tool_suggestion_*` alerts to a
   non-keeper now link to `/me` instead of `/tools`. Item 4 of the owner's 2026-11-24 list.
+- **Version 2.28** (branch `v2.24-full-profile`, no DB change): the Me screen shows more by
+  role, from data the app already has — anyone with `hasCompanyView` (Super Admin, Admins,
+  Manager, HR Admins) sees company-wide numbers (people, teams, HODs); a HOD also sees
+  their own team(s) with headcount (`src/app/(app)/me/page.tsx`). Item 7 of the owner's
+  2026-11-24 list.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
