@@ -60,18 +60,33 @@ function useActiveTab() {
         (key === "tasks" && pathname.startsWith("/meetings"));
 }
 
-export function BottomNav({ unread }: { unread: number }) {
+/**
+ * Phones: the five main buttons, except for the Manager — a decision-maker's account
+ * only needs Home · Messages · Me there too (owner, 2026-11-26 audit follow-up: "remove
+ * task and notes also"). Tasks and Notes stay reachable through tiles and links
+ * elsewhere (e.g. tapping "Overdue" on Home); they just aren't pinned to a button.
+ */
+export function BottomNav({
+  unread,
+  hideTabs = [],
+}: {
+  unread: number;
+  hideTabs?: readonly string[];
+}) {
   const t = useTranslations("nav");
   const isActive = useActiveTab();
   const bell = useBellCount();
+  const tabs = TABS.filter((tab) => !hideTabs.includes(tab.key));
 
   return (
     <nav
       aria-label={t("main")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      <ul className="mx-auto grid max-w-[560px] grid-cols-5">
-        {TABS.map(({ href, key, Icon }) => {
+      <ul
+        className={cn("mx-auto grid max-w-[560px] grid-cols-5", tabs.length === 3 && "grid-cols-3")}
+      >
+        {tabs.map(({ href, key, Icon }) => {
           const active = isActive(href, key);
           return (
             <li key={href}>
@@ -116,9 +131,9 @@ export function BottomNav({ unread }: { unread: number }) {
  * that page (no tracker they may use; no team they may set rules for) — owner, 2026-11-24.
  * Analytics, Assistant and AI reports are also left out for an Employee or HOD unless
  * they were personally granted AI access (owner, 2026-11-25). The Manager's side menu
- * is trimmed further still, to just Home · Tasks · Trainings · Messages · Notes · SOPs
- * · Me · Guide — a decision-maker's account has no use for Inbox, Calendar or Docs
- * either (owner, 2026-11-26 audit follow-up).
+ * is trimmed further still, to just Home · Trainings · Messages · SOPs · Me · Guide —
+ * a decision-maker's account has no use for Inbox, Calendar, Docs, Tasks or Notes as
+ * standing menu entries either (owner, 2026-11-26 audit follow-up).
  */
 function sideGroups(show: {
   trackers: boolean;
@@ -129,13 +144,15 @@ function sideGroups(show: {
   inbox: boolean;
   calendar: boolean;
   docs: boolean;
+  tasks: boolean;
+  notes: boolean;
 }) {
   return [
     {
       key: "myWork",
       items: [
         { href: "/", key: "home", Icon: House },
-        { href: "/tasks", key: "tasks", Icon: CheckSquare },
+        ...(show.tasks ? [{ href: "/tasks", key: "tasks", Icon: CheckSquare }] : []),
         ...(show.inbox ? [{ href: "/notifications", key: "inbox", Icon: Inbox }] : []),
         ...(show.calendar
           ? [{ href: "/tasks/calendar", key: "calendar", Icon: CalendarDays }]
@@ -151,7 +168,7 @@ function sideGroups(show: {
     {
       key: "knowledge",
       items: [
-        { href: "/notes", key: "notes", Icon: NotebookPen },
+        ...(show.notes ? [{ href: "/notes", key: "notes", Icon: NotebookPen }] : []),
         ...(show.docs ? [{ href: "/docs", key: "docs", Icon: FileText }] : []),
         { href: "/sops", key: "sops", Icon: BookOpen },
       ],
@@ -228,6 +245,8 @@ export function SideNav({
   showInbox = true,
   showCalendar = true,
   showDocs = true,
+  showTasks = true,
+  showNotes = true,
 }: {
   name: string;
   email: string;
@@ -241,6 +260,8 @@ export function SideNav({
   showInbox?: boolean;
   showCalendar?: boolean;
   showDocs?: boolean;
+  showTasks?: boolean;
+  showNotes?: boolean;
 }) {
   const t = useTranslations("nav");
   const tApp = useTranslations("app");
@@ -256,6 +277,8 @@ export function SideNav({
     inbox: showInbox,
     calendar: showCalendar,
     docs: showDocs,
+    tasks: showTasks,
+    notes: showNotes,
   });
 
   const toggle = () => {

@@ -56,10 +56,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
   // to do there (owner, 2026-11-24). Employee and HOD also lose Analytics, and
   // Assistant / AI reports unless they were personally granted that (owner, 2026-11-25).
-  // The Manager's side menu is trimmed further still, to just Home · Tasks · Trainings
-  // · Messages · Notes · SOPs · Me · Guide — no Inbox, Calendar, Trackers, Analytics,
-  // Assistant, AI reports, Docs, Tools or Automations (owner, 2026-11-26 audit
-  // follow-up: "I want only pages home, messages, training, sop and me and guide").
+  // The Manager's menu is trimmed further still, to just Home · Trainings · Messages ·
+  // SOPs · Me · Guide — no Inbox, Calendar, Trackers, Analytics, Assistant, AI reports,
+  // Docs, Tools, Automations, Tasks or Notes as standing menu entries (owner,
+  // 2026-11-26 audit follow-up: "I want only pages home, messages, training, sop and
+  // me and guide"; confirmed further: "remove task and notes also and ai assistant
+  // also"). The /tasks and /notes pages themselves are unaffected — still reachable
+  // through tiles and links on Home — this only removes their persistent buttons.
   const isManager = me.accessLevel === "MANAGER";
   const showTrackers = myTrackers.length > 0 && !isManager;
   const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
@@ -70,6 +73,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const showInbox = !isManager;
   const showCalendar = !isManager;
   const showDocs = !isManager;
+  const showTasks = !isManager;
+  const showNotes = !isManager;
   const switchCandidates = canSwitchAccount(me) ? switchCandidatesFrom(people, teams) : [];
   const names = {
     people: Object.fromEntries(people.map((p) => [p.id, p.name])),
@@ -116,6 +121,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                       showInbox={showInbox}
                       showCalendar={showCalendar}
                       showDocs={showDocs}
+                      showTasks={showTasks}
+                      showNotes={showNotes}
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
                       {me.actingSuperAdmin && (
@@ -136,7 +143,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                         {children}
                       </main>
                     </div>
-                    <BottomNav unread={unread} />
+                    <BottomNav unread={unread} hideTabs={isManager ? ["tasks", "notes"] : []} />
                     <LiveRefresh meId={me.id} />
                     <PollRefresh />
                     <PullToRefresh />

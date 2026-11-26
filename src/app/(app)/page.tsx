@@ -190,7 +190,7 @@ export default async function HomePage() {
               <AskTeamButton label={d("askTeam")} />
             </>
           )}
-          {aiConfigured() && (
+          {aiConfigured() && !isManager && (
             <Link
               href="/assistant"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-4 font-semibold hover:bg-sunken"
