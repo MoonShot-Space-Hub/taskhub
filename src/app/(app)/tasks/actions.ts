@@ -29,6 +29,7 @@ import {
   archiveTaskFile,
   attachTaskFile,
   askMoreTime,
+  assignTaskToTeam,
   changeStatus,
   createTask,
   decideMoreTime,
@@ -39,6 +40,7 @@ import {
   type StatusAction,
 } from "@/server/tasks";
 import { createServiceClient } from "@/lib/supabase/admin";
+import { loadDirectory } from "@/server/directory";
 
 function done<T extends { ok: boolean }>(result: T): T {
   if (result.ok) revalidatePath("/", "layout");
@@ -54,6 +56,23 @@ export async function createTaskAction(input: {
   repeat?: Repeat;
 }) {
   return done(await createTask(await getCurrentEmployee(), input));
+}
+
+/** Teams for the Manager's "Assign a task" team picker (owner, 2026-11-26). */
+export async function assignableTeamsAction(): Promise<{ id: string; name: string }[]> {
+  const { teams } = await loadDirectory();
+  return teams
+    .filter((t) => !t.isHidden)
+    .map((t) => ({ id: t.id, name: t.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function assignTaskToTeamAction(input: {
+  title: string;
+  teamId: string;
+  dueDate: string;
+}) {
+  return done(await assignTaskToTeam(await getCurrentEmployee(), input));
 }
 
 export async function changeStatusAction(taskId: string, action: StatusAction, blocker?: string) {

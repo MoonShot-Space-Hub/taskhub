@@ -66,11 +66,17 @@ export default async function MePage() {
   // since that is their actual job (canSeeToolsList is unchanged for them).
   const isManager = me.accessLevel === "MANAGER";
   const isHod = effectiveLevel(me) === "LEAD";
+  const isSuperAdmin = me.accessLevel === "SUPER_ADMIN";
   // Trackers, Automations and AI reports are gone everywhere now, Founder and Super
   // Admin included (owner, 2026-11-26 audit): see the matching note in layout.tsx.
   const showTrackers = false;
   const showAutomations = canManageAutomation(me, null);
-  const showTools = canSeeToolsList(me, toolsTeamId) && !isManager && !isHod;
+  // Super Admin's People directory and Tools & Credentials move into the Admin
+  // portal instead — that account is a pure admin portal now, with one place
+  // for everything rather than scattered Me-screen links (owner, 2026-11-26:
+  // "don't make it like people discovery different and the admin section
+  // different... why there is tools and credentials separate?").
+  const showTools = canSeeToolsList(me, toolsTeamId) && !isManager && !isHod && !isSuperAdmin;
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
   const showAnalytics = !isEmployeeOrHod && !isManager;
   // Assistant is off everywhere for now — hiding it behind aiConfigured() wasn't
@@ -166,12 +172,14 @@ export default async function MePage() {
               title={t("guide")}
               hint={t("guideHint")}
             />
-            <MenuLink
-              href="/me/people"
-              icon={<Users />}
-              title={t("people")}
-              hint={t("peopleHint")}
-            />
+            {!isSuperAdmin && (
+              <MenuLink
+                href="/me/people"
+                icon={<Users />}
+                title={t("people")}
+                hint={t("peopleHint")}
+              />
+            )}
             <MenuLink
               href="/me/calendar"
               icon={<CalendarDays />}

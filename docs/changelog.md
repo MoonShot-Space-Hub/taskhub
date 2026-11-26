@@ -2,6 +2,26 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.55 — Manager assigns tasks to a team, resizable Messages split, Super Admin's pure admin portal (2026-11-26)
+
+- The Manager's "Assign a task" is simpler now: What, which Team, and a deadline —
+  no choosing a person, no General/Project-work split, no priority/repeat/details.
+  The task goes to that team's HOD as its owner, and every other active member of
+  the team gets added so they're notified too — the whole team hears about it, not
+  just one person. A team with no HOD shows a clear message instead of guessing who
+  should own it. Making a task from a chat message or a cross-team request still
+  uses the regular form.
+- Messages: the divider between the chat list and the open chat now drags left and
+  right, like WhatsApp — the width you pick is remembered on that device.
+- Super Admin's Home and Me screen are stripped down to admin work only: no
+  Routine, Today, My Notes or Approvals card, and the company summary keeps only
+  "All teams" (no KPIs, routine-by-team, top risks or workload) — Founder is
+  unaffected. Side menu drops Inbox and Docs for Super Admin specifically.
+- Super Admin's Admin screen is the one place for everything now: "AI access" is
+  gone (there's no AI left to grant access to), "Tools & Credentials" is added, and
+  the People / Tools links on the Me screen are gone too, since Admin already has
+  them.
+
 ## Version 2.54 — Audit simplification: AI reports/Trackers/Automations gone, Home trimmed further, Tasks view as a dropdown, Manager can assign trainings (2026-11-26)
 
 - AI reports, Team Trackers and Automations are hidden for every role now, Founder

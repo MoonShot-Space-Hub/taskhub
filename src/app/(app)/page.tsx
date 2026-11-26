@@ -257,17 +257,19 @@ export default async function HomePage() {
             HOD and HR Admin. Today stays for the Employee only now — HOD and HR
             Admin lose it too (owner, same audit: "today, my notes... there is
             nothing need" for HOD; "doesn't need of today" for HR Admin). My Notes
-            is gone for all three (Employee, HOD, HR Admin); Founder and Super
-            Admin are unaffected. */}
-        {!isManager && !simpleHome && <RoutineCard items={routine} />}
-        {!isManager && level !== "LEAD" && !isHrAdmin && (
+            is gone for all three (Employee, HOD, HR Admin); Founder keeps all
+            three. Super Admin loses all three too — the account "will not [be]
+            used by anyone" day to day, so Home is admin-only for it now (owner,
+            2026-11-26 follow-up). */}
+        {!isManager && !simpleHome && !isSuperAdmin && <RoutineCard items={routine} />}
+        {!isManager && level !== "LEAD" && !isHrAdmin && !isSuperAdmin && (
           <TodayCard
             meetings={meetingsToday}
             reminders={reminders.filter((r) => r.dueAt < dayEnd)}
             meId={me.id}
           />
         )}
-        {!isManager && !simpleHome && <NotesCard notes={notes} links={links} />}
+        {!isManager && !simpleHome && !isSuperAdmin && <NotesCard notes={notes} links={links} />}
         {projectsData.canSee && projectsData.projects.length > 0 && (
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
@@ -294,12 +296,14 @@ export default async function HomePage() {
         )}
 
         {/* The Manager no longer sees Approvals on Home either (owner, 2026-11-26
-            follow-up: "remove approvals... for manager"); neither do HOD or HR
-            Admin now (owner, 2026-11-26 audit: "approval waiting... there is
-            nothing need" / "doesn't need of ... approval"). */}
+            follow-up: "remove approvals... for manager"); neither do HOD, HR
+            Admin or Super Admin now (owner, 2026-11-26 audit: "approval
+            waiting... there is nothing need" / "doesn't need of ... approval";
+            "approval waiting, remove that" for Super Admin). */}
         {!isManager &&
           level !== "LEAD" &&
           !isHrAdmin &&
+          !isSuperAdmin &&
           (myApprovals.length > 0 || level !== "MEMBER") && (
             <Section title={ta("title")}>
               <ApprovalsList items={myApprovals} />

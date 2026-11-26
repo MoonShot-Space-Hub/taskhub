@@ -1,13 +1,13 @@
 import {
   Activity,
   ArrowLeft,
-  Bot,
   ChevronRight,
   FileUp,
   HardDrive,
   KeyRound,
   Megaphone,
   Users,
+  Wrench,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -25,7 +25,12 @@ export default async function AdminPage() {
   const items = [
     { href: "/admin/people", icon: <Users />, title: t("people"), hint: t("peopleHint") },
     { href: "/admin/import", icon: <FileUp />, title: t("import"), hint: t("importHint") },
-    // AI access and space usage: Super Admin only.
+    // The Super Admin account is a pure admin portal, not used day to day, so
+    // it gets every remaining administrative screen here in one place rather
+    // than scattered across Me — Tools & Credentials included now, and AI
+    // access dropped (there's no AI feature left to grant access to) (owner,
+    // 2026-11-26: "why there is tools and credentials separate?... remove AI
+    // access... bring it out, everything bring it out").
     ...((await getCurrentEmployee()).accessLevel === "SUPER_ADMIN"
       ? [
           {
@@ -35,7 +40,6 @@ export default async function AdminPage() {
             hint: t("accessHint"),
           },
           { href: "/admin/usage", icon: <Activity />, title: t("usage"), hint: t("usageHint") },
-          { href: "/admin/ai", icon: <Bot />, title: t("ai"), hint: t("aiHint") },
           {
             href: "/admin/announcements",
             icon: <Megaphone />,
@@ -48,6 +52,7 @@ export default async function AdminPage() {
             title: t("storage"),
             hint: t("storageHint"),
           },
+          { href: "/tools", icon: <Wrench />, title: t("tools"), hint: t("toolsHint") },
         ]
       : []),
   ];

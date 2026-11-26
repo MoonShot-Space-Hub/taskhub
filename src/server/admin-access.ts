@@ -1,17 +1,16 @@
 import "server-only";
-import { hasAiByLevel } from "@/lib/ai-access";
 import type { AccessLevel } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
-import { loadAiAccessAdmin, type AiAccessRow } from "./ai-access";
 import { loadDirectory } from "./directory";
 import { switchCandidatesFrom, type SwitchCandidate } from "./impersonation";
 import { loadTools } from "./tool-queries";
 
 /**
  * Super Admin's "Access & grants" (owner, 2026-11-24): one screen with everyone's
- * access level, tool access and AI access together, instead of three separate screens
- * (Admin → People, Tools, Admin → AI). Additive — reads the same tables those already
- * do; grants/revokes still go through their existing, unchanged server functions.
+ * access level and tool access together, instead of two separate screens (Admin →
+ * People, Tools). Additive — reads the same tables those already do; grants/revokes
+ * still go through their existing, unchanged server functions. AI access is gone from
+ * here too now — there's no AI feature left to grant access to (owner, 2026-11-26).
  */
 
 export type ToolAccessByPerson = {
@@ -27,12 +26,7 @@ export type AdminAccessOverview = {
     name: string;
     team: string;
     accessLevel: AccessLevel;
-    aiByLevel: boolean;
-    ai: boolean;
-    reports: boolean;
   }[];
-  aiRows: (AiAccessRow & { name: string })[];
-  aiCandidates: { id: string; name: string }[];
   toolRequests: { id: string; person: string; tool: string; reason: string; requestedAt: string }[];
   toolSuggestions: { id: string; person: string; tool: string; team: string; reason: string }[];
   toolAccessByPerson: ToolAccessByPerson[];
@@ -44,31 +38,19 @@ export async function loadAdminAccessOverview(
 ): Promise<AdminAccessOverview | null> {
   if (me.accessLevel !== "SUPER_ADMIN") return null;
 
-  const [{ teams, people }, aiRows, toolsData] = await Promise.all([
-    loadDirectory(),
-    loadAiAccessAdmin(me),
-    loadTools(me),
-  ]);
+  const [{ teams, people }, toolsData] = await Promise.all([loadDirectory(), loadTools(me)]);
   const activePeople = people.filter((p) => p.active && !p.isHidden && p.accessLevel !== "SYSTEM");
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "—";
   const toolName = (id: string) => toolsData.tools.find((x) => x.id === id)?.name ?? "—";
-  const myAi = (employeeId: string) => (aiRows ?? []).filter((r) => r.employeeId === employeeId);
 
   const peopleRows = activePeople
-    .map((p) => {
-      const byLevel = hasAiByLevel({ accessLevel: p.accessLevel, active: true });
-      const granted = myAi(p.id).filter((r) => r.status === "approved");
-      return {
-        id: p.id,
-        name: p.name,
-        team: teamName(p.mainTeamId),
-        accessLevel: p.accessLevel,
-        aiByLevel: byLevel,
-        ai: byLevel || granted.some((r) => r.kind === "ai"),
-        reports: byLevel || granted.some((r) => r.kind === "reports"),
-      };
-    })
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      team: teamName(p.mainTeamId),
+      accessLevel: p.accessLevel,
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const toolRequests = toolsData.access
@@ -116,11 +98,6 @@ export async function loadAdminAccessOverview(
 
   return {
     people: peopleRows,
-    aiRows: (aiRows ?? []).map((r) => ({ ...r, name: nameOf(r.employeeId) })),
-    aiCandidates: activePeople
-      .filter((p) => !hasAiByLevel({ accessLevel: p.accessLevel, active: true }))
-      .map((p) => ({ id: p.id, name: p.name }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
     toolRequests,
     toolSuggestions,
     toolAccessByPerson,

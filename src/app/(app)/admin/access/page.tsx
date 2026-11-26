@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { AiAccessAdmin } from "@/components/ai/ai-access-admin";
 import { SwitchAccount } from "@/components/admin/switch-account";
 import { ToolAccessByPerson } from "@/components/admin/tool-access-by-person";
 import { AccessRequests } from "@/components/tools/access-requests";
@@ -16,8 +15,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Super Admin: everyone's access level, tool access and AI access in one place
- * (owner, 2026-11-24). Additive — Admin → People, Tools and Admin → AI are unchanged.
+ * Super Admin: everyone's access level and tool access in one place (owner,
+ * 2026-11-24). Additive — Admin → People and Tools are unchanged. AI access is gone
+ * from here too — there's no AI feature left to grant access to (owner, 2026-11-26).
  */
 export default async function AdminAccessPage() {
   const me = await getCurrentEmployee();
@@ -62,9 +62,6 @@ export default async function AdminAccessPage() {
                   <th scope="col" className="px-4 py-2 font-semibold">
                     {t("colLevel")}
                   </th>
-                  <th scope="col" className="px-4 py-2 font-semibold">
-                    {t("colAi")}
-                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -73,13 +70,6 @@ export default async function AdminAccessPage() {
                     <td className="px-4 py-2 font-medium">{p.name}</td>
                     <td className="px-4 py-2 text-muted">{p.team}</td>
                     <td className="px-4 py-2">{tl(p.accessLevel)}</td>
-                    <td className="px-4 py-2 text-muted">
-                      {p.aiByLevel
-                        ? t("aiAlways")
-                        : [p.ai && t("aiAssistant"), p.reports && t("aiReports")]
-                            .filter(Boolean)
-                            .join(", ") || "—"}
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -91,13 +81,6 @@ export default async function AdminAccessPage() {
           >
             {t("changeLevel")}
           </Link>
-        </section>
-
-        <section aria-labelledby="ai-access" className="flex flex-col gap-2">
-          <h2 id="ai-access" className="text-lg font-semibold">
-            {t("aiTitle")}
-          </h2>
-          <AiAccessAdmin rows={overview.aiRows} candidates={overview.aiCandidates} />
         </section>
 
         <section aria-labelledby="tool-requests" className="flex flex-col gap-2">

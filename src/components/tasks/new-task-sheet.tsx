@@ -5,7 +5,12 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { acceptRequestAction, makeTaskFromMessageAction } from "@/app/(app)/messages/actions";
-import { assignablePeopleAction, createTaskAction } from "@/app/(app)/tasks/actions";
+import {
+  assignablePeopleAction,
+  assignableTeamsAction,
+  assignTaskToTeamAction,
+  createTaskAction,
+} from "@/app/(app)/tasks/actions";
 import {
   newProjectTeamsAction,
   projectChoicesAction,
@@ -47,7 +52,7 @@ export function NewTaskSheet({
   const tp = useTranslations("priority");
   const tr = useTranslations("repeat");
   const te = useTranslations("errors");
-  const { meId, names, aiReady } = useTaskSheet();
+  const { meId, names, aiReady, isManager } = useTaskSheet();
   const calendar = useWorkCalendar();
   const chips = workingDueChips(dueDateChips().today, calendar);
   const earliest = earliestNewTaskDate();
@@ -58,6 +63,10 @@ export function NewTaskSheet({
   const [dueDate, setDueDate] = useState(
     options.dueDate && options.dueDate >= earliest ? options.dueDate : chips.today,
   );
+  // The Manager's simplified "assign to a team" form (owner, 2026-11-26): what,
+  // which team, by when — no person picker, no General/Project-work choice.
+  const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
+  const [teamId, setTeamId] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [details, setDetails] = useState("");
   const [repeat, setRepeat] = useState<Repeat>("none");
@@ -80,11 +89,24 @@ export function NewTaskSheet({
   };
   const tpr = useTranslations("projects");
   const plainTask = !options.from;
+  // Message/request-to-task conversions keep the usual form even for a Manager —
+  // only the plain "Assign a task" entry points get the simplified team flow.
+  const managerSimple = isManager && plainTask;
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     let alive = true;
+    if (managerSimple) {
+      assignableTeamsAction().then((list) => {
+        if (!alive) return;
+        setTeams(list);
+        setTeamId((current) => current || (list[0]?.id ?? ""));
+      });
+      return () => {
+        alive = false;
+      };
+    }
     assignablePeopleAction().then((list) => alive && setPeople(list));
     if (plainTask) {
       projectChoicesAction().then((list) => alive && setProjects(list));
@@ -97,12 +119,23 @@ export function NewTaskSheet({
     return () => {
       alive = false;
     };
-  }, [plainTask]);
+  }, [plainTask, managerSimple]);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
     startTransition(async () => {
+      if (managerSimple) {
+        if (!teamId) return setError(t("pickTeam"));
+        const saved = await assignTaskToTeamAction({ title, teamId, dueDate });
+        if (saved.ok) {
+          toast.success(t("created", { code: saved.code ?? "" }));
+          onClose();
+        } else {
+          setError(te(`task.${saved.error}`));
+        }
+        return;
+      }
       if (kind === "project") {
         if (!projectId) return setError(t("pickProject"));
         const start = startDate > dueDate ? dueDate : startDate;
@@ -191,7 +224,7 @@ export function NewTaskSheet({
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()} title={t("title")}>
       <form onSubmit={submit} className="flex flex-col gap-5">
-        {plainTask && (projects.length > 0 || projectTeams.length > 0) && (
+        {!managerSimple && plainTask && (projects.length > 0 || projectTeams.length > 0) && (
           <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("kind")}>
             {(["general", "project"] as const).map((k) => (
               <button
@@ -287,7 +320,7 @@ export function NewTaskSheet({
           </div>
         )}
 
-        {aiReady && kind === "general" && !options.from && (
+        {!managerSimple && aiReady && kind === "general" && !options.from && (
           <SmartFillBox
             onFill={(fill) => {
               setTitle(fill.title);
@@ -308,41 +341,38 @@ export function NewTaskSheet({
           />
         </Field>
 
-        <Field label={t("who")}>
-          <Select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} disabled={!people}>
-            {!people && <option value={ownerId}>{names.people[ownerId] ?? "…"}</option>}
-            {people?.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.id === meId
-                  ? `${t("me")} (${p.name})`
-                  : `${p.name} · ${names.teams[p.teamId] ?? ""}`}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        {managerSimple ? (
+          <Field label={t("team")}>
+            <Select
+              value={teamId}
+              onChange={(e) => setTeamId(e.target.value)}
+              disabled={!teams.length}
+            >
+              {!teams.length && <option value="">…</option>}
+              {teams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : (
+          <Field label={t("who")}>
+            <Select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} disabled={!people}>
+              {!people && <option value={ownerId}>{names.people[ownerId] ?? "…"}</option>}
+              {people?.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.id === meId
+                    ? `${t("me")} (${p.name})`
+                    : `${p.name} · ${names.teams[p.teamId] ?? ""}`}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 font-medium">{t("byWhen")}</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {dateChips.map((chip) => (
-              <button
-                key={chip.value}
-                type="button"
-                aria-pressed={dueDate === chip.value}
-                onClick={() => setDueDate(chip.value)}
-                className={cn(
-                  "min-h-12 rounded-xl border px-2 font-semibold",
-                  dueDate === chip.value
-                    ? "border-ink bg-ink text-ink-foreground"
-                    : "border-line bg-surface hover:bg-sunken",
-                )}
-              >
-                {chip.label}
-              </button>
-            ))}
-          </div>
-          <label className="flex flex-col gap-1 text-sm text-muted">
-            {t("pickDate")}
+        {managerSimple ? (
+          <Field label={t("byWhen")}>
             <Input
               type="date"
               required
@@ -350,15 +380,47 @@ export function NewTaskSheet({
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
             />
-          </label>
-          {dueDate < chips.today && (
-            <p className="text-sm text-haldi" role="status">
-              {t("pastDateHint")}
-            </p>
-          )}
-        </fieldset>
+          </Field>
+        ) : (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1.5 font-medium">{t("byWhen")}</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {dateChips.map((chip) => (
+                <button
+                  key={chip.value}
+                  type="button"
+                  aria-pressed={dueDate === chip.value}
+                  onClick={() => setDueDate(chip.value)}
+                  className={cn(
+                    "min-h-12 rounded-xl border px-2 font-semibold",
+                    dueDate === chip.value
+                      ? "border-ink bg-ink text-ink-foreground"
+                      : "border-line bg-surface hover:bg-sunken",
+                  )}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+            <label className="flex flex-col gap-1 text-sm text-muted">
+              {t("pickDate")}
+              <Input
+                type="date"
+                required
+                min={earliest}
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+            </label>
+            {dueDate < chips.today && (
+              <p className="text-sm text-haldi" role="status">
+                {t("pastDateHint")}
+              </p>
+            )}
+          </fieldset>
+        )}
 
-        {kind === "general" && (
+        {!managerSimple && kind === "general" && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1.5 font-medium">{t("priority")}</legend>
             <div className="grid grid-cols-3 gap-2">
@@ -382,7 +444,7 @@ export function NewTaskSheet({
           </fieldset>
         )}
 
-        {!(kind === "project" && (target === NEW_MAIN || isNewProject)) && (
+        {!managerSimple && !(kind === "project" && (target === NEW_MAIN || isNewProject)) && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1.5 font-medium">{t("repeat")}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -407,7 +469,7 @@ export function NewTaskSheet({
           </fieldset>
         )}
 
-        {kind === "general" && (
+        {!managerSimple && kind === "general" && (
           <Field label={t("details")}>
             <Textarea
               value={details}
