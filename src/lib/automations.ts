@@ -25,12 +25,14 @@ export type AutomationEvent =
   | { kind: "tracker_stage"; trackerId: string; teamId: string; status: string };
 
 /**
- * Makes and changes rules: for one team its HOD, the Manager, the Admins and the Super
- * Admin; rules for every team only the Manager, Admins and Super Admin.
+ * Makes and changes rules: for one team its HOD, the Admins and the Super Admin;
+ * rules for every team only the Admins and Super Admin. The Manager no longer sets
+ * these up directly (owner, 2026-11-26: "no need of admin" work for a Manager —
+ * Automations is an Admin-level setup task now, not something Manager manages).
  */
 export function canManageAutomation(actor: Person, teamId: string | null): boolean {
   if (!actor.active) return false;
-  if (["SUPER_ADMIN", "FOUNDER", "MANAGER"].includes(actor.accessLevel)) return true;
+  if (["SUPER_ADMIN", "FOUNDER"].includes(actor.accessLevel)) return true;
   return teamId !== null && actor.leadTeamIds.includes(teamId);
 }
 

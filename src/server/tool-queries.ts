@@ -194,7 +194,9 @@ export async function loadTools(me: Person): Promise<{
   const teamValue = setting?.value;
   const toolsTeamId = typeof teamValue === "string" ? teamValue : null;
   const keeper = isToolsKeeper(me, toolsTeamId);
-  const seePrices = keeper || hasCompanyView(me);
+  // The Manager keeps deciding access and seeing logins, like any keeper, but no
+  // longer sees plan prices / spend (owner, 2026-11-26 audit).
+  const seePrices = (keeper || hasCompanyView(me)) && me.accessLevel !== "MANAGER";
   const privateById = new Map<string, Record<string, unknown>>();
   const accountIds = (accounts ?? []).map((a) => a.id as string);
   if (seePrices && accountIds.length > 0) {

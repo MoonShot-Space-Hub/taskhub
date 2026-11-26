@@ -30,6 +30,10 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
 
   const company = hasCompanyView(me);
   const lead = effectiveLevel(me) === "LEAD";
+  // The Manager sees team-wise analytics, never a per-person breakdown that leads to
+  // an individual's own tasks (owner, 2026-11-26 audit: management should only ever
+  // see team/project-level progress).
+  const showPeopleAnalytics = me.accessLevel !== "MANAGER";
   const scopes: Scope[] = ["mine", "team", ...(company ? (["company"] as Scope[]) : [])];
   const { scope: raw } = await searchParams;
   const fallback: Scope = company ? "company" : lead ? "team" : "mine";
@@ -261,7 +265,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
         </section>
       )}
 
-      {scope !== "mine" && personRows.length > 0 && (
+      {scope !== "mine" && showPeopleAnalytics && personRows.length > 0 && (
         <section aria-labelledby="people">
           <h2 id="people" className="mb-2 text-lg font-bold">
             {t("peopleTitle")}

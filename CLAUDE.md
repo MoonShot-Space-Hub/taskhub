@@ -330,15 +330,26 @@
   notes only). `src/components/notes/notes-list.tsx`: breadcrumbs, folder rows
   (rename in place), "New folder", and a "Move" picker on every note. Item 7 of the
   owner's 2026-11-26 audit.
+- **Version 2.43** (no DB change): the Manager's dashboard simplified to a
+  decision-maker's view — no personal Routine card or "Workload by person" on Home,
+  no "People (most open work first)" on Analytics (Teams stays), no Team
+  trackers/Automations/AI reports on Me, no plan prices on Tools & Credentials
+  (`seePrices` in `src/server/tool-queries.ts` excludes MANAGER), and
+  `canManageAutomation()` (`src/lib/automations.ts`) no longer grants MANAGER rule
+  management — an Admin-level task now. Every change is gated on
+  `accessLevel === "MANAGER"` specifically; Admin (Founder), HR Admin and Super Admin
+  dashboards are untouched (owner, 2026-11-26, a separate dictated follow-up to the
+  main audit list, scoped explicitly to "manager level").
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
   above. (1, 5) Super Admin Home cleanup — done, Version 2.41 above. (7) Notes
-  folders — done, Version 2.42 above. Still open: (2) drop AI reports/Analytics (keep
-  code+data, or remove outright — owner to confirm); (3) Me screen shows "People"
-  twice (read-only directory vs Admin → People) — needs a naming/merge decision; (4)
-  Admin section has unnecessary things — owner to name which; (6) Me screen "access
-  and grant" is confusing — wording fix or remove from view; (8) HOD-only
+  folders — done, Version 2.42 above. Still open: (2) drop AI reports/Analytics
+  company-wide (keep code+data, or remove outright — owner to confirm; already gone
+  for MANAGER specifically, Version 2.43 above); (3) Me screen shows "People" twice
+  (read-only directory vs Admin → People) — needs a naming/merge decision; (4) Admin
+  section has unnecessary things — owner to name which; (6) Me screen "access and
+  grant" is confusing — wording fix or remove from view; (8) HOD-only
   support/escalation channel to the AI Automation team.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.

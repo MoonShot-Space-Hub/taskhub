@@ -87,6 +87,7 @@ export function DashboardSummarySection({
 
   const isAdminOrSystem = accessLevel === "ADMIN" || accessLevel === "SYSTEM";
   const isSuperAdmin = accessLevel === "SUPER_ADMIN";
+  const isManager = accessLevel === "MANAGER";
 
   return (
     <>
@@ -157,7 +158,9 @@ export function DashboardSummarySection({
         </Section>
       )}
 
-      {isManagementSimple && summary.workload && (
+      {/* Not for the Manager: a per-person workload list leads to one person's own
+          tasks, which management should never drill into (owner, 2026-11-26 audit). */}
+      {isManagementSimple && !isManager && summary.workload && (
         <Section title={d("workload")}>
           <PeopleLoad rows={summary.workload} labels={loadLabels} />
         </Section>

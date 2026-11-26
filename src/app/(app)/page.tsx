@@ -128,7 +128,8 @@ export default async function HomePage() {
       ? approvals
       : approvals.filter((a) => a.approverId === me.id);
   const isSenior = me.accessLevel === "MANAGER" || isTopLevel(me);
-  const isManagementSimple = me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER";
+  const isManager = me.accessLevel === "MANAGER";
+  const isManagementSimple = isManager || me.accessLevel === "FOUNDER";
   const isSuperAdmin = me.accessLevel === "SUPER_ADMIN";
   // The Super Admin and Management never own tasks themselves (owner, 2026-11-25) — so
   // their own Home skips the personal "my tasks" tiles and "My work today" list; they
@@ -272,7 +273,9 @@ export default async function HomePage() {
       </Link>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-        <RoutineCard items={routine} />
+        {/* The Manager doesn't keep a personal routine — it isn't of use to a
+            decision-maker's account (owner, 2026-11-26 audit). */}
+        {!isManager && <RoutineCard items={routine} />}
         <TodayCard
           meetings={meetingsToday}
           reminders={reminders.filter((r) => r.dueAt < dayEnd)}

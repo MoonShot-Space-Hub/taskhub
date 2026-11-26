@@ -56,12 +56,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
   // to do there (owner, 2026-11-24). Employee and HOD also lose Analytics, and
   // Assistant / AI reports unless they were personally granted that (owner, 2026-11-25).
-  const showTrackers = myTrackers.length > 0;
+  // The Manager also loses Team trackers and AI reports outright — simplifying its
+  // dashboard to what a decision-maker's account needs (owner, 2026-11-26 audit).
+  const isManager = me.accessLevel === "MANAGER";
+  const showTrackers = myTrackers.length > 0 && !isManager;
   const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
   const showAnalytics = !isEmployeeOrHod;
   const showAssistant = !isEmployeeOrHod || aiAccess.ai;
-  const showAiReports = !isEmployeeOrHod || aiAccess.reports;
+  const showAiReports = (!isEmployeeOrHod || aiAccess.reports) && !isManager;
   const switchCandidates = canSwitchAccount(me) ? switchCandidatesFrom(people, teams) : [];
   const names = {
     people: Object.fromEntries(people.map((p) => [p.id, p.name])),
