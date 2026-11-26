@@ -115,7 +115,10 @@ export function BottomNav({ unread }: { unread: number }) {
  * Trackers and Automations are left out for someone who genuinely has nothing to do on
  * that page (no tracker they may use; no team they may set rules for) — owner, 2026-11-24.
  * Analytics, Assistant and AI reports are also left out for an Employee or HOD unless
- * they were personally granted AI access (owner, 2026-11-25).
+ * they were personally granted AI access (owner, 2026-11-25). The Manager's side menu
+ * is trimmed further still, to just Home · Tasks · Trainings · Messages · Notes · SOPs
+ * · Me · Guide — a decision-maker's account has no use for Inbox, Calendar or Docs
+ * either (owner, 2026-11-26 audit follow-up).
  */
 function sideGroups(show: {
   trackers: boolean;
@@ -123,6 +126,9 @@ function sideGroups(show: {
   analytics: boolean;
   assistant: boolean;
   aiReports: boolean;
+  inbox: boolean;
+  calendar: boolean;
+  docs: boolean;
 }) {
   return [
     {
@@ -130,8 +136,10 @@ function sideGroups(show: {
       items: [
         { href: "/", key: "home", Icon: House },
         { href: "/tasks", key: "tasks", Icon: CheckSquare },
-        { href: "/notifications", key: "inbox", Icon: Inbox },
-        { href: "/tasks/calendar", key: "calendar", Icon: CalendarDays },
+        ...(show.inbox ? [{ href: "/notifications", key: "inbox", Icon: Inbox }] : []),
+        ...(show.calendar
+          ? [{ href: "/tasks/calendar", key: "calendar", Icon: CalendarDays }]
+          : []),
         ...(show.trackers ? [{ href: "/trackers", key: "trackers", Icon: KanbanSquare }] : []),
         ...(show.analytics ? [{ href: "/analytics", key: "analytics", Icon: BarChart3 }] : []),
         ...(show.assistant ? [{ href: "/assistant", key: "assistant", Icon: Bot }] : []),
@@ -144,7 +152,7 @@ function sideGroups(show: {
       key: "knowledge",
       items: [
         { href: "/notes", key: "notes", Icon: NotebookPen },
-        { href: "/docs", key: "docs", Icon: FileText },
+        ...(show.docs ? [{ href: "/docs", key: "docs", Icon: FileText }] : []),
         { href: "/sops", key: "sops", Icon: BookOpen },
       ],
     },
@@ -217,6 +225,9 @@ export function SideNav({
   showAnalytics = true,
   showAssistant = true,
   showAiReports = true,
+  showInbox = true,
+  showCalendar = true,
+  showDocs = true,
 }: {
   name: string;
   email: string;
@@ -227,6 +238,9 @@ export function SideNav({
   showAnalytics?: boolean;
   showAssistant?: boolean;
   showAiReports?: boolean;
+  showInbox?: boolean;
+  showCalendar?: boolean;
+  showDocs?: boolean;
 }) {
   const t = useTranslations("nav");
   const tApp = useTranslations("app");
@@ -239,6 +253,9 @@ export function SideNav({
     analytics: showAnalytics,
     assistant: showAssistant,
     aiReports: showAiReports,
+    inbox: showInbox,
+    calendar: showCalendar,
+    docs: showDocs,
   });
 
   const toggle = () => {

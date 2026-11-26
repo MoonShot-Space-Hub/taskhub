@@ -2,6 +2,20 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.44 — Manager's menu: just Home, Messages, Trainings, SOPs, Me, Guide (2026-11-26)
+
+- A follow-up to Version 2.43: the Manager's side menu and Me screen are trimmed
+  further still, to Home, Tasks, Notes and Messages (the everyday places), Trainings
+  and SOPs, Me, and Guide — no Inbox, Calendar, Trackers, Analytics, Assistant, AI
+  reports, Docs, Tools & Credentials or Automations in the menu (owner, 2026-11-26:
+  "I want only pages home, messages, training, sop and me and guide, that's it").
+- Home drops the "Today" (meetings/reminders) and "My Notes" cards too — only the
+  approvals/requests kind of content stays, alongside team/project progress.
+- Tasks and Notes stay as everyday places (the app's five main buttons, used for
+  assigning and tracking work), and basic account items on Me (People directory, Work
+  calendar, Change password) are unchanged — this follow-up is read as trimming
+  optional feature pages, not those.
+
 ## Version 2.43 — Manager's dashboard: just the decision-maker's view (2026-11-26)
 
 - The Manager's Home, Me, Analytics and Tools screens drop everything that isn't

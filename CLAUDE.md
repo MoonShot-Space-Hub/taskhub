@@ -340,6 +340,19 @@
   `accessLevel === "MANAGER"` specifically; Admin (Founder), HR Admin and Super Admin
   dashboards are untouched (owner, 2026-11-26, a separate dictated follow-up to the
   main audit list, scoped explicitly to "manager level").
+- **Version 2.44** (no DB change): a follow-up to Version 2.43 — the Manager's side
+  menu / Me screen trimmed to just Home, Tasks, Notes, Messages (the five everyday
+  places, unchanged), Trainings, SOPs, Me and Guide. New `show.inbox` / `show.calendar`
+  / `show.docs` flags in `bottom-nav.tsx`'s `sideGroups()`, all `false` for MANAGER
+  (`(app)/layout.tsx`); Analytics, Assistant and Tools & Credentials also now hidden
+  for MANAGER on `me/page.tsx` (`showTools` previously stayed true after Version
+  2.43 — this closes that). Home also drops the Today and My Notes cards for MANAGER
+  — only approvals/requests and team/project progress remain. Owner, 2026-11-26: "I
+  want only pages home, messages, training, sop and me and guide thats it... in home
+  remove today and my notes also only approval kind of." Read Tasks/Notes (the
+  golden-rule five buttons) and Me's basic account items (People directory, Work
+  calendar, Change password) as out of scope for this trim — confirm with the owner
+  if that reading is wrong.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
