@@ -7,6 +7,7 @@ import {
   isGivenBy,
   matchesShow,
   needsAttention,
+  topRisksOf,
   type TaskRow,
 } from "./model";
 
@@ -124,6 +125,26 @@ describe("needsAttention", () => {
       TODAY,
     );
     expect(list.map((t) => t.id)).toEqual(["old", "blocked"]);
+  });
+});
+
+describe("topRisksOf", () => {
+  it("drops rows with no overdue or blocked work, worst first", () => {
+    const rows = [
+      { id: "calm", overdue: 0, blocked: 0 },
+      { id: "worst", overdue: 3, blocked: 2 },
+      { id: "blockedOnly", overdue: 0, blocked: 1 },
+    ];
+    expect(topRisksOf(rows).map((r) => r.id)).toEqual(["worst", "blockedOnly"]);
+  });
+
+  it("caps the result at the given limit", () => {
+    const rows = Array.from({ length: 15 }, (_, i) => ({
+      id: `t${i}`,
+      overdue: i + 1,
+      blocked: 0,
+    }));
+    expect(topRisksOf(rows, 3)).toHaveLength(3);
   });
 });
 

@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.41 — Super Admin's Home: a company account, not a worker (2026-11-26)
+
+- The Super Admin no longer sees "Assign task" or "Ask another team" on Home — it's
+  the company's own account, so it never assigns itself work or asks another team for
+  help (owner, 2026-11-24 audit, item 1).
+- "Top risks" on Super Admin's Home used to list individual overdue/blocked tasks by
+  name and due date. It now shows which **teams** have the most overdue and blocked
+  work instead — the same team table used elsewhere, never a single task's due date
+  (owner: management should only ever see team/project-level progress, item 5).
+
 ## Version 2.40 — Fix: Switch role had no way back (2026-11-26)
 
 - Bug (found auditing the Switch role feature, owner, 2026-11-26): once someone used

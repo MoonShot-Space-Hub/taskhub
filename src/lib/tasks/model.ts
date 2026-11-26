@@ -169,6 +169,21 @@ export function needsAttention(tasks: TaskRow[], today: string, limit = 8): Task
     .slice(0, limit);
 }
 
+/**
+ * The riskiest rows (teams, people, anything counted by overdue + blocked), worst
+ * first. Team-level only — never an individual task (owner, 2026-11-26: management
+ * should never see a single task's due date, only team/project progress).
+ */
+export function topRisksOf<T extends { overdue: number; blocked: number }>(
+  rows: T[],
+  limit = 10,
+): T[] {
+  return rows
+    .filter((r) => r.overdue > 0 || r.blocked > 0)
+    .sort((a, b) => b.overdue + b.blocked - (a.overdue + a.blocked))
+    .slice(0, limit);
+}
+
 export function byKey<K extends string>(tasks: TaskRow[], key: (t: TaskRow) => K) {
   const map = new Map<K, TaskRow[]>();
   for (const t of tasks) {

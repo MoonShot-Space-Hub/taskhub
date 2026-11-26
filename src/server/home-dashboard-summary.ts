@@ -2,7 +2,7 @@ import "server-only";
 import type { PersonRow, TeamRow } from "@/components/dashboard/parts";
 import { olderThanDays, istDate } from "@/lib/dates";
 import type { CurrentEmployee } from "@/lib/session";
-import { byKey, countTasks, isOpen, needsAttention, type TaskRow } from "@/lib/tasks/model";
+import { byKey, countTasks, isOpen, topRisksOf, type TaskRow } from "@/lib/tasks/model";
 import { loadDirectory, type DirectoryPerson, type Team } from "./directory";
 import { loadTeamRoutine, type PersonRoutine } from "./routine-queries";
 import { loadVisibleTasks } from "./task-queries";
@@ -32,7 +32,10 @@ export type DashboardSummary = {
   allTeams: TeamRow[] | null;
   workload: PersonRow[] | null;
   routineByTeam: (PersonRoutine & { label: string })[] | null;
-  topRisks: TaskRow[] | null;
+  // Team-level only (owner, 2026-11-26: management never sees an individual task's
+  // due date on Home) — the teams with the most overdue + blocked work, not a list of
+  // tasks.
+  topRiskTeams: TeamRow[] | null;
 };
 
 function personRows(
@@ -134,7 +137,7 @@ export async function loadDashboardSummary(me: CurrentEmployee): Promise<Dashboa
 
   let ownerKpis: DashboardSummary["ownerKpis"] = null;
   let routineByTeam: DashboardSummary["routineByTeam"] = null;
-  let topRisks: DashboardSummary["topRisks"] = null;
+  let topRiskTeams: DashboardSummary["topRiskTeams"] = null;
   if (isSuperAdmin) {
     const c = countTasks(tasks, today);
     ownerKpis = {
@@ -145,7 +148,7 @@ export async function loadDashboardSummary(me: CurrentEmployee): Promise<Dashboa
       overdue: c.overdue,
       blocked: c.blocked,
     };
-    topRisks = needsAttention(tasks, today, 10);
+    topRiskTeams = topRisksOf(allTeams);
 
     const routineRows = await loadTeamRoutine(activePeople);
     const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
@@ -165,5 +168,5 @@ export async function loadDashboardSummary(me: CurrentEmployee): Promise<Dashboa
     });
   }
 
-  return { ownerKpis, peopleAccessGroups, allTeams, workload, routineByTeam, topRisks };
+  return { ownerKpis, peopleAccessGroups, allTeams, workload, routineByTeam, topRiskTeams };
 }
