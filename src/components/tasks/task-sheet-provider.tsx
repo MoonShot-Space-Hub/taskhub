@@ -81,24 +81,8 @@ export function TaskSheetProvider({
   );
   const openAskTeam = useCallback(() => setAskTeam(true), []);
 
-  // Ctrl + Z (owner, 2026-10-30) or Alt + T opens "Add task". Ctrl + Z only when not
-  // typing in a box, so undo still works while writing.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const key = e.key.toLowerCase();
-      const el = e.target as HTMLElement | null;
-      const typing =
-        !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-      const ctrlZ = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && key === "z";
-      const altT = e.altKey && !e.ctrlKey && !e.metaKey && key === "t";
-      if ((ctrlZ && !typing) || altT) {
-        e.preventDefault();
-        setNewTask({});
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  // No keyboard shortcut for "Add task" any more (owner, 2026-11-26) — the Add/Assign
+  // task button covers it.
   const openReminder = useCallback((options?: ReminderOptions) => setReminder(options ?? {}), []);
   const openMeeting = useCallback(() => setMeeting(true), []);
   const value = useMemo(

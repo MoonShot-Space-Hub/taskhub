@@ -43,7 +43,7 @@ export function SopsView({
   names,
   initialQuery = "",
 }: {
-  /** From search (Ctrl + K): /sops?q=… */
+  /** From search: /sops?q=… */
   initialQuery?: string;
   sops: Sop[];
   teams: Team[];

@@ -125,7 +125,7 @@ export function BottomNav({
 
 /**
  * Computers: one side menu in groups (Version 1.3) — My work · Talk · Knowledge · Me —
- * with search (Ctrl + K) at the top. Phones keep the five bottom buttons.
+ * with search at the top. Phones keep the five bottom buttons.
  *
  * Trackers and Automations are left out for someone who genuinely has nothing to do on
  * that page (no tracker they may use; no team they may set rules for) — owner, 2026-11-24.

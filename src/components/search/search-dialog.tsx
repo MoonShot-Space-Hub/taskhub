@@ -35,22 +35,9 @@ import type { SearchHit } from "@/server/search";
 
 const Ctx = createContext<() => void>(() => {});
 
-/** Opens search from anywhere: Ctrl + F or Ctrl + K (⌘ on Mac), or a search button. */
+/** Opens search from a search button (no keyboard shortcut — owner, 2026-11-26). */
 export function SearchProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // Owner (2026-10-30): Ctrl + F opens search (Ctrl + K still works too).
-      const key = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (key === "f" || key === "k")) {
-        e.preventDefault();
-        setOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   return (
     <Ctx value={() => setOpen(true)}>

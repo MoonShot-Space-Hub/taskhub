@@ -31,7 +31,6 @@ import { loadWorkCalendar } from "@/server/work-calendar";
 /**
  * Signed-in app. Phones: one column with five big bottom buttons.
  * Computers: grouped side menu on the left and a wide content area.
- * Ctrl + K opens search everywhere.
  */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const me = await getCurrentEmployee(); // sends strangers to /sign-in or /not-allowed

@@ -17,7 +17,7 @@ import { loadMyConversations } from "./message-queries";
 import { loadToolsTeamId } from "./tool-queries";
 
 /**
- * Search everything one person may see (Ctrl + K): tasks, projects with their tasks and
+ * Search everything one person may see: tasks, projects with their tasks and
  * sub tasks, people, chats, docs, SOPs, notes, tracker items and tools. Every read goes
  * through their own session, so Row Level Security decides: nobody finds anything they
  * could not open anyway.

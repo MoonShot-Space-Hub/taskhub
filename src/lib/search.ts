@@ -1,4 +1,4 @@
-/** Search (Ctrl + K): small helpers shared by the server search and its tests. */
+/** Search everything: small helpers shared by the server search and its tests. */
 
 /** Shortest text worth searching for. */
 export const MIN_QUERY = 2;
