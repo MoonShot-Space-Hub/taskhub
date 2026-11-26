@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.40 — Fix: Switch role had no way back (2026-11-26)
+
+- Bug (found auditing the Switch role feature, owner, 2026-11-26): once someone used
+  "Switch role" to act at a different access level, they could never switch back to
+  their own level on their own — the picker only ever offers levels an admin granted
+  them, and nobody grants a person their own home level (the admin screen already
+  leaves it out). `switch_my_access_level()` now also always allows switching back to
+  the level recorded as home, in addition to any level an admin granted. The Home
+  button and banner's level list was fixed the same way, so it never hides the way
+  back even if a granted level is later taken away while someone is away from home.
+
 ## Version 2.39 — Fix: Cloudflare CPU-limit errors (Error 1102) (2026-11-26)
 
 - Incident: `connect.mymoonshot.in` kept failing with Cloudflare's "Error 1102 —

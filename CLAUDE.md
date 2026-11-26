@@ -312,6 +312,15 @@
   `connect.mymoonshot.in` via `wrangler tail` (zero CPU errors afterwards) — a real
   free-tier fix, no plan upgrade (owner, 2026-11-26: "keep trying free-tier
   optimizations").
+- **Version 2.40** (migration 6000): fixed Switch role (Version 2.36) having no way
+  back — `switch_my_access_level()` only ever allowed switching to a level an admin
+  granted via `role_grants`, and the admin screen deliberately never lets someone be
+  granted their own home level, so nobody could self-service their way back to it once
+  away. It now also always allows switching to
+  `coalesce(home_access_level, access_level)`. `page.tsx`'s `RoleSwitchButton` levels
+  list now always includes `me.homeAccessLevel` too, so the way back never disappears
+  even if every granted level is later revoked while someone is away from home. Found
+  auditing the feature at the owner's request (2026-11-26).
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
