@@ -304,7 +304,7 @@
   granted via `role_grants`, and the admin screen deliberately never lets someone be
   granted their own home level, so nobody could self-service their way back to it once
   away. It now also always allows switching to `coalesce(home_access_level,
-  access_level)`. `page.tsx`'s `RoleSwitchButton` levels list now always includes
+access_level)`. `page.tsx`'s `RoleSwitchButton` levels list now always includes
   `me.homeAccessLevel` too, so the way back never disappears even if every granted
   level is later revoked while someone is away from home. Found auditing the feature
   at the owner's request (2026-11-26).
