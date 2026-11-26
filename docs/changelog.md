@@ -2,7 +2,7 @@
 
 Plain-words list of what changed in each version. Newest first.
 
-## Version 2.38.1 — Fix: Switch role had no way back (2026-11-26)
+## Version 2.40 — Fix: Switch role had no way back (2026-11-26)
 
 - Bug (found auditing the Switch role feature, owner, 2026-11-26): once someone used
   "Switch role" to act at a different access level, they could never switch back to
@@ -12,6 +12,20 @@ Plain-words list of what changed in each version. Newest first.
   the level recorded as home, in addition to any level an admin granted. The Home
   button and banner's level list was fixed the same way, so it never hides the way
   back even if a granted level is later taken away while someone is away from home.
+
+## Version 2.39 — Fix: Cloudflare CPU-limit errors (Error 1102) (2026-11-26)
+
+- Incident: `connect.mymoonshot.in` kept failing with Cloudflare's "Error 1102 —
+  Worker exceeded resource limits," now even on the sign-in page. Traced to the root
+  layout's text-translation provider sending the ENTIRE English word list (~121 KB)
+  down with every single page, including every page a visitor hits before signing in
+  — real CPU work on Cloudflare's free plan, on every request.
+- Fix: the root layout now only sends the words a public page (sign-in, change
+  password, "not on the team list") actually needs; the signed-in app wraps its own
+  pages in a second provider that still gets the full word list, so nothing inside
+  the app changes. Verified against real traffic on `connect.mymoonshot.in` with zero
+  CPU-limit errors afterwards. A genuine free-tier fix, not a workaround — no plan
+  upgrade needed.
 
 ## Version 2.38 — MV Connect also lives on Cloudflare, at connect.mymoonshot.in (2026-11-26)
 

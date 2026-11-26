@@ -1,5 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages } from "next-intl/server";
 import { BottomNav, SideNav } from "@/components/bottom-nav";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { RoleSwitchBanner } from "@/components/layout/role-switch-banner";
@@ -72,64 +74,69 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     .filter((p) => p.active && !p.isHidden && p.id !== me.id)
     .map((p) => ({ id: p.id, name: p.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  // The root layout only sends public pages a small slice of messages (owner,
+  // 2026-11-26) — the signed-in app needs the rest, so it provides the full set here.
+  const messages = await getMessages();
 
   return (
-    <AlertsProvider meId={me.id} initialCount={bell} chatUnread={unread}>
-      <PresenceProvider meId={me.id}>
-        <WorkCalendarProvider calendar={calendar}>
-          <TaskSheetProvider
-            names={names}
-            meId={me.id}
-            askTeams={askTeams}
-            contacts={contacts}
-            aiReady={aiConfigured() && aiAccess.ai}
-          >
-            <SearchProvider>
-              <SwitchAccountProvider enabled={canSwitchAccount(me)} candidates={switchCandidates}>
-                <div className="flex min-h-dvh">
-                  <SideNav
-                    name={me.name}
-                    email={me.email}
-                    unread={unread}
-                    initiallyCollapsed={isSideNavCollapsed(
-                      (await cookies()).get(SIDENAV_COOKIE)?.value,
-                    )}
-                    showTrackers={showTrackers}
-                    showAutomations={showAutomations}
-                    showAnalytics={showAnalytics}
-                    showAssistant={showAssistant}
-                    showAiReports={showAiReports}
-                  />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    {me.actingSuperAdmin && (
-                      <ImpersonationBanner
-                        actingAsName={me.name}
-                        superAdminName={me.actingSuperAdmin.name}
-                      />
-                    )}
-                    {!me.actingSuperAdmin &&
-                      me.homeAccessLevel &&
-                      me.homeAccessLevel !== me.accessLevel && (
-                        <RoleSwitchBanner
-                          currentLevel={me.accessLevel}
-                          homeLevel={me.homeAccessLevel}
+    <NextIntlClientProvider messages={messages}>
+      <AlertsProvider meId={me.id} initialCount={bell} chatUnread={unread}>
+        <PresenceProvider meId={me.id}>
+          <WorkCalendarProvider calendar={calendar}>
+            <TaskSheetProvider
+              names={names}
+              meId={me.id}
+              askTeams={askTeams}
+              contacts={contacts}
+              aiReady={aiConfigured() && aiAccess.ai}
+            >
+              <SearchProvider>
+                <SwitchAccountProvider enabled={canSwitchAccount(me)} candidates={switchCandidates}>
+                  <div className="flex min-h-dvh">
+                    <SideNav
+                      name={me.name}
+                      email={me.email}
+                      unread={unread}
+                      initiallyCollapsed={isSideNavCollapsed(
+                        (await cookies()).get(SIDENAV_COOKIE)?.value,
+                      )}
+                      showTrackers={showTrackers}
+                      showAutomations={showAutomations}
+                      showAnalytics={showAnalytics}
+                      showAssistant={showAssistant}
+                      showAiReports={showAiReports}
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      {me.actingSuperAdmin && (
+                        <ImpersonationBanner
+                          actingAsName={me.name}
+                          superAdminName={me.actingSuperAdmin.name}
                         />
                       )}
-                    <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
-                      {children}
-                    </main>
+                      {!me.actingSuperAdmin &&
+                        me.homeAccessLevel &&
+                        me.homeAccessLevel !== me.accessLevel && (
+                          <RoleSwitchBanner
+                            currentLevel={me.accessLevel}
+                            homeLevel={me.homeAccessLevel}
+                          />
+                        )}
+                      <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
+                        {children}
+                      </main>
+                    </div>
+                    <BottomNav unread={unread} />
+                    <LiveRefresh meId={me.id} />
+                    <PollRefresh />
+                    <PullToRefresh />
+                    <AppInstallBeacon />
                   </div>
-                  <BottomNav unread={unread} />
-                  <LiveRefresh meId={me.id} />
-                  <PollRefresh />
-                  <PullToRefresh />
-                  <AppInstallBeacon />
-                </div>
-              </SwitchAccountProvider>
-            </SearchProvider>
-          </TaskSheetProvider>
-        </WorkCalendarProvider>
-      </PresenceProvider>
-    </AlertsProvider>
+                </SwitchAccountProvider>
+              </SearchProvider>
+            </TaskSheetProvider>
+          </WorkCalendarProvider>
+        </PresenceProvider>
+      </AlertsProvider>
+    </NextIntlClientProvider>
   );
 }
