@@ -34,6 +34,10 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
     getCurrentEmployee(),
   ]);
   const t = await getTranslations("docs");
+  // Routine (Reminders) is dropped from Notes for the Employee, HOD and HR Admin
+  // too, same as Home (owner, 2026-11-26: "remove routine... from home and notes
+  // also... for all employes and hod"; "for hr admin team same as employe").
+  const showReminders = !["MEMBER", "MANAGER", "ADMIN"].includes(me.accessLevel);
   return (
     <>
       <Link
@@ -54,6 +58,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
         links={links}
         autoRecord={record === "1"}
         canPurge={me.accessLevel === "SUPER_ADMIN"}
+        showReminders={showReminders}
       />
     </>
   );

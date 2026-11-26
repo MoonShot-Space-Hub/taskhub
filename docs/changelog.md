@@ -2,6 +2,22 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.49 — Another simplification round: Home, Notes, Manager (2026-11-26)
+
+- Home drops the personal Routine card, and Projects shows only the 3 newest instead
+  of the usual worst-first list, for the Employee, HOD and HR Admin (owner: "remove
+  routine... on top all the projects of the team only top 3 latest... for all
+  emloyes and hod"; "for hr admin team same as employe").
+- Notes drops its "Reminders" shortcut for the same three levels, plus the Manager.
+- Inbox is gone from the side menu for the Employee, HOD and HR Admin too, on top of
+  the Manager.
+- For the Manager specifically: Home drops Approvals waiting, "Ask another team" is
+  gone from Home's header (Assign task stays), the phone "SOPs" card on Home is
+  gone, and the side menu drops down to just Home, Messages, Me, Guide — SOPs and
+  Trainings are gone too. HODs keep creating SOPs; Trainings stays the AI Automation
+  team's own to manage — the Manager just doesn't need a standing menu entry for
+  either.
+
 ## Version 2.48 — Simpler for the HOD and Employee; any file in chat (2026-11-26)
 
 - Tasks' List / Board / Table / Calendar / History / Projects switcher is down to

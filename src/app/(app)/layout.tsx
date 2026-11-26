@@ -65,7 +65,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // through tiles and links on Home — this only removes their persistent buttons.
   // Employee and HOD also lose Docs now (owner, 2026-11-26, same audit follow-up:
   // "remove docs section... from me and automation also... same goes for employee").
+  // Inbox is gone for the Employee, HOD and HR Admin too, on top of the Manager
+  // (owner, 2026-11-26 follow-up: "remove indox, for all emloyes and hod"; "for hr
+  // admin team same as employe").
   const isManager = me.accessLevel === "MANAGER";
+  const isHrAdmin = me.accessLevel === "ADMIN";
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
   const showTrackers = myTrackers.length > 0 && !isManager;
   // Automations is Admin/Super Admin only now (see canManageAutomation) — this no
@@ -74,7 +78,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const showAnalytics = !isEmployeeOrHod && !isManager;
   const showAssistant = (!isEmployeeOrHod || aiAccess.ai) && !isManager;
   const showAiReports = (!isEmployeeOrHod || aiAccess.reports) && !isManager;
-  const showInbox = !isManager;
+  const showInbox = !isManager && !isEmployeeOrHod && !isHrAdmin;
   const showCalendar = !isManager;
   const showDocs = !isManager && !isEmployeeOrHod;
   const showTasks = !isManager;

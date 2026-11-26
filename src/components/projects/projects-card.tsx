@@ -7,7 +7,17 @@ import type { Project } from "@/server/projects";
  * Home: AI Automation projects at a glance (AI team, Admins, Super Admins) — each open
  * project with done / pending / late sub tasks and a progress bar. Tap opens Projects.
  */
-export async function ProjectsCard({ projects, today }: { projects: Project[]; today: string }) {
+export async function ProjectsCard({
+  projects,
+  today,
+  latestOnly = false,
+}: {
+  projects: Project[];
+  today: string;
+  /** Employee / HOD / HR Admin's Home: only the 3 newest projects, not the usual
+   * worst-first order (owner, 2026-11-26: "only top 3 latest"). */
+  latestOnly?: boolean;
+}) {
   const t = await getTranslations("projects");
   const rows = projects
     .filter((p) => p.status !== "done" && p.status !== "cancelled")
@@ -23,9 +33,15 @@ export async function ProjectsCard({ projects, today }: { projects: Project[]; t
         pending: subs.length - done,
         late,
         total: subs.length,
+        createdAt: p.createdAt,
       };
     })
-    .sort((a, b) => b.late - a.late || b.pending - a.pending);
+    .sort((a, b) =>
+      latestOnly
+        ? b.createdAt.localeCompare(a.createdAt)
+        : b.late - a.late || b.pending - a.pending,
+    );
+  const shown = latestOnly ? rows.slice(0, 3) : rows.slice(0, 8);
   const totals = rows.reduce(
     (n, r) => ({ done: n.done + r.done, pending: n.pending + r.pending, late: n.late + r.late }),
     { done: 0, pending: 0, late: 0 },
@@ -64,7 +80,7 @@ export async function ProjectsCard({ projects, today }: { projects: Project[]; t
         <p className="px-4 py-4 text-sm text-muted">{t("empty")}</p>
       ) : (
         <ul className="divide-y divide-line">
-          {rows.slice(0, 8).map((r) => (
+          {shown.map((r) => (
             <li key={r.id}>
               <Link
                 href="/tasks/projects"

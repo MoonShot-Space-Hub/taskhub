@@ -582,6 +582,7 @@ export function NotesList({
   links,
   autoRecord,
   canPurge = false,
+  showReminders = true,
 }: {
   folderId: string | null;
   path: { id: string; title: string }[];
@@ -593,6 +594,8 @@ export function NotesList({
   autoRecord: boolean;
   /** Super Admin: "Delete forever" on archived notes. */
   canPurge?: boolean;
+  /** Not for the Employee, HOD, Manager or HR Admin (owner, 2026-11-26). */
+  showReminders?: boolean;
 }) {
   const t = useTranslations("notes");
   const format = useFormatter();
@@ -626,7 +629,7 @@ export function NotesList({
 
       <div className="flex flex-wrap items-center gap-2">
         <NewFolderButton parentId={folderId} />
-        {!folderId && (
+        {!folderId && showReminders && (
           <Link href="/routine" className={chip}>
             <BellRing className="size-4 text-haldi" aria-hidden /> {t("reminders")}
           </Link>
