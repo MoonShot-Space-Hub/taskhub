@@ -398,6 +398,21 @@
   Owner, 2026-11-26: "from hod section reduce this only keep 3 which are best...
   remove docs section and tool cred from me and automation also... same goes for
   employee... make sure in msg all type of files go."
+- **Version 2.49** (no DB change): another simplification round. `(app)/page.tsx`:
+  `simpleHome` (Employee/HOD/HR Admin) drops the Routine card and caps
+  `ProjectsCard` at the 3 newest (`latestOnly` prop, sorts by `createdAt` instead of
+  worst-first — `projects-card.tsx`); Inbox is also gone for them
+  (`showInbox` in `(app)/layout.tsx`). Notes' "Reminders" shortcut is gone for the
+  same three levels plus the Manager (`showReminders` prop threaded from
+  `notes/page.tsx` into `NotesList`). The Manager specifically: Home drops Approvals
+  (`!isManager` guard) and "Ask another team" (`AddTaskButton` and `AskTeamButton`
+  split so "Assign task" stays), the phone SOPs card on Home is gone, and
+  `sideGroups()`'s `flat` branch drops SOPs and Trainings too (down to Home,
+  Messages, Me, Guide). Owner, 2026-11-26: "remove reoutine, from home and notes
+  also on top all the projects of the team only top 3 latest remove indox, for all
+  emloyes and hod... form manger: remove approvals and ms malkansview, and ask
+  anotjer team remove sop and let them create to sop same goes for the traning...
+  for hr admin team same as employe."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

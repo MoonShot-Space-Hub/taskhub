@@ -131,6 +131,13 @@ export default async function HomePage() {
   const isManager = me.accessLevel === "MANAGER";
   const isManagementSimple = isManager || me.accessLevel === "FOUNDER";
   const isSuperAdmin = me.accessLevel === "SUPER_ADMIN";
+  const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
+  const isHrAdmin = me.accessLevel === "ADMIN";
+  // Routine and a long Projects list are not of use on a simple Home — the Employee,
+  // HOD and HR Admin get only the 3 newest projects, same as the Manager (owner,
+  // 2026-11-26: "remove routine... on top all the projects of the team only top 3
+  // latest... for all employes and hod"; "for hr admin team same as employe").
+  const simpleHome = isEmployeeOrHod || isHrAdmin;
   // The Super Admin and Management never own tasks themselves (owner, 2026-11-25) — so
   // their own Home skips the personal "my tasks" tiles and "My work today" list; they
   // still assign and manage everyone else's work exactly as before.
@@ -183,13 +190,13 @@ export default async function HomePage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {/* The Super Admin is the company's own account — it never assigns itself
-              work or asks another team for help (owner, 2026-11-26). */}
+              work or asks another team for help (owner, 2026-11-26). The Manager
+              still assigns work, but no longer asks another team for help itself —
+              that's for its own HODs to do (owner, 2026-11-26 follow-up). */}
           {!isSuperAdmin && (
-            <>
-              <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
-              <AskTeamButton label={d("askTeam")} />
-            </>
+            <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
           )}
+          {!isSuperAdmin && !isManager && <AskTeamButton label={d("askTeam")} />}
           {aiConfigured() && !isManager && (
             <Link
               href="/assistant"
@@ -258,25 +265,30 @@ export default async function HomePage() {
         </ul>
       )}
 
-      <Link
-        href="/sops"
-        className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken lg:hidden"
-      >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
-          <BookOpen className="size-6" aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">{d("sopsTitle")}</span>
-          <span className="block text-sm text-muted">{d("sopsHint")}</span>
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
-      </Link>
+      {/* The Manager no longer uses SOPs directly — its HODs keep creating and
+          following them (owner, 2026-11-26 follow-up). */}
+      {!isManager && (
+        <Link
+          href="/sops"
+          className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken lg:hidden"
+        >
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
+            <BookOpen className="size-6" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">{d("sopsTitle")}</span>
+            <span className="block text-sm text-muted">{d("sopsHint")}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+        </Link>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-        {/* The Manager's Home keeps only the approvals/requests kind of content — no
-            personal Routine, Today (meetings/reminders) or My Notes card; none of
-            that is of use to a decision-maker's account (owner, 2026-11-26 audit). */}
-        {!isManager && <RoutineCard items={routine} />}
+        {/* No personal Routine, Today (meetings/reminders) or My Notes card for the
+            Manager — none of that is of use to a decision-maker's account (owner,
+            2026-11-26 audit). Routine is dropped the same way for the Employee,
+            HOD and HR Admin. */}
+        {!isManager && !simpleHome && <RoutineCard items={routine} />}
         {!isManager && (
           <TodayCard
             meetings={meetingsToday}
@@ -286,7 +298,7 @@ export default async function HomePage() {
         )}
         {!isManager && <NotesCard notes={notes} links={links} />}
         {projectsData.canSee && projectsData.projects.length > 0 && (
-          <ProjectsCard projects={projectsData.projects} today={today} />
+          <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
       </div>
 
@@ -326,7 +338,9 @@ export default async function HomePage() {
           </Section>
         )}
 
-        {(myApprovals.length > 0 || level !== "MEMBER") && (
+        {/* The Manager no longer sees Approvals on Home either (owner, 2026-11-26
+            follow-up: "remove approvals... for manager"). */}
+        {!isManager && (myApprovals.length > 0 || level !== "MEMBER") && (
           <Section title={ta("title")}>
             <ApprovalsList items={myApprovals} />
           </Section>
