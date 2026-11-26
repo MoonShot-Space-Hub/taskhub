@@ -2,6 +2,29 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.54 — Audit simplification: AI reports/Trackers/Automations gone, Home trimmed further, Tasks view as a dropdown, Manager can assign trainings (2026-11-26)
+
+- AI reports, Team Trackers and Automations are hidden for every role now, Founder
+  and Super Admin included — they still had these today, and the owner's audit
+  said to drop them "from everywhere." Nothing underneath changed: automations
+  already set up keep running, only the screens that manage them are gone.
+- HR Admin's side menu drops Docs, matching Employee and HOD.
+- Fixed two duplicates the owner flagged: Trainings no longer shows twice (side
+  menu + a card on the Me screen) — only the side menu link remains. The Me
+  screen's read-only "People" link is now called "People directory," so it reads
+  differently from Admin → "Members" (the screen that actually manages people).
+- Home page: Ask another team and the general "Message lead" button are gone for
+  everyone. The HOD keeps one way to message the Manager directly (not a
+  dropdown) — everyone else uses Messages instead. "My work today" and the
+  Employee's "My team" snapshot are gone. The HOD's Team progress / Needs
+  attention / Team routine sections are gone. The Today card is Employee-only
+  now; My Notes is gone for Employee, HOD and HR Admin; Approvals is gone for HOD
+  and HR Admin too.
+- Tasks: For me / Given / My team / All is now one dropdown, next to the existing
+  Open/Overdue/Blocked/Finished dropdown — for every role.
+- The Manager can now hand an existing training straight to a team (the team
+  picker already existed; only the permission to use it was missing).
+
 ## Version 2.53 — SOPs and Trainings are back for the Manager (2026-11-26)
 
 - A correction to Version 2.49: the Manager's menu keeps SOPs and Trainings after

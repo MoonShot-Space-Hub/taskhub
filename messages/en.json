@@ -294,7 +294,7 @@
     "themeAuto": "Auto",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "people": "Members",
+    "people": "People directory",
     "peopleHint": "Everyone in the company, by department — HOD first.",
     "lead": "HOD",
     "admin": "Admin",
@@ -443,7 +443,7 @@
     "appNote": "\"Installed\" shows once the person opens MV Connect from the home-screen or computer app (counted from this update)."
   },
   "people": {
-    "title": "Members",
+    "title": "People directory",
     "count": "{count, plural, one {# person} other {# people}}",
     "add": "Add employee",
     "searchPlaceholder": "Search by name or email",
@@ -519,6 +519,7 @@
       "finished": "Finished"
     },
     "showFilter": "Show",
+    "viewFilter": "View",
     "allTeams": "All teams",
     "teamFilter": "Team",
     "personFilter": "Showing tasks of {name}",

@@ -13,6 +13,7 @@ import {
   TRAINING_IMAGE_TYPES,
   TRAINING_PDF_MAX_BYTES,
   assigneesOf,
+  canAssignTraining,
   canEditTraining,
   progressByTeam,
   readSteps,
@@ -402,7 +403,7 @@ export async function assignTraining(
     return { ok: false, error: "pickSomeone" };
   if (input.dueDate && input.dueDate < istDate()) return { ok: false, error: "dateInvalid" };
   const db = createServiceClient(actor.id);
-  if (!canEditTraining(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
+  if (!canAssignTraining(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
   const training = await loadTraining(db, input.trainingId);
   if (!training || training.archived_at) return { ok: false, error: "notFound" };
 
@@ -464,7 +465,7 @@ export async function removeTrainingAssignment(
 ): Promise<TrainingResult> {
   if (!uuid.safeParse(assignmentId).success) return { ok: false, error: "notFound" };
   const db = createServiceClient(actor.id);
-  if (!canEditTraining(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
+  if (!canAssignTraining(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
   const { data, error } = await db
     .from("training_assignments")
     .update({ removed_at: new Date().toISOString(), removed_by: actor.id })
@@ -588,6 +589,9 @@ export type Training = {
 export type TrainingsPage = {
   trainings: Training[];
   canEdit: boolean;
+  /** May give an existing training to a team or person — everyone who canEdit, plus
+   * the Manager, who may assign without writing the training itself. */
+  canAssign: boolean;
   /** Live assignments of every training I can read (for trainers: who it is given to). */
   assignments: Assignment[];
   /** Trainings given to me → my "finish by" date (null = no date). */
@@ -701,6 +705,7 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
   return {
     trainings,
     canEdit: canEditTraining(me, aiTeam),
+    canAssign: canAssignTraining(me, aiTeam),
     assignments,
     mine,
     completed,

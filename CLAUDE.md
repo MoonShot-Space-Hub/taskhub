@@ -448,6 +448,35 @@
   after all: Home, Messages, SOPs, Trainings, Me, Guide. The phone-only "SOPs"
   quick-link card on Home (`page.tsx`) is unconditional again too. Owner, 2026-11-26:
   "let sop and traning session be there for manager level people."
+- **Version 2.54** (branch `v2.24-audit-simplification`, no DB change): the bulk of
+  the owner's 2026-11-26 audit, approved after an interactive checklist and a
+  follow-up voice note. **Gone everywhere, Founder and Super Admin included**
+  (`canManageAutomation()` in `src/lib/automations.ts` now always returns `false`;
+  `showAiReports`/`showTrackers` hardcoded `false` in `(app)/layout.tsx` and
+  `me/page.tsx`) — AI reports, Team Trackers, Automations. Nothing underneath is
+  deleted: automations already set up keep firing (`runAutomations()` untouched).
+  HR Admin also loses Docs from the side menu (`showDocs` in `layout.tsx`). **Two
+  duplicates fixed:** Trainings no longer shown twice (dropped the `MenuLink` in
+  `me/page.tsx`, stays reachable from the side nav); the Me screen's read-only
+  People link is now "People directory" (`messages/en.json` `me.people`), distinct
+  from Admin → "Members". **Home page** (`(app)/page.tsx`): Ask another team and
+  the general "Message lead" button are gone for everyone; the HOD keeps one fixed
+  way to reach the Manager (`{level === "LEAD" && approverId && ...}`, reusing the
+  approver chain, no dropdown) — owner: "don't keep any message thing on the home
+  page. Let them message from their message section... keep only Devang sir,
+  message Devang sir." "My work today", "My team" snapshot (Employee), and
+  Team progress / Needs attention / Team routine (HOD) are deleted outright. Today
+  card now Employee-only; My Notes card gone for Employee/HOD/HR Admin; Approvals
+  section gone for HOD/HR Admin too. **Tasks** (`(app)/tasks/page.tsx`): the For
+  me/Given/My team/All tabs became one dropdown (`ViewFilterSelect`, same pattern
+  as the existing status dropdown) next to it, for every role. **Manager can now
+  assign a training to a team**: new `canAssignTraining()` in `src/lib/trainings.ts`
+  (everyone who can edit, plus the Manager) — the team-assignment UI already
+  existed, only the permission was missing; `canEdit`/`canAssign` are now separate
+  fields on `TrainingsPage`, and `TrainingCard` shows Assign to whoever passes
+  `canAssign` but Edit/Archive only to `canEdit`. **Left for later, not approved
+  yet:** the Founder's missing Admin screens, the `/admin/access` duplication, and
+  the Messages layout pass.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
