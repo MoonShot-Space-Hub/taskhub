@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { TaskItem } from "@/components/tasks/task-list";
 import type { AccessLevel } from "@/lib/permissions";
-import type { TaskRow } from "@/lib/tasks/model";
 import { PeopleLoad, Section, TeamTable, Tile, type PersonRow, type TeamRow } from "./parts";
 
 type Summary = {
@@ -28,7 +26,7 @@ type Summary = {
   routineByTeam:
     | { personId: string; label: string; done: number; total: number; missedYesterday: string[] }[]
     | null;
-  topRisks: TaskRow[] | null;
+  topRiskTeams: TeamRow[] | null;
 };
 
 /**
@@ -174,14 +172,8 @@ export function DashboardSummarySection({
       {isSuperAdmin && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
           <Section title={d("topRisks")}>
-            {summary.topRisks && summary.topRisks.length > 0 ? (
-              <ul className="flex flex-col gap-2 p-3">
-                {summary.topRisks.map((task) => (
-                  <li key={task.id}>
-                    <TaskItem task={task} />
-                  </li>
-                ))}
-              </ul>
+            {summary.topRiskTeams && summary.topRiskTeams.length > 0 ? (
+              <TeamTable rows={summary.topRiskTeams} labels={teamLabels} />
             ) : (
               <p className="px-4 py-4 text-muted">{d("nothingUrgent")}</p>
             )}

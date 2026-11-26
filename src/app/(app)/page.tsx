@@ -129,10 +129,11 @@ export default async function HomePage() {
       : approvals.filter((a) => a.approverId === me.id);
   const isSenior = me.accessLevel === "MANAGER" || isTopLevel(me);
   const isManagementSimple = me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER";
+  const isSuperAdmin = me.accessLevel === "SUPER_ADMIN";
   // The Super Admin and Management never own tasks themselves (owner, 2026-11-25) — so
   // their own Home skips the personal "my tasks" tiles and "My work today" list; they
   // still assign and manage everyone else's work exactly as before.
-  const noOwnTasks = me.accessLevel === "SUPER_ADMIN" || isManagementSimple;
+  const noOwnTasks = isSuperAdmin || isManagementSimple;
   const myRequests = requests.filter(
     (r) => isSenior || r.approverId === me.id || me.leadTeamIds.includes(r.teamId),
   );
@@ -180,8 +181,14 @@ export default async function HomePage() {
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
-          <AskTeamButton label={d("askTeam")} />
+          {/* The Super Admin is the company's own account — it never assigns itself
+              work or asks another team for help (owner, 2026-11-26). */}
+          {!isSuperAdmin && (
+            <>
+              <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
+              <AskTeamButton label={d("askTeam")} />
+            </>
+          )}
           {aiConfigured() && (
             <Link
               href="/assistant"
