@@ -34,6 +34,7 @@ import { vapidPublicKey } from "@/lib/push";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
+import { aiConfigured } from "@/server/ai";
 import { loadMyAiAccess } from "@/server/ai-access";
 import { loadDirectory } from "@/server/directory";
 import { loadToolsTeamId } from "@/server/tool-queries";
@@ -78,7 +79,10 @@ export default async function MePage() {
   const showTools = canSeeToolsList(me, toolsTeamId) && !isManager && !isHod;
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
   const showAnalytics = !isEmployeeOrHod && !isManager;
-  const showAssistant = (!isEmployeeOrHod || aiAccess.ai) && !isManager;
+  // Assistant only ever shows when the AI API is actually configured — it was
+  // showing up in the menu with no working API behind it (owner, 2026-11-26: "drop
+  // ask assitant from everywhere there is no ai api so fix this").
+  const showAssistant = aiConfigured() && (!isEmployeeOrHod || aiAccess.ai) && !isManager;
   const showAiReports = (!isEmployeeOrHod || aiAccess.reports) && !isManager;
 
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "";

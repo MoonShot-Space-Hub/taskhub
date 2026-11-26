@@ -76,7 +76,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // longer needs its own leadTeamIds check for an HOD.
   const showAutomations = canManageAutomation(me, null);
   const showAnalytics = !isEmployeeOrHod && !isManager;
-  const showAssistant = (!isEmployeeOrHod || aiAccess.ai) && !isManager;
+  // Assistant only ever shows when the AI API is actually configured — it was
+  // showing up in the menu with no working API behind it (owner, 2026-11-26: "drop
+  // ask assitant from everywhere there is no ai api so fix this").
+  const showAssistant = aiConfigured() && (!isEmployeeOrHod || aiAccess.ai) && !isManager;
   const showAiReports = (!isEmployeeOrHod || aiAccess.reports) && !isManager;
   const showInbox = !isManager && !isEmployeeOrHod && !isHrAdmin;
   const showCalendar = !isManager;

@@ -30,14 +30,18 @@ describe("SOP editing", () => {
       expect(canEditSop(person(level, ["admin"]), null)).toBe(true);
     }
   });
-  it("employees and the Manager only read", () => {
-    expect(canEditSop(person("MEMBER", ["sales"]), "sales")).toBe(false);
+  it("anyone on the team may add an SOP for it, not just its HOD (owner, 2026-11-26)", () => {
+    expect(canEditSop(person("MEMBER", ["sales"]), "sales")).toBe(true);
+    expect(canEditSop(person("MEMBER", ["sales"]), "ads")).toBe(false);
+    expect(canEditSop(person("MEMBER", ["sales"]), null)).toBe(false);
+    expect(canEditSop(person("MANAGER", ["management"]), "management")).toBe(true);
     expect(canEditSop(person("MANAGER", ["management"]), "sales")).toBe(false);
   });
   it("lists where someone may add SOPs", () => {
     expect(sopTeamsFor(person("MEMBER", ["sales"], ["sales"]), ["sales", "ads"])).toEqual([
       "sales",
     ]);
+    expect(sopTeamsFor(person("MEMBER", ["sales"]), ["sales", "ads"])).toEqual(["sales"]);
     expect(sopTeamsFor(person("ADMIN", ["admin"]), ["sales"])).toEqual([null, "sales"]);
   });
 });
