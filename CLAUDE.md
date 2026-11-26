@@ -506,6 +506,19 @@
   Credentials links, both now reached only through Admin. Owner: "super admin is
   like a this account will not used by anyone... let the super admin have the
   complete access overall."
+- **Version 2.56** (branch `v2.26-training-tracker`, no DB change): a fourth
+  follow-up from the same 2026-11-26 dictation — "in training also keep it very
+  simple and make sure like everyone does and let the super admin track that."
+  The per-training `Progress` component a trainer already sees (one card at a
+  time) was already the right data, just not in one place; the Super Admin now
+  gets a company-wide **Training tracker** (`/admin/trainings`,
+  `loadTrainingTracker` in `src/server/trainings.ts`, a new card on the Admin
+  index) listing every training with assignments, worst gaps first, with the
+  pending people named outright rather than just counted. Gated by
+  `isSuperAdmin` — nobody else gets this route. Reviewed the existing
+  `trainings.*` wording (placeholders, hints) against "which can understand by
+  anyone": it was already plain, example-led language, so no copy changes were
+  needed there.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

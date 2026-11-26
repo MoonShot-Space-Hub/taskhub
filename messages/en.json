@@ -348,7 +348,9 @@
     "announcements": "Announcements",
     "announcementsHint": "Pick who can post company announcements",
     "usage": "Team usage",
-    "usageHint": "Who signed in, installed the app and turned on alerts"
+    "usageHint": "Who signed in, installed the app and turned on alerts",
+    "trainingTracker": "Training tracker",
+    "trainingTrackerHint": "Who has finished each training, and who hasn't yet"
   },
   "adminAccess": {
     "title": "Access & grants",
@@ -408,6 +410,16 @@
     "error": "Something went wrong. Please try again.",
     "banner": "Using MV Connect as {level}",
     "switchBack": "Switch back to {level}"
+  },
+  "trainingTracker": {
+    "title": "Training tracker",
+    "intro": "Every training that's been given out, worst gaps first, so you can see who still needs a nudge.",
+    "colTraining": "Training",
+    "colTeam": "Department",
+    "colDone": "Done",
+    "colPending": "Not done yet",
+    "allDone": "Everyone has finished",
+    "none": "Nobody has been given a training yet."
   },
   "teamUsage": {
     "title": "Team usage",

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { CHAT_BUCKET, safeFileName } from "@/lib/chat-files";
 import { istDate } from "@/lib/dates";
 import type { Alert } from "@/lib/notifications";
+import { isSuperAdmin } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -555,6 +556,83 @@ export async function sendTrainingDueReminders(db: Db, date: string): Promise<nu
   }
   await notify(db, SYSTEM, alerts);
   return alerts.length;
+}
+
+// ---------------------------------------------------------------------------
+// Super Admin: one list of every training's completion, company-wide (owner,
+// 2026-11-26: "let the super admin track that" — the per-card Progress a trainer
+// already sees is one training at a time; this is all of them in one place,
+// worst gaps first, so a real problem is easy to spot instead of buried in a
+// card nobody opens.)
+// ---------------------------------------------------------------------------
+
+export type TrainingTrackerRow = {
+  id: string;
+  title: string;
+  teamId: string | null;
+  assigned: number;
+  done: number;
+  pending: string[];
+};
+
+export async function loadTrainingTracker(
+  me: CurrentEmployee,
+): Promise<TrainingTrackerRow[] | null> {
+  if (!isSuperAdmin(me)) return null;
+  const db = createServiceClient(me.id);
+  const [trainingRows, members] = await Promise.all([
+    fetchAll((from, to) =>
+      db
+        .from("trainings")
+        .select("id, team_id, title")
+        .is("archived_at", null)
+        .order("title")
+        .range(from, to),
+    ),
+    loadMembers(db),
+  ]);
+  const trainings = trainingRows as { id: string; team_id: string | null; title: string }[];
+  if (trainings.length === 0) return [];
+  const assignments = await liveAssignments(
+    db,
+    trainings.map((t) => t.id),
+  );
+  const assignedIds = [...new Set(assignments.map((a) => a.trainingId))];
+  if (assignedIds.length === 0) return [];
+  const completionRows = await fetchAll((from, to) =>
+    db
+      .from("training_completions")
+      .select("training_id, employee_id")
+      .in("training_id", assignedIds)
+      .order("employee_id")
+      .range(from, to),
+  );
+  const doneBy = new Map<string, Set<string>>();
+  for (const r of completionRows as { training_id: string; employee_id: string }[]) {
+    doneBy.set(r.training_id, (doneBy.get(r.training_id) ?? new Set()).add(r.employee_id));
+  }
+
+  const rows: TrainingTrackerRow[] = [];
+  for (const t of trainings) {
+    const who = assigneesOf(
+      assignments.filter((a) => a.trainingId === t.id),
+      members,
+    );
+    if (who.size === 0) continue;
+    const done = doneBy.get(t.id) ?? new Set();
+    const pending = [...who.keys()].filter((id) => !done.has(id));
+    rows.push({
+      id: t.id,
+      title: t.title,
+      teamId: t.team_id,
+      assigned: who.size,
+      done: who.size - pending.length,
+      pending,
+    });
+  }
+  // Worst gaps first — what the Super Admin actually needs to act on.
+  rows.sort((a, b) => b.pending.length - a.pending.length || a.title.localeCompare(b.title));
+  return rows;
 }
 
 function fail(what: string, message?: string): { ok: false; error: "generic" } {
