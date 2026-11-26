@@ -203,12 +203,20 @@ export default async function HomePage() {
             </Link>
           )}
           {canSwitchAccount(me) && <SwitchViewButton />}
-          {!me.actingSuperAdmin && myRoleGrants.length > 0 && (
-            <RoleSwitchButton
-              levels={[...new Set([me.accessLevel, ...myRoleGrants])]}
-              current={me.accessLevel}
-            />
-          )}
+          {!me.actingSuperAdmin &&
+            (myRoleGrants.length > 0 ||
+              (me.homeAccessLevel !== null && me.homeAccessLevel !== me.accessLevel)) && (
+              <RoleSwitchButton
+                levels={[
+                  ...new Set(
+                    [me.accessLevel, me.homeAccessLevel, ...myRoleGrants].filter(
+                      (level) => level !== null,
+                    ),
+                  ),
+                ]}
+                current={me.accessLevel}
+              />
+            )}
         </div>
       </header>
 
