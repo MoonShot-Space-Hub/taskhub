@@ -1,4 +1,4 @@
-import { BookOpen, Bot, ChevronRight, KeyRound, MessageCircle } from "lucide-react";
+import { BookOpen, ChevronRight, KeyRound, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
@@ -33,7 +33,6 @@ import { istToIso } from "@/lib/when";
 import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
 import { loadMeetings } from "@/server/meetings";
 import { loadMyLinks, loadMyNotes } from "@/server/notes";
-import { aiConfigured } from "@/server/ai";
 import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoleGrants } from "@/server/role-grants";
@@ -197,15 +196,10 @@ export default async function HomePage() {
             <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
           )}
           {!isSuperAdmin && !isManager && <AskTeamButton label={d("askTeam")} />}
-          {aiConfigured() && !isManager && (
-            <Link
-              href="/assistant"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-4 font-semibold hover:bg-sunken"
-            >
-              <Bot className="size-5" aria-hidden />
-              {d("askAssistant")}
-            </Link>
-          )}
+          {/* "Ask assistant" is off everywhere for now, not just hidden behind
+              aiConfigured() — owner, 2026-11-26, twice: "drop ask assitant from
+              everywhere there is no ai api so fix this", then "you didnt remove
+              ask assistant from everywhere". */}
           {approverId && (
             <Link
               href={`/messages/dm/${approverId}`}

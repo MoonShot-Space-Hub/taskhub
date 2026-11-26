@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.52 — Assistant is really gone everywhere now (2026-11-26)
+
+- Version 2.50 hid "Assistant" behind a check for a real AI API key — not enough
+  (owner: "you didnt remove ask assistant from everywhere"). It's now removed
+  unconditionally: no button on Home, no link on Me or the side menu, and opening
+  `/assistant` directly shows "not found." Easy to turn back on (one flag per
+  screen, plus the page's own guard) once there's a real AI API to use.
+
 ## Version 2.51 — Tasks: status as one dropdown, no label filter (2026-11-26)
 
 - Open / Overdue / Blocked / Finished is now one dropdown instead of four separate
