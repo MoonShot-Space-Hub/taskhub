@@ -68,6 +68,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // admin team same as employe").
   const isManager = me.accessLevel === "MANAGER";
   const isHrAdmin = me.accessLevel === "ADMIN";
+  const isSuperAdmin = me.accessLevel === "SUPER_ADMIN";
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
   // Team Trackers, Automations and AI reports are gone everywhere now, Founder and
   // Super Admin included (owner, 2026-11-26 audit: "team tracker also I don't want.
@@ -84,10 +85,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Unconditional until there's a real AI API to turn this back on.
   const showAssistant = false;
   const showAiReports = false;
-  const showInbox = !isManager && !isEmployeeOrHod && !isHrAdmin;
+  // Super Admin loses Inbox and Docs too now — that account is a pure admin
+  // portal, kept apart from Founder, who keeps both (owner, 2026-11-26: "Inbox,
+  // remove from the super admin... Remove docs from the super admin").
+  const showInbox = !isManager && !isEmployeeOrHod && !isHrAdmin && !isSuperAdmin;
   const showCalendar = !isManager;
-  // HR Admin also loses Docs now (owner, 2026-11-26 audit: same simplification pass).
-  const showDocs = !isManager && !isEmployeeOrHod && !isHrAdmin;
+  const showDocs = !isManager && !isEmployeeOrHod && !isHrAdmin && !isSuperAdmin;
   const showTasks = !isManager;
   const showNotes = !isManager;
   const switchCandidates = canSwitchAccount(me) ? switchCandidatesFrom(people, teams) : [];
@@ -117,6 +120,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               askTeams={askTeams}
               contacts={contacts}
               aiReady={aiConfigured() && aiAccess.ai}
+              isManager={isManager}
             >
               <SearchProvider>
                 <SwitchAccountProvider enabled={canSwitchAccount(me)} candidates={switchCandidates}>

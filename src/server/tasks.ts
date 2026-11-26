@@ -27,6 +27,7 @@ import { REPEATS, nextDueDate, type Repeat } from "@/lib/tasks/repeat";
 import { taskLink } from "@/lib/notifications";
 import { STATUS_WORDS, runAutomations } from "./automations";
 import { attachedFile, uploadInput, type UploadResult } from "./chat-files";
+import { loadDirectory } from "./directory";
 import { notify, type Alert } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { loadWorkCalendar } from "./work-calendar";
@@ -41,6 +42,8 @@ export type TaskError =
   | "notFound"
   | "titleRequired"
   | "personRequired"
+  | "teamRequired"
+  | "noHod"
   | "dateInvalid"
   | "datePast"
   | "blockerRequired"
@@ -202,6 +205,86 @@ export async function createTask(
         },
       },
     ]);
+  return { ok: true, id: data.id, code: data.code };
+}
+
+export const assignToTeamInput = z.object({
+  title: z.string().trim().min(1, "titleRequired").max(300),
+  teamId: z.uuid("teamRequired"),
+  dueDate: isoDate,
+});
+
+/**
+ * The Manager's simplified "assign a task" (owner, 2026-11-26): just what, which
+ * team, and a deadline — no picking a person. The task goes to that team's HOD as
+ * its owner, and every other active member of the team watches it too, so the
+ * whole team gets the alert ("select the team, and according to that HOD and to
+ * that team members the task will be assigned automatically... everyone goes the
+ * message"). Manager-only; everyone else keeps the usual What/Who/By-when form.
+ */
+export async function assignTaskToTeam(
+  actor: CurrentEmployee,
+  raw: z.input<typeof assignToTeamInput>,
+): Promise<TaskResult> {
+  if (actor.accessLevel !== "MANAGER") return { ok: false, error: "notAllowed" };
+  const parsed = assignToTeamInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const input = parsed.data;
+  if (input.dueDate < earliestNewTaskDate()) return { ok: false, error: "datePast" };
+
+  const { teams, people } = await loadDirectory();
+  const team = teams.find((x) => x.id === input.teamId);
+  if (!team) return { ok: false, error: "teamRequired" };
+  const hods = people.filter(
+    (p) => p.active && !p.isHidden && p.leadTeamIds.includes(input.teamId),
+  );
+  const [owner] = hods;
+  if (!owner) return { ok: false, error: "noHod" };
+  const rest = people.filter(
+    (p) =>
+      p.active &&
+      !p.isHidden &&
+      p.id !== owner.id &&
+      (p.mainTeamId === input.teamId ||
+        p.extraTeamIds.includes(input.teamId) ||
+        hods.some((h) => h.id === p.id)),
+  );
+
+  const db = createServiceClient(actor.id);
+  const { data, error } = await db
+    .from("tasks")
+    .insert({
+      title: input.title,
+      details: "",
+      owner_id: owner.id,
+      created_by: actor.id,
+      team_id: input.teamId,
+      due_date: input.dueDate,
+      priority: "medium",
+      source: "app",
+    })
+    .select("id, code")
+    .single<{ id: string; code: string }>();
+  if (error || !data) return fail("assign task to team", error?.message);
+
+  if (rest.length > 0) {
+    const { error: watchError } = await db
+      .from("task_watchers")
+      .insert(rest.map((p) => ({ task_id: data.id, employee_id: p.id })));
+    if (watchError) console.error("Could not add team watchers:", watchError.message);
+  }
+
+  const params = { from: actor.name, task: input.title, date: input.dueDate };
+  await notify(db, actor.id, [
+    { to: owner.id, kind: "task_assigned", link: taskLink(data.id), params },
+    ...rest.map((p) => ({
+      to: p.id,
+      kind: "task_assigned" as const,
+      link: taskLink(data.id),
+      params,
+    })),
+  ]);
+
   return { ok: true, id: data.id, code: data.code };
 }
 

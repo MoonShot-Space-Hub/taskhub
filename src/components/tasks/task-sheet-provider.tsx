@@ -43,6 +43,8 @@ type TaskSheetContext = {
   contacts: { id: string; name: string }[];
   /** AI is set up (ANTHROPIC_API_KEY on the server): show AI helpers. */
   aiReady: boolean;
+  /** The Manager gets a simplified, team-based "Assign a task" form (owner, 2026-11-26). */
+  isManager: boolean;
 };
 
 const Ctx = createContext<TaskSheetContext | null>(null);
@@ -54,6 +56,7 @@ export function TaskSheetProvider({
   askTeams,
   contacts,
   aiReady = false,
+  isManager = false,
   children,
 }: {
   names: Names;
@@ -61,6 +64,7 @@ export function TaskSheetProvider({
   askTeams: { id: string; name: string }[];
   contacts: { id: string; name: string }[];
   aiReady?: boolean;
+  isManager?: boolean;
   children: ReactNode;
 }) {
   const [taskId, setTaskId] = useState<string | null>(null);
@@ -109,6 +113,7 @@ export function TaskSheetProvider({
       askTeams,
       contacts,
       aiReady,
+      isManager,
     }),
     [
       openTask,
@@ -121,6 +126,7 @@ export function TaskSheetProvider({
       askTeams,
       contacts,
       aiReady,
+      isManager,
     ],
   );
 

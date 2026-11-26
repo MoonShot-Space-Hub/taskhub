@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AccessLevel } from "@/lib/permissions";
-import { PeopleLoad, Section, TeamTable, Tile, type PersonRow, type TeamRow } from "./parts";
+import { PeopleLoad, Section, TeamTable, type PersonRow, type TeamRow } from "./parts";
 
 type Summary = {
   ownerKpis: {
@@ -43,8 +43,6 @@ export function DashboardSummarySection({
 }) {
   const tc = useTranslations("common");
   const d = useTranslations("dash");
-  const th = useTranslations("home");
-  const tr = useTranslations("routine");
   const [summary, setSummary] = useState<Summary | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -83,7 +81,6 @@ export function DashboardSummarySection({
     noHod: d("noHod"),
   };
   const loadLabels = { open: d("open"), overdue: d("overdue"), doneWeek: d("doneWeek") };
-  const pct = (n: number | null) => (n === null ? "—" : `${n}%`);
 
   const isAdminOrSystem = accessLevel === "ADMIN" || accessLevel === "SYSTEM";
   const isSuperAdmin = accessLevel === "SUPER_ADMIN";
@@ -112,45 +109,12 @@ export function DashboardSummarySection({
         </Section>
       )}
 
-      {isSuperAdmin && summary.ownerKpis && (
-        <Section title={d("thisWeek")}>
-          <ul className="grid grid-cols-2 gap-3 p-3 lg:grid-cols-4">
-            <li>
-              <Tile
-                label={th("doneThisWeek")}
-                value={summary.ownerKpis.doneThisWeek}
-                sub={d("lastWeek", { value: summary.ownerKpis.doneLastWeek })}
-                href="/tasks?view=all&show=finished"
-                tone="green"
-              />
-            </li>
-            <li>
-              <Tile
-                label={d("onTime")}
-                value={pct(summary.ownerKpis.onTimeThisWeek)}
-                sub={d("lastWeek", { value: pct(summary.ownerKpis.onTimeLastWeek) })}
-                href="/tasks?view=all&show=finished"
-              />
-            </li>
-            <li>
-              <Tile
-                label={d("overdueNow")}
-                value={summary.ownerKpis.overdue}
-                href="/tasks?view=all&show=overdue"
-                tone={summary.ownerKpis.overdue ? "red" : undefined}
-              />
-            </li>
-            <li>
-              <Tile
-                label={d("blocked")}
-                value={summary.ownerKpis.blocked}
-                href="/tasks?view=all&show=blocked"
-                tone={summary.ownerKpis.blocked ? "haldi" : undefined}
-              />
-            </li>
-          </ul>
-        </Section>
-      )}
+      {/* The Super Admin keeps only "All teams" here now — no KPIs, routine or
+          risk/workload. That account is a pure admin portal, not used day to
+          day, so its Home carries no personal or team-management reading
+          (owner, 2026-11-26: "top risk, work by person, routing today by
+          team, remove that. Keep only all teams"). This used to be the one
+          section Super Admin had that nobody else did; nobody gains it. */}
 
       {(isAdminOrSystem || isManagementSimple || isSuperAdmin) && summary.allTeams && (
         <Section title={d("allTeams")}>
@@ -165,81 +129,6 @@ export function DashboardSummarySection({
           <PeopleLoad rows={summary.workload} labels={loadLabels} />
         </Section>
       )}
-
-      {isSuperAdmin && summary.routineByTeam && (
-        <Section title={d("routineByTeam")}>
-          <RoutineRows rows={summary.routineByTeam} emptyLabel={tr("teamEmpty")} t={tr} />
-        </Section>
-      )}
-
-      {isSuperAdmin && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-          <Section title={d("topRisks")}>
-            {summary.topRiskTeams && summary.topRiskTeams.length > 0 ? (
-              <TeamTable rows={summary.topRiskTeams} labels={teamLabels} />
-            ) : (
-              <p className="px-4 py-4 text-muted">{d("nothingUrgent")}</p>
-            )}
-          </Section>
-          {summary.workload && (
-            <Section title={d("workload")}>
-              <PeopleLoad rows={summary.workload} labels={loadLabels} />
-            </Section>
-          )}
-        </div>
-      )}
     </>
-  );
-}
-
-function RoutineRows({
-  rows,
-  emptyLabel,
-  t,
-}: {
-  rows: {
-    personId: string;
-    label: string;
-    done: number;
-    total: number;
-    missedYesterday: string[];
-  }[];
-  emptyLabel: string;
-  t: ReturnType<typeof useTranslations>;
-}) {
-  const shown = rows.filter((r) => r.total > 0 || r.missedYesterday.length > 0);
-  if (shown.length === 0) return <p className="px-4 py-4 text-muted">{emptyLabel}</p>;
-  return (
-    <ul className="divide-y divide-line">
-      {shown.map((r) => {
-        const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
-        return (
-          <li key={r.personId} className="flex flex-col gap-1.5 px-4 py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="font-semibold">{r.label}</span>
-              <span className="text-sm text-muted tabular-nums">
-                {t("doneOf", { done: r.done, total: r.total })}
-              </span>
-            </div>
-            <div
-              className="h-2 overflow-hidden rounded-full bg-sunken"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={pct}
-              aria-label={t("doneOf", { done: r.done, total: r.total })}
-            >
-              <div className="h-full rounded-full bg-green" style={{ width: `${pct}%` }} />
-            </div>
-            {r.missedYesterday.length > 0 && (
-              <p className="text-sm text-red">
-                {t("missedYesterday", { count: r.missedYesterday.length })}:{" "}
-                <span className="text-text">{r.missedYesterday.join(", ")}</span>
-              </p>
-            )}
-          </li>
-        );
-      })}
-    </ul>
   );
 }

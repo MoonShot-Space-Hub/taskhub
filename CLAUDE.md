@@ -477,6 +477,35 @@
   `canAssign` but Edit/Archive only to `canEdit`. **Left for later, not approved
   yet:** the Founder's missing Admin screens, the `/admin/access` duplication, and
   the Messages layout pass.
+- **Version 2.55** (branch `v2.25-manager-team-assign-superadmin-portal`, no DB
+  change): three follow-ups from the same 2026-11-26 audit, dictated separately.
+  **Manager's "Assign a task" is team-based now**: a new, simplified form (What,
+  Team, a plain date — no General/Project-work choice, no person picker, no
+  priority/repeat/details) replaces the usual one only for the Manager's own plain
+  "Assign a task" entries (`managerSimple` in `new-task-sheet.tsx`; a message- or
+  request-to-task conversion still uses the full form). `assignTaskToTeam()`
+  (`src/server/tasks.ts`) gives the task to the team's HOD (`team_leads`, first
+  active one) as owner and adds every other active team member as a
+  `task_watchers` row, so the whole team gets the alert — owner: "select the team,
+  and according to that HOD and to that team members the task will be assigned
+  automatically... everyone goes the message." A team with no HOD refuses with a
+  clear error instead of guessing an owner. **Messages gets a WhatsApp-style
+  resizable split** (`MessagesShell` in `messages-shell.tsx`): a draggable divider
+  between the chat list and the open chat, clamped 260–480px, remembered per
+  device in `localStorage` (`useSyncExternalStore`, the same pattern already used
+  for the Projects view toggle) — owner: "I want... a section where I can click
+  and I can drag it left side, right side... Same like WhatsApp." **Super Admin
+  becomes a pure admin portal**: Home drops Routine, Today, My Notes and Approvals
+  for that account specifically (Founder keeps all four), and its
+  `DashboardSummarySection` keeps only "All teams" — no KPIs, routine-by-team, top
+  risks or workload (`dashboard-summary.tsx`). Side menu loses Inbox and Docs for
+  Super Admin only. The Admin index (`(app)/admin/page.tsx`) drops its "AI access"
+  card and gains "Tools & Credentials" instead; `/admin/ai` and the embedded AI
+  access section on `/admin/access` are removed outright (no AI feature left to
+  grant access to); Super Admin's Me screen drops the People and Tools &
+  Credentials links, both now reached only through Admin. Owner: "super admin is
+  like a this account will not used by anyone... let the super admin have the
+  complete access overall."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
