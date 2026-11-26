@@ -131,22 +131,40 @@ export function BottomNav({
  * that page (no tracker they may use; no team they may set rules for) — owner, 2026-11-24.
  * Analytics, Assistant and AI reports are also left out for an Employee or HOD unless
  * they were personally granted AI access (owner, 2026-11-25). The Manager's side menu
- * is trimmed further still, to just Home · Trainings · Messages · SOPs · Me · Guide —
- * a decision-maker's account has no use for Inbox, Calendar, Docs, Tasks or Notes as
- * standing menu entries either (owner, 2026-11-26 audit follow-up).
+ * is trimmed further still, to just Home · Messages · SOPs · Trainings · Me · Guide,
+ * with no group headers at all — one open list (owner, 2026-11-26: "dont keep
+ * category like talk my work knowledge and you all in one keep it open only").
  */
-function sideGroups(show: {
-  trackers: boolean;
-  automations: boolean;
-  analytics: boolean;
-  assistant: boolean;
-  aiReports: boolean;
-  inbox: boolean;
-  calendar: boolean;
-  docs: boolean;
-  tasks: boolean;
-  notes: boolean;
-}) {
+function sideGroups(
+  show: {
+    trackers: boolean;
+    automations: boolean;
+    analytics: boolean;
+    assistant: boolean;
+    aiReports: boolean;
+    inbox: boolean;
+    calendar: boolean;
+    docs: boolean;
+    tasks: boolean;
+    notes: boolean;
+  },
+  flat = false,
+) {
+  if (flat) {
+    return [
+      {
+        key: "",
+        items: [
+          { href: "/", key: "home", Icon: House },
+          { href: "/messages", key: "messages", Icon: MessageCircle },
+          { href: "/sops", key: "sops", Icon: BookOpen },
+          { href: "/trainings", key: "trainings", Icon: GraduationCap },
+          { href: "/me", key: "me", Icon: UserRound },
+          { href: "/guide", key: "guide", Icon: HelpCircle },
+        ],
+      },
+    ];
+  }
   return [
     {
       key: "myWork",
@@ -247,6 +265,7 @@ export function SideNav({
   showDocs = true,
   showTasks = true,
   showNotes = true,
+  flatMenu = false,
 }: {
   name: string;
   email: string;
@@ -262,24 +281,29 @@ export function SideNav({
   showDocs?: boolean;
   showTasks?: boolean;
   showNotes?: boolean;
+  /** One open list, no group headers (owner, 2026-11-26: for the Manager). */
+  flatMenu?: boolean;
 }) {
   const t = useTranslations("nav");
   const tApp = useTranslations("app");
   const isActive = useSideActive();
   const bell = useBellCount();
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
-  const groups = sideGroups({
-    trackers: showTrackers,
-    automations: showAutomations,
-    analytics: showAnalytics,
-    assistant: showAssistant,
-    aiReports: showAiReports,
-    inbox: showInbox,
-    calendar: showCalendar,
-    docs: showDocs,
-    tasks: showTasks,
-    notes: showNotes,
-  });
+  const groups = sideGroups(
+    {
+      trackers: showTrackers,
+      automations: showAutomations,
+      analytics: showAnalytics,
+      assistant: showAssistant,
+      aiReports: showAiReports,
+      inbox: showInbox,
+      calendar: showCalendar,
+      docs: showDocs,
+      tasks: showTasks,
+      notes: showNotes,
+    },
+    flatMenu,
+  );
 
   const toggle = () => {
     const next = !collapsed;
@@ -326,15 +350,17 @@ export function SideNav({
         className={cn("flex-1 overflow-y-auto pb-3", collapsed ? "px-2" : "px-3")}
       >
         {groups.map((group) => (
-          <div key={group.key} className="mt-3 first:mt-1">
-            <p
-              className={cn(
-                "mb-1 px-4 text-xs font-bold tracking-wide text-muted uppercase",
-                collapsed && "sr-only",
-              )}
-            >
-              {t(`groups.${group.key}`)}
-            </p>
+          <div key={group.key || "flat"} className="mt-3 first:mt-1">
+            {group.key && (
+              <p
+                className={cn(
+                  "mb-1 px-4 text-xs font-bold tracking-wide text-muted uppercase",
+                  collapsed && "sr-only",
+                )}
+              >
+                {t(`groups.${group.key}`)}
+              </p>
+            )}
             <ul className="flex flex-col gap-1">
               {group.items.map(({ href, key, Icon }) => {
                 const active = isActive(key);
