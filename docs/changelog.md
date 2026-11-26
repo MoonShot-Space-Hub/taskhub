@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.47 — Manager's Messages: no "All staff – announcements" (2026-11-26)
+
+- The Manager no longer sees "All staff – announcements" (the company-wide channel)
+  anywhere in Messages — not in the chat list, not in search, not as a "send to"
+  choice when forwarding or sharing something. Messaging a team or an HOD directly is
+  unchanged (owner: "remove msg to malkansview [the company] keep like msg to hod
+  team keep it like that" — confirmed "Malkansview" meant the company channel, and
+  that it should be hidden completely, not just read-only).
+
 ## Version 2.45 — Manager's menu: Tasks, Notes and Ask assistant gone too (2026-11-26)
 
 - Confirming Version 2.44's reading was too cautious: the owner wants Tasks and Notes

@@ -364,6 +364,17 @@
   (`page.tsx`). The `/tasks` and `/notes` pages are unaffected and still reachable
   through tiles and links (e.g. Home's numbers) — only the standing nav buttons are
   gone.
+- **Version 2.47** (no DB change): `loadMyConversations()`
+  (`src/server/message-queries.ts`) now drops `kind === 'announcement'` rows for
+  MANAGER before mapping — the one function behind the Messages chat list, the
+  forward/share picker, the starred page and search's chat results, so "All staff –
+  announcements" disappears from all of them at once, not just the list. Reading /
+  posting rules (`mayPostAnnouncement`) are unchanged; a Manager with unread messages
+  there before this shipped keeps counting toward the bell/chat badge regardless,
+  since `my_unread_count()` isn't kind-aware — a known, accepted gap, not a DB
+  change for now. Owner, 2026-11-26: "remove msg to malkansview [confirmed: the
+  company-wide channel] keep like msg to hod team keep it like that" — confirmed
+  "hide it completely," not read-only.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

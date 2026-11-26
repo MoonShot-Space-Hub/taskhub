@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 
 /** Chat reads go through the signed-in person's session (Row Level Security). */
@@ -30,13 +31,21 @@ export type ConversationSummary = {
 
 export async function loadMyConversations(): Promise<ConversationSummary[]> {
   const supabase = await createSessionClient();
-  const [{ data, error }, channels] = await Promise.all([
+  const [{ data, error }, channels, me] = await Promise.all([
     supabase.rpc("my_conversations"),
     supabase.from("conversations").select("id").eq("is_channel", true),
+    getCurrentEmployee(),
   ]);
   if (error) throw new Error(error.message);
   const channelIds = new Set((channels.data ?? []).map((c) => c.id as string));
-  return (data as Record<string, unknown>[]).map((r) => ({
+  // The Manager no longer sees "All staff – announcements" at all (owner, 2026-11-26:
+  // "remove msg to malkansview" — the company-wide channel — "keep like msg to hod
+  // team"); this only hides it from the list, mayPostAnnouncement is unchanged.
+  const rows =
+    me.accessLevel === "MANAGER"
+      ? (data as Record<string, unknown>[]).filter((r) => r.kind !== "announcement")
+      : (data as Record<string, unknown>[]);
+  return rows.map((r) => ({
     id: r.id as string,
     kind: r.kind as ConversationSummary["kind"],
     title: r.title as string,
