@@ -371,11 +371,22 @@
   header `<p>` when a group's `key` is empty. `(app)/layout.tsx` passes
   `flatMenu={isManager}`. Owner, 2026-11-26: "dont keep category like talk my work
   knowledge and you all in one keep it open only."
+- **Version 2.47** (no DB change): `loadMyConversations()`
+  (`src/server/message-queries.ts`) now drops `kind === 'announcement'` rows for
+  MANAGER before mapping — the one function behind the Messages chat list, the
+  forward/share picker, the starred page and search's chat results, so "All staff –
+  announcements" disappears from all of them at once, not just the list. Reading /
+  posting rules (`mayPostAnnouncement`) are unchanged; a Manager with unread messages
+  there before this shipped keeps counting toward the bell/chat badge regardless,
+  since `my_unread_count()` isn't kind-aware — a known, accepted gap, not a DB
+  change for now. Owner, 2026-11-26: "remove msg to malkansview [confirmed: the
+  company-wide channel] keep like msg to hod team keep it like that" — confirmed
+  "hide it completely," not read-only.
 - **Version 2.48** (no DB change): simpler for the Employee and HOD too, plus chat
-  gets any file type. `ListCalendarSwitch` (`src/components/planner/list-calendar-
-switch.tsx`) shows only List/Board/Calendar for MEMBER/LEAD (`effectiveLevel`),
-  never Table/History/Projects; Management and above keep all six. `(app)/layout.tsx`
-  drops Docs from the side menu for `isEmployeeOrHod`; `me/page.tsx` drops Tools &
+  gets any file type. `ListCalendarSwitch` (`src/components/planner/list-calendar-switch.tsx`)
+  shows only List/Board/Calendar for MEMBER/LEAD (`effectiveLevel`), never
+  Table/History/Projects; Management and above keep all six. `(app)/layout.tsx` drops
+  Docs from the side menu for `isEmployeeOrHod`; `me/page.tsx` drops Tools &
   Credentials and Automations for an HOD specifically (`isHod`), but a plain Employee
   who is genuinely an AI Automation team keeper keeps Tools, since
   `canSeeToolsList`/`isToolsKeeper` are unchanged for them. `canManageAutomation()`

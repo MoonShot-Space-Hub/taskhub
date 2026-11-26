@@ -18,6 +18,15 @@ Plain-words list of what changed in each version. Newest first.
   — only the size limit still applies (owner: "make sure in msg all type of files
   go").
 
+## Version 2.47 — Manager's Messages: no "All staff – announcements" (2026-11-26)
+
+- The Manager no longer sees "All staff – announcements" (the company-wide channel)
+  anywhere in Messages — not in the chat list, not in search, not as a "send to"
+  choice when forwarding or sharing something. Messaging a team or an HOD directly is
+  unchanged (owner: "remove msg to malkansview [the company] keep like msg to hod
+  team keep it like that" — confirmed "Malkansview" meant the company channel, and
+  that it should be hidden completely, not just read-only).
+
 ## Version 2.46 — Manager's side menu: one open list, no sections (2026-11-26)
 
 - The Manager's desktop side menu no longer groups its six places under headers
