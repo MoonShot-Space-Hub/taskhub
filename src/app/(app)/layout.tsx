@@ -26,7 +26,6 @@ import { loadDirectory } from "@/server/directory";
 import { loadUnreadCount } from "@/server/message-queries";
 import { loadBellCount } from "@/server/notification-queries";
 import { switchCandidatesFrom } from "@/server/impersonation";
-import { loadMyTrackers } from "@/server/trackers";
 import { loadWorkCalendar } from "@/server/work-calendar";
 
 /**
@@ -44,14 +43,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Names for task rows and the task panel (only people this person may see).
   // Everything runs at the same time instead of one after another.
   const supabase = await createSessionClient();
-  const [{ teams, people }, unread, bell, , calendar, aiAccess, myTrackers] = await Promise.all([
+  const [{ teams, people }, unread, bell, , calendar, aiAccess] = await Promise.all([
     loadDirectory(),
     loadUnreadCount(),
     loadBellCount(),
     supabase.rpc("touch_last_seen"),
     loadWorkCalendar(),
     loadMyAiAccess(me),
-    loadMyTrackers(me.id),
   ]);
   // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
   // to do there (owner, 2026-11-24). Employee and HOD also lose Analytics, and
@@ -71,9 +69,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const isManager = me.accessLevel === "MANAGER";
   const isHrAdmin = me.accessLevel === "ADMIN";
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
-  const showTrackers = myTrackers.length > 0 && !isManager;
-  // Automations is Admin/Super Admin only now (see canManageAutomation) — this no
-  // longer needs its own leadTeamIds check for an HOD.
+  // Team Trackers, Automations and AI reports are gone everywhere now, Founder and
+  // Super Admin included (owner, 2026-11-26 audit: "team tracker also I don't want.
+  // So drop it from everywhere... even the automation I told you I don't want
+  // anywhere... just remove the AI reporting and all every kind of stuff"). Nothing
+  // underneath is deleted — the Trackers and Automations data and engine are
+  // untouched, only these entry points go away.
+  const showTrackers = false;
   const showAutomations = canManageAutomation(me, null);
   const showAnalytics = !isEmployeeOrHod && !isManager;
   // Assistant is off everywhere for now — hiding it behind aiConfigured() wasn't
@@ -81,10 +83,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // no ai api so fix this", then "you didnt remove ask assistant from everywhere").
   // Unconditional until there's a real AI API to turn this back on.
   const showAssistant = false;
-  const showAiReports = (!isEmployeeOrHod || aiAccess.reports) && !isManager;
+  const showAiReports = false;
   const showInbox = !isManager && !isEmployeeOrHod && !isHrAdmin;
   const showCalendar = !isManager;
-  const showDocs = !isManager && !isEmployeeOrHod;
+  // HR Admin also loses Docs now (owner, 2026-11-26 audit: same simplification pass).
+  const showDocs = !isManager && !isEmployeeOrHod && !isHrAdmin;
   const showTasks = !isManager;
   const showNotes = !isManager;
   const switchCandidates = canSwitchAccount(me) ? switchCandidatesFrom(people, teams) : [];

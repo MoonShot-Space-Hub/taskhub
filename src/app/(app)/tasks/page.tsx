@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { LabelsProvider } from "@/components/tasks/labels-context";
 import { SavedViews } from "@/components/tasks/saved-views";
 import { ShowFilterSelect } from "@/components/tasks/show-filter-select";
+import { ViewFilterSelect } from "@/components/tasks/view-filter-select";
 import { TaskBoard } from "@/components/tasks/task-board";
 import { AddTaskButton, TaskGroups } from "@/components/tasks/task-list";
 import { TaskTable } from "@/components/tasks/task-table";
@@ -37,9 +38,10 @@ export async function generateMetadata(): Promise<Metadata> {
 type View = "mine" | "given" | "team" | "all";
 
 /**
- * Tasks: For me / I gave / My team / All (by access) · chips Open · Overdue · Blocked · Finished ·
- * team filter · label filter · saved views · shown as a grouped list, a Board or a Table (`layout`). Everything is in
- * the address, so dashboard tiles can link straight to a filtered list
+ * Tasks: one dropdown for For me / Given / My team / All (by access), one for
+ * Open / Overdue / Blocked / Finished, team filter, saved views · shown as a
+ * grouped list, a Board or a Table (`layout`). Everything is in the address, so
+ * dashboard tiles can link straight to a filtered list
  * (e.g. /tasks?view=all&show=overdue&team=…).
  */
 export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
@@ -132,41 +134,26 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         </div>
       </div>
 
-      {person ? (
+      {person && (
         <p className="mb-4 flex flex-wrap items-center gap-3">
           <span className="font-semibold">{t("personFilter", { name: person.name })}</span>
           <Link href={href({ person: "" })} className="text-ink underline">
             {t("clearPerson")}
           </Link>
         </p>
-      ) : (
-        <nav
-          className={
-            views.length === 4
-              ? "mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:inline-grid lg:w-auto"
-              : "mb-3 grid grid-cols-3 gap-2 lg:inline-grid lg:w-auto"
-          }
-          aria-label={tt("title")}
-        >
-          {views.map((v) => (
-            <Link
-              key={v}
-              href={href({ view: v, team: v === "all" ? (team?.slug ?? "") : "" })}
-              aria-current={view === v ? "page" : undefined}
-              className={cn(
-                "flex min-h-12 items-center justify-center rounded-xl border px-4 font-semibold",
-                view === v
-                  ? "border-ink bg-ink/10 text-ink"
-                  : "border-line bg-surface hover:bg-sunken",
-              )}
-            >
-              {t(`views.${v}`)}
-            </Link>
-          ))}
-        </nav>
       )}
 
-      <div className="mb-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {!person && (
+          <ViewFilterSelect
+            current={view}
+            options={views.map((v) => ({
+              value: v,
+              label: t(`views.${v}`),
+              href: href({ view: v, team: v === "all" ? (team?.slug ?? "") : "" }),
+            }))}
+          />
+        )}
         <ShowFilterSelect
           current={show as ShowFilter}
           options={SHOW_FILTERS.map((s) => ({ value: s, href: href({ show: s }) }))}

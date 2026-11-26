@@ -17,6 +17,16 @@ export function canEditTraining(actor: Person, aiTeamId: string | null): boolean
 }
 
 /**
+ * Giving an existing training to a team or a person: everyone who may edit
+ * trainings, plus the Manager — who may not write the training itself but may hand
+ * one to a team directly (owner, 2026-11-26: "in the training, it should be like
+ * for the managers, like assign this training to this team").
+ */
+export function canAssignTraining(actor: Person, aiTeamId: string | null): boolean {
+  return canEditTraining(actor, aiTeamId) || (actor.active && actor.accessLevel === "MANAGER");
+}
+
+/**
  * Whose progress this person may see: "all" (trainers, Admins, Manager, HR Admins), the
  * departments they lead (HOD), or nobody (null).
  */

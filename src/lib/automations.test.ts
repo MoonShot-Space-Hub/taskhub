@@ -31,9 +31,9 @@ const rule = (over: Partial<Rule>): Rule => ({
 });
 
 describe("automations", () => {
-  it("only Admins and Super Admin manage automations", () => {
-    expect(canManageAutomation(person("FOUNDER", ["management"]), null)).toBe(true);
-    expect(canManageAutomation(person("SUPER_ADMIN", ["management"]), null)).toBe(true);
+  it("nobody manages automations through the UI any more (owner, 2026-11-26 audit)", () => {
+    expect(canManageAutomation(person("FOUNDER", ["management"]), null)).toBe(false);
+    expect(canManageAutomation(person("SUPER_ADMIN", ["management"]), null)).toBe(false);
     expect(canManageAutomation(person("MEMBER", ["sales"]), "sales")).toBe(false);
     expect(canManageAutomation(person("ADMIN", ["admin"]), "sales")).toBe(false);
   });

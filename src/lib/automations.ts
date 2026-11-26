@@ -25,15 +25,15 @@ export type AutomationEvent =
   | { kind: "tracker_stage"; trackerId: string; teamId: string; status: string };
 
 /**
- * Makes and changes rules: the Admins and the Super Admin only. Neither the Manager
- * (owner, 2026-11-26: "no need of admin" work for a Manager) nor an HOD (owner,
- * 2026-11-26, same audit follow-up: "remove... automation also" from the HOD's
- * screen) sets these up directly any more — it is an Admin-level setup task.
- * `teamId` is unused now but kept so every call site stays the same.
+ * Nobody manages rules through the UI any more — not the Manager, not an HOD, and
+ * now not Admins or the Super Admin either (owner, 2026-11-26 audit: "even the
+ * automation I told you I don't want anywhere. So remove that also"). Rules already
+ * set up keep firing: `runAutomations()` is untouched, only this management screen
+ * goes away. `actor`/`teamId` are unused now but kept so every call site stays the
+ * same.
  */
-export function canManageAutomation(actor: Person, _teamId: string | null): boolean {
-  if (!actor.active) return false;
-  return ["SUPER_ADMIN", "FOUNDER"].includes(actor.accessLevel);
+export function canManageAutomation(_actor: Person, _teamId: string | null): boolean {
+  return false;
 }
 
 /**

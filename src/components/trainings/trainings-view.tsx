@@ -82,7 +82,7 @@ export function TrainingsView({
   openId: string | null;
 }) {
   const t = useTranslations("trainings");
-  const { trainings, canEdit } = page;
+  const { trainings, canEdit, canAssign } = page;
   const [query, setQuery] = useState("");
   const [dept, setDept] = useState("all");
   const [showArchived, setShowArchived] = useState(false);
@@ -129,6 +129,7 @@ export function TrainingsView({
       key={x.id}
       training={x}
       canEdit={canEdit}
+      canAssign={canAssign}
       myState={stateOf(x.id)}
       dueDate={page.mine[x.id] ?? null}
       completedAt={page.completed[x.id] ?? null}
@@ -298,6 +299,7 @@ function StateChip({ state, dueDate }: { state: MyTrainingState; dueDate: string
 function TrainingCard({
   training,
   canEdit,
+  canAssign,
   myState,
   dueDate,
   completedAt,
@@ -311,6 +313,7 @@ function TrainingCard({
 }: {
   training: Training;
   canEdit: boolean;
+  canAssign: boolean;
   myState: MyTrainingState | null;
   dueDate: string | null;
   completedAt: string | null;
@@ -534,7 +537,7 @@ function TrainingCard({
             <Progress rows={progress} teamName={teamName} names={names} />
           )}
 
-          {canEdit && (
+          {(canEdit || canAssign) && (
             <div className="flex flex-col gap-2 border-t border-line pt-3">
               {assignments.length > 0 && (
                 <p className="text-sm text-muted">
@@ -547,40 +550,44 @@ function TrainingCard({
                 </p>
               )}
               <div className="flex flex-wrap gap-1">
-                {!training.archived && (
-                  <>
-                    <Button size="sm" variant="secondary" onClick={onAssign}>
-                      <UserPlus /> {t("assign")}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={onEdit}>
-                      <Pencil /> {t("edit")}
-                    </Button>
-                  </>
+                {!training.archived && canAssign && (
+                  <Button size="sm" variant="secondary" onClick={onAssign}>
+                    <UserPlus /> {t("assign")}
+                  </Button>
                 )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={pending}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const r = await setTrainingArchivedAction(training.id, !training.archived);
-                      if (r.ok)
-                        toast.success(training.archived ? t("restored") : t("archivedToast"));
-                      else toast.error(te("generic"));
-                    })
-                  }
-                >
-                  {training.archived ? <ArchiveRestore /> : <Archive />}
-                  {training.archived ? t("restore") : t("archive")}
-                </Button>
+                {!training.archived && canEdit && (
+                  <Button size="sm" variant="ghost" onClick={onEdit}>
+                    <Pencil /> {t("edit")}
+                  </Button>
+                )}
+                {canEdit && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() =>
+                      startTransition(async () => {
+                        const r = await setTrainingArchivedAction(training.id, !training.archived);
+                        if (r.ok)
+                          toast.success(training.archived ? t("restored") : t("archivedToast"));
+                        else toast.error(te("generic"));
+                      })
+                    }
+                  >
+                    {training.archived ? <ArchiveRestore /> : <Archive />}
+                    {training.archived ? t("restore") : t("archive")}
+                  </Button>
+                )}
               </div>
-              <p className="text-xs text-muted">
-                {t("versionLine", {
-                  version: training.version,
-                  date: updated,
-                  name: training.updatedBy ? (names[training.updatedBy] ?? "—") : "—",
-                })}
-              </p>
+              {canEdit && (
+                <p className="text-xs text-muted">
+                  {t("versionLine", {
+                    version: training.version,
+                    date: updated,
+                    name: training.updatedBy ? (names[training.updatedBy] ?? "—") : "—",
+                  })}
+                </p>
+              )}
             </div>
           )}
         </div>

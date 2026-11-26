@@ -9,15 +9,13 @@ import { SearchButton } from "@/components/search/search-dialog";
 import { NotesCard } from "@/components/notes/notes-list";
 import { ProjectsCard } from "@/components/projects/projects-card";
 import { RoutineCard } from "@/components/planner/routine-card";
-import { TeamRoutine } from "@/components/planner/team-routine";
 import { TodayCard } from "@/components/planner/today-card";
-import { AskTeamButton } from "@/components/tasks/ask-team-button";
 import { SwitchViewButton } from "@/components/admin/switch-view-button";
 import { RoleSwitchButton } from "@/components/me/role-switch-button";
 import { DashboardSummarySection } from "@/components/dashboard/dashboard-summary";
 import { createSessionClient } from "@/lib/supabase/server";
-import { PeopleLoad, Section, Tile, type PersonRow } from "@/components/dashboard/parts";
-import { AddTaskButton, TaskItem } from "@/components/tasks/task-list";
+import { Section, Tile } from "@/components/dashboard/parts";
+import { AddTaskButton } from "@/components/tasks/task-list";
 import { DATE_LOCALE, isLocale } from "@/i18n/config";
 import { IST_TIME_ZONE, addDays, istDate, istHour } from "@/lib/dates";
 import {
@@ -27,16 +25,16 @@ import {
   isTopLevel,
 } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
-import { byKey, countTasks, isOpen, needsAttention, type TaskRow } from "@/lib/tasks/model";
+import { countTasks } from "@/lib/tasks/model";
 import { firstName } from "@/lib/utils";
 import { istToIso } from "@/lib/when";
-import { loadDirectory, type DirectoryPerson, type Team } from "@/server/directory";
+import { loadDirectory } from "@/server/directory";
 import { loadMeetings } from "@/server/meetings";
 import { loadMyLinks, loadMyNotes } from "@/server/notes";
 import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoleGrants } from "@/server/role-grants";
-import { loadMyRoutine, loadTeamRoutine } from "@/server/routine-queries";
+import { loadMyRoutine } from "@/server/routine-queries";
 import {
   loadPendingApprovals,
   loadPendingTeamRequests,
@@ -59,14 +57,13 @@ export default async function HomePage() {
   const dayEnd = istToIso(addDays(istDate(), 1), "00:00");
   const [
     tasks,
-    { teams, people },
+    { people },
     approvals,
     requests,
     approver,
     routine,
     meetingsToday,
     reminders,
-    routineRows,
     toolRequests,
     toolsTeam,
     notes,
@@ -82,20 +79,6 @@ export default async function HomePage() {
     loadMyRoutine(me.id, me.teamIds),
     loadMeetings(dayStart, dayEnd),
     loadMyReminders(),
-    // Routine report for HODs (their own people). Leaders' company-wide routine-by-team
-    // report moved to DashboardSummarySection (owner, 2026-11-25) — it's part of the
-    // same deferred, heavier company-wide section as the rest of their dashboard.
-    loadDirectory().then(({ people: all }) => {
-      const active = all.filter((p) => p.active && !p.isHidden);
-      const lead = effectiveLevel(me) === "LEAD";
-      return loadTeamRoutine(
-        lead
-          ? active.filter((p) =>
-              me.leadTeamIds.some((id) => p.mainTeamId === id || p.extraTeamIds.includes(id)),
-            )
-          : [],
-      );
-    }),
     // Tool login requests waiting for an answer.
     supabase.from("tool_access").select("id, employee_id").eq("status", "pending"),
     supabase.from("app_settings").select("value").eq("key", "tools_team").maybeSingle(),
@@ -111,17 +94,7 @@ export default async function HomePage() {
   const level = effectiveLevel(me);
   const mine = tasks.filter((x) => x.ownerId === me.id);
   const myCounts = countTasks(mine, today);
-  const myToday = mine
-    .filter((x) => isOpen(x) && x.dueDate <= today)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
-  const visibleTeams = teams.filter((x) => !x.isHidden);
-  const activePeople = people.filter((p) => p.active && !p.isHidden);
-  const hodOf = (teamId: string) =>
-    activePeople
-      .filter((p) => p.leadTeamIds.includes(teamId))
-      .map((p) => p.name)
-      .join(", ");
   const myApprovals =
     me.accessLevel === "MANAGER" || isTopLevel(me)
       ? approvals
@@ -153,9 +126,6 @@ export default async function HomePage() {
     month: "long",
     timeZone: IST_TIME_ZONE,
   }).format(new Date());
-
-  const loadLabels = { open: d("open"), overdue: d("overdue"), doneWeek: d("doneWeek") };
-  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
 
   // Login requests waiting for me (AI Automation team, Manager, Admins, Super Admin).
   const toolsTeamId = typeof toolsTeam.data?.value === "string" ? toolsTeam.data.value : null;
@@ -195,12 +165,16 @@ export default async function HomePage() {
           {!isSuperAdmin && (
             <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
           )}
-          {!isSuperAdmin && !isManager && <AskTeamButton label={d("askTeam")} />}
           {/* "Ask assistant" is off everywhere for now, not just hidden behind
               aiConfigured() — owner, 2026-11-26, twice: "drop ask assitant from
               everywhere there is no ai api so fix this", then "you didnt remove
-              ask assistant from everywhere". */}
-          {approverId && (
+              ask assistant from everywhere". Ask another team and the general
+              "Message lead" button are gone from Home for everyone too now — use
+              Messages instead (owner, 2026-11-26 follow-up: "don't keep any message
+              thing on the home page. Let them message from their message section.
+              Simple for everyone"). The HOD keeps one fixed way to reach the
+              Manager, since that's who their approver already resolves to. */}
+          {level === "LEAD" && approverId && (
             <Link
               href={`/messages/dm/${approverId}`}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-4 font-semibold hover:bg-sunken"
@@ -280,38 +254,26 @@ export default async function HomePage() {
         {/* No personal Routine, Today (meetings/reminders) or My Notes card for the
             Manager — none of that is of use to a decision-maker's account (owner,
             2026-11-26 audit). Routine is dropped the same way for the Employee,
-            HOD and HR Admin. */}
+            HOD and HR Admin. Today stays for the Employee only now — HOD and HR
+            Admin lose it too (owner, same audit: "today, my notes... there is
+            nothing need" for HOD; "doesn't need of today" for HR Admin). My Notes
+            is gone for all three (Employee, HOD, HR Admin); Founder and Super
+            Admin are unaffected. */}
         {!isManager && !simpleHome && <RoutineCard items={routine} />}
-        {!isManager && (
+        {!isManager && level !== "LEAD" && !isHrAdmin && (
           <TodayCard
             meetings={meetingsToday}
             reminders={reminders.filter((r) => r.dueAt < dayEnd)}
             meId={me.id}
           />
         )}
-        {!isManager && <NotesCard notes={notes} links={links} />}
+        {!isManager && !simpleHome && <NotesCard notes={notes} links={links} />}
         {projectsData.canSee && projectsData.projects.length > 0 && (
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-        {!noOwnTasks && (
-          <Section title={d("myWork")}>
-            {myToday.length === 0 ? (
-              <p className="px-4 py-4 text-muted">{d("myWorkEmpty")}</p>
-            ) : (
-              <ul className="flex flex-col gap-2 p-3">
-                {myToday.slice(0, 8).map((task) => (
-                  <li key={task.id}>
-                    <TaskItem task={task} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-        )}
-
         {toolRequestsForMe > 0 && (
           <Link
             href="/tools"
@@ -332,49 +294,18 @@ export default async function HomePage() {
         )}
 
         {/* The Manager no longer sees Approvals on Home either (owner, 2026-11-26
-            follow-up: "remove approvals... for manager"). */}
-        {!isManager && (myApprovals.length > 0 || level !== "MEMBER") && (
-          <Section title={ta("title")}>
-            <ApprovalsList items={myApprovals} />
-          </Section>
-        )}
-
-        {level === "MEMBER" && (
-          <MyTeamSnapshot me={me} tasks={tasks} teams={visibleTeams} hodOf={hodOf} today={today} />
-        )}
+            follow-up: "remove approvals... for manager"); neither do HOD or HR
+            Admin now (owner, 2026-11-26 audit: "approval waiting... there is
+            nothing need" / "doesn't need of ... approval"). */}
+        {!isManager &&
+          level !== "LEAD" &&
+          !isHrAdmin &&
+          (myApprovals.length > 0 || level !== "MEMBER") && (
+            <Section title={ta("title")}>
+              <ApprovalsList items={myApprovals} />
+            </Section>
+          )}
       </div>
-
-      {level === "LEAD" &&
-        me.leadTeamIds.map((teamId) => {
-          const team = teams.find((x) => x.id === teamId);
-          if (!team) return null;
-          const teamTasks = tasks.filter((x) => x.teamId === teamId);
-          const members = activePeople.filter(
-            (p) => p.mainTeamId === teamId || p.extraTeamIds.includes(teamId),
-          );
-          return (
-            <div key={teamId} className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-              <Section title={`${d("teamProgress")} · ${team.name}`}>
-                <PeopleLoad
-                  rows={personRows(members, teamTasks, today, teams, false)}
-                  labels={loadLabels}
-                />
-              </Section>
-              <Section title={d("needsAttention")}>
-                <AttentionList
-                  tasks={needsAttention(teamTasks, today)}
-                  empty={d("nothingUrgent")}
-                />
-              </Section>
-              <Section title={`${d("teamRoutine")} · ${team.name}`}>
-                <TeamRoutine
-                  rows={routineRows.filter((r) => members.some((m) => m.id === r.personId))}
-                  nameOf={nameOf}
-                />
-              </Section>
-            </div>
-          );
-        })}
 
       {showDashboardSummary && (
         <DashboardSummarySection
@@ -383,96 +314,5 @@ export default async function HomePage() {
         />
       )}
     </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-function personRows(
-  people: DirectoryPerson[],
-  tasks: TaskRow[],
-  today: string,
-  teams: Team[],
-  withTeam: boolean,
-): PersonRow[] {
-  const byOwner = byKey(tasks, (x) => x.ownerId);
-  return people
-    .map((p) => {
-      const c = countTasks(byOwner.get(p.id) ?? [], today);
-      return {
-        id: p.id,
-        name: p.name,
-        sub: withTeam ? (teams.find((x) => x.id === p.mainTeamId)?.name ?? "") : "",
-        open: c.open,
-        overdue: c.overdue,
-        doneWeek: c.doneThisWeek,
-      };
-    })
-    .sort((a, b) => b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name));
-}
-
-async function AttentionList({ tasks, empty }: { tasks: TaskRow[]; empty: string }) {
-  if (tasks.length === 0) return <p className="px-4 py-4 text-muted">{empty}</p>;
-  return (
-    <ul className="flex flex-col gap-2 p-3">
-      {tasks.map((task) => (
-        <li key={task.id}>
-          <TaskItem task={task} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-async function MyTeamSnapshot({
-  me,
-  tasks,
-  teams,
-  hodOf,
-  today,
-}: {
-  me: { teamIds: readonly string[] };
-  tasks: TaskRow[];
-  teams: Team[];
-  hodOf: (teamId: string) => string;
-  today: string;
-}) {
-  const d = await getTranslations("dash");
-  return (
-    <Section title={d("myTeam")}>
-      <ul className="divide-y divide-line">
-        {me.teamIds.map((teamId) => {
-          const team = teams.find((x) => x.id === teamId);
-          if (!team) return null;
-          const c = countTasks(
-            tasks.filter((x) => x.teamId === teamId),
-            today,
-          );
-          const hod = hodOf(teamId);
-          return (
-            <li
-              key={teamId}
-              className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-            >
-              <span>
-                <span className="block font-semibold">{team.name}</span>
-                <span className="block text-sm text-muted">
-                  {d("hod")}: {hod || d("noHod")}
-                </span>
-              </span>
-              <a href={`/tasks?view=team&team=${team.slug}`} className="text-sm tabular-nums">
-                {c.open} {d("open")}
-                {c.overdue > 0 && (
-                  <span className="font-bold text-red">
-                    {" "}
-                    · {c.overdue} {d("overdue")}
-                  </span>
-                )}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
   );
 }

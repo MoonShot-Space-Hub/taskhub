@@ -3,7 +3,6 @@ import {
   Bot,
   CalendarDays,
   ChartNoAxesColumn,
-  GraduationCap,
   ChevronRight,
   HelpCircle,
   KanbanSquare,
@@ -34,10 +33,8 @@ import { vapidPublicKey } from "@/lib/push";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
-import { loadMyAiAccess } from "@/server/ai-access";
 import { loadDirectory } from "@/server/directory";
 import { loadToolsTeamId } from "@/server/tool-queries";
-import { loadMyTrackers } from "@/server/trackers";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("me"))("title") };
@@ -48,12 +45,10 @@ export default async function MePage() {
   const t = await getTranslations("me");
   const tl = await getTranslations("levels");
   const supabase = await createSessionClient();
-  const [{ teams, people }, myTrackers, toolsTeamId, approver, aiAccess] = await Promise.all([
+  const [{ teams, people }, toolsTeamId, approver] = await Promise.all([
     loadDirectory(),
-    loadMyTrackers(me.id),
     loadToolsTeamId(),
     supabase.rpc("approver_for", { p_employee: me.id }),
-    loadMyAiAccess(me),
   ]);
   const approverId = approver.data as string | null;
   const approverPerson = people.find((p) => p.id === approverId);
@@ -71,9 +66,9 @@ export default async function MePage() {
   // since that is their actual job (canSeeToolsList is unchanged for them).
   const isManager = me.accessLevel === "MANAGER";
   const isHod = effectiveLevel(me) === "LEAD";
-  const showTrackers = myTrackers.length > 0 && !isManager;
-  // Automations is Admin/Super Admin only now (see canManageAutomation) — this no
-  // longer needs its own leadTeamIds check for an HOD.
+  // Trackers, Automations and AI reports are gone everywhere now, Founder and Super
+  // Admin included (owner, 2026-11-26 audit): see the matching note in layout.tsx.
+  const showTrackers = false;
   const showAutomations = canManageAutomation(me, null);
   const showTools = canSeeToolsList(me, toolsTeamId) && !isManager && !isHod;
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
@@ -83,7 +78,7 @@ export default async function MePage() {
   // no ai api so fix this", then "you didnt remove ask assistant from everywhere").
   // Unconditional until there's a real AI API to turn this back on.
   const showAssistant = false;
-  const showAiReports = (!isEmployeeOrHod || aiAccess.reports) && !isManager;
+  const showAiReports = false;
 
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "";
   const extraTeams = me.teamIds.filter((id) => id !== me.mainTeamId).map(teamName);
@@ -199,12 +194,6 @@ export default async function MePage() {
                 hint={t("aiReportsHint")}
               />
             )}
-            <MenuLink
-              href="/trainings"
-              icon={<GraduationCap />}
-              title={t("trainings")}
-              hint={t("trainingsHint")}
-            />
             {showTrackers && (
               <MenuLink
                 href="/trackers"

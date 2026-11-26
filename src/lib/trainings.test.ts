@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Person } from "./permissions";
 import {
   assigneesOf,
+  canAssignTraining,
   canEditTraining,
   myTrainingState,
   progressByTeam,
@@ -33,6 +34,23 @@ describe("training editing (AI Automation team)", () => {
     }
     expect(canEditTraining(person("MEMBER", ["ai"]), null)).toBe(false);
     expect(canEditTraining(person("MEMBER", ["ai"], [], false), "ai")).toBe(false);
+  });
+});
+
+describe("assigning a training (owner, 2026-11-26)", () => {
+  it("the Manager may assign without editing the training itself", () => {
+    expect(canAssignTraining(person("MANAGER", ["management"]), "ai")).toBe(true);
+    expect(canEditTraining(person("MANAGER", ["management"]), "ai")).toBe(false);
+  });
+  it("anyone who may edit may also assign", () => {
+    expect(canAssignTraining(person("MEMBER", ["ai"]), "ai")).toBe(true);
+    expect(canAssignTraining(person("SUPER_ADMIN", ["management"]), null)).toBe(true);
+  });
+  it("everyone else still cannot", () => {
+    for (const level of ["MEMBER", "ADMIN", "FOUNDER"] as const) {
+      expect(canAssignTraining(person(level, ["sales"]), "ai")).toBe(false);
+    }
+    expect(canAssignTraining(person("MANAGER", ["management"], [], false), "ai")).toBe(false);
   });
 });
 
