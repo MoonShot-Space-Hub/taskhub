@@ -2309,7 +2309,7 @@
           "Me: your profile, members list, alerts, password, Tools and Admin (if you have it).",
           "On a computer, the button at the bottom of the left menu hides it to icons only for more room — tap it again to show the full menu."
         ],
-        "tip": "The magnifying glass on Home (or Ctrl + K on a computer) searches everything: tasks, people, chats, docs and more. Type a task number like T-42 to jump to it."
+        "tip": "The magnifying glass on Home searches everything: tasks, people, chats, docs and more. Type a task number like T-42 to jump to it."
       },
       "home": {
         "title": "Home",
@@ -2327,7 +2327,7 @@
         "title": "Add a task",
         "what": "A task needs only three things: What, Who and By when.",
         "steps": [
-          "Tap “Add task” (Home, or the + on Tasks). On a computer, Alt + T also works.",
+          "Tap “Add task” (Home, or the + on Tasks).",
           "What needs to be done? Write it in a few words, e.g. “Reel script for the Diwali offer” — the task name shows on the card, so write the work itself.",
           "Who will do it? Pick “Me” or a person. You can only pick people you are allowed to give tasks to.",
           "By when? Tap Today, Tomorrow or In a week, or pick a date. Tomorrow and In a week skip weekends and holidays.",

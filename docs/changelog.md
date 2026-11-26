@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.57 — removed the keyboard shortcuts (2026-11-26)
+
+- Ctrl + K / Ctrl + F (search), Ctrl + H (Switch view), and Alt + T / Ctrl + Z (Add
+  task) no longer do anything — each of those still opens the same way from its
+  button, just not from the keyboard any more. Guide text that mentioned these
+  shortcuts is updated to match.
+
 ## Version 2.56 — Super Admin can track who's finished each training (2026-11-26)
 
 - A new "Training tracker" screen for the Super Admin (`/admin/trainings`, a

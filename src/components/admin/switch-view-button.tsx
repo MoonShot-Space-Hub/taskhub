@@ -4,7 +4,7 @@ import { ArrowLeftRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSwitchAccountOpen } from "./switch-account-provider";
 
-/** Super Admin only, shown on Home (owner, 2026-11-25). Ctrl + H opens the same dialog. */
+/** Super Admin only, shown on Home (owner, 2026-11-25). */
 export function SwitchViewButton() {
   const t = useTranslations("impersonation");
   const open = useSwitchAccountOpen();

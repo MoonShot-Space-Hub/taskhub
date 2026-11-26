@@ -519,6 +519,14 @@
   `trainings.*` wording (placeholders, hints) against "which can understand by
   anyone": it was already plain, example-led language, so no copy changes were
   needed there.
+- **Version 2.57** (branch `v2.26-remove-shortcuts`, no DB change): owner, 2026-11-26:
+  "remove the short cut which are mention" — the four keyboard shortcuts added across
+  earlier versions (Ctrl + K / Ctrl + F for search, Ctrl + H for Switch view, Alt + T /
+  Ctrl + Z for Add task) are gone; every one of those still works from its own button,
+  only the keyboard listener is removed (`src/components/search/search-dialog.tsx`,
+  `src/components/admin/switch-account-provider.tsx`,
+  `src/components/tasks/task-sheet-provider.tsx`). Guide text and code comments that
+  named these shortcuts are updated to match.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

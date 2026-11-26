@@ -101,7 +101,7 @@ export type SwitchCandidate = {
 };
 
 /** Everyone the Super Admin may switch to, for the picker (shared by /admin/access and
- * the global Ctrl + H dialog). */
+ * the "Switch view" dialog on Home). */
 export function switchCandidatesFrom(people: DirectoryPerson[], teams: Team[]): SwitchCandidate[] {
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "—";
   return people
