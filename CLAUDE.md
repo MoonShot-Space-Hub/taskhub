@@ -364,6 +364,13 @@
   (`page.tsx`). The `/tasks` and `/notes` pages are unaffected and still reachable
   through tiles and links (e.g. Home's numbers) — only the standing nav buttons are
   gone.
+- **Version 2.46** (no DB change): the Manager's desktop side menu is one open list
+  now, no group headers — `sideGroups()` takes a `flat` argument, returning a single
+  `{ key: "" }` group (Home, Messages, SOPs, Trainings, Me, Guide, in that order)
+  instead of the usual My work/Talk/Knowledge/You split; `SideNav`'s render skips the
+  header `<p>` when a group's `key` is empty. `(app)/layout.tsx` passes
+  `flatMenu={isManager}`. Owner, 2026-11-26: "dont keep category like talk my work
+  knowledge and you all in one keep it open only."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

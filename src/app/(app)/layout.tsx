@@ -123,6 +123,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                       showDocs={showDocs}
                       showTasks={showTasks}
                       showNotes={showNotes}
+                      flatMenu={isManager}
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
                       {me.actingSuperAdmin && (
