@@ -2,6 +2,22 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.43 — Manager's dashboard: just the decision-maker's view (2026-11-26)
+
+- The Manager's Home, Me, Analytics and Tools screens drop everything that isn't
+  needed for a decision-maker's own account — assigning work, messaging HODs, and
+  team/project-level progress stay; drilling into one person's own tasks does not
+  (owner, 2026-11-26). Admin (Founder), HR Admin, and Super Admin are unaffected.
+- Home: no personal "Routine" card, and "Workload by person" is gone from the
+  company-wide section.
+- Analytics: the "People (most open work first)" table is gone; "Teams" stays.
+- Me screen: Team trackers, Automations and AI reports are no longer shown. Tools &
+  Credentials stays (the Manager still decides who gets access and sees logins), but
+  plan prices / spend amounts no longer show.
+- Automations themselves: the Manager can no longer create or edit a rule for any
+  team — that is an Admin-level setup task now (HODs still manage their own team's
+  rules, unchanged).
+
 ## Version 2.42 — Notes: folders, like a computer desktop (2026-11-26, migration 6100)
 
 - My Notes can now hold folders — tap "New folder" to make one, tap a folder to open

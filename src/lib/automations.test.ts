@@ -31,14 +31,19 @@ const rule = (over: Partial<Rule>): Rule => ({
 });
 
 describe("automations", () => {
-  it("HODs make rules for their team; company-wide rules only for leaders", () => {
+  it("HODs make rules for their team; company-wide rules only for Admins/Super Admin", () => {
     const hod = person("MEMBER", ["sales"], ["sales"]);
     expect(canManageAutomation(hod, "sales")).toBe(true);
     expect(canManageAutomation(hod, "content")).toBe(false);
     expect(canManageAutomation(hod, null)).toBe(false);
-    expect(canManageAutomation(person("MANAGER", ["management"]), null)).toBe(true);
+    expect(canManageAutomation(person("FOUNDER", ["management"]), null)).toBe(true);
     expect(canManageAutomation(person("MEMBER", ["sales"]), "sales")).toBe(false);
     expect(canManageAutomation(person("ADMIN", ["admin"]), "sales")).toBe(false);
+  });
+
+  it("the Manager no longer manages automations directly (owner, 2026-11-26)", () => {
+    expect(canManageAutomation(person("MANAGER", ["management"]), null)).toBe(false);
+    expect(canManageAutomation(person("MANAGER", ["management"]), "sales")).toBe(false);
   });
 
   it("picks the rules an event sets off", () => {
