@@ -435,6 +435,14 @@
   shown and assignable on a task itself, and a saved view that already includes
   `label=…` in its query still filters correctly (the underlying filter logic is
   untouched, only this row's UI is gone).
+- **Version 2.52** (no DB change): Version 2.50's `aiConfigured()` gate on Assistant
+  wasn't enough — owner: "you didnt remove ask assistant from everywhere." It's
+  unconditional now: `showAssistant = false` in both `(app)/layout.tsx` and
+  `me/page.tsx` (no longer reads `aiConfigured()`/`aiAccess.ai` at all), Home's own
+  "Ask assistant" button is removed outright (`page.tsx`), and a new
+  `assistant/layout.tsx` calls `notFound()` unconditionally so visiting `/assistant`
+  directly shows nothing either. All reversible later — flip the three flags back
+  and remove the layout guard once there's a real AI API.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
