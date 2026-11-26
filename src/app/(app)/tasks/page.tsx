@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { LabelChip } from "@/components/tasks/label-chip";
 import { LabelsProvider } from "@/components/tasks/labels-context";
 import { SavedViews } from "@/components/tasks/saved-views";
+import { ShowFilterSelect } from "@/components/tasks/show-filter-select";
 import { TaskBoard } from "@/components/tasks/task-board";
 import { AddTaskButton, TaskGroups } from "@/components/tasks/task-list";
 import { TaskTable } from "@/components/tasks/task-table";
@@ -166,17 +166,11 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         </nav>
       )}
 
-      <div className="-mx-4 mb-3 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
-        {SHOW_FILTERS.map((s) => (
-          <Link
-            key={s}
-            href={href({ show: s })}
-            className={chip(show === s)}
-            aria-current={show === s ? "true" : undefined}
-          >
-            {t(`shows.${s}`)}
-          </Link>
-        ))}
+      <div className="mb-3">
+        <ShowFilterSelect
+          current={show as ShowFilter}
+          options={SHOW_FILTERS.map((s) => ({ value: s, href: href({ show: s }) }))}
+        />
       </div>
 
       {(view === "all" || view === "team") && !person && (
@@ -194,29 +188,10 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         </div>
       )}
 
-      {/* Labels and saved views share one row — fewer stacked rows of chips
-          (owner, 2026-11-26: the filter area "looking too messy"). */}
+      {/* The label filter chips (Any label / each label) are gone from here —
+          owner, 2026-11-26: "remove this from all". Labels are still assignable
+          on a task itself; this only drops the filter row on the list. */}
       <div className="-mx-4 mb-3 no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
-        {labels.length > 0 && (
-          <>
-            <Link href={href({ label: "" })} className={chip(!label)}>
-              {t("anyLabel")}
-            </Link>
-            {labels.map((l) => (
-              <Link
-                key={l.id}
-                href={href({ label: l.id })}
-                aria-current={label?.id === l.id ? "true" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-2",
-                  label?.id === l.id ? "border-ink bg-ink/10" : "border-transparent",
-                )}
-              >
-                <LabelChip label={l} className="text-sm" />
-              </Link>
-            ))}
-          </>
-        )}
         <SavedViews views={savedViews} currentQuery={cleanViewQuery(queryWith({}))} />
       </div>
 

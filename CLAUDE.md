@@ -427,6 +427,14 @@
   "its looking to messy and change the wording to dont keep it like i gave... let
   sop add anything everyone one can add sop and drop ask assitant from everywhere
   there is no ai api so fix this."
+- **Version 2.51** (no DB change): Tasks' Open/Overdue/Blocked/Finished chips became
+  one `<select>` (`ShowFilterSelect`, `src/components/tasks/show-filter-select.tsx` —
+  a client component so changing it can `router.push` the matching `href`, built the
+  same way the chips' own `href`s were). The label filter row (`labels.length > 0 &&
+…`) is removed from `tasks/page.tsx` outright, for every role — labels are still
+  shown and assignable on a task itself, and a saved view that already includes
+  `label=…` in its query still filters correctly (the underlying filter logic is
+  untouched, only this row's UI is gone).
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

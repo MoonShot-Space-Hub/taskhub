@@ -518,6 +518,7 @@
       "blocked": "Blocked",
       "finished": "Finished"
     },
+    "showFilter": "Show",
     "allTeams": "All teams",
     "teamFilter": "Team",
     "personFilter": "Showing tasks of {name}",
