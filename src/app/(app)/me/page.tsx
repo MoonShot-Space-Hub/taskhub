@@ -61,16 +61,18 @@ export default async function MePage() {
   // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
   // to do there, and Tools & Credentials for a plain Employee (owner, 2026-11-24).
   // Employee and HOD also lose Analytics, and Assistant / AI reports unless they were
-  // personally granted that (owner, 2026-11-25). The Manager also loses Team trackers
-  // and AI reports outright (owner, 2026-11-26 audit); it keeps Tools & Credentials to
-  // decide access, but without plan prices (see tool-queries.ts's seePrices).
+  // personally granted that (owner, 2026-11-25). The Manager's Me screen is trimmed
+  // further still, to just Guide, People, Work calendar, Trainings and Change
+  // password — no Trackers, Analytics, Tools, Automations, Assistant or AI reports
+  // (owner, 2026-11-26 audit follow-up: "I want only pages home, messages, training,
+  // sop and me and guide").
   const isManager = me.accessLevel === "MANAGER";
   const showTrackers = myTrackers.length > 0 && !isManager;
   const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
-  const showTools = canSeeToolsList(me, toolsTeamId);
+  const showTools = canSeeToolsList(me, toolsTeamId) && !isManager;
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
-  const showAnalytics = !isEmployeeOrHod;
-  const showAssistant = !isEmployeeOrHod || aiAccess.ai;
+  const showAnalytics = !isEmployeeOrHod && !isManager;
+  const showAssistant = (!isEmployeeOrHod || aiAccess.ai) && !isManager;
   const showAiReports = (!isEmployeeOrHod || aiAccess.reports) && !isManager;
 
   const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "";

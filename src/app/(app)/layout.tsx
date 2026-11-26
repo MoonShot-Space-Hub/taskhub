@@ -56,15 +56,20 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Side menu: leave out Trackers / Automations for someone who genuinely has nothing
   // to do there (owner, 2026-11-24). Employee and HOD also lose Analytics, and
   // Assistant / AI reports unless they were personally granted that (owner, 2026-11-25).
-  // The Manager also loses Team trackers and AI reports outright — simplifying its
-  // dashboard to what a decision-maker's account needs (owner, 2026-11-26 audit).
+  // The Manager's side menu is trimmed further still, to just Home · Tasks · Trainings
+  // · Messages · Notes · SOPs · Me · Guide — no Inbox, Calendar, Trackers, Analytics,
+  // Assistant, AI reports, Docs, Tools or Automations (owner, 2026-11-26 audit
+  // follow-up: "I want only pages home, messages, training, sop and me and guide").
   const isManager = me.accessLevel === "MANAGER";
   const showTrackers = myTrackers.length > 0 && !isManager;
   const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
-  const showAnalytics = !isEmployeeOrHod;
-  const showAssistant = !isEmployeeOrHod || aiAccess.ai;
+  const showAnalytics = !isEmployeeOrHod && !isManager;
+  const showAssistant = (!isEmployeeOrHod || aiAccess.ai) && !isManager;
   const showAiReports = (!isEmployeeOrHod || aiAccess.reports) && !isManager;
+  const showInbox = !isManager;
+  const showCalendar = !isManager;
+  const showDocs = !isManager;
   const switchCandidates = canSwitchAccount(me) ? switchCandidatesFrom(people, teams) : [];
   const names = {
     people: Object.fromEntries(people.map((p) => [p.id, p.name])),
@@ -108,6 +113,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                       showAnalytics={showAnalytics}
                       showAssistant={showAssistant}
                       showAiReports={showAiReports}
+                      showInbox={showInbox}
+                      showCalendar={showCalendar}
+                      showDocs={showDocs}
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
                       {me.actingSuperAdmin && (

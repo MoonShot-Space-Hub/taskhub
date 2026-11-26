@@ -273,15 +273,18 @@ export default async function HomePage() {
       </Link>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-        {/* The Manager doesn't keep a personal routine — it isn't of use to a
-            decision-maker's account (owner, 2026-11-26 audit). */}
+        {/* The Manager's Home keeps only the approvals/requests kind of content — no
+            personal Routine, Today (meetings/reminders) or My Notes card; none of
+            that is of use to a decision-maker's account (owner, 2026-11-26 audit). */}
         {!isManager && <RoutineCard items={routine} />}
-        <TodayCard
-          meetings={meetingsToday}
-          reminders={reminders.filter((r) => r.dueAt < dayEnd)}
-          meId={me.id}
-        />
-        <NotesCard notes={notes} links={links} />
+        {!isManager && (
+          <TodayCard
+            meetings={meetingsToday}
+            reminders={reminders.filter((r) => r.dueAt < dayEnd)}
+            meId={me.id}
+          />
+        )}
+        {!isManager && <NotesCard notes={notes} links={links} />}
         {projectsData.canSee && projectsData.projects.length > 0 && (
           <ProjectsCard projects={projectsData.projects} today={today} />
         )}
