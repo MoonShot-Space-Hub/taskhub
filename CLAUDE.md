@@ -364,6 +364,13 @@
   (`page.tsx`). The `/tasks` and `/notes` pages are unaffected and still reachable
   through tiles and links (e.g. Home's numbers) — only the standing nav buttons are
   gone.
+- **Version 2.46** (no DB change): the Manager's desktop side menu is one open list
+  now, no group headers — `sideGroups()` takes a `flat` argument, returning a single
+  `{ key: "" }` group (Home, Messages, SOPs, Trainings, Me, Guide, in that order)
+  instead of the usual My work/Talk/Knowledge/You split; `SideNav`'s render skips the
+  header `<p>` when a group's `key` is empty. `(app)/layout.tsx` passes
+  `flatMenu={isManager}`. Owner, 2026-11-26: "dont keep category like talk my work
+  knowledge and you all in one keep it open only."
 - **Version 2.47** (no DB change): `loadMyConversations()`
   (`src/server/message-queries.ts`) now drops `kind === 'announcement'` rows for
   MANAGER before mapping — the one function behind the Messages chat list, the

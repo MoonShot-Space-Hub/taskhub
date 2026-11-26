@@ -11,6 +11,13 @@ Plain-words list of what changed in each version. Newest first.
   team keep it like that" — confirmed "Malkansview" meant the company channel, and
   that it should be hidden completely, not just read-only).
 
+## Version 2.46 — Manager's side menu: one open list, no sections (2026-11-26)
+
+- The Manager's desktop side menu no longer groups its six places under headers
+  ("My work", "Talk", "Knowledge", "You") — it's one open list, in this order: Home,
+  Messages, SOPs, Trainings, Me, Guide (owner, 2026-11-26: "dont keep category...
+  keep it open only").
+
 ## Version 2.45 — Manager's menu: Tasks, Notes and Ask assistant gone too (2026-11-26)
 
 - Confirming Version 2.44's reading was too cautious: the owner wants Tasks and Notes
