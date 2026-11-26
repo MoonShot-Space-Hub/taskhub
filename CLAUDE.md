@@ -299,6 +299,19 @@
   `getCurrentEmployee()` redirect already covers sign-in, so nothing is actually
   unprotected. `call_app_tick()` (the 5-minute scheduled tick) now posts to
   `https://connect.mymoonshot.in/api/cron/tick` instead of the Vercel URL.
+- **Version 2.39** (no DB change): fixed Cloudflare's free-plan CPU-time limit
+  (Error 1102) hitting even `/sign-in` — `src/app/layout.tsx`'s
+  `<NextIntlClientProvider>` (no `messages` prop) was serializing the ENTIRE
+  `messages/en.json` (~121 KB) into every page, public pages included; real
+  CPU-bound work that was pushing total render time over the 10 ms/request free-tier
+  limit. The root layout now passes only `["common", "errors", "signIn",
+"changePassword"]` (what `/sign-in`, `/change-password`, `/not-allowed` and
+  `/auth/callback` need); `(app)/layout.tsx` nests its own
+  `<NextIntlClientProvider messages={await getMessages()}>` around the whole
+  signed-in app, unchanged for everyone inside it. Verified against real traffic on
+  `connect.mymoonshot.in` via `wrangler tail` (zero CPU errors afterwards) — a real
+  free-tier fix, no plan upgrade (owner, 2026-11-26: "keep trying free-tier
+  optimizations").
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

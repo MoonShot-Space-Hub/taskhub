@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Montserrat } from "next/font/google";
 import { Toaster } from "sonner";
@@ -34,17 +34,26 @@ export const viewport: Viewport = {
   themeColor: "#FFFFFF",
 };
 
+// Pages outside the signed-in app (sign-in, change-password, not-allowed, auth/callback)
+// only ever need these — kept small on purpose. Sending the whole ~120 KB message file
+// to every page, including the one every visitor hits first, was costing real CPU time
+// on every request (found diagnosing Cloudflare's CPU-time limit, owner, 2026-11-26).
+// The signed-in app gets the full set from its own layout instead.
+const PUBLIC_NAMESPACES = ["common", "errors", "signIn", "changePassword"] as const;
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   const savedTheme = (await cookies()).get(THEME_COOKIE)?.value;
   // Light unless the person picked Dark, or Auto (follow the phone), in Me.
   const saved = isTheme(savedTheme) ? savedTheme : "light";
   const theme = saved === "auto" ? undefined : saved;
+  const allMessages = await getMessages();
+  const messages = Object.fromEntries(PUBLIC_NAMESPACES.map((key) => [key, allMessages[key]]));
 
   return (
     <html lang={locale} data-theme={theme} className={`h-full antialiased ${montserrat.variable}`}>
       <body className="min-h-full">
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages}>
           {children}
           <Toaster position="top-center" richColors closeButton />
           {/* Real speed from people's phones (Vercel → Speed Insights). No personal data. */}
