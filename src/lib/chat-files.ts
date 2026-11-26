@@ -3,6 +3,8 @@
 export const CHAT_BUCKET = "chat-files";
 export const MAX_FILE_BYTES = 15 * 1024 * 1024;
 
+/** Recognised for their own preview/player treatment (see fileKind); any other type
+ * is still allowed to send — it just shows as a plain download link. */
 export const CHAT_MIME_TYPES = [
   "image/jpeg",
   "image/png",
@@ -25,8 +27,10 @@ export function baseMime(mime: string) {
   return mime.split(";")[0]!.trim().toLowerCase();
 }
 
-export function isAllowedMime(mime: string) {
-  return (CHAT_MIME_TYPES as readonly string[]).includes(baseMime(mime));
+/** Any file type may be sent in chat, Notes or on a task — only size is limited
+ * (owner, 2026-11-26: "make sure in msg all type of files go"). */
+export function isAllowedMime(_mime: string) {
+  return true;
 }
 
 export type FileKind = "image" | "pdf" | "audio";

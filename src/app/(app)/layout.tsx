@@ -63,16 +63,20 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // me and guide"; confirmed further: "remove task and notes also and ai assistant
   // also"). The /tasks and /notes pages themselves are unaffected — still reachable
   // through tiles and links on Home — this only removes their persistent buttons.
+  // Employee and HOD also lose Docs now (owner, 2026-11-26, same audit follow-up:
+  // "remove docs section... from me and automation also... same goes for employee").
   const isManager = me.accessLevel === "MANAGER";
-  const showTrackers = myTrackers.length > 0 && !isManager;
-  const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
+  const showTrackers = myTrackers.length > 0 && !isManager;
+  // Automations is Admin/Super Admin only now (see canManageAutomation) — this no
+  // longer needs its own leadTeamIds check for an HOD.
+  const showAutomations = canManageAutomation(me, null);
   const showAnalytics = !isEmployeeOrHod && !isManager;
   const showAssistant = (!isEmployeeOrHod || aiAccess.ai) && !isManager;
   const showAiReports = (!isEmployeeOrHod || aiAccess.reports) && !isManager;
   const showInbox = !isManager;
   const showCalendar = !isManager;
-  const showDocs = !isManager;
+  const showDocs = !isManager && !isEmployeeOrHod;
   const showTasks = !isManager;
   const showNotes = !isManager;
   const switchCandidates = canSwitchAccount(me) ? switchCandidatesFrom(people, teams) : [];

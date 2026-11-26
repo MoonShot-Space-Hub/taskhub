@@ -65,11 +65,17 @@ export default async function MePage() {
   // further still, to just Guide, People, Work calendar, Trainings and Change
   // password — no Trackers, Analytics, Tools, Automations, Assistant or AI reports
   // (owner, 2026-11-26 audit follow-up: "I want only pages home, messages, training,
-  // sop and me and guide").
+  // sop and me and guide"). The HOD also loses Tools & Credentials and Automations
+  // now (owner, same follow-up: "remove... tool cred from me and automation also") —
+  // an AI Automation team member who happens to be a plain Employee keeper keeps it,
+  // since that is their actual job (canSeeToolsList is unchanged for them).
   const isManager = me.accessLevel === "MANAGER";
+  const isHod = effectiveLevel(me) === "LEAD";
   const showTrackers = myTrackers.length > 0 && !isManager;
-  const showAutomations = canManageAutomation(me, null) || me.leadTeamIds.length > 0;
-  const showTools = canSeeToolsList(me, toolsTeamId) && !isManager;
+  // Automations is Admin/Super Admin only now (see canManageAutomation) — this no
+  // longer needs its own leadTeamIds check for an HOD.
+  const showAutomations = canManageAutomation(me, null);
+  const showTools = canSeeToolsList(me, toolsTeamId) && !isManager && !isHod;
   const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
   const showAnalytics = !isEmployeeOrHod && !isManager;
   const showAssistant = (!isEmployeeOrHod || aiAccess.ai) && !isManager;

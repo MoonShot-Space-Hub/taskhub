@@ -1615,7 +1615,6 @@ export function ChatView({
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/*,application/pdf"
                 multiple
                 className="sr-only"
                 tabIndex={-1}

@@ -2,6 +2,22 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.48 — Simpler for the HOD and Employee; any file in chat (2026-11-26)
+
+- Tasks' List / Board / Table / Calendar / History / Projects switcher is down to
+  three for the Employee and HOD (LEAD) — List, Board, Calendar, the simplest ones —
+  Management and above keep all six (owner: "from hod section reduce this only keep
+  3 which are best... same goes for employee").
+- The Employee and HOD also lose Docs from the side menu. The HOD also loses Tools &
+  Credentials and Automations from Me (an AI Automation team member who happens to be
+  a plain Employee keeps Tools, since that is their actual job).
+- Automations is now Admin (Founder) / Super Admin only to set up, for anyone —
+  neither the Manager (Version 2.43) nor an HOD manages a rule directly any more.
+  Existing automations already set up for a team keep firing exactly as before.
+- Chat, Notes and task files now accept any kind of file, not just photos/PDFs/audio
+  — only the size limit still applies (owner: "make sure in msg all type of files
+  go").
+
 ## Version 2.47 — Manager's Messages: no "All staff – announcements" (2026-11-26)
 
 - The Manager no longer sees "All staff – announcements" (the company-wide channel)
