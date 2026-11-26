@@ -321,16 +321,25 @@
   list now always includes `me.homeAccessLevel` too, so the way back never disappears
   even if every granted level is later revoked while someone is away from home. Found
   auditing the feature at the owner's request (2026-11-26).
+- **Version 2.42** (migration 6100): Notes folders — `notes.parent_id` (self-reference,
+  `check (parent_id is distinct from id)`) + `notes.is_folder`; a folder is just a note
+  row (`src/server/notes.ts`: `createFolder`, `renameFolder`, `moveNote` with a cycle
+  guard via `ancestorsOf`). Reads split: `loadSubfolders` / `loadFolderNotes` (one
+  folder's direct children, `/notes?folder=<id>`) vs `loadMyNotes` (Home's flat
+  preview, real notes only) vs `loadNotes` (single note / "download all", also real
+  notes only). `src/components/notes/notes-list.tsx`: breadcrumbs, folder rows
+  (rename in place), "New folder", and a "Move" picker on every note. Item 7 of the
+  owner's 2026-11-26 audit.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
-  above. (1, 5) Super Admin Home cleanup — done, Version 2.41 above. Still open: (2)
-  drop AI reports/Analytics (keep code+data, or remove outright — owner to confirm);
-  (3) Me screen shows "People" twice (read-only directory vs Admin → People) — needs
-  a naming/merge decision; (4) Admin section has unnecessary things — owner to name
-  which; (6) Me screen "access and grant" is confusing — wording fix or remove from
-  view; (7) Notes: nested folders, like a computer desktop (`parent_id` + `is_folder`
-  on `notes`); (8) HOD-only support/escalation channel to the AI Automation team.
+  above. (1, 5) Super Admin Home cleanup — done, Version 2.41 above. (7) Notes
+  folders — done, Version 2.42 above. Still open: (2) drop AI reports/Analytics (keep
+  code+data, or remove outright — owner to confirm); (3) Me screen shows "People"
+  twice (read-only directory vs Admin → People) — needs a naming/merge decision; (4)
+  Admin section has unnecessary things — owner to name which; (6) Me screen "access
+  and grant" is confusing — wording fix or remove from view; (8) HOD-only
+  support/escalation channel to the AI Automation team.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

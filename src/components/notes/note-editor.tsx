@@ -195,7 +195,7 @@ export function NoteEditor({ note }: { note: Note }) {
     <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 lg:p-6">
       <header className="flex items-center gap-1">
         <Link
-          href="/notes"
+          href={note.parentId ? `/notes?folder=${note.parentId}` : "/notes"}
           onClick={() => void flush()}
           className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
           aria-label={t("backToNotes")}

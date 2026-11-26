@@ -4,7 +4,11 @@ import {
   Archive,
   BellRing,
   Check,
+  ChevronRight,
   Download,
+  FolderInput,
+  FolderPlus,
+  Folder as FolderIcon,
   FileText,
   Mic,
   NotebookPen,
@@ -21,18 +25,27 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { createNoteAction, shareNoteAction } from "@/app/(app)/notes/actions";
+import {
+  createFolderAction,
+  createNoteAction,
+  moveNoteAction,
+  renameFolderAction,
+  shareNoteAction,
+} from "@/app/(app)/notes/actions";
 import { AudioPlayer } from "@/components/audio-player";
 import { DeleteForever } from "@/components/delete-forever";
 import { ChatPickerSheet } from "@/components/messages/chat-extras";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
+import { Sheet } from "@/components/ui/sheet";
 import { fileKind, humanSize } from "@/lib/chat-files";
 import { MAX_RECORDING_SECONDS, clockTime } from "@/lib/notes";
 import { cn } from "@/lib/utils";
 import type { Note, NoteFile, NoteLink, NoteSummary } from "@/server/notes";
 import { LinkButtons } from "./link-buttons";
 import { uploadToNote, useRecorder, useUploadErrorText } from "./note-tools";
+
+export type FolderRef = { id: string; title: string; parentId: string | null };
 
 const chip =
   "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken";
@@ -41,7 +54,14 @@ const chip =
  * The box at the top of Notes (and on Home): type and Save, Record, or add a photo /
  * PDF. Everything is saved at once as a new note — no other screen to open.
  */
-export function NoteComposer({ autoRecord = false }: { autoRecord?: boolean }) {
+export function NoteComposer({
+  autoRecord = false,
+  parentId = null,
+}: {
+  autoRecord?: boolean;
+  /** When set, a quick note lands inside this folder instead of the top level. */
+  parentId?: string | null;
+}) {
   const t = useTranslations("notes");
   const te = useTranslations("errors");
   const format = useFormatter();
@@ -57,7 +77,7 @@ export function NoteComposer({ autoRecord = false }: { autoRecord?: boolean }) {
     if (!body && files.length === 0) return;
     setBusy(true);
     try {
-      const created = await createNoteAction({ title, body });
+      const created = await createNoteAction({ title, body, parentId });
       if (!created.ok) return void toast.error(te("generic"));
       setText("");
       for (const f of files) {
@@ -160,10 +180,95 @@ export function NoteComposer({ autoRecord = false }: { autoRecord?: boolean }) {
 }
 
 /** One note in the list, shown in full: text, photos, recordings (play here), files. */
-function NoteCard({ note }: { note: Note }) {
+/** Flat folder list with each one's depth, so the picker can indent nested folders. */
+function folderOptions(folders: FolderRef[]): { id: string; title: string; depth: number }[] {
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  const depthOf = (id: string) => {
+    let depth = 0;
+    let current = byId.get(id);
+    for (let i = 0; current?.parentId && i < 50; i++) {
+      current = byId.get(current.parentId);
+      depth++;
+    }
+    return depth;
+  };
+  return folders
+    .map((f) => ({ id: f.id, title: f.title, depth: depthOf(f.id) }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+/** Pick a folder (or the top level) to move a note or folder into. */
+function MovePickerSheet({
+  folders,
+  excludeId,
+  onMove,
+  onClose,
+}: {
+  folders: FolderRef[];
+  /** A folder being moved can't be moved into itself. */
+  excludeId?: string;
+  onMove: (parentId: string | null) => Promise<{ ok: boolean }>;
+  onClose: () => void;
+}) {
   const t = useTranslations("notes");
+  const te = useTranslations("errors");
+  const [busy, setBusy] = useState(false);
+  const options = folderOptions(folders).filter((f) => f.id !== excludeId);
+
+  async function pick(parentId: string | null) {
+    setBusy(true);
+    try {
+      const result = await onMove(parentId);
+      if (result.ok) {
+        toast.success(t("moved"));
+        onClose();
+      } else {
+        toast.error(te("generic"));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("moveNoteTitle")}>
+      <ul className="flex flex-col gap-1">
+        <li>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void pick(null)}
+            className="flex min-h-12 w-full items-center gap-2 rounded-xl px-3 text-left font-semibold hover:bg-sunken"
+          >
+            <NotebookPen className="size-4 text-ink" aria-hidden /> {t("topLevel")}
+          </button>
+        </li>
+        {options.length === 0 && <li className="px-3 py-2 text-sm text-muted">{t("noFolders")}</li>}
+        {options.map((f) => (
+          <li key={f.id}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void pick(f.id)}
+              className="flex min-h-12 w-full items-center gap-2 rounded-xl px-3 text-left hover:bg-sunken"
+              style={{ paddingLeft: `${12 + f.depth * 20}px` }}
+            >
+              <FolderIcon className="size-4 shrink-0 text-ink" aria-hidden />
+              <span className="truncate">{f.title}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
+
+function NoteCard({ note, folders }: { note: Note; folders: FolderRef[] }) {
+  const t = useTranslations("notes");
+  const router = useRouter();
   const format = useFormatter();
   const [sharing, setSharing] = useState(false);
+  const [moving, setMoving] = useState(false);
   const url = (f: NoteFile, download = false) =>
     `/api/notes/files/${f.id}${download ? "?download=1" : ""}`;
   const photos = note.files.filter((f) => fileKind(f.mime) === "image");
@@ -235,6 +340,9 @@ function NoteCard({ note }: { note: Note }) {
             <Send className="size-4" aria-hidden /> {t("sendNote")}
           </button>
         )}
+        <button type="button" onClick={() => setMoving(true)} className={chip}>
+          <FolderInput className="size-4" aria-hidden /> {t("moveTo")}
+        </button>
       </div>
       {sharing && (
         <ChatPickerSheet
@@ -242,6 +350,16 @@ function NoteCard({ note }: { note: Note }) {
           doneText={t("sent")}
           onSend={(chatIds) => shareNoteAction(note.id, chatIds)}
           onClose={() => setSharing(false)}
+        />
+      )}
+      {moving && (
+        <MovePickerSheet
+          folders={folders}
+          onMove={(parentId) => moveNoteAction(note.id, parentId)}
+          onClose={() => {
+            setMoving(false);
+            router.refresh();
+          }}
         />
       )}
     </li>
@@ -293,14 +411,183 @@ export function NotesCard({ notes, links }: { notes: NoteSummary[]; links: NoteL
 }
 
 /** The Notes tab: write / record / attach at the top, all my notes below in full. */
+/** "+ New folder" with an inline name field, instead of a whole dialog. */
+function NewFolderButton({ parentId }: { parentId: string | null }) {
+  const t = useTranslations("notes");
+  const te = useTranslations("errors");
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    const clean = title.trim();
+    if (!clean) return;
+    setBusy(true);
+    try {
+      const result = await createFolderAction(clean, parentId);
+      if (result.ok) {
+        toast.success(t("folderCreated"));
+        setTitle("");
+        setOpen(false);
+        router.refresh();
+      } else {
+        toast.error(te("generic"));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={chip}>
+        <FolderPlus className="size-4" aria-hidden /> {t("newFolder")}
+      </button>
+    );
+  }
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-none">
+      <Input
+        autoFocus
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") void save();
+          if (e.key === "Escape") setOpen(false);
+        }}
+        placeholder={t("newFolderPlaceholder")}
+        aria-label={t("newFolderPlaceholder")}
+        className="h-11 min-w-0 flex-1 sm:w-48"
+      />
+      <Button onClick={() => void save()} disabled={busy || !title.trim()} aria-label={t("save")}>
+        <Check />
+      </Button>
+      <Button variant="ghost" onClick={() => setOpen(false)} aria-label={t("cancel")}>
+        <X />
+      </Button>
+    </div>
+  );
+}
+
+/** A folder row: tap to open it, pencil to rename. */
+function FolderCard({ folder }: { folder: NoteSummary }) {
+  const t = useTranslations("notes");
+  const te = useTranslations("errors");
+  const router = useRouter();
+  const [renaming, setRenaming] = useState(false);
+  const [title, setTitle] = useState(folder.title);
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    const clean = title.trim();
+    if (!clean) return;
+    setBusy(true);
+    try {
+      const result = await renameFolderAction(folder.id, clean);
+      if (result.ok) {
+        toast.success(t("folderRenamed"));
+        setRenaming(false);
+        router.refresh();
+      } else {
+        toast.error(te("generic"));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (renaming) {
+    return (
+      <li className="flex items-center gap-1.5 rounded-2xl border border-line bg-surface p-3">
+        <Input
+          autoFocus
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void save();
+            if (e.key === "Escape") setRenaming(false);
+          }}
+          aria-label={t("renameFolder")}
+          className="h-11 min-w-0 flex-1"
+        />
+        <Button onClick={() => void save()} disabled={busy || !title.trim()} aria-label={t("save")}>
+          <Check />
+        </Button>
+        <Button variant="ghost" onClick={() => setRenaming(false)} aria-label={t("cancel")}>
+          <X />
+        </Button>
+      </li>
+    );
+  }
+  return (
+    <li className="flex items-center gap-1 rounded-2xl border border-line bg-surface pr-2">
+      <Link
+        href={`/notes?folder=${folder.id}`}
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 hover:bg-sunken"
+      >
+        <FolderIcon className="size-5 shrink-0 text-ink" aria-hidden />
+        <span className="min-w-0 flex-1 truncate font-semibold">{folder.title}</span>
+        <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+      </Link>
+      <button
+        type="button"
+        onClick={() => setRenaming(true)}
+        aria-label={t("renameFolder")}
+        className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-sunken"
+      >
+        <Pencil className="size-4" aria-hidden />
+      </button>
+    </li>
+  );
+}
+
+/** Breadcrumbs from "My Notes" down to the open folder. */
+function FolderBreadcrumbs({ path }: { path: { id: string; title: string }[] }) {
+  const t = useTranslations("notes");
+  return (
+    <nav aria-label={t("myNotesRoot")} className="flex flex-wrap items-center gap-1 text-sm">
+      <Link href="/notes" className="rounded-lg px-2 py-1 font-semibold text-ink hover:bg-sunken">
+        {t("myNotesRoot")}
+      </Link>
+      {path.map((p, i) => {
+        const isLast = i === path.length - 1;
+        return (
+          <span key={p.id} className="flex items-center gap-1">
+            <ChevronRight className="size-3.5 text-muted" aria-hidden />
+            {isLast ? (
+              <span className="px-2 py-1 font-semibold">{p.title}</span>
+            ) : (
+              <Link
+                href={`/notes?folder=${p.id}`}
+                className="rounded-lg px-2 py-1 font-semibold text-ink hover:bg-sunken"
+              >
+                {p.title}
+              </Link>
+            )}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}
+
 export function NotesList({
+  folderId,
+  path,
+  subfolders,
   notes,
+  allFolders,
   archived,
   links,
   autoRecord,
   canPurge = false,
 }: {
+  folderId: string | null;
+  path: { id: string; title: string }[];
+  subfolders: NoteSummary[];
   notes: Note[];
+  allFolders: FolderRef[];
   archived: NoteSummary[];
   links: NoteLink[];
   autoRecord: boolean;
@@ -313,6 +600,7 @@ export function NotesList({
   const [showArchived, setShowArchived] = useState(false);
 
   const q = query.trim().toLowerCase();
+  const shownFolders = subfolders.filter((f) => !q || f.title.toLowerCase().includes(q));
   const shown = notes.filter(
     (n) =>
       !q ||
@@ -330,14 +618,19 @@ export function NotesList({
         <p className="text-sm text-muted">{t("privateHint")}</p>
       </header>
 
-      <NoteComposer autoRecord={autoRecord} />
+      {folderId && <FolderBreadcrumbs path={path} />}
 
-      <LinkButtons links={links} />
+      <NoteComposer autoRecord={autoRecord} parentId={folderId} />
 
-      <div className="flex flex-wrap gap-2">
-        <Link href="/routine" className={chip}>
-          <BellRing className="size-4 text-haldi" aria-hidden /> {t("reminders")}
-        </Link>
+      {!folderId && <LinkButtons links={links} />}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <NewFolderButton parentId={folderId} />
+        {!folderId && (
+          <Link href="/routine" className={chip}>
+            <BellRing className="size-4 text-haldi" aria-hidden /> {t("reminders")}
+          </Link>
+        )}
         <a href="/print/notes" target="_blank" className={chip}>
           <Download className="size-4" aria-hidden /> {t("downloadAll")}
         </a>
@@ -377,7 +670,7 @@ export function NotesList({
         </ul>
       ) : (
         <>
-          {notes.length > 3 && (
+          {notes.length + subfolders.length > 3 && (
             <label className="relative block">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
@@ -393,14 +686,23 @@ export function NotesList({
               />
             </label>
           )}
+          {shownFolders.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {shownFolders.map((f) => (
+                <FolderCard key={f.id} folder={f} />
+              ))}
+            </ul>
+          )}
           {shown.length === 0 ? (
-            <p className="rounded-2xl border border-line bg-surface px-4 py-8 text-center text-muted">
-              {q ? t("noMatch") : t("empty")}
-            </p>
+            shownFolders.length === 0 && (
+              <p className="rounded-2xl border border-line bg-surface px-4 py-8 text-center text-muted">
+                {q ? t("noMatch") : folderId ? t("emptyFolder") : t("empty")}
+              </p>
+            )
           ) : (
             <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
               {shown.map((n) => (
-                <NoteCard key={n.id} note={n} />
+                <NoteCard key={n.id} note={n} folders={allFolders} />
               ))}
             </ul>
           )}
