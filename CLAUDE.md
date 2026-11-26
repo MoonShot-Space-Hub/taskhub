@@ -371,6 +371,22 @@
   header `<p>` when a group's `key` is empty. `(app)/layout.tsx` passes
   `flatMenu={isManager}`. Owner, 2026-11-26: "dont keep category like talk my work
   knowledge and you all in one keep it open only."
+- **Version 2.48** (no DB change): simpler for the Employee and HOD too, plus chat
+  gets any file type. `ListCalendarSwitch` (`src/components/planner/list-calendar-
+switch.tsx`) shows only List/Board/Calendar for MEMBER/LEAD (`effectiveLevel`),
+  never Table/History/Projects; Management and above keep all six. `(app)/layout.tsx`
+  drops Docs from the side menu for `isEmployeeOrHod`; `me/page.tsx` drops Tools &
+  Credentials and Automations for an HOD specifically (`isHod`), but a plain Employee
+  who is genuinely an AI Automation team keeper keeps Tools, since
+  `canSeeToolsList`/`isToolsKeeper` are unchanged for them. `canManageAutomation()`
+  (`src/lib/automations.ts`) is now Admin (Founder) / Super Admin only for everyone —
+  an HOD no longer manages their team's rules either (existing rules still fire;
+  `rulesFor()` doesn't check this). `isAllowedMime()` (`src/lib/chat-files.ts`) always
+  returns true now — chat, Notes and task files share this one function, so all three
+  accept any file type; only `MAX_FILE_BYTES`/`MAX_NOTE_FILE_BYTES` still limit size.
+  Owner, 2026-11-26: "from hod section reduce this only keep 3 which are best...
+  remove docs section and tool cred from me and automation also... same goes for
+  employee... make sure in msg all type of files go."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
