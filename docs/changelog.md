@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.56 — Super Admin can track who's finished each training (2026-11-26)
+
+- A new "Training tracker" screen for the Super Admin (`/admin/trainings`, a
+  card on the Admin screen): every training that's been given out, listed
+  worst-gap-first, showing how many people are done and naming exactly who
+  isn't yet — so a real problem is easy to spot instead of buried inside each
+  training's own card.
+- Checked the Trainings feature's own wording against "which can understand by
+  anyone" — it already read plainly, so no copy changes were needed.
+
 ## Version 2.55 — Manager assigns tasks to a team, resizable Messages split, Super Admin's pure admin portal (2026-11-26)
 
 - The Manager's "Assign a task" is simpler now: What, which Team, and a deadline —

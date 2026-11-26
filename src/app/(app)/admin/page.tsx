@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ChevronRight,
   FileUp,
+  GraduationCap,
   HardDrive,
   KeyRound,
   Megaphone,
@@ -53,6 +54,12 @@ export default async function AdminPage() {
             hint: t("storageHint"),
           },
           { href: "/tools", icon: <Wrench />, title: t("tools"), hint: t("toolsHint") },
+          {
+            href: "/admin/trainings",
+            icon: <GraduationCap />,
+            title: t("trainingTracker"),
+            hint: t("trainingTrackerHint"),
+          },
         ]
       : []),
   ];
