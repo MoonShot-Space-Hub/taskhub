@@ -14,18 +14,12 @@ import { TodayCard } from "@/components/planner/today-card";
 import { AskTeamButton } from "@/components/tasks/ask-team-button";
 import { SwitchViewButton } from "@/components/admin/switch-view-button";
 import { RoleSwitchButton } from "@/components/me/role-switch-button";
+import { DashboardSummarySection } from "@/components/dashboard/dashboard-summary";
 import { createSessionClient } from "@/lib/supabase/server";
-import {
-  PeopleLoad,
-  Section,
-  TeamTable,
-  Tile,
-  type PersonRow,
-  type TeamRow,
-} from "@/components/dashboard/parts";
+import { PeopleLoad, Section, Tile, type PersonRow } from "@/components/dashboard/parts";
 import { AddTaskButton, TaskItem } from "@/components/tasks/task-list";
 import { DATE_LOCALE, isLocale } from "@/i18n/config";
-import { IST_TIME_ZONE, addDays, istDate, istHour, olderThanDays } from "@/lib/dates";
+import { IST_TIME_ZONE, addDays, istDate, istHour } from "@/lib/dates";
 import {
   canDecideToolAccess,
   canSwitchAccount,
@@ -43,7 +37,7 @@ import { aiConfigured } from "@/server/ai";
 import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoleGrants } from "@/server/role-grants";
-import { loadMyRoutine, loadTeamRoutine, type PersonRoutine } from "@/server/routine-queries";
+import { loadMyRoutine, loadTeamRoutine } from "@/server/routine-queries";
 import {
   loadPendingApprovals,
   loadPendingTeamRequests,
@@ -89,19 +83,18 @@ export default async function HomePage() {
     loadMyRoutine(me.id, me.teamIds),
     loadMeetings(dayStart, dayEnd),
     loadMyReminders(),
-    // Routine report for HODs (their people) and leaders (everyone), at the same time.
+    // Routine report for HODs (their own people). Leaders' company-wide routine-by-team
+    // report moved to DashboardSummarySection (owner, 2026-11-25) — it's part of the
+    // same deferred, heavier company-wide section as the rest of their dashboard.
     loadDirectory().then(({ people: all }) => {
       const active = all.filter((p) => p.active && !p.isHidden);
       const lead = effectiveLevel(me) === "LEAD";
-      const senior = me.accessLevel === "MANAGER" || isTopLevel(me);
       return loadTeamRoutine(
         lead
           ? active.filter((p) =>
               me.leadTeamIds.some((id) => p.mainTeamId === id || p.extraTeamIds.includes(id)),
             )
-          : senior
-            ? active
-            : [],
+          : [],
       );
     }),
     // Tool login requests waiting for an answer.
@@ -153,43 +146,22 @@ export default async function HomePage() {
     timeZone: IST_TIME_ZONE,
   }).format(new Date());
 
-  const teamLabels = {
-    team: d("allTeams"),
-    hod: d("hod"),
-    open: d("open"),
-    overdue: d("overdue"),
-    blocked: d("blocked"),
-    doneWeek: d("doneWeek"),
-    onTime: d("onTime"),
-    noHod: d("noHod"),
-  };
   const loadLabels = { open: d("open"), overdue: d("overdue"), doneWeek: d("doneWeek") };
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
-
-  // Routine reports: HODs see their people; the manager and owners see every team.
-  const isLeader = isSenior;
 
   // Login requests waiting for me (AI Automation team, Manager, Admins, Super Admin).
   const toolsTeamId = typeof toolsTeam.data?.value === "string" ? toolsTeam.data.value : null;
   const toolRequestsForMe = canDecideToolAccess(me, toolsTeamId)
     ? (toolRequests.data ?? []).filter((r) => r.employee_id !== me.id).length
     : 0;
-  const routineByTeam: (PersonRoutine & { label: string })[] = isLeader
-    ? visibleTeams.map((team) => {
-        const rows = routineRows.filter(
-          (r) => activePeople.find((p) => p.id === r.personId)?.mainTeamId === team.id,
-        );
-        return {
-          personId: team.id,
-          label: team.name,
-          done: rows.reduce((n, r) => n + r.done, 0),
-          total: rows.reduce((n, r) => n + r.total, 0),
-          missedYesterday: rows
-            .filter((r) => r.missedYesterday.length > 0)
-            .map((r) => nameOf(r.personId)),
-        };
-      })
-    : [];
+  // Super Admin / Manager / Admin (Founder) / HR Admin: company-wide dashboard
+  // sections, loaded separately after this page (DashboardSummarySection) instead of
+  // blocking this request — they're the heaviest queries on Home (owner, 2026-11-25).
+  const showDashboardSummary =
+    isManagementSimple ||
+    me.accessLevel === "SUPER_ADMIN" ||
+    me.accessLevel === "ADMIN" ||
+    me.accessLevel === "SYSTEM";
 
   return (
     <div className="flex flex-col gap-6">
@@ -376,60 +348,11 @@ export default async function HomePage() {
           );
         })}
 
-      {(me.accessLevel === "ADMIN" || me.accessLevel === "SYSTEM") && (
-        <>
-          <PeopleAccess people={activePeople} tasks={tasks} />
-          <Section title={d("allTeams")}>
-            <TeamTable rows={teamRows(visibleTeams, tasks, today, hodOf)} labels={teamLabels} />
-          </Section>
-        </>
-      )}
-
-      {me.accessLevel === "SUPER_ADMIN" && <OwnerKpis tasks={tasks} today={today} />}
-
-      {/*
-       * The Manager and Admin (Founder) dashboards are kept to two things, per the
-       * owner's 2026-11-24 request: team status and who's doing what. The week-over-week
-       * KPIs, "top risks" and routine-by-team table stay for the Super Admin only.
-       */}
-      {isManagementSimple && (
-        <>
-          <Section title={d("allTeams")}>
-            <TeamTable rows={teamRows(visibleTeams, tasks, today, hodOf)} labels={teamLabels} />
-          </Section>
-          <Section title={d("workload")}>
-            <PeopleLoad
-              rows={personRows(activePeople, tasks, today, teams, true)
-                .filter((r) => r.open > 0 || r.doneWeek > 0)
-                .slice(0, 15)}
-              labels={loadLabels}
-            />
-          </Section>
-        </>
-      )}
-
-      {me.accessLevel === "SUPER_ADMIN" && (
-        <>
-          <Section title={d("allTeams")}>
-            <TeamTable rows={teamRows(visibleTeams, tasks, today, hodOf)} labels={teamLabels} />
-          </Section>
-          <Section title={d("routineByTeam")}>
-            <TeamRoutine rows={routineByTeam} nameOf={nameOf} />
-          </Section>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-            <Section title={d("topRisks")}>
-              <AttentionList tasks={needsAttention(tasks, today, 10)} empty={d("nothingUrgent")} />
-            </Section>
-            <Section title={d("workload")}>
-              <PeopleLoad
-                rows={personRows(activePeople, tasks, today, teams, true)
-                  .filter((r) => r.open > 0 || r.doneWeek > 0)
-                  .slice(0, 15)}
-                labels={loadLabels}
-              />
-            </Section>
-          </div>
-        </>
+      {showDashboardSummary && (
+        <DashboardSummarySection
+          accessLevel={me.accessLevel}
+          isManagementSimple={isManagementSimple}
+        />
       )}
     </div>
   );
@@ -458,29 +381,6 @@ function personRows(
       };
     })
     .sort((a, b) => b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name));
-}
-
-function teamRows(
-  teams: Team[],
-  tasks: TaskRow[],
-  today: string,
-  hodOf: (teamId: string) => string,
-): TeamRow[] {
-  const byTeam = byKey(tasks, (x) => x.teamId);
-  return teams.map((team) => {
-    const c = countTasks(byTeam.get(team.id) ?? [], today);
-    return {
-      id: team.id,
-      slug: team.slug,
-      name: team.name,
-      hod: hodOf(team.id),
-      open: c.open,
-      overdue: c.overdue,
-      blocked: c.blocked,
-      doneWeek: c.doneThisWeek,
-      onTime: c.onTimeThisWeek,
-    };
-  });
 }
 
 async function AttentionList({ tasks, empty }: { tasks: TaskRow[]; empty: string }) {
@@ -544,90 +444,6 @@ async function MyTeamSnapshot({
             </li>
           );
         })}
-      </ul>
-    </Section>
-  );
-}
-
-async function PeopleAccess({ people, tasks }: { people: DirectoryPerson[]; tasks: TaskRow[] }) {
-  const d = await getTranslations("dash");
-  const openBy = byKey(
-    tasks.filter((x) => isOpen(x)),
-    (x) => x.ownerId,
-  );
-  const groups = [
-    { label: d("neverSignedIn"), list: people.filter((p) => !p.lastSeenAt) },
-    {
-      label: d("inactive"),
-      list: people.filter((p) => p.lastSeenAt && olderThanDays(p.lastSeenAt, 3)),
-    },
-    { label: d("noTasks"), list: people.filter((p) => !openBy.has(p.id)) },
-    { label: d("overloaded"), list: people.filter((p) => (openBy.get(p.id)?.length ?? 0) >= 10) },
-  ];
-
-  return (
-    <Section
-      title={d("peopleAccess")}
-      action={
-        <a href="/admin/people" className="text-sm font-semibold text-ink underline">
-          {d("seeAll")}
-        </a>
-      }
-    >
-      <div className="grid grid-cols-1 gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
-        {groups.map((g) => (
-          <div key={g.label} className="bg-surface px-4 py-3">
-            <p className="text-sm text-muted">{g.label}</p>
-            <p className="text-2xl font-bold tabular-nums">{g.list.length}</p>
-            <p className="mt-1 line-clamp-3 text-sm">{g.list.map((p) => p.name).join(", ")}</p>
-          </div>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-async function OwnerKpis({ tasks, today }: { tasks: TaskRow[]; today: string }) {
-  const d = await getTranslations("dash");
-  const t = await getTranslations("home");
-  const c = countTasks(tasks, today);
-  const pct = (n: number | null) => (n === null ? "—" : `${n}%`);
-  return (
-    <Section title={d("thisWeek")}>
-      <ul className="grid grid-cols-2 gap-3 p-3 lg:grid-cols-4">
-        <li>
-          <Tile
-            label={t("doneThisWeek")}
-            value={c.doneThisWeek}
-            sub={d("lastWeek", { value: c.doneLastWeek })}
-            href="/tasks?view=all&show=finished"
-            tone="green"
-          />
-        </li>
-        <li>
-          <Tile
-            label={d("onTime")}
-            value={pct(c.onTimeThisWeek)}
-            sub={d("lastWeek", { value: pct(c.onTimeLastWeek) })}
-            href="/tasks?view=all&show=finished"
-          />
-        </li>
-        <li>
-          <Tile
-            label={d("overdueNow")}
-            value={c.overdue}
-            href="/tasks?view=all&show=overdue"
-            tone={c.overdue ? "red" : undefined}
-          />
-        </li>
-        <li>
-          <Tile
-            label={d("blocked")}
-            value={c.blocked}
-            href="/tasks?view=all&show=blocked"
-            tone={c.blocked ? "haldi" : undefined}
-          />
-        </li>
       </ul>
     </Section>
   );

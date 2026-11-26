@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.37 — Home's company-wide dashboard loads a moment later (2026-11-25)
+
+- For the Super Admin, Manager, Admin (Founder) and HR Admin, Home's heaviest
+  sections — company KPIs, the all-teams table, workload, people-access and
+  routine-by-team — now load in their own request right after the page itself,
+  instead of blocking it. Nothing about what they see changed; the page itself just
+  responds faster, since its own request no longer also runs these heavier,
+  company-wide queries and the number-crunching behind them.
+
 ## Version 2.36.2 — Fix: a second outage from the same migration (2026-11-25)
 
 - Incident: migration 5700 added `employees.home_access_level` but never granted
