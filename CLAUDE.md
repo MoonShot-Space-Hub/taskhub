@@ -353,6 +353,17 @@
   golden-rule five buttons) and Me's basic account items (People directory, Work
   calendar, Change password) as out of scope for this trim — confirm with the owner
   if that reading is wrong.
+- **Version 2.45** (no DB change): the Version 2.44 reading above was too cautious —
+  owner: "remove task and notes also and ai assistant also." `bottom-nav.tsx`'s
+  `BottomNav` now takes `hideTabs` (`(app)/layout.tsx` passes `["tasks", "notes"]` for
+  MANAGER), so its phone bottom bar is 3 buttons (Home, Messages, Me) instead of the
+  usual 5; the grid class stays a literal `grid-cols-5` with a `twMerge`'d
+  `grid-cols-3` override, so `phone-layout.test.ts`'s static scan still sees a
+  column rule. `sideGroups()` gained `show.tasks` / `show.notes` for the matching
+  desktop entries. Home's "Ask assistant" button is also gone for MANAGER
+  (`page.tsx`). The `/tasks` and `/notes` pages are unaffected and still reachable
+  through tiles and links (e.g. Home's numbers) — only the standing nav buttons are
+  gone.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

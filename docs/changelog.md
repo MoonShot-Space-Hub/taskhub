@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.45 — Manager's menu: Tasks, Notes and Ask assistant gone too (2026-11-26)
+
+- Confirming Version 2.44's reading was too cautious: the owner wants Tasks and Notes
+  gone from the Manager's bottom buttons too (owner: "remove task and notes also and
+  ai assistant also"). The Manager's phone bottom bar is now just Home · Messages ·
+  Me (three buttons); the desktop side menu drops its Tasks and Notes entries the
+  same way. Nothing is actually unreachable — tapping any number on Home (open,
+  overdue, a team's row, …) still opens the matching task list exactly as before;
+  there just isn't a standing button for either anymore.
+- Home's "Ask assistant" button is gone for the Manager too.
+
 ## Version 2.44 — Manager's menu: just Home, Messages, Trainings, SOPs, Me, Guide (2026-11-26)
 
 - A follow-up to Version 2.43: the Manager's side menu and Me screen are trimmed
