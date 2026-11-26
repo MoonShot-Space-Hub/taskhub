@@ -1717,7 +1717,19 @@
     "linkInvalid": "This is not a web link. Paste a link that starts with https://",
     "linkSaved": "Link saved",
     "removeLink": "Remove",
-    "editLink": "Change {name}"
+    "editLink": "Change {name}",
+    "myNotesRoot": "My Notes",
+    "newFolder": "New folder",
+    "newFolderPlaceholder": "Folder name",
+    "folderCreated": "Folder created",
+    "renameFolder": "Rename folder",
+    "folderRenamed": "Folder renamed",
+    "moveTo": "Move",
+    "moveNoteTitle": "Move to…",
+    "moved": "Moved",
+    "topLevel": "My Notes (top level)",
+    "emptyFolder": "Nothing in this folder yet.",
+    "noFolders": "No other folders yet"
   },
   "projects": {
     "title": "Projects",

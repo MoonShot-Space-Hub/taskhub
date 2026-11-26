@@ -7,8 +7,11 @@ import {
   archiveLink,
   archiveNoteFile,
   attachNoteFile,
+  createFolder,
   createNote,
+  moveNote,
   prepareNoteUpload,
+  renameFolder,
   saveNote,
   setNoteFlags,
   shareNote,
@@ -16,12 +19,33 @@ import {
   updateLink,
 } from "@/server/notes";
 
-export async function createNoteAction(start: { title?: string; body?: string } = {}) {
+export async function createNoteAction(
+  start: { title?: string; body?: string; parentId?: string | null } = {},
+) {
   const result = await createNote(await getCurrentEmployee(), {
     title: typeof start.title === "string" ? start.title : "",
     body: typeof start.body === "string" ? start.body : "",
+    parentId: start.parentId ?? null,
   });
   if (result.ok) revalidatePath("/notes");
+  return result;
+}
+
+export async function createFolderAction(title: string, parentId: string | null = null) {
+  const result = await createFolder(await getCurrentEmployee(), title, parentId);
+  if (result.ok) revalidatePath("/notes");
+  return result;
+}
+
+export async function renameFolderAction(folderId: string, title: string) {
+  const result = await renameFolder(await getCurrentEmployee(), folderId, title);
+  if (result.ok) revalidatePath("/notes");
+  return result;
+}
+
+export async function moveNoteAction(noteId: string, parentId: string | null) {
+  const result = await moveNote(await getCurrentEmployee(), noteId, parentId);
+  if (result.ok) revalidatePath("/notes", "layout");
   return result;
 }
 

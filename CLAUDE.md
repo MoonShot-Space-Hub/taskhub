@@ -321,6 +321,15 @@
   list now always includes `me.homeAccessLevel` too, so the way back never disappears
   even if every granted level is later revoked while someone is away from home. Found
   auditing the feature at the owner's request (2026-11-26).
+- **Version 2.42** (migration 6100): Notes folders — `notes.parent_id` (self-reference,
+  `check (parent_id is distinct from id)`) + `notes.is_folder`; a folder is just a note
+  row (`src/server/notes.ts`: `createFolder`, `renameFolder`, `moveNote` with a cycle
+  guard via `ancestorsOf`). Reads split: `loadSubfolders` / `loadFolderNotes` (one
+  folder's direct children, `/notes?folder=<id>`) vs `loadMyNotes` (Home's flat
+  preview, real notes only) vs `loadNotes` (single note / "download all", also real
+  notes only). `src/components/notes/notes-list.tsx`: breadcrumbs, folder rows
+  (rename in place), "New folder", and a "Move" picker on every note. Item 7 of the
+  owner's 2026-11-26 audit.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the

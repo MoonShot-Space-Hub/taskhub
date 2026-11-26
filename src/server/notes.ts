@@ -33,20 +33,128 @@ async function myNote(db: Db, actor: CurrentEmployee, noteId: string) {
   return data;
 }
 
+/** A folder I own (not archived). Used to validate where a note or folder is going. */
+async function myFolder(db: Db, actor: CurrentEmployee, folderId: string) {
+  if (!uuid.safeParse(folderId).success) return null;
+  const { data } = await db
+    .from("notes")
+    .select("id")
+    .eq("id", folderId)
+    .eq("owner_id", actor.id)
+    .eq("is_folder", true)
+    .is("archived_at", null)
+    .maybeSingle<{ id: string }>();
+  return data;
+}
+
 export async function createNote(
   actor: CurrentEmployee,
-  start: { title?: string; body?: string } = {},
+  start: { title?: string; body?: string; parentId?: string | null } = {},
 ): Promise<NoteResult<{ id: string }>> {
-  const { data, error } = await createServiceClient(actor.id)
+  const db = createServiceClient(actor.id);
+  if (start.parentId && !(await myFolder(db, actor, start.parentId)))
+    return { ok: false, error: "notFound" };
+  const { data, error } = await db
     .from("notes")
     .insert({
       owner_id: actor.id,
       title: (start.title ?? "").trim().slice(0, 200),
       body: (start.body ?? "").slice(0, 100_000),
+      parent_id: start.parentId ?? null,
     })
     .select("id")
     .single<{ id: string }>();
   return error || !data ? { ok: false, error: "generic" } : { ok: true, id: data.id };
+}
+
+/** A folder — just a note row with no body, shown and navigated differently. */
+export async function createFolder(
+  actor: CurrentEmployee,
+  title: string,
+  parentId: string | null = null,
+): Promise<NoteResult<{ id: string }>> {
+  const clean = title.trim().slice(0, 200);
+  if (!clean) return { ok: false, error: "generic" };
+  const db = createServiceClient(actor.id);
+  if (parentId && !(await myFolder(db, actor, parentId))) return { ok: false, error: "notFound" };
+  const { data, error } = await db
+    .from("notes")
+    .insert({ owner_id: actor.id, title: clean, is_folder: true, parent_id: parentId })
+    .select("id")
+    .single<{ id: string }>();
+  return error || !data ? { ok: false, error: "generic" } : { ok: true, id: data.id };
+}
+
+export async function renameFolder(
+  actor: CurrentEmployee,
+  folderId: string,
+  title: string,
+): Promise<NoteResult> {
+  const clean = title.trim().slice(0, 200);
+  if (!clean) return { ok: false, error: "generic" };
+  const { data } = await createServiceClient(actor.id)
+    .from("notes")
+    .update({ title: clean })
+    .eq("id", folderId)
+    .eq("owner_id", actor.id)
+    .eq("is_folder", true)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
+async function parentOf(db: Db, actor: CurrentEmployee, noteId: string): Promise<string | null> {
+  const { data } = await db
+    .from("notes")
+    .select("parent_id")
+    .eq("id", noteId)
+    .eq("owner_id", actor.id)
+    .maybeSingle<{ parent_id: string | null }>();
+  return data?.parent_id ?? null;
+}
+
+/** Walks up from startId through parent_id, following only this owner's own rows. */
+async function ancestorsOf(db: Db, actor: CurrentEmployee, startId: string): Promise<string[]> {
+  const chain: string[] = [];
+  let current: string | null = startId;
+  for (let i = 0; i < 50 && current; i++) {
+    current = await parentOf(db, actor, current);
+    if (current) chain.push(current);
+  }
+  return chain;
+}
+
+/** Moves a note or folder to another folder (or to the top, with parentId null). */
+export async function moveNote(
+  actor: CurrentEmployee,
+  noteId: string,
+  parentId: string | null,
+): Promise<NoteResult> {
+  if (!uuid.safeParse(noteId).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const { data: moving } = await db
+    .from("notes")
+    .select("id, is_folder")
+    .eq("id", noteId)
+    .eq("owner_id", actor.id)
+    .maybeSingle<{ id: string; is_folder: boolean }>();
+  if (!moving) return { ok: false, error: "notFound" };
+
+  if (parentId) {
+    if (parentId === noteId) return { ok: false, error: "notAllowed" };
+    if (!(await myFolder(db, actor, parentId))) return { ok: false, error: "notFound" };
+    // Moving a folder into one of its own descendants would orphan it from the root.
+    if (moving.is_folder && (await ancestorsOf(db, actor, parentId)).includes(noteId)) {
+      return { ok: false, error: "notAllowed" };
+    }
+  }
+
+  const { data } = await db
+    .from("notes")
+    .update({ parent_id: parentId })
+    .eq("id", noteId)
+    .eq("owner_id", actor.id)
+    .select("id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
 }
 
 const noteInput = z.object({
@@ -260,6 +368,8 @@ export type NoteSummary = {
   archived: boolean;
   updatedAt: string;
   files: number;
+  isFolder: boolean;
+  parentId: string | null;
 };
 
 export type NoteFile = {
@@ -280,6 +390,7 @@ export type Note = {
   createdAt: string;
   updatedAt: string;
   files: NoteFile[];
+  parentId: string | null;
 };
 
 type NoteRow = {
@@ -290,6 +401,8 @@ type NoteRow = {
   archived_at: string | null;
   created_at: string;
   updated_at: string;
+  parent_id: string | null;
+  is_folder: boolean;
 };
 type FileRow = {
   id: string;
@@ -312,12 +425,31 @@ function toFile(f: FileRow): NoteFile {
   };
 }
 
+const NOTE_SUMMARY_COLUMNS =
+  "id, title, body, pinned, archived_at, created_at, updated_at, parent_id, is_folder";
+
+function toSummary(n: NoteRow, fileCount: number): NoteSummary {
+  return {
+    id: n.id,
+    title: n.title,
+    snippet: n.body.slice(0, 200),
+    pinned: n.pinned,
+    archived: Boolean(n.archived_at),
+    updatedAt: n.updated_at,
+    files: fileCount,
+    isFolder: n.is_folder,
+    parentId: n.parent_id,
+  };
+}
+
+/** Home's quick preview: real notes only (never a folder) from anywhere in the tree. */
 export async function loadMyNotes(): Promise<NoteSummary[]> {
   const supabase = await createSessionClient();
   const [{ data: notes }, { data: files }] = await Promise.all([
     supabase
       .from("notes")
-      .select("id, title, body, pinned, archived_at, created_at, updated_at")
+      .select(NOTE_SUMMARY_COLUMNS)
+      .eq("is_folder", false)
       .order("updated_at", { ascending: false })
       .limit(1000),
     supabase.from("note_files").select("note_id").is("archived_at", null).limit(5000),
@@ -325,15 +457,94 @@ export async function loadMyNotes(): Promise<NoteSummary[]> {
   const counts = new Map<string, number>();
   for (const f of files ?? [])
     counts.set(f.note_id as string, (counts.get(f.note_id as string) ?? 0) + 1);
+  return ((notes ?? []) as NoteRow[]).map((n) => toSummary(n, counts.get(n.id) ?? 0));
+}
+
+/** This folder's direct subfolders (not archived), for navigation rows. */
+export async function loadSubfolders(folderId: string | null): Promise<NoteSummary[]> {
+  if (folderId && !uuid.safeParse(folderId).success) return [];
+  const supabase = await createSessionClient();
+  let query = supabase
+    .from("notes")
+    .select(NOTE_SUMMARY_COLUMNS)
+    .eq("is_folder", true)
+    .is("archived_at", null)
+    .order("title")
+    .limit(1000);
+  query = folderId ? query.eq("parent_id", folderId) : query.is("parent_id", null);
+  const { data } = await query;
+  return ((data ?? []) as NoteRow[]).map((n) => toSummary(n, 0));
+}
+
+/** This folder's direct notes, in full (text + files) — same shape loadNotes() returns. */
+export async function loadFolderNotes(folderId: string | null): Promise<Note[]> {
+  if (folderId && !uuid.safeParse(folderId).success) return [];
+  const supabase = await createSessionClient();
+  let notesQuery = supabase
+    .from("notes")
+    .select(NOTE_SUMMARY_COLUMNS)
+    .eq("is_folder", false)
+    .is("archived_at", null)
+    .order("pinned", { ascending: false })
+    .order("updated_at", { ascending: false });
+  notesQuery = folderId ? notesQuery.eq("parent_id", folderId) : notesQuery.is("parent_id", null);
+  const { data: notes } = await notesQuery;
+  const ids = (notes ?? []).map((n) => (n as NoteRow).id);
+  const { data: files } =
+    ids.length > 0
+      ? await supabase
+          .from("note_files")
+          .select("id, note_id, name, mime, size, duration_seconds, created_at")
+          .is("archived_at", null)
+          .in("note_id", ids)
+          .order("created_at")
+      : { data: [] };
   return ((notes ?? []) as NoteRow[]).map((n) => ({
     id: n.id,
     title: n.title,
-    snippet: n.body.slice(0, 200),
+    body: n.body,
     pinned: n.pinned,
     archived: Boolean(n.archived_at),
+    createdAt: n.created_at,
     updatedAt: n.updated_at,
-    files: counts.get(n.id) ?? 0,
+    parentId: n.parent_id,
+    files: ((files ?? []) as FileRow[]).filter((f) => f.note_id === n.id).map(toFile),
   }));
+}
+
+/** The folder a note/folder lives in, and its own folder (for "Move to…" and breadcrumbs). */
+export async function loadMyFolders(): Promise<
+  { id: string; title: string; parentId: string | null }[]
+> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("notes")
+    .select("id, title, parent_id")
+    .eq("is_folder", true)
+    .is("archived_at", null)
+    .order("title")
+    .limit(1000);
+  return (data ?? []).map((f) => ({
+    id: f.id as string,
+    title: f.title as string,
+    parentId: f.parent_id as string | null,
+  }));
+}
+
+/** Breadcrumb trail from the top down to this folder (empty = already at the top). */
+export async function loadFolderPath(
+  folderId: string | null,
+): Promise<{ id: string; title: string }[]> {
+  if (!folderId || !uuid.safeParse(folderId).success) return [];
+  const folders = await loadMyFolders();
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  const path: { id: string; title: string }[] = [];
+  let current = byId.get(folderId);
+  for (let i = 0; current && i < 50; i++) {
+    path.unshift({ id: current.id, title: current.title });
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+  }
+  return path;
 }
 
 /** Full notes with their files (one, or all of mine for "Download all"). */
@@ -342,7 +553,8 @@ export async function loadNotes(noteId?: string): Promise<Note[]> {
   const supabase = await createSessionClient();
   let notesQuery = supabase
     .from("notes")
-    .select("id, title, body, pinned, archived_at, created_at, updated_at")
+    .select(NOTE_SUMMARY_COLUMNS)
+    .eq("is_folder", false) // a folder is never opened as a note
     .order("pinned", { ascending: false })
     .order("updated_at", { ascending: false });
   let filesQuery = supabase
@@ -365,6 +577,7 @@ export async function loadNotes(noteId?: string): Promise<Note[]> {
     archived: Boolean(n.archived_at),
     createdAt: n.created_at,
     updatedAt: n.updated_at,
+    parentId: n.parent_id,
     files: ((files ?? []) as FileRow[]).filter((f) => f.note_id === n.id).map(toFile),
   }));
 }

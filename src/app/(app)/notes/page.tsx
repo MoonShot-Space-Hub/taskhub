@@ -4,17 +4,31 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { NotesList } from "@/components/notes/notes-list";
 import { getCurrentEmployee } from "@/lib/session";
-import { loadMyLinks, loadMyNotes, loadNotes } from "@/server/notes";
+import {
+  loadFolderNotes,
+  loadFolderPath,
+  loadMyFolders,
+  loadMyLinks,
+  loadMyNotes,
+  loadSubfolders,
+} from "@/server/notes";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("notes"))("title") };
 }
 
-/** My Notes: a private notebook — only I can see it. Write, record, keep links, all here. */
+/**
+ * My Notes: a private notebook — only I can see it. Write, record, keep links, and
+ * organise into folders, like a computer desktop (owner, 2026-11-26 audit, item 7).
+ */
 export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
-  const [{ record }, notes, all, links, me] = await Promise.all([
-    searchParams,
-    loadNotes(),
+  const { record, folder } = await searchParams;
+  const folderId = typeof folder === "string" ? folder : null;
+  const [subfolders, notes, path, allFolders, all, links, me] = await Promise.all([
+    loadSubfolders(folderId),
+    loadFolderNotes(folderId),
+    loadFolderPath(folderId),
+    loadMyFolders(),
     loadMyNotes(),
     loadMyLinks(),
     getCurrentEmployee(),
@@ -31,7 +45,11 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
         <ChevronRight className="size-5 text-muted" aria-hidden />
       </Link>
       <NotesList
+        folderId={folderId}
+        path={path}
+        subfolders={subfolders}
         notes={notes}
+        allFolders={allFolders}
         archived={all.filter((n) => n.archived)}
         links={links}
         autoRecord={record === "1"}

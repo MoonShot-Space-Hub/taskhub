@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.42 — Notes: folders, like a computer desktop (2026-11-26, migration 6100)
+
+- My Notes can now hold folders — tap "New folder" to make one, tap a folder to open
+  it, and whatever you write or attach while inside lands in that folder. Folders can
+  go inside folders, same as on a computer desktop (owner, 2026-11-26 audit, item 7).
+- Each note has a "Move" button to send it to a different folder, or back to the top
+  level. Breadcrumbs at the top show where you are and get you back out.
+- Nothing about an existing note changed — everything you had before this is still at
+  the top level, exactly where it was.
+
 ## Version 2.40 — Fix: Switch role had no way back (2026-11-26)
 
 - Bug (found auditing the Switch role feature, owner, 2026-11-26): once someone used

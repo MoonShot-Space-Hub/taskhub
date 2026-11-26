@@ -135,6 +135,7 @@ export async function searchEverything(
         ? supabase
             .from("notes")
             .select("id, title")
+            .eq("is_folder", false) // a folder isn't a note to open this way
             .is("archived_at", null)
             .ilike("title", like)
             .order("updated_at", { ascending: false })
