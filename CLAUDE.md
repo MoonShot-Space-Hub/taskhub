@@ -291,6 +291,14 @@
   diagnosing Cloudflare's free-plan CPU-time limit (Home's company-wide queries and
   number-crunching were tripping it for these roles); a real improvement for every
   host, not just Cloudflare.
+- **Version 2.38** (migration 5900): the app also runs on Cloudflare Workers (free
+  plan, OpenNext adapter) at `https://connect.mymoonshot.in`, alongside Vercel (kept
+  live as a backup). `src/proxy.ts` (Node.js middleware) isn't supported by the
+  adapter yet, so the Cloudflare build (`npm run build:cloudflare` on
+  `spike-cloudflare-opennext`) builds without it — every protected page's own
+  `getCurrentEmployee()` redirect already covers sign-in, so nothing is actually
+  unprotected. `call_app_tick()` (the 5-minute scheduled tick) now posts to
+  `https://connect.mymoonshot.in/api/cron/tick` instead of the Vercel URL.
 - **Paged reads:** Supabase returns at most 1,000 rows per request — use `fetchAll`
   (`src/lib/supabase/fetch-all.ts`) for lists that can grow. Chats load 100 messages a page.
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
@@ -311,7 +319,8 @@
   with JSON bodies (`src/lib/system-event.ts`); "All HODs" = `conversations.system_key = 'hods'`.
 - **Then:** department trackers — the owner is collecting each team's choices with a form
   (artifact "TaskHub Tracker Choices"); build them once answers are in. Then Phase 4 (files) etc.
-- Live: https://taskhub-six-eta.vercel.app · 43 people imported · HODs set (team_leads) ·
+- Live: https://taskhub-six-eta.vercel.app (Vercel) and https://connect.mymoonshot.in
+  (Cloudflare, Version 2.38) · 43 people imported · HODs set (team_leads) ·
   FOUNDER is shown as "Admin" (Vishal, Meghana); Super Admin = Harsh.
 - No `taskhub-dev` project exists; DB checks are done as rolled-back trials on production via
   `npx supabase db query --linked -f <file>` (DO block ending in RAISE EXCEPTION).

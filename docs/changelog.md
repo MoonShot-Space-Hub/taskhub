@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.38 — MV Connect also lives on Cloudflare, at connect.mymoonshot.in (2026-11-26)
+
+- The app now also runs on Cloudflare Workers (free plan) at
+  `https://connect.mymoonshot.in`, alongside the existing Vercel site
+  (`taskhub-six-eta.vercel.app`, kept live as a backup). Same code, same database —
+  just a second place it runs.
+- The 5-minute scheduled tick (reminders, escalations, morning list, etc.) now calls
+  `https://connect.mymoonshot.in/api/cron/tick` instead of the Vercel URL.
+
 ## Version 2.37 — Home's company-wide dashboard loads a moment later (2026-11-25)
 
 - For the Super Admin, Manager, Admin (Founder) and HR Admin, Home's heaviest
