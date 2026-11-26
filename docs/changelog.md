@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.51 — Tasks: status as one dropdown, no label filter (2026-11-26)
+
+- Open / Overdue / Blocked / Finished is now one dropdown instead of four separate
+  buttons — one less row of chips on the Tasks page (owner, 2026-11-26).
+- The label filter row ("Any label" and each label as its own chip) is gone from
+  Tasks for everyone. Labels themselves are unaffected — still shown and assignable
+  on each task — this only removes the filter-by-label row on the list.
+
 ## Version 2.50 — Tasks tidied up, anyone adds an SOP, Assistant fixed (2026-11-26, migration 6200)
 
 - Tasks: "I gave" is now called "Given" (clearer, matches "For me" / "My team" / "All").
