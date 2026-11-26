@@ -500,7 +500,7 @@
     "add": "Add task",
     "views": {
       "mine": "For me",
-      "given": "I gave",
+      "given": "Given",
       "team": "My team",
       "all": "All"
     },
@@ -2339,7 +2339,7 @@
         "title": "Find your tasks",
         "what": "The Tasks screen shows every task you are allowed to see.",
         "steps": [
-          "At the top pick For me (work you must do), I gave (work you gave to others, to see if it is done), My team or All (you see the choices your access allows).",
+          "At the top pick For me (work you must do), Given (work you gave to others, to see if it is done), My team or All (you see the choices your access allows).",
           "Tap Open, Overdue, Blocked or Finished to filter.",
           "Tasks are grouped: Overdue, Due today, Blocked / on hold, Next 7 days, Later, Finished.",
           "Change how they show: List, Board (drag a card to another column to change its status), Table or Calendar.",

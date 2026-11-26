@@ -10,7 +10,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * A person's own one-tap filters ("Content · High · this week"). "Save this view"
- * keeps the filters that are on now; × removes one (kept in the database).
+ * keeps the filters that are on now; × removes one (kept in the database). Renders
+ * its own chips only (no wrapping row) — the caller shares one row with the label
+ * chips above it, so the filter area has one fewer stacked row (owner, 2026-11-26:
+ * the filter area "looking too messy").
  */
 export function SavedViews({
   views,
@@ -41,7 +44,7 @@ export function SavedViews({
   };
 
   return (
-    <div className="-mx-4 mb-3 no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+    <>
       {views.map((v) => {
         const active = v.query === currentQuery;
         return (
@@ -81,6 +84,6 @@ export function SavedViews({
         <BookmarkPlus className="size-4" aria-hidden />
         {t("saveView")}
       </button>
-    </div>
+    </>
   );
 }

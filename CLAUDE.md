@@ -413,6 +413,20 @@
   emloyes and hod... form manger: remove approvals and ms malkansview, and ask
   anotjer team remove sop and let them create to sop same goes for the traning...
   for hr admin team same as employe."
+- **Version 2.50** (migration 6200): Tasks' "I gave" renamed to "Given"
+  (`taskList.views.given`, guide text updated too); the label chips and `SavedViews`
+  now share one row (`SavedViews` renders its chips with no wrapping `<div>` — the
+  caller in `tasks/page.tsx` supplies the single shared row). SOPs: `canEditSop()`
+  (`src/lib/sops.ts`) now also allows any team member (`actor.teamIds`), not only its
+  HOD (`leadTeamIds`); `can_edit_sop_for()` mirrors this in the database (used by the
+  "Read SOPs" floor-bypass; there's no SOP write RLS policy — writes go through the
+  service-role server actions, gated by this same TypeScript function). Fixed a real
+  bug: `showAssistant` in `(app)/layout.tsx` and `me/page.tsx` didn't check
+  `aiConfigured()`, so "Assistant" showed in the menu with no working AI API behind
+  it — Home's own "Ask assistant" button already checked this. Owner, 2026-11-26:
+  "its looking to messy and change the wording to dont keep it like i gave... let
+  sop add anything everyone one can add sop and drop ask assitant from everywhere
+  there is no ai api so fix this."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

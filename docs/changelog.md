@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.50 — Tasks tidied up, anyone adds an SOP, Assistant fixed (2026-11-26, migration 6200)
+
+- Tasks: "I gave" is now called "Given" (clearer, matches "For me" / "My team" / "All").
+  Labels and "Save this view" now share one row instead of two, so the filter area
+  isn't stacked so deep (owner: "its looking to messy").
+- SOPs: anyone on a team — not just its HOD — can now add and edit that team's SOPs.
+  Company-wide SOPs stay HR Admin / Admin / Super Admin only (owner: "let sop add
+  anything everyone one can add sop").
+- Fixed a real bug: "Assistant" was showing in the side menu and Me screen even
+  though no AI API key is set up, leading to a dead end. It now only shows when the
+  AI really is configured, same as Home's "Ask assistant" button already did (owner:
+  "drop ask assitant from everywhere there is no ai api so fix this").
+
 ## Version 2.49 — Another simplification round: Home, Notes, Manager (2026-11-26)
 
 - Home drops the personal Routine card, and Projects shows only the 3 newest instead

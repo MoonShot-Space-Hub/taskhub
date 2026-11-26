@@ -194,28 +194,31 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         </div>
       )}
 
-      {labels.length > 0 && (
-        <div className="-mx-4 mb-3 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
-          <Link href={href({ label: "" })} className={chip(!label)}>
-            {t("anyLabel")}
-          </Link>
-          {labels.map((l) => (
-            <Link
-              key={l.id}
-              href={href({ label: l.id })}
-              aria-current={label?.id === l.id ? "true" : undefined}
-              className={cn(
-                "inline-flex min-h-11 shrink-0 items-center rounded-full border px-2",
-                label?.id === l.id ? "border-ink bg-ink/10" : "border-transparent",
-              )}
-            >
-              <LabelChip label={l} className="text-sm" />
+      {/* Labels and saved views share one row — fewer stacked rows of chips
+          (owner, 2026-11-26: the filter area "looking too messy"). */}
+      <div className="-mx-4 mb-3 no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+        {labels.length > 0 && (
+          <>
+            <Link href={href({ label: "" })} className={chip(!label)}>
+              {t("anyLabel")}
             </Link>
-          ))}
-        </div>
-      )}
-
-      <SavedViews views={savedViews} currentQuery={cleanViewQuery(queryWith({}))} />
+            {labels.map((l) => (
+              <Link
+                key={l.id}
+                href={href({ label: l.id })}
+                aria-current={label?.id === l.id ? "true" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-2",
+                  label?.id === l.id ? "border-ink bg-ink/10" : "border-transparent",
+                )}
+              >
+                <LabelChip label={l} className="text-sm" />
+              </Link>
+            ))}
+          </>
+        )}
+        <SavedViews views={savedViews} currentQuery={cleanViewQuery(queryWith({}))} />
+      </div>
 
       {givenCounts && (
         <section aria-label={t("given.summary")} className="mb-4">
