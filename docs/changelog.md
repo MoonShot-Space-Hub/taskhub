@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.53 — SOPs and Trainings are back for the Manager (2026-11-26)
+
+- A correction to Version 2.49: the Manager's menu keeps SOPs and Trainings after
+  all. Side menu: Home, Messages, SOPs, Trainings, Me, Guide. The phone-only "SOPs"
+  quick-link card on Home is back too (owner: "let sop and traning session be there
+  for manager level people").
+
 ## Version 2.52 — Assistant is really gone everywhere now (2026-11-26)
 
 - Version 2.50 hid "Assistant" behind a check for a real AI API key — not enough

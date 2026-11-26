@@ -259,23 +259,22 @@ export default async function HomePage() {
         </ul>
       )}
 
-      {/* The Manager no longer uses SOPs directly — its HODs keep creating and
-          following them (owner, 2026-11-26 follow-up). */}
-      {!isManager && (
-        <Link
-          href="/sops"
-          className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken lg:hidden"
-        >
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
-            <BookOpen className="size-6" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-bold">{d("sopsTitle")}</span>
-            <span className="block text-sm text-muted">{d("sopsHint")}</span>
-          </span>
-          <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
-        </Link>
-      )}
+      {/* SOPs is back for the Manager too (owner, 2026-11-26: "let sop and traning
+          session be there for manager level people" — a correction to an earlier
+          follow-up that had dropped it). */}
+      <Link
+        href="/sops"
+        className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken lg:hidden"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
+          <BookOpen className="size-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{d("sopsTitle")}</span>
+          <span className="block text-sm text-muted">{d("sopsHint")}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+      </Link>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
         {/* No personal Routine, Today (meetings/reminders) or My Notes card for the

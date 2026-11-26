@@ -443,6 +443,11 @@
   `assistant/layout.tsx` calls `notFound()` unconditionally so visiting `/assistant`
   directly shows nothing either. All reversible later — flip the three flags back
   and remove the layout guard once there's a real AI API.
+- **Version 2.53** (no DB change): a correction to Version 2.49 — the Manager's flat
+  menu (`sideGroups()`'s `flat` branch in `bottom-nav.tsx`) keeps SOPs and Trainings
+  after all: Home, Messages, SOPs, Trainings, Me, Guide. The phone-only "SOPs"
+  quick-link card on Home (`page.tsx`) is unconditional again too. Owner, 2026-11-26:
+  "let sop and traning session be there for manager level people."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

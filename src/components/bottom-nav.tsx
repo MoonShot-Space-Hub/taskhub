@@ -151,16 +151,17 @@ function sideGroups(
   flat = false,
 ) {
   if (flat) {
-    // SOPs and Trainings dropped too (owner, 2026-11-26 follow-up: "remove sop and
-    // let them create to sop same goes for the traning" — HODs keep creating SOPs,
-    // and Trainings stays the AI Automation team's own to manage; the Manager just
-    // doesn't need a standing menu entry for either).
+    // SOPs and Trainings are back (owner, 2026-11-26: "let sop and traning session
+    // be there for manager level people" — a correction to an earlier follow-up
+    // that had dropped them).
     return [
       {
         key: "",
         items: [
           { href: "/", key: "home", Icon: House },
           { href: "/messages", key: "messages", Icon: MessageCircle },
+          { href: "/sops", key: "sops", Icon: BookOpen },
+          { href: "/trainings", key: "trainings", Icon: GraduationCap },
           { href: "/me", key: "me", Icon: UserRound },
           { href: "/guide", key: "guide", Icon: HelpCircle },
         ],
