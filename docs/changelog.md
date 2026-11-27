@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.67 — different columns on the Manager's All teams table (2026-11-27)
+
+- The Manager's "All teams" table on Home now shows To do, In progress, Done
+  till now and Overdue — "Done till now" is every task that team has ever
+  finished, not just this week. Everyone else still sees the usual
+  Open/Overdue/Blocked/Done this week/On time columns.
+
 ## Version 2.66 — Overdue is back for the Manager (2026-11-27)
 
 - Reverted the previous change that hid "Overdue" from the Manager's Tasks

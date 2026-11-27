@@ -1,11 +1,28 @@
 import "server-only";
 import type { PersonRow, TeamRow } from "@/components/dashboard/parts";
 import { olderThanDays, istDate } from "@/lib/dates";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { createSessionClient } from "@/lib/supabase/server";
 import type { CurrentEmployee } from "@/lib/session";
 import { byKey, countTasks, isOpen, topRisksOf, type TaskRow } from "@/lib/tasks/model";
 import { loadDirectory, type DirectoryPerson, type Team } from "./directory";
 import { loadTeamRoutine, type PersonRoutine } from "./routine-queries";
 import { loadVisibleTasks } from "./task-queries";
+
+/**
+ * Every task ever marked done, counted per team (not just the recent window
+ * `loadVisibleTasks()` keeps) — for the Manager's "Done till now" column
+ * (owner, 2026-11-27). Reads only the team_id column, so a long history stays cheap.
+ */
+async function doneTotalsByTeam(): Promise<Map<string, number>> {
+  const supabase = await createSessionClient();
+  const rows = await fetchAll<{ team_id: string }>((from, to) =>
+    supabase.from("tasks").select("team_id").eq("status", "done").order("id").range(from, to),
+  );
+  const totals = new Map<string, number>();
+  for (const r of rows) totals.set(r.team_id, (totals.get(r.team_id) ?? 0) + 1);
+  return totals;
+}
 
 /**
  * Home's heaviest sections (Super Admin / Manager / Admin "company-wide" dashboard):
@@ -66,10 +83,12 @@ function teamRows(
   tasks: TaskRow[],
   today: string,
   hodOf: (teamId: string) => string,
+  doneTotals?: Map<string, number>,
 ): TeamRow[] {
   const byTeam = byKey(tasks, (x) => x.teamId);
   return teams.map((team) => {
-    const c = countTasks(byTeam.get(team.id) ?? [], today);
+    const teamTasks = byTeam.get(team.id) ?? [];
+    const c = countTasks(teamTasks, today);
     return {
       id: team.id,
       slug: team.slug,
@@ -80,19 +99,29 @@ function teamRows(
       blocked: c.blocked,
       doneWeek: c.doneThisWeek,
       onTime: c.onTimeThisWeek,
+      ...(doneTotals && {
+        todo: teamTasks.filter((t) => t.status === "not_started").length,
+        inProgress: teamTasks.filter((t) => t.status === "in_progress").length,
+        doneTotal: doneTotals.get(team.id) ?? 0,
+      }),
     };
   });
 }
 
 /** null = this person has none of these sections (not Admin/HR Admin/Manager/Admin(Founder)/Super Admin). */
 export async function loadDashboardSummary(me: CurrentEmployee): Promise<DashboardSummary | null> {
-  const isManagementSimple = me.accessLevel === "MANAGER" || me.accessLevel === "FOUNDER";
+  const isManager = me.accessLevel === "MANAGER";
+  const isManagementSimple = isManager || me.accessLevel === "FOUNDER";
   const isSuperAdmin = me.accessLevel === "SUPER_ADMIN";
   const isAdminOrSystem = me.accessLevel === "ADMIN" || me.accessLevel === "SYSTEM";
   if (!isManagementSimple && !isSuperAdmin && !isAdminOrSystem) return null;
 
   const today = istDate();
-  const [tasks, { teams, people }] = await Promise.all([loadVisibleTasks(), loadDirectory()]);
+  const [tasks, { teams, people }, doneTotals] = await Promise.all([
+    loadVisibleTasks(),
+    loadDirectory(),
+    isManager ? doneTotalsByTeam() : Promise.resolve(undefined),
+  ]);
   const visibleTeams = teams.filter((x) => !x.isHidden);
   const activePeople = people.filter((p) => p.active && !p.isHidden);
   const hodOf = (teamId: string) =>
@@ -108,6 +137,7 @@ export async function loadDashboardSummary(me: CurrentEmployee): Promise<Dashboa
     tasks,
     today,
     hodOf,
+    doneTotals,
   );
 
   const workload =

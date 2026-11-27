@@ -79,6 +79,9 @@ export function DashboardSummarySection({
     doneWeek: d("doneWeek"),
     onTime: d("onTime"),
     noHod: d("noHod"),
+    todo: d("todo"),
+    inProgress: d("inProgress"),
+    doneTotal: d("doneTotal"),
   };
   const loadLabels = { open: d("open"), overdue: d("overdue"), doneWeek: d("doneWeek") };
 
@@ -118,7 +121,11 @@ export function DashboardSummarySection({
 
       {(isAdminOrSystem || isManagementSimple || isSuperAdmin) && summary.allTeams && (
         <Section title={d("allTeams")}>
-          <TeamTable rows={summary.allTeams} labels={teamLabels} />
+          <TeamTable
+            rows={summary.allTeams}
+            labels={teamLabels}
+            variant={isManager ? "manager" : "full"}
+          />
         </Section>
       )}
 
