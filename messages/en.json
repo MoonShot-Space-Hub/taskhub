@@ -547,6 +547,7 @@
     "doneOn": "Done {date}",
     "from": "from {name}",
     "high": "High",
+    "record": "Record",
     "readOnly": "You can see your team's tasks and comment on them.",
     "repeats": "Repeats",
     "lateSince": "Late · was due {date}",
@@ -614,6 +615,11 @@
     "kinds": {
       "general": "General work",
       "project": "Project work"
+    },
+    "entryKind": "Task or record?",
+    "entryKinds": {
+      "task": "Task",
+      "record": "Record"
     },
     "project": "Project",
     "pickProject": "Please choose a project.",

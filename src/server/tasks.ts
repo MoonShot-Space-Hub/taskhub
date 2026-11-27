@@ -22,7 +22,7 @@ import {
 } from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
-import { PRIORITIES, type Priority, type TaskStatus } from "@/lib/tasks/model";
+import { PRIORITIES, TASK_KINDS, type Priority, type TaskStatus } from "@/lib/tasks/model";
 import { REPEATS, nextDueDate, type Repeat } from "@/lib/tasks/repeat";
 import { taskLink } from "@/lib/notifications";
 import { STATUS_WORDS, runAutomations } from "./automations";
@@ -212,6 +212,7 @@ export const assignToTeamInput = z.object({
   title: z.string().trim().min(1, "titleRequired").max(300),
   teamId: z.uuid("teamRequired"),
   dueDate: isoDate,
+  kind: z.enum(TASK_KINDS).default("task"),
 });
 
 /**
@@ -221,6 +222,8 @@ export const assignToTeamInput = z.object({
  * whole team gets the alert ("select the team, and according to that HOD and to
  * that team members the task will be assigned automatically... everyone goes the
  * message"). Manager-only; everyone else keeps the usual What/Who/By-when form.
+ * `kind` (owner, 2026-11-27, "2 option type or record like that"): Task or Record,
+ * a tag only — does not change anything else here.
  */
 export async function assignTaskToTeam(
   actor: CurrentEmployee,
@@ -262,6 +265,7 @@ export async function assignTaskToTeam(
       due_date: input.dueDate,
       priority: "medium",
       source: "app",
+      kind: input.kind,
     })
     .select("id, code")
     .single<{ id: string; code: string }>();

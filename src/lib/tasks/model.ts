@@ -18,6 +18,12 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 export const PRIORITIES = ["low", "medium", "high"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 
+// Task vs Record (owner, 2026-11-27): a tag on the Manager's team-assign form —
+// "task" needs doing, "record" is just being shared/kept. Every other way of
+// making a task defaults to "task" and never shows this choice.
+export const TASK_KINDS = ["task", "record"] as const;
+export type TaskKind = (typeof TASK_KINDS)[number];
+
 export const OPEN_STATUSES: TaskStatus[] = ["not_started", "in_progress", "blocked", "on_hold"];
 
 export type TaskRow = {
@@ -44,6 +50,7 @@ export type TaskRow = {
   needsName?: boolean;
   /** Labels on the task (only filled where a screen shows them). */
   labelIds?: string[];
+  kind: TaskKind;
 };
 
 export type Label = { id: string; name: string; color: string };

@@ -549,11 +549,21 @@
   removed; the buttons themselves are unchanged. Owner, 2026-11-27, from a
   screenshot still showing them: "remove the shortcut which are mention from
   every where."
+- **Version 2.60** (branch `v2.27-task-kind`, migration 6300): the Manager's
+  team-assign form (Version 2.55) gets a two-way tag, `tasks.kind` (new enum
+  `public.task_kind`, `'task'` or `'record'`, default `'task'` — no grant
+  needed, `tasks` already has the blanket `grant select on all tables in
+schema public to authenticated` and isn't a restricted-column table). A
+  small Task/Record toggle sits above "What" in `new-task-sheet.tsx`'s
+  `managerSimple` branch (same two-button pattern as the existing
+  General/Project-work toggle); `assignTaskToTeam()` (`src/server/tasks.ts`)
+  saves it as-is. Shown as a small tag on the task card (`TaskItem` in
+  `task-list.tsx`) only when it's `'record'` — a plain task stays
+  unlabelled. Every other way of making a task keeps defaulting to `'task'`
+  unchanged. Owner, 2026-11-27: "2 option type or record like that."
 - **Version 2.61** (branch `v2.27-manager-tasks-and-titles`, migration 6400): two
   small follow-ups, same owner message that led to Version 2.60's Task/Record
-  tag (PR #134, a sibling branch not yet merged as this is written — version
-  numbers may show a small gap until both land). (1) Tasks
-  (`(app)/tasks/page.tsx`): the
+  tag. (1) Tasks (`(app)/tasks/page.tsx`): the
   Manager no longer sees the view (For me/Given/My team/All) or status
   (Open/Overdue/Blocked/Finished) dropdown boxes — neither makes sense for an
   account that owns no tasks itself — and its default view is now "All" instead

@@ -32,6 +32,7 @@ function task(over: Partial<TaskRow>): TaskRow {
     stepsTotal: 0,
     stepsDone: 0,
     repeat: "none",
+    kind: "task",
     ...over,
   };
 }

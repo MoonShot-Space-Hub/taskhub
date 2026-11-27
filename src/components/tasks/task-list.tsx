@@ -64,6 +64,9 @@ export function TaskItem({ task, showOwner = true }: { task: TaskRow; showOwner?
           {task.priority === "high" && (
             <span className="rounded-md bg-red/10 px-1.5 py-0.5 text-red">{t("high")}</span>
           )}
+          {task.kind === "record" && (
+            <span className="rounded-md bg-ink/10 px-1.5 py-0.5 text-ink">{t("record")}</span>
+          )}
           {task.needsName && (
             <span className="rounded-md bg-haldi/10 px-1.5 py-0.5 text-haldi">{t("addName")}</span>
           )}

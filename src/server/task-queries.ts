@@ -3,7 +3,7 @@ import { cache } from "react";
 import { addDays, istDate } from "@/lib/dates";
 import { createSessionClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import type { Label, Priority, TaskRow, TaskStatus } from "@/lib/tasks/model";
+import type { Label, Priority, TaskKind, TaskRow, TaskStatus } from "@/lib/tasks/model";
 import { isAutoTitle, shownTaskTitle } from "@/lib/tasks/project-title";
 import type { Repeat } from "@/lib/tasks/repeat";
 
@@ -12,7 +12,7 @@ import type { Repeat } from "@/lib/tasks/repeat";
 // The project (and main task) come along so old automatic names can show the project
 // instead (shownTaskTitle). Row Level Security may hide them: then the name stays.
 export const TASK_COLUMNS =
-  "id, code, title, owner_id, created_by, team_id, due_date, priority, status, progress, blocker, done_at, created_at, last_update_at, steps_total, steps_done, repeat, start_date, project_task:project_tasks(title, project:projects(name))";
+  "id, code, title, owner_id, created_by, team_id, due_date, priority, status, progress, blocker, done_at, created_at, last_update_at, steps_total, steps_done, repeat, start_date, kind, project_task:project_tasks(title, project:projects(name))";
 
 type DbTask = {
   id: string;
@@ -33,6 +33,7 @@ type DbTask = {
   steps_done: number;
   repeat: Repeat;
   start_date: string | null;
+  kind: TaskKind;
   project_task?: { title: string; project: { name: string } | null } | null;
 };
 
@@ -62,6 +63,7 @@ export function toTaskRow(r: DbTask): TaskRow {
     stepsDone: r.steps_done,
     repeat: r.repeat,
     startDate: r.start_date,
+    kind: r.kind,
   };
 }
 

@@ -71,6 +71,7 @@ export async function assignTaskToTeamAction(input: {
   title: string;
   teamId: string;
   dueDate: string;
+  kind?: "task" | "record";
 }) {
   return done(await assignTaskToTeam(await getCurrentEmployee(), input));
 }
