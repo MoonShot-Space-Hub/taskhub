@@ -9,10 +9,11 @@ import { cn } from "@/lib/utils";
 /**
  * Tasks tab: List | Board | Table | Calendar | History | Projects. `query` keeps the task filters when switching List / Board / Table.
  *
- * The Employee and HOD (LEAD) get just the three simplest views — List, Board,
- * Calendar — never Table, History or Projects (owner, 2026-11-26: "from hod section
- * reduce this only keep 3 which are best... same goes for employee"). Management and
- * above keep all six.
+ * The Employee, HOD (LEAD) and Manager get just the three simplest views — List,
+ * Board, Calendar — never Table, History or Projects (owner, 2026-11-26: "from hod
+ * section reduce this only keep 3 which are best... same goes for employee"; owner,
+ * 2026-11-27, same reduction for the Manager: "reduce the i[cons] same as employe[e]").
+ * HR Admin, Admin (Founder) and Super Admin keep all six.
  */
 export async function ListCalendarSwitch({
   current,
@@ -23,7 +24,7 @@ export async function ListCalendarSwitch({
 }) {
   const t = await getTranslations("planner");
   const me = await getCurrentEmployee();
-  const simple = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
+  const simple = ["MEMBER", "LEAD"].includes(effectiveLevel(me)) || me.accessLevel === "MANAGER";
   // Version 1.4: everyone has Projects (their own teams' projects).
   const showProjects = !simple && canSeeProjects(me);
 
