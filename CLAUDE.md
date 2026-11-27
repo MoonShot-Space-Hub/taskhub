@@ -683,6 +683,44 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   "let the manger level people a[ft]er clicking that specific column row...
   so man[a]ger can see what is there in to do or what is there in due[,] like
   that small pop."
+- **Version 2.70** (branch `v2.70-liquid-glass-preview`, no DB change): a preview of an
+  Apple-"Liquid Glass"-style look, on three surfaces only so far — a new `glass` utility
+  (`src/app/globals.css`, next to `no-scrollbar`) replaces `bg-surface` with a translucent,
+  blurred fill plus a faint top sheen, on the Sheet pop-up (`src/components/ui/sheet.tsx`),
+  the side and bottom nav (`src/components/bottom-nav.tsx`), and a task card
+  (`TaskItem`, `src/components/tasks/task-list.tsx`) — it never touches border colour, so a
+  task's status-colour left edge is unaffected. New tokens
+  `--glass-bg`/`--glass-sheen`/`--glass-glow` are set for light and both dark branches, same
+  pattern as the existing colour tokens; `--glass-bg` is ~55% opaque (light) / ~50% (dark) —
+  real transparency, not just a blur, per Apple's own Human Interface Guidelines ("Materials":
+  the regular Liquid Glass variant "blurs and adjusts the luminosity of background content to
+  maintain legibility... used for components with a significant amount of text, such as
+  alerts, sidebars, or popovers") — first pass was too opaque (owner: "I can't see anything
+  transparent here... opacity... around 50 to 60%"), fixed after reading that page directly.
+  The task status tag (`src/components/stamp.tsx`) also lost its tilt and double border in
+  this PR — a flat, coloured-background tag now, same position (top-right of the card), same
+  always-shown word; see the Design section above. A soft cursor-follow glow
+  (`src/components/glass-cursor.tsx`, mounted once in `(app)/layout.tsx`) sets `--mx`/`--my`
+  on whichever `.glass` element is under the pointer; it only ever runs for a mouse with
+  hover support (`matchMedia("(hover: hover) and (pointer: fine)")`) and respects
+  "reduce motion" — a touch screen never sees it. Owner, 2026-11-27 (paraphrased from voice):
+  "apply [Apple's] liquid glass display animation everywhere... in dark mode or light mode,
+  both... the cursor... getting the water effect... keep that minimal so it don't over
+  contrast or camouflage... apply it everywhere." Given how far this is from the app's own
+  "as simple as simple" design rule, and how large "everywhere" is, this PR is a **preview
+  only** on the owner's own choice ("Preview on a few key surfaces first") — once approved,
+  the same `glass` class is the rollout mechanism for the rest of the app; nothing wider has
+  been touched yet. The owner also asked for a full functional QA pass ("act as a backend
+  tester") — that comes after the look itself is approved, so a visual change and a
+  regression pass aren't reviewed as one. Reviewed live on a Vercel preview deploy of this
+  branch (not a standalone mockup) after the owner asked to see it running for real — this
+  is also where the Manager's drill-down fix below was found. **Also in this PR:**
+  `TaskCountCell` (`src/components/tasks/task-count-cell.tsx`) no longer opens the full task
+  panel when the Manager taps a task in the department-breakdown drill-down — the list item
+  is no longer a link to `openTask()`, just the task's code/name/due date, same as before
+  tapping further. Owner, from a screenshot of the full panel: "don't show this to the
+  manager level, this much of detail they can only see what is pending not each one in
+  detail."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
@@ -880,7 +918,7 @@ All numbers come from SQL; tapping any tile opens the filtered task list.
 
 - **Tasks:** Mine / My team / All (by access), chips Open · Overdue · Blocked · Finished, team
   filter, grouped list (Overdue, Due today, Blocked/on hold, Next 7 days, Later, Finished),
-  rubber-stamp status, bottom sheet with allowed actions, comments, files, history; floating +.
+  status tag, bottom sheet with allowed actions, comments, files, history; floating +.
 - **Messages:** pinned Task Assistant (AI), DMs, automatic team groups (main + extra teams),
   announcements, custom groups; real time; unread counts; photo/PDF attachments; "📌 Make task" on
   any message; "Translate" and "Catch me up".
@@ -1021,8 +1059,10 @@ ready, morning list, evening check-in, escalation, Monday report, follow-ups, da
 - Task lists are cards (grid on desktop), not rows. SOPs: own item in the desktop side menu,
   a card on Home on phones.
 - System font stack ending with "Noto Sans Devanagari", "Nirmala UI".
-- Signature: **rubber-stamp task status** (double border, -5° tilt, animates on change) — only for
-  task status.
+- Task status: a plain, flat **status tag** (top-right corner of a task card; no tilt, no stamp
+  look — owner, 2026-11-27, replacing the earlier tilted "rubber-stamp" signature) — only for
+  task status, `src/components/stamp.tsx` (component name unchanged; the look is not a stamp
+  anymore). The word is always shown, so colour is never the only signal.
 - A small consistent "AI" label on AI content.
 - Cards, bottom sheets, toasts, 560px app column on desktop.
 - App icon: the Malkansview logo mark (blue ring + rising graph with arrow).

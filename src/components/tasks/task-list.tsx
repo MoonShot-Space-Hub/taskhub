@@ -48,7 +48,7 @@ export function TaskItem({ task, showOwner = true }: { task: TaskRow; showOwner?
       type="button"
       onClick={() => openTask(task.id)}
       className={cn(
-        "flex h-full w-full flex-col gap-3 rounded-2xl border border-l-4 border-line bg-surface p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ink",
+        "glass flex h-full w-full flex-col gap-3 rounded-2xl border border-l-4 border-line p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ink",
         late
           ? "border-l-red"
           : dueToday

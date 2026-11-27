@@ -28,7 +28,7 @@ export function Sheet({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-black/40" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-[560px] animate-sheet-up flex-col rounded-t-3xl border border-line bg-surface shadow-xl sm:bottom-6 sm:rounded-3xl">
+        <Dialog.Content className="glass fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-[560px] animate-sheet-up flex-col rounded-t-3xl border border-line shadow-xl sm:bottom-6 sm:rounded-3xl">
           <div className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-line sm:hidden" aria-hidden />
           <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-2">
             <div className="min-w-0 [overflow-wrap:anywhere]">
