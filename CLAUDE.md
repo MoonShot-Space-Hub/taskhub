@@ -540,6 +540,15 @@
   (`connect.mymoonshot.in`) does not — after merging a PR, always also run the
   Cloudflare build + deploy (see "Version 2.38" above for the steps), not just on
   request.
+- **Version 2.59** (branch `v2.27-shortcut-labels`, no DB change): follow-up to
+  Version 2.57 — removing the keyboard listeners wasn't enough, the visible
+  "Ctrl F" / "Ctrl H" badges were still shown on the search button
+  (`SearchButton` in `src/components/search/search-dialog.tsx`) and the
+  "Switch view" button (`src/components/admin/switch-view-button.tsx`),
+  promising a shortcut that no longer did anything. Both `<kbd>` badges are
+  removed; the buttons themselves are unchanged. Owner, 2026-11-27, from a
+  screenshot still showing them: "remove the shortcut which are mention from
+  every where."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

@@ -16,9 +16,6 @@ export function SwitchViewButton() {
     >
       <ArrowLeftRight className="size-5" aria-hidden />
       {t("switchTitle")}
-      <kbd className="hidden rounded-md border border-line px-1.5 py-0.5 text-xs text-muted sm:inline">
-        Ctrl H
-      </kbd>
     </button>
   );
 }
