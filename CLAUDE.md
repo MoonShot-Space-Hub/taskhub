@@ -640,6 +640,20 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   (Overdue, Due today, Blocked/on hold, Next 7 days, Later, Finished), same as
   everyone else. Owner, 2026-11-27: "add over due in the manager level acces
   which i told you to remove add that again."
+- **Version 2.67** (no DB change): the Manager's own "All teams" table (Home)
+  shows different columns now — To do / In progress / Done till now / Overdue,
+  not the usual Open/Overdue/Blocked/Done this week/On time everyone else
+  still sees. `TeamTable` (`src/components/dashboard/parts.tsx`) takes a
+  `variant` ("full" | "manager"); `TeamRow` gained optional `todo`/
+  `inProgress`/`doneTotal` fields, filled in only for the Manager. "Done till
+  now" is a true all-time count — `doneTotalsByTeam()`
+  (`src/server/home-dashboard-summary.ts`) reads every done task's `team_id`
+  directly (`createSessionClient`, paged with `fetchAll`), since
+  `loadVisibleTasks()`'s done tasks are limited to a 21-day-recent window and
+  would have undercounted. Founder, HR Admin and Super Admin are unaffected.
+  Owner, 2026-11-27, pointing at the column header row: "for manger level
+  acces... change this todo, in progress, total projets done till now,
+  overdue only this coumn."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

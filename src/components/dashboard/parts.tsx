@@ -80,11 +80,16 @@ export type TeamRow = {
   blocked: number;
   doneWeek: number;
   onTime: number | null;
+  // Manager-only columns (owner, 2026-11-27): To do / In progress / Total done.
+  todo?: number;
+  inProgress?: number;
+  doneTotal?: number;
 };
 
 export function TeamTable({
   rows,
   labels,
+  variant = "full",
 }: {
   rows: TeamRow[];
   labels: {
@@ -96,7 +101,13 @@ export function TeamTable({
     doneWeek: string;
     onTime: string;
     noHod: string;
+    todo?: string;
+    inProgress?: string;
+    doneTotal?: string;
   };
+  /** "manager": To do / In progress / Done till now / Overdue, instead of the usual
+   * Open/Overdue/Blocked/Done this week/On time (owner, 2026-11-27). */
+  variant?: "full" | "manager";
 }) {
   return (
     <div className="overflow-x-auto">
@@ -105,11 +116,22 @@ export function TeamTable({
           <tr className="border-b border-line">
             <th className="px-4 py-2 font-medium">{labels.team}</th>
             <th className="px-2 py-2 font-medium">{labels.hod}</th>
-            <th className="px-2 py-2 text-right font-medium">{labels.open}</th>
-            <th className="px-2 py-2 text-right font-medium">{labels.overdue}</th>
-            <th className="px-2 py-2 text-right font-medium">{labels.blocked}</th>
-            <th className="px-2 py-2 text-right font-medium">{labels.doneWeek}</th>
-            <th className="px-4 py-2 text-right font-medium">{labels.onTime}</th>
+            {variant === "manager" ? (
+              <>
+                <th className="px-2 py-2 text-right font-medium">{labels.todo}</th>
+                <th className="px-2 py-2 text-right font-medium">{labels.inProgress}</th>
+                <th className="px-2 py-2 text-right font-medium">{labels.doneTotal}</th>
+                <th className="px-4 py-2 text-right font-medium">{labels.overdue}</th>
+              </>
+            ) : (
+              <>
+                <th className="px-2 py-2 text-right font-medium">{labels.open}</th>
+                <th className="px-2 py-2 text-right font-medium">{labels.overdue}</th>
+                <th className="px-2 py-2 text-right font-medium">{labels.blocked}</th>
+                <th className="px-2 py-2 text-right font-medium">{labels.doneWeek}</th>
+                <th className="px-4 py-2 text-right font-medium">{labels.onTime}</th>
+              </>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -124,27 +146,45 @@ export function TeamTable({
                 </Link>
               </td>
               <td className={cn("px-2 py-2.5", !r.hod && "text-muted")}>{r.hod || labels.noHod}</td>
-              <td className="px-2 py-2.5 text-right tabular-nums">{r.open}</td>
-              <td
-                className={cn(
-                  "px-2 py-2.5 text-right tabular-nums",
-                  r.overdue > 0 && "font-bold text-red",
-                )}
-              >
-                {r.overdue}
-              </td>
-              <td
-                className={cn(
-                  "px-2 py-2.5 text-right tabular-nums",
-                  r.blocked > 0 && "font-semibold text-haldi",
-                )}
-              >
-                {r.blocked}
-              </td>
-              <td className="px-2 py-2.5 text-right tabular-nums">{r.doneWeek}</td>
-              <td className="px-4 py-2.5 text-right tabular-nums">
-                {r.onTime === null ? "—" : `${r.onTime}%`}
-              </td>
+              {variant === "manager" ? (
+                <>
+                  <td className="px-2 py-2.5 text-right tabular-nums">{r.todo ?? 0}</td>
+                  <td className="px-2 py-2.5 text-right tabular-nums">{r.inProgress ?? 0}</td>
+                  <td className="px-2 py-2.5 text-right tabular-nums">{r.doneTotal ?? 0}</td>
+                  <td
+                    className={cn(
+                      "px-4 py-2.5 text-right tabular-nums",
+                      r.overdue > 0 && "font-bold text-red",
+                    )}
+                  >
+                    {r.overdue}
+                  </td>
+                </>
+              ) : (
+                <>
+                  <td className="px-2 py-2.5 text-right tabular-nums">{r.open}</td>
+                  <td
+                    className={cn(
+                      "px-2 py-2.5 text-right tabular-nums",
+                      r.overdue > 0 && "font-bold text-red",
+                    )}
+                  >
+                    {r.overdue}
+                  </td>
+                  <td
+                    className={cn(
+                      "px-2 py-2.5 text-right tabular-nums",
+                      r.blocked > 0 && "font-semibold text-haldi",
+                    )}
+                  >
+                    {r.blocked}
+                  </td>
+                  <td className="px-2 py-2.5 text-right tabular-nums">{r.doneWeek}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">
+                    {r.onTime === null ? "—" : `${r.onTime}%`}
+                  </td>
+                </>
+              )}
             </tr>
           ))}
         </tbody>
