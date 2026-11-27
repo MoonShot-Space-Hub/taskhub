@@ -594,7 +594,23 @@ schema public to authenticated` and isn't a restricted-column table). A
   badge for `FOUNDER`/`SUPER_ADMIN` people, and Vishal/Meghana aren't stored
   at that level. Flagged to the owner; access levels were not changed (a
   change like that needs its own explicit go-ahead, not a side effect of a
-  cosmetic request).
+  cosmetic request). Owner's answer: "just name tag them vishal and meghana as
+  cofounder thats it" — access levels stay as they are.
+- **Version 2.63** (no DB change): two more follow-ups. (1) The Manager's Tasks
+  list drops the "Overdue" group specifically (`(app)/tasks/page.tsx` filters
+  it out of `groupTasks()`'s result when `isManager`) — Due today, Blocked/on
+  hold, Next 7 days, Later and Finished are unaffected, and so is everyone
+  else's Tasks list. Owner, from a screenshot of the Manager's Tasks tab:
+  "remove this from mangere level acces." (2) `vishal malkan`/`meghana
+malkan`'s "Co-founder" titles (set directly in the database per the owner's
+  "just set the titles for now" — Version 2.61 built the column and the form,
+  but nobody is pre-filled by code) weren't visible anywhere, since the Me
+  screen's People directory (`(app)/me/people/page.tsx`) only showed a set
+  title in place of the badge for the "owners" group (Founder/Super Admin
+  level) — and Vishal/Meghana are stored as Manager. Its regular
+  team-member rows now show a set title there too (HOD or not), so the
+  title the owner actually wants shown — without touching anyone's access
+  level, per the owner's explicit answer above — now does.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
