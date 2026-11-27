@@ -81,7 +81,7 @@ export function BottomNav({
   return (
     <nav
       aria-label={t("main")}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="glass fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul
         className={cn("mx-auto grid max-w-[560px] grid-cols-5", tabs.length === 3 && "grid-cols-3")}
@@ -318,7 +318,7 @@ export function SideNav({
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex",
+        "glass sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line transition-[width] duration-200 lg:flex",
         collapsed ? "w-[4.5rem]" : "w-64",
       )}
     >

@@ -683,6 +683,28 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   "let the manger level people a[ft]er clicking that specific column row...
   so man[a]ger can see what is there in to do or what is there in due[,] like
   that small pop."
+- **Version 2.70** (branch `v2.70-liquid-glass-preview`, no DB change): a preview of an
+  Apple-"Liquid Glass"-style look, on three surfaces only so far — a new `glass` utility
+  (`src/app/globals.css`, next to `no-scrollbar`) replaces `bg-surface` with a translucent,
+  blurred fill plus a faint top sheen, on the Sheet pop-up (`src/components/ui/sheet.tsx`),
+  the side and bottom nav (`src/components/bottom-nav.tsx`), and a task card
+  (`TaskItem`, `src/components/tasks/task-list.tsx`) — it never touches border colour, so a
+  task's status-colour left edge and the rubber-stamp are unaffected. New tokens
+  `--glass-bg`/`--glass-sheen`/`--glass-glow` are set for light and both dark branches, same
+  pattern as the existing colour tokens. A soft cursor-follow glow
+  (`src/components/glass-cursor.tsx`, mounted once in `(app)/layout.tsx`) sets `--mx`/`--my`
+  on whichever `.glass` element is under the pointer; it only ever runs for a mouse with
+  hover support (`matchMedia("(hover: hover) and (pointer: fine)")`) and respects
+  "reduce motion" — a touch screen never sees it. Owner, 2026-11-27 (paraphrased from voice):
+  "apply [Apple's] liquid glass display animation everywhere... in dark mode or light mode,
+  both... the cursor... getting the water effect... keep that minimal so it don't over
+  contrast or camouflage... apply it everywhere." Given how far this is from the app's own
+  "as simple as simple" design rule, and how large "everywhere" is, this PR is a **preview
+  only** on the owner's own choice ("Preview on a few key surfaces first") — once approved,
+  the same `glass` class is the rollout mechanism for the rest of the app; nothing wider has
+  been touched yet. The owner also asked for a full functional QA pass ("act as a backend
+  tester") — that comes after the look itself is approved, so a visual change and a
+  regression pass aren't reviewed as one.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
