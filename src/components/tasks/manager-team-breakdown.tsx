@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { doneDate, isOverdue, type TaskRow } from "@/lib/tasks/model";
 import { cn } from "@/lib/utils";
 import type { DirectoryPerson, Team } from "@/server/directory";
+import { TaskCountCell } from "./task-count-cell";
 
 /**
  * The Manager's Tasks list (owner, 2026-11-27): instead of task cards grouped by
@@ -79,25 +80,48 @@ export async function ManagerTeamBreakdown({
               <tbody className="divide-y divide-line">
                 {members.map((p) => {
                   const theirs = teamTasks.filter((x) => x.ownerId === p.id);
-                  const todo = theirs.filter((x) => x.status === "not_started").length;
-                  const inProgress = theirs.filter((x) => x.status === "in_progress").length;
-                  const doneToday = theirs.filter(
+                  const todoTasks = theirs.filter((x) => x.status === "not_started");
+                  const inProgressTasks = theirs.filter((x) => x.status === "in_progress");
+                  const doneTodayTasks = theirs.filter(
                     (x) => x.status === "done" && doneDate(x) === today,
-                  ).length;
-                  const overdue = theirs.filter((x) => isOverdue(x, today)).length;
+                  );
+                  const overdueTasks = theirs.filter((x) => isOverdue(x, today));
                   return (
                     <tr key={p.id} className="hover:bg-sunken">
                       <td className="px-4 py-2.5 font-semibold">{p.name}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{todo}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{inProgress}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{doneToday}</td>
-                      <td
-                        className={cn(
-                          "px-4 py-2.5 text-right tabular-nums",
-                          overdue > 0 && "font-bold text-red",
-                        )}
-                      >
-                        {overdue}
+                      <td className="p-0">
+                        <TaskCountCell
+                          count={todoTasks.length}
+                          tasks={todoTasks}
+                          label={t("todo")}
+                          personName={p.name}
+                        />
+                      </td>
+                      <td className="p-0">
+                        <TaskCountCell
+                          count={inProgressTasks.length}
+                          tasks={inProgressTasks}
+                          label={t("inProgress")}
+                          personName={p.name}
+                        />
+                      </td>
+                      <td className="p-0">
+                        <TaskCountCell
+                          count={doneTodayTasks.length}
+                          tasks={doneTodayTasks}
+                          label={t("doneToday")}
+                          personName={p.name}
+                        />
+                      </td>
+                      <td className="p-0">
+                        <TaskCountCell
+                          count={overdueTasks.length}
+                          tasks={overdueTasks}
+                          label={t("overdue")}
+                          personName={p.name}
+                          tone="red"
+                          className="px-4"
+                        />
                       </td>
                     </tr>
                   );
