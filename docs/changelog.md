@@ -13,6 +13,9 @@ Plain-words list of what changed in each version. Newest first.
 - The task status marker is no longer a tilted "stamp" — it's a plain,
   flat tag in the same top-right spot, same colours and wording, just
   professional-looking instead of stamp-shaped.
+- Tapping a task in the Manager's To do/In progress/Done today/Overdue
+  drill-down no longer opens that task's full panel — it stops at the
+  small list (name, code, due date), same as before.
 
 ## Version 2.69 — tap a number to see what's in it (2026-11-27)
 

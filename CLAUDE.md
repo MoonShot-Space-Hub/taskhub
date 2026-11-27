@@ -712,7 +712,15 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   the same `glass` class is the rollout mechanism for the rest of the app; nothing wider has
   been touched yet. The owner also asked for a full functional QA pass ("act as a backend
   tester") — that comes after the look itself is approved, so a visual change and a
-  regression pass aren't reviewed as one.
+  regression pass aren't reviewed as one. Reviewed live on a Vercel preview deploy of this
+  branch (not a standalone mockup) after the owner asked to see it running for real — this
+  is also where the Manager's drill-down fix below was found. **Also in this PR:**
+  `TaskCountCell` (`src/components/tasks/task-count-cell.tsx`) no longer opens the full task
+  panel when the Manager taps a task in the department-breakdown drill-down — the list item
+  is no longer a link to `openTask()`, just the task's code/name/due date, same as before
+  tapping further. Owner, from a screenshot of the full panel: "don't show this to the
+  manager level, this much of detail they can only see what is pending not each one in
+  detail."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
