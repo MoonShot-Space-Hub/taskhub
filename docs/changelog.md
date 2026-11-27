@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.61 — simpler Tasks for the Manager, titles next to names (2026-11-27)
+
+- The Manager's Tasks page no longer shows the view or status filter boxes —
+  neither fits an account that owns no tasks itself — and starts on "All"
+  instead of an always-empty "For me."
+- People can now have an optional title next to their name (set in Admin →
+  People). The Me screen's People directory shows it for owners instead of the
+  plain "Admin"/"Super Admin" badge, once one is set.
+
 ## Version 2.59 — the shortcut badges are gone too (2026-11-27)
 
 - Removing the keyboard shortcuts (Version 2.57) left two visible "Ctrl F" /

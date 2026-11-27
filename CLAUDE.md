@@ -549,6 +549,26 @@
   removed; the buttons themselves are unchanged. Owner, 2026-11-27, from a
   screenshot still showing them: "remove the shortcut which are mention from
   every where."
+- **Version 2.61** (branch `v2.27-manager-tasks-and-titles`, migration 6400): two
+  small follow-ups, same owner message that led to Version 2.60's Task/Record
+  tag (PR #134, a sibling branch not yet merged as this is written — version
+  numbers may show a small gap until both land). (1) Tasks
+  (`(app)/tasks/page.tsx`): the
+  Manager no longer sees the view (For me/Given/My team/All) or status
+  (Open/Overdue/Blocked/Finished) dropdown boxes — neither makes sense for an
+  account that owns no tasks itself — and its default view is now "All" instead
+  of "For me" (which would always be empty for it). Owner: "keep same as
+  employe[e] and even remove the filte[r] both the box no needed for the manger
+  level people." (2) `employees.title` (optional, blank by default): a short
+  title shown next to a name — set per person in Admin → People
+  (`personTitle`/`personTitleHint` in `messages/en.json`, wired through
+  `src/server/people.ts`). The Me screen's People directory
+  (`(app)/me/people/page.tsx`) shows it in place of the generic access-level
+  badge for owners, when one is set; Admin → People's own list keeps showing
+  the real access level, since that screen is about permissions, not titles.
+  Nobody is pre-filled — real names/titles are the owner's own data to set
+  through the screen, not something to guess in a migration. Owner: "in front
+  of vishal sir and meghana mention co founder."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

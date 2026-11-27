@@ -11,6 +11,8 @@ export type DirectoryPerson = {
   id: string;
   employeeCode: string | null;
   name: string;
+  /** Optional title shown next to the name (e.g. "Co-founder") — owner, 2026-11-27. */
+  title: string;
   email: string;
   accessLevel: AccessLevel;
   mainTeamId: string;
@@ -27,6 +29,7 @@ type EmployeeRow = {
   id: string;
   employee_code: string | null;
   name: string;
+  title: string;
   email: string;
   access_level: AccessLevel;
   main_team_id: string;
@@ -51,7 +54,7 @@ async function loadDirectoryOnce(): Promise<{ teams: Team[]; people: DirectoryPe
     supabase
       .from("employees")
       .select(
-        "id, employee_code, name, email, access_level, main_team_id, reports_to, active, is_hidden, auth_user_id, last_seen_at",
+        "id, employee_code, name, title, email, access_level, main_team_id, reports_to, active, is_hidden, auth_user_id, last_seen_at",
       )
       .order("name"),
     supabase.from("employee_teams").select("employee_id, team_id").is("removed_at", null),
@@ -81,6 +84,7 @@ async function loadDirectoryOnce(): Promise<{ teams: Team[]; people: DirectoryPe
       id: e.id,
       employeeCode: e.employee_code,
       name: e.name,
+      title: e.title,
       email: e.email,
       accessLevel: e.access_level,
       mainTeamId: e.main_team_id,

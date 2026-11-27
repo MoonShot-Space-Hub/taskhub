@@ -38,7 +38,9 @@ export default async function MembersPage() {
         id: p.id,
         name: p.name,
         email: p.email,
-        badge: tl(p.accessLevel),
+        // A set title ("Co-founder") is more useful here than the generic access
+        // level — owner, 2026-11-27.
+        badge: p.title || tl(p.accessLevel),
       })),
     },
     ...teams
