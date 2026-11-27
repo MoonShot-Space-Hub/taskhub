@@ -47,7 +47,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** "Search…  Ctrl F" in the side menu; a round button on phones. */
+/** "Search…" in the side menu; a round button on phones. */
 export function SearchButton({
   compact = false,
   className,
@@ -83,9 +83,6 @@ export function SearchButton({
     >
       <Search className="size-4" aria-hidden />
       <span className="flex-1">{t("placeholderShort")}</span>
-      <kbd className="rounded-md border border-line bg-surface px-1.5 text-xs font-semibold">
-        Ctrl F
-      </kbd>
     </button>
   );
 }

@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.59 — the shortcut badges are gone too (2026-11-27)
+
+- Removing the keyboard shortcuts (Version 2.57) left two visible "Ctrl F" /
+  "Ctrl H" labels behind on the search button and the "Switch view" button,
+  promising something that no longer worked. Both are gone now — the buttons
+  themselves work exactly the same, just without the stale hint.
+
 ## Version 2.58 — no more "Management" row in the All teams table (2026-11-27)
 
 - The company-wide "All teams" table (seen on Home by the Manager, Admin, HR Admin
