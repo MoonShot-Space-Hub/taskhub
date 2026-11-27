@@ -1,0 +1,112 @@
+import { ChevronDown } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { doneDate, isOverdue, type TaskRow } from "@/lib/tasks/model";
+import { cn } from "@/lib/utils";
+import type { DirectoryPerson, Team } from "@/server/directory";
+
+/**
+ * The Manager's Tasks list (owner, 2026-11-27): instead of task cards grouped by
+ * status, one row per department — HOD name, a dropdown of its employees, and each
+ * employee's To do / In progress / Done today / Overdue. `tasks` must NOT be
+ * pre-filtered by status (the "open" show-filter would drop done-today tasks) —
+ * pass the view/team/label-filtered list from before that filter runs.
+ */
+export async function ManagerTeamBreakdown({
+  teams,
+  people,
+  tasks,
+  today,
+}: {
+  teams: Team[];
+  people: DirectoryPerson[];
+  tasks: TaskRow[];
+  today: string;
+}) {
+  const t = await getTranslations("dash");
+  const tl = await getTranslations("taskList");
+  const active = people.filter((p) => p.active && !p.isHidden);
+  const hodOf = (teamId: string) =>
+    active
+      .filter((p) => p.leadTeamIds.includes(teamId))
+      .map((p) => p.name)
+      .join(", ");
+
+  const rows = teams
+    .map((team) => {
+      const members = active
+        .filter((p) => p.mainTeamId === team.id || p.extraTeamIds.includes(team.id))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const teamTasks = tasks.filter((x) => x.teamId === team.id);
+      return { team, members, teamTasks };
+    })
+    .filter((r) => r.members.length > 0);
+
+  if (rows.length === 0) {
+    return (
+      <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-muted">
+        {tl("empty")}
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {rows.map(({ team, members, teamTasks }) => (
+        <details key={team.id} className="group rounded-2xl border border-line bg-surface">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+            <span className="min-w-0">
+              <span className="block font-bold">{team.name}</span>
+              <span className={cn("block text-sm", hodOf(team.id) ? "text-muted" : "text-haldi")}>
+                {hodOf(team.id) || t("noHod")}
+              </span>
+            </span>
+            <ChevronDown
+              className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180"
+              aria-hidden
+            />
+          </summary>
+          <div className="overflow-x-auto border-t border-line">
+            <table className="w-full min-w-[480px] text-left">
+              <thead className="text-sm text-muted">
+                <tr className="border-b border-line">
+                  <th className="px-4 py-2 font-medium">{t("employee")}</th>
+                  <th className="px-2 py-2 text-right font-medium">{t("todo")}</th>
+                  <th className="px-2 py-2 text-right font-medium">{t("inProgress")}</th>
+                  <th className="px-2 py-2 text-right font-medium">{t("doneToday")}</th>
+                  <th className="px-4 py-2 text-right font-medium">{t("overdue")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {members.map((p) => {
+                  const theirs = teamTasks.filter((x) => x.ownerId === p.id);
+                  const todo = theirs.filter((x) => x.status === "not_started").length;
+                  const inProgress = theirs.filter((x) => x.status === "in_progress").length;
+                  const doneToday = theirs.filter(
+                    (x) => x.status === "done" && doneDate(x) === today,
+                  ).length;
+                  const overdue = theirs.filter((x) => isOverdue(x, today)).length;
+                  return (
+                    <tr key={p.id} className="hover:bg-sunken">
+                      <td className="px-4 py-2.5 font-semibold">{p.name}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{todo}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{inProgress}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{doneToday}</td>
+                      <td
+                        className={cn(
+                          "px-4 py-2.5 text-right tabular-nums",
+                          overdue > 0 && "font-bold text-red",
+                        )}
+                      >
+                        {overdue}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}

@@ -654,6 +654,23 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   Owner, 2026-11-27, pointing at the column header row: "for manger level
   acces... change this todo, in progress, total projets done till now,
   overdue only this coumn."
+- **Version 2.68** (no DB change): two follow-ups to Version 2.67. (1) The
+  Manager's "All teams" table column is now labelled "Done" instead of "Done
+  till now" (`dash.doneTotal` in `messages/en.json`) — same all-time number,
+  shorter label. (2) The Manager's whole Tasks list view is replaced: instead
+  of task cards grouped by status, one collapsible row per department
+  (`ManagerTeamBreakdown`, `src/components/tasks/manager-team-breakdown.tsx`)
+  — HOD name, opens to one row per employee in that department with To do /
+  In progress / Done today / Overdue. Reads from `preShowList`
+  (`(app)/tasks/page.tsx`, the view/team/label-filtered list from _before_
+  the "open"-only show-filter runs, since that filter would have hidden
+  done-today tasks). Respects the team chip if one is picked; otherwise
+  shows every department except Management. Board and Calendar layouts for
+  the Manager are unaffected — only the default List layout changes. Owner,
+  2026-11-27, from a screenshot of the Manager's task-card list: "change the
+  layout for manger level acces... hod name of that department[,] drop down
+  of all the empyes in that departemeent[,] and in front of them 4 column
+  To Do, In Progress, Done Today[,] Over due."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
