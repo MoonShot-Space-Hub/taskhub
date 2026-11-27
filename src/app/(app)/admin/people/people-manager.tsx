@@ -242,6 +242,7 @@ function PersonSheet({
   const visibleTeams = teams.filter((x) => !x.isHidden);
   const [form, setForm] = useState({
     name: person?.name ?? "",
+    title: person?.title ?? "",
     email: person?.email ?? "",
     employeeCode: person?.employeeCode ?? "",
     mainTeamId: person?.mainTeamId ?? "",
@@ -317,6 +318,15 @@ function PersonSheet({
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label={t("personTitle")} hint={t("personTitleHint")}>
+            <Input
+              maxLength={60}
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder={t("personTitlePlaceholder")}
               autoComplete="off"
             />
           </Field>
