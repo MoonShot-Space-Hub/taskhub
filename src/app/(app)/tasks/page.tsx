@@ -62,13 +62,16 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
   const companyView = hasCompanyView(me);
   const isLead = effectiveLevel(me) === "LEAD";
+  const isManager = me.accessLevel === "MANAGER";
   const views: View[] = ["mine", "given", "team", ...(companyView ? (["all"] as View[]) : [])];
   const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
     typeof value === "string" && (allowed as readonly string[]).includes(value)
       ? (value as T)
       : fallback;
 
-  const view = pick(params.view, views, "mine");
+  // The Manager owns no tasks itself, so "For me" is never useful — default to
+  // "All" instead (owner, 2026-11-27).
+  const view = pick(params.view, views, isManager ? "all" : "mine");
   const show = pick(params.show, SHOW_FILTERS, "open");
   const layout = pick(params.layout, LAYOUTS, "list");
   const teamSlug = typeof params.team === "string" ? params.team : "";
@@ -143,22 +146,28 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         </p>
       )}
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {!person && (
-          <ViewFilterSelect
-            current={view}
-            options={views.map((v) => ({
-              value: v,
-              label: t(`views.${v}`),
-              href: href({ view: v, team: v === "all" ? (team?.slug ?? "") : "" }),
-            }))}
+      {/* The Manager doesn't need either filter box — no "For me"/"Given" to pick
+          between, and it just wants everything open across all teams (owner,
+          2026-11-27: "keep same as employe[e]... remove the filte[r] both the
+          box no needed for the manager level people"). */}
+      {!isManager && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {!person && (
+            <ViewFilterSelect
+              current={view}
+              options={views.map((v) => ({
+                value: v,
+                label: t(`views.${v}`),
+                href: href({ view: v, team: v === "all" ? (team?.slug ?? "") : "" }),
+              }))}
+            />
+          )}
+          <ShowFilterSelect
+            current={show as ShowFilter}
+            options={SHOW_FILTERS.map((s) => ({ value: s, href: href({ show: s }) }))}
           />
-        )}
-        <ShowFilterSelect
-          current={show as ShowFilter}
-          options={SHOW_FILTERS.map((s) => ({ value: s, href: href({ show: s }) }))}
-        />
-      </div>
+        </div>
+      )}
 
       {(view === "all" || view === "team") && !person && (
         <div className="-mx-4 mb-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
