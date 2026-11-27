@@ -179,7 +179,16 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
             {t("allTeams")}
           </Link>
           {teams
-            .filter((x) => !x.isHidden && (view === "all" || myTeams.includes(x.id)))
+            .filter(
+              (x) =>
+                !x.isHidden &&
+                (view === "all" || myTeams.includes(x.id)) &&
+                // "Management" is the owners' own team, not a department the
+                // Manager assigns real work to — leave it out of this chip row
+                // (owner, 2026-11-27), same as it's already left out of the
+                // department breakdown below and the Home "All teams" table.
+                !(isManager && x.slug === "management"),
+            )
             .map((x) => (
               <Link key={x.id} href={href({ team: x.slug })} className={chip(team?.id === x.id)}>
                 {x.name}

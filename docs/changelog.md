@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.69 — tap a number to see what's in it (2026-11-27)
+
+- "Management" is gone from the team chips above the Manager's Tasks list too.
+- Every number in the Manager's department breakdown is tappable now — tap To
+  do, In progress, Done today or Overdue for anyone and a small list of those
+  exact tasks pops up; tap one to open it.
+
 ## Version 2.68 — a department view for the Manager's Tasks list (2026-11-27)
 
 - The "Done till now" column on the Manager's All teams table is now just
