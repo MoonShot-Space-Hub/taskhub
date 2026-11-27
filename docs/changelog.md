@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.65 — Trainings and Guide off the Manager's menu (2026-11-27)
+
+- The Manager's side menu is down to Home, Messages, SOPs, Me. Guide is still
+  one tap away from the Me screen; Trainings isn't in a menu anywhere for the
+  Manager now, same as Tasks and Notes already weren't.
+
 ## Version 2.64 — "Record" now actually records (2026-11-27)
 
 - The Manager's team-assign form: picking "Record" now shows a mic button.

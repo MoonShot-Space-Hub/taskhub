@@ -131,9 +131,11 @@ export function BottomNav({
  * that page (no tracker they may use; no team they may set rules for) — owner, 2026-11-24.
  * Analytics, Assistant and AI reports are also left out for an Employee or HOD unless
  * they were personally granted AI access (owner, 2026-11-25). The Manager's side menu
- * is trimmed further still, to just Home · Messages · SOPs · Trainings · Me · Guide,
- * with no group headers at all — one open list (owner, 2026-11-26: "dont keep
- * category like talk my work knowledge and you all in one keep it open only").
+ * is trimmed further still, to just Home · Messages · SOPs · Me, with no group headers
+ * at all — one open list (owner, 2026-11-26: "dont keep category like talk my work
+ * knowledge and you all in one keep it open only"). Trainings and Guide are gone from
+ * this list too (owner, 2026-11-27: "remove traning manger level ascces... remove
+ * guide") — Guide stays reachable from the Me screen's own link either way.
  */
 function sideGroups(
   show: {
@@ -151,9 +153,9 @@ function sideGroups(
   flat = false,
 ) {
   if (flat) {
-    // SOPs and Trainings are back (owner, 2026-11-26: "let sop and traning session
-    // be there for manager level people" — a correction to an earlier follow-up
-    // that had dropped them).
+    // SOPs stays (owner, 2026-11-26: "let sop and traning session be there for
+    // manager level people" — a correction to an earlier follow-up that had
+    // dropped it). Trainings and Guide are gone again since (owner, 2026-11-27).
     return [
       {
         key: "",
@@ -161,9 +163,7 @@ function sideGroups(
           { href: "/", key: "home", Icon: House },
           { href: "/messages", key: "messages", Icon: MessageCircle },
           { href: "/sops", key: "sops", Icon: BookOpen },
-          { href: "/trainings", key: "trainings", Icon: GraduationCap },
           { href: "/me", key: "me", Icon: UserRound },
-          { href: "/guide", key: "guide", Icon: HelpCircle },
         ],
       },
     ];

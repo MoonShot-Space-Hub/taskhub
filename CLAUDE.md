@@ -625,6 +625,15 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   entry point produces one. Owner, after being asked to check first: "in
   recording there [is] no way to record it," confirmed wanting "record
   audio, attach to the task."
+- **Version 2.65** (no DB change): the Manager's flat side menu
+  (`sideGroups()`'s `flat` branch in `src/components/bottom-nav.tsx`) drops
+  Trainings and Guide, down to Home · Messages · SOPs · Me. Guide stays
+  reachable from the Me screen's own unconditional "Guide" link, as it
+  already was; Trainings has no Me-screen link (removed as a duplicate in
+  Version 2.54), so the Manager loses standing menu access to it, same as
+  it already has for Tasks and Notes (Version 2.45). Owner, 2026-11-27:
+  "remove traning manger level ascces... remove guide let it be there in
+  the me" — confirmed by asking which of the two to drop: both.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
