@@ -5,10 +5,14 @@ Plain-words list of what changed in each version. Newest first.
 ## Version 2.70 — a first look at "liquid glass" (2026-11-27)
 
 - A preview only, on three places: the pop-up sheet, the nav, and one task
-  card look — a soft, frosted, translucent glass look (like Apple's), in both
-  light and dark mode, plus a gentle glow that follows the mouse over those
-  surfaces on a computer (phones are unaffected). Nothing else changed yet —
-  once this look is approved, the same change rolls out everywhere else.
+  card look — a soft, frosted, properly see-through glass look (like
+  Apple's), in both light and dark mode, plus a gentle glow that follows the
+  mouse over those surfaces on a computer (phones are unaffected). Nothing
+  else changed yet — once this look is approved, the same change rolls out
+  everywhere else.
+- The task status marker is no longer a tilted "stamp" — it's a plain,
+  flat tag in the same top-right spot, same colours and wording, just
+  professional-looking instead of stamp-shaped.
 
 ## Version 2.69 — tap a number to see what's in it (2026-11-27)
 

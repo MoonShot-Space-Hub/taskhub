@@ -14,17 +14,18 @@ export const TASK_STATUSES = [
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 const tone: Record<TaskStatus, string> = {
-  not_started: "text-muted",
-  in_progress: "text-ink",
-  blocked: "text-red",
-  on_hold: "text-haldi",
-  done: "text-green",
-  cancelled: "text-muted line-through",
+  not_started: "bg-sunken text-muted",
+  in_progress: "bg-ink/10 text-ink",
+  blocked: "bg-red/10 text-red",
+  on_hold: "bg-haldi/10 text-haldi",
+  done: "bg-green/10 text-green",
+  cancelled: "bg-sunken text-muted line-through",
 };
 
 /**
- * The signature rubber-stamp task status: double border, tilted -5°, and it
- * "stamps" again whenever the status changes. Used ONLY for task status.
+ * The task status tag: a plain, flat label (no tilt, no stamp look — owner,
+ * 2026-11-27: "make it look professional... not just something kind of stamp
+ * on a normal paper... just keep the status tag"). Used ONLY for task status.
  * The word is always shown, so colour is never the only signal.
  */
 export function Stamp({ status, className }: { status: TaskStatus; className?: string }) {
@@ -32,11 +33,11 @@ export function Stamp({ status, className }: { status: TaskStatus; className?: s
 
   return (
     <span
-      // Re-mounting on change replays the stamp animation.
+      // Re-mounting on change replays the small entrance animation.
       key={status}
       role="status"
       className={cn(
-        "inline-block -rotate-[5deg] animate-stamp rounded-md border-[3px] border-double border-current px-2 py-0.5 text-xs font-extrabold tracking-wider whitespace-nowrap uppercase",
+        "inline-flex animate-tag-in items-center rounded-md px-2 py-0.5 text-xs font-bold tracking-wide whitespace-nowrap uppercase",
         tone[status],
         className,
       )}

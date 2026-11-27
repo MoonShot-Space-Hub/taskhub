@@ -689,9 +689,17 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   blurred fill plus a faint top sheen, on the Sheet pop-up (`src/components/ui/sheet.tsx`),
   the side and bottom nav (`src/components/bottom-nav.tsx`), and a task card
   (`TaskItem`, `src/components/tasks/task-list.tsx`) — it never touches border colour, so a
-  task's status-colour left edge and the rubber-stamp are unaffected. New tokens
+  task's status-colour left edge is unaffected. New tokens
   `--glass-bg`/`--glass-sheen`/`--glass-glow` are set for light and both dark branches, same
-  pattern as the existing colour tokens. A soft cursor-follow glow
+  pattern as the existing colour tokens; `--glass-bg` is ~55% opaque (light) / ~50% (dark) —
+  real transparency, not just a blur, per Apple's own Human Interface Guidelines ("Materials":
+  the regular Liquid Glass variant "blurs and adjusts the luminosity of background content to
+  maintain legibility... used for components with a significant amount of text, such as
+  alerts, sidebars, or popovers") — first pass was too opaque (owner: "I can't see anything
+  transparent here... opacity... around 50 to 60%"), fixed after reading that page directly.
+  The task status tag (`src/components/stamp.tsx`) also lost its tilt and double border in
+  this PR — a flat, coloured-background tag now, same position (top-right of the card), same
+  always-shown word; see the Design section above. A soft cursor-follow glow
   (`src/components/glass-cursor.tsx`, mounted once in `(app)/layout.tsx`) sets `--mx`/`--my`
   on whichever `.glass` element is under the pointer; it only ever runs for a mouse with
   hover support (`matchMedia("(hover: hover) and (pointer: fine)")`) and respects
@@ -902,7 +910,7 @@ All numbers come from SQL; tapping any tile opens the filtered task list.
 
 - **Tasks:** Mine / My team / All (by access), chips Open · Overdue · Blocked · Finished, team
   filter, grouped list (Overdue, Due today, Blocked/on hold, Next 7 days, Later, Finished),
-  rubber-stamp status, bottom sheet with allowed actions, comments, files, history; floating +.
+  status tag, bottom sheet with allowed actions, comments, files, history; floating +.
 - **Messages:** pinned Task Assistant (AI), DMs, automatic team groups (main + extra teams),
   announcements, custom groups; real time; unread counts; photo/PDF attachments; "📌 Make task" on
   any message; "Translate" and "Catch me up".
@@ -1043,8 +1051,10 @@ ready, morning list, evening check-in, escalation, Monday report, follow-ups, da
 - Task lists are cards (grid on desktop), not rows. SOPs: own item in the desktop side menu,
   a card on Home on phones.
 - System font stack ending with "Noto Sans Devanagari", "Nirmala UI".
-- Signature: **rubber-stamp task status** (double border, -5° tilt, animates on change) — only for
-  task status.
+- Task status: a plain, flat **status tag** (top-right corner of a task card; no tilt, no stamp
+  look — owner, 2026-11-27, replacing the earlier tilted "rubber-stamp" signature) — only for
+  task status, `src/components/stamp.tsx` (component name unchanged; the look is not a stamp
+  anymore). The word is always shown, so colour is never the only signal.
 - A small consistent "AI" label on AI content.
 - Cards, bottom sheets, toasts, 560px app column on desktop.
 - App icon: the Malkansview logo mark (blue ring + rising graph with arrow).

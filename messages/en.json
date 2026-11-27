@@ -1144,10 +1144,10 @@
   },
   "devUi": {
     "title": "Design preview",
-    "intro": "Colours, buttons and the rubber-stamp task status. For the team building the app.",
+    "intro": "Colours, buttons and the task status tag. For the team building the app.",
     "colours": "Colours",
-    "stamp": "Task status stamp",
-    "stampHint": "Tap a stamp to see it change.",
+    "stamp": "Task status tag",
+    "stampHint": "Tap a tag to see it change.",
     "buttons": "Buttons",
     "aiContent": "AI content",
     "aiExample": "You have 3 tasks due today. The reel script for Diwali is the most urgent.",
