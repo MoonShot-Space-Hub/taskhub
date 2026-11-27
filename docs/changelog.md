@@ -2,6 +2,11 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.66 — Overdue is back for the Manager (2026-11-27)
+
+- Reverted the previous change that hid "Overdue" from the Manager's Tasks
+  list — it's back, same as every other role.
+
 ## Version 2.65 — Trainings and Guide off the Manager's menu (2026-11-27)
 
 - The Manager's side menu is down to Home, Messages, SOPs, Me. Guide is still

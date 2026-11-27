@@ -634,6 +634,12 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   it already has for Tasks and Notes (Version 2.45). Owner, 2026-11-27:
   "remove traning manger level ascces... remove guide let it be there in
   the me" — confirmed by asking which of the two to drop: both.
+- **Version 2.66** (no DB change): reverted Version 2.63's "Overdue" removal from
+  the Manager's Tasks list — `(app)/tasks/page.tsx`'s `TaskGroups` call no longer
+  filters `groupTasks()`'s result by role, so the Manager sees every group again
+  (Overdue, Due today, Blocked/on hold, Next 7 days, Later, Finished), same as
+  everyone else. Owner, 2026-11-27: "add over due in the manager level acces
+  which i told you to remove add that again."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
