@@ -579,6 +579,22 @@ schema public to authenticated` and isn't a restricted-column table). A
   Nobody is pre-filled — real names/titles are the owner's own data to set
   through the screen, not something to guess in a migration. Owner: "in front
   of vishal sir and meghana mention co founder."
+- **Version 2.62** (no DB change): the Manager's Tasks view switcher
+  (`ListCalendarSwitch`) is reduced to List/Board/Calendar too, the same three
+  Employee and HOD already get (Version 2.48) — Table, History and Projects
+  are gone for the Manager specifically; HR Admin, Admin (Founder) and Super
+  Admin are unaffected. Owner, 2026-11-27: "reduce the i[cons] same as
+  employe[e]." **Found while doing this:** the production database's real
+  access levels don't match this file's own documented design — Vishal
+  Malkan, Meghana Malkan and Devang Varma are all stored as `MANAGER` (not
+  Vishal/Meghana as `FOUNDER`), and Harsh Aade is `MEMBER` (not
+  `SUPER_ADMIN`); the actual Super Admin account is named "Malkansview"
+  (`ai@mymoonshot.in`). This means the just-shipped "Co-founder" title
+  feature (Version 2.61) won't show anywhere yet — it only replaces the
+  badge for `FOUNDER`/`SUPER_ADMIN` people, and Vishal/Meghana aren't stored
+  at that level. Flagged to the owner; access levels were not changed (a
+  change like that needs its own explicit go-ahead, not a side effect of a
+  cosmetic request).
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

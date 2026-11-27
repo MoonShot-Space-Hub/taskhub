@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.62 — the Manager's Tasks view switcher is simpler too (2026-11-27)
+
+- List, Board, Calendar only for the Manager's Tasks tab — Table, History and
+  Projects are gone, matching what Employee and HOD already see. HR Admin,
+  Admin (Founder) and Super Admin keep all six views.
+
 ## Version 2.61 — simpler Tasks for the Manager, titles next to names (2026-11-27)
 
 - The Manager's Tasks page no longer shows the view or status filter boxes —
