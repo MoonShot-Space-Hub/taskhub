@@ -24,7 +24,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { useWorkCalendar } from "@/components/work-calendar-provider";
 import { dueDateChips, earliestNewTaskDate } from "@/lib/dates";
 import { workingDueChips } from "@/lib/workdays";
-import { PRIORITIES, type Priority } from "@/lib/tasks/model";
+import { PRIORITIES, TASK_KINDS, type Priority, type TaskKind } from "@/lib/tasks/model";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
 import { cn } from "@/lib/utils";
 import { SmartFillBox } from "./smart-fill";
@@ -67,6 +67,8 @@ export function NewTaskSheet({
   // which team, by when — no person picker, no General/Project-work choice.
   const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
   const [teamId, setTeamId] = useState("");
+  // Task or Record (owner, 2026-11-27): a tag only, same team-assign flow either way.
+  const [entryKind, setEntryKind] = useState<TaskKind>("task");
   const [priority, setPriority] = useState<Priority>("medium");
   const [details, setDetails] = useState("");
   const [repeat, setRepeat] = useState<Repeat>("none");
@@ -127,7 +129,7 @@ export function NewTaskSheet({
     startTransition(async () => {
       if (managerSimple) {
         if (!teamId) return setError(t("pickTeam"));
-        const saved = await assignTaskToTeamAction({ title, teamId, dueDate });
+        const saved = await assignTaskToTeamAction({ title, teamId, dueDate, kind: entryKind });
         if (saved.ok) {
           toast.success(t("created", { code: saved.code ?? "" }));
           onClose();
@@ -317,6 +319,27 @@ export function NewTaskSheet({
                   ? t("newMainHint")
                   : t("projectHint")}
             </p>
+          </div>
+        )}
+
+        {managerSimple && (
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("entryKind")}>
+            {TASK_KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={entryKind === k}
+                onClick={() => setEntryKind(k)}
+                className={cn(
+                  "flex min-h-14 flex-col items-center justify-center rounded-xl border px-2 font-semibold",
+                  entryKind === k
+                    ? "border-ink bg-ink text-ink-foreground"
+                    : "border-line bg-surface hover:bg-sunken",
+                )}
+              >
+                {t(`entryKinds.${k}`)}
+              </button>
+            ))}
           </div>
         )}
 

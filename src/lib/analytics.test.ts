@@ -20,6 +20,7 @@ const base: TaskRow = {
   stepsTotal: 0,
   stepsDone: 0,
   repeat: "none",
+  kind: "task",
 };
 const task = (over: Partial<TaskRow>): TaskRow => ({ ...base, ...over });
 const today = "2026-10-30"; // a Friday; the week starts Monday 26 Oct

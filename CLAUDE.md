@@ -549,6 +549,18 @@
   removed; the buttons themselves are unchanged. Owner, 2026-11-27, from a
   screenshot still showing them: "remove the shortcut which are mention from
   every where."
+- **Version 2.60** (branch `v2.27-task-kind`, migration 6300): the Manager's
+  team-assign form (Version 2.55) gets a two-way tag, `tasks.kind` (new enum
+  `public.task_kind`, `'task'` or `'record'`, default `'task'` — no grant
+  needed, `tasks` already has the blanket `grant select on all tables in
+  schema public to authenticated` and isn't a restricted-column table). A
+  small Task/Record toggle sits above "What" in `new-task-sheet.tsx`'s
+  `managerSimple` branch (same two-button pattern as the existing
+  General/Project-work toggle); `assignTaskToTeam()` (`src/server/tasks.ts`)
+  saves it as-is. Shown as a small tag on the task card (`TaskItem` in
+  `task-list.tsx`) only when it's `'record'` — a plain task stays
+  unlabelled. Every other way of making a task keeps defaulting to `'task'`
+  unchanged. Owner, 2026-11-27: "2 option type or record like that."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

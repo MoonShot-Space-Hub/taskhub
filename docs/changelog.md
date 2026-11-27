@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.60 — Task or Record on the Manager's team-assign form (2026-11-27)
+
+- A small Task/Record choice above "What" when the Manager assigns work to a
+  team — purely a tag, nothing else about the form changes. A task tagged
+  "Record" shows that label on its card; a plain task looks the same as
+  always.
+
 ## Version 2.59 — the shortcut badges are gone too (2026-11-27)
 
 - Removing the keyboard shortcuts (Version 2.57) left two visible "Ctrl F" /
