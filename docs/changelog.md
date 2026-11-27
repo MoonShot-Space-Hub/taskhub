@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.58 — no more "Management" row in the All teams table (2026-11-27)
+
+- The company-wide "All teams" table (seen on Home by the Manager, Admin, HR Admin
+  and Super Admin) no longer lists "Management" — it's the owners' own team, not a
+  department with real work to track.
+
 ## Version 2.57 — removed the keyboard shortcuts (2026-11-26)
 
 - Ctrl + K / Ctrl + F (search), Ctrl + H (Switch view), and Alt + T / Ctrl + Z (Add

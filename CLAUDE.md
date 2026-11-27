@@ -527,6 +527,19 @@
   `src/components/admin/switch-account-provider.tsx`,
   `src/components/tasks/task-sheet-provider.tsx`). Guide text and code comments that
   named these shortcuts are updated to match.
+- **Version 2.58** (branch `v2.27-no-management-row`, no DB change): the "All teams"
+  table (`DashboardSummarySection`, `loadDashboardSummary` in
+  `src/server/home-dashboard-summary.ts`) no longer lists "Management" — it's the
+  owners' own team, not a department doing real work, so it never belonged in a
+  workload table. Filtered by `slug !== "management"`; `topRiskTeams` (derived from
+  the same list) drops it too, automatically. Owner, 2026-11-27, from a screenshot of
+  the Super Admin's Home: "in this table there should me no management row remove
+  that."
+- **Deploy after every merge, both sites:** owner, 2026-11-27: "make sure everything
+  will be deployed on the both site from now." Vercel auto-deploys on merge; Cloudflare
+  (`connect.mymoonshot.in`) does not — after merging a PR, always also run the
+  Cloudflare build + deploy (see "Version 2.38" above for the steps), not just on
+  request.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
