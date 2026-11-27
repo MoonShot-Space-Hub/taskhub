@@ -7,6 +7,7 @@ import { LabelsProvider } from "@/components/tasks/labels-context";
 import { SavedViews } from "@/components/tasks/saved-views";
 import { ShowFilterSelect } from "@/components/tasks/show-filter-select";
 import { ViewFilterSelect } from "@/components/tasks/view-filter-select";
+import { ManagerTeamBreakdown } from "@/components/tasks/manager-team-breakdown";
 import { TaskBoard } from "@/components/tasks/task-board";
 import { AddTaskButton, TaskGroups } from "@/components/tasks/task-list";
 import { TaskTable } from "@/components/tasks/task-table";
@@ -95,6 +96,9 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const givenCounts = view === "given" && !person ? givenSummary(list, today) : null;
   // The board's "Open" also shows what was finished this week, so Done is not empty.
   const onBoard = layout === "board" && show === "open" ? boardTasks(list, today) : null;
+  // The Manager's department breakdown needs every status (not just "open"), so it
+  // reads from before the show-filter below drops done-today tasks.
+  const preShowList = list;
   list = list.filter((task) => matchesShow(task, show as ShowFilter, today));
 
   const queryWith = (changes: Record<string, string>) => {
@@ -229,6 +233,13 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         <TaskBoard tasks={onBoard ?? list} />
       ) : layout === "table" ? (
         <TaskTable tasks={list} />
+      ) : isManager ? (
+        <ManagerTeamBreakdown
+          teams={team ? [team] : teams.filter((x) => !x.isHidden && x.slug !== "management")}
+          people={people}
+          tasks={preShowList}
+          today={today}
+        />
       ) : (
         <TaskGroups groups={groupTasks(list, today)} />
       )}

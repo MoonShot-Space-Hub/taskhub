@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.68 — a department view for the Manager's Tasks list (2026-11-27)
+
+- The "Done till now" column on the Manager's All teams table is now just
+  "Done" — same number, shorter label.
+- The Manager's Tasks list is no longer task cards grouped by status. It's
+  now one row per department — tap to open it and see every employee in
+  that department with their own To do, In progress, Done today and
+  Overdue counts. Board and Calendar views are unchanged.
+
 ## Version 2.67 — different columns on the Manager's All teams table (2026-11-27)
 
 - The Manager's "All teams" table on Home now shows To do, In progress, Done
