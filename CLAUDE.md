@@ -671,6 +671,18 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   layout for manger level acces... hod name of that department[,] drop down
   of all the empyes in that departemeent[,] and in front of them 4 column
   To Do, In Progress, Done Today[,] Over due."
+- **Version 2.69** (no DB change): two follow-ups to Version 2.68, confirmed live
+  from the owner's own screenshot of the new department view. (1) The team chip
+  row above the Manager's Tasks list drops "Management" too
+  (`(app)/tasks/page.tsx`'s chip filter), matching the department breakdown and
+  the Home "All teams" table, which already left it out. (2) Every number in the
+  department breakdown (To do/In progress/Done today/Overdue) is now a button —
+  `TaskCountCell` (`src/components/tasks/task-count-cell.tsx`) opens a small
+  `Sheet` listing the matching tasks by name, tapping one opens it via the
+  existing `useTaskSheet()`. A 0 stays plain text, nothing to open. Owner:
+  "let the manger level people a[ft]er clicking that specific column row...
+  so man[a]ger can see what is there in to do or what is there in due[,] like
+  that small pop."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
