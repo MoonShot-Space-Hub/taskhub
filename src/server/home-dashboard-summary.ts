@@ -101,7 +101,14 @@ export async function loadDashboardSummary(me: CurrentEmployee): Promise<Dashboa
       .map((p) => p.name)
       .join(", ");
 
-  const allTeams = teamRows(visibleTeams, tasks, today, hodOf);
+  // "Management" is the owners' own team, not a department doing real work — it never
+  // belongs in the "All teams" workload table (owner, 2026-11-27).
+  const allTeams = teamRows(
+    visibleTeams.filter((x) => x.slug !== "management"),
+    tasks,
+    today,
+    hodOf,
+  );
 
   const workload =
     isManagementSimple || isSuperAdmin
