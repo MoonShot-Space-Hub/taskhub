@@ -721,6 +721,29 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   tapping further. Owner, from a screenshot of the full panel: "don't show this to the
   manager level, this much of detail they can only see what is pending not each one in
   detail."
+- **Version 2.71** (branch `fix-cloudflare-cross-request-promise`, no DB change): fixed a
+  real Cloudflare-only reliability bug — both Cloudflare domains (`connect.mymoonshot.in`,
+  `mvconnect.mymoonshot.in`) were intermittently failing with 500/503 under concurrent
+  traffic, worse than the Version 2.39 CPU-limit issue. Caught via `wrangler tail`:
+  `"This promise was created by a request that has since ended... settling it after that
+request ends is dropped"` — Cloudflare's own `handle_cross_request_promise_resolution`
+  safety check refusing to let a promise from one request settle inside another, rather
+  than risk it leaking data across them. Root cause: `getCurrentEmployee()`
+  (`src/lib/session.ts`) was wrapped in `React.cache()` (request-scoped memoization,
+  needed since it's called from ~77 files) but called `redirect("/sign-in")` /
+  `redirect("/not-allowed")` _inside_ that cached function — `redirect()` works by
+  throwing, so the cache could hold a rejected promise; on a Cloudflare Workers isolate
+  serving more than one request at once (never an issue on Vercel's Node runtime, which
+  is why this never showed up there), that rejection could apparently be read by a
+  different request than the one that created it. Of the app's 6 `React.cache()`-wrapped
+  loaders (`src/server/{directory,message-queries,notification-queries,routine-queries,
+task-queries}.ts` + this one), only this one called `redirect()` internally. Fix: split
+  it into `lookupCurrentEmployee()` (the cached part — now only ever returns a
+  `{status: "signed_out" | "not_allowed" | "ok", ...}` value, never throws) and
+  `getCurrentEmployee()` (uncached, throws the redirect fresh in whichever request
+  actually needs it). Every call site is unchanged — same name, same signature, same
+  return type. Owner, 2026-11-27: "cloudflare is not loading" → confirmed via live
+  testing → "fix it because mvconnect.mymoonshot.in is out."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

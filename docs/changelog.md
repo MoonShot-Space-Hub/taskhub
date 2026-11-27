@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.71 — fixed Cloudflare dropping some requests (2026-11-27)
+
+- Both Cloudflare addresses (connect.mymoonshot.in, mvconnect.mymoonshot.in)
+  were occasionally failing to load, more often when several people used the
+  app at the same time. Found and fixed the real cause, in the sign-in check
+  every page runs — it was written in a way that only caused trouble on
+  Cloudflare under that kind of load. Vercel was never affected.
+
 ## Version 2.70 — a first look at "liquid glass" (2026-11-27)
 
 - A preview only, on three places: the pop-up sheet, the nav, and one task
