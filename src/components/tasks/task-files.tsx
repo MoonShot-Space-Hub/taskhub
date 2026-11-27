@@ -9,6 +9,7 @@ import {
   attachTaskFileAction,
   prepareTaskUploadAction,
 } from "@/app/(app)/tasks/actions";
+import { AudioPlayer } from "@/components/audio-player";
 import { Button } from "@/components/ui/button";
 import { CHAT_BUCKET, MAX_FILE_BYTES, baseMime, fileKind, isAllowedMime } from "@/lib/chat-files";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -90,24 +91,35 @@ export function TaskFiles({
       {files.length > 0 && (
         <ul className="mb-2 flex flex-col gap-2">
           {files.map((f) => {
+            const isAudio = fileKind(f.mime) === "audio";
             const Icon = fileKind(f.mime) === "image" ? ImageIcon : FileText;
             return (
               <li
                 key={f.id}
                 className="flex items-center gap-2 rounded-xl border border-line bg-surface pl-3"
               >
-                <Icon className="size-5 shrink-0 text-muted" aria-hidden />
-                <a
-                  href={`/api/files/${f.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2 font-medium hover:text-ink hover:underline"
-                >
-                  <span className="truncate">{f.name}</span>
-                  <span className="shrink-0 text-xs text-muted">
-                    {Math.max(1, Math.round(f.size / 1024))} KB
-                  </span>
-                </a>
+                {isAudio ? (
+                  <AudioPlayer
+                    src={`/api/files/${f.id}`}
+                    downloadHref={`/api/files/${f.id}`}
+                    className="min-w-0 flex-1 py-2"
+                  />
+                ) : (
+                  <>
+                    <Icon className="size-5 shrink-0 text-muted" aria-hidden />
+                    <a
+                      href={`/api/files/${f.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex min-h-11 min-w-0 flex-1 items-center gap-2 font-medium hover:text-ink hover:underline"
+                    >
+                      <span className="truncate">{f.name}</span>
+                      <span className="shrink-0 text-xs text-muted">
+                        {Math.max(1, Math.round(f.size / 1024))} KB
+                      </span>
+                    </a>
+                  </>
+                )}
                 {canRemove(f) && (
                   <button
                     type="button"

@@ -621,6 +621,10 @@
       "task": "Task",
       "record": "Record"
     },
+    "startRecording": "Record",
+    "stopRecording": "Stop and save",
+    "removeRecording": "Remove recording",
+    "cancel": "Cancel",
     "project": "Project",
     "pickProject": "Please choose a project.",
     "addTo": "Add as",

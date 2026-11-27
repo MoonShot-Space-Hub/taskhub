@@ -1,15 +1,17 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Mic, Plus, Square, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { acceptRequestAction, makeTaskFromMessageAction } from "@/app/(app)/messages/actions";
 import {
   assignablePeopleAction,
   assignableTeamsAction,
   assignTaskToTeamAction,
+  attachTaskFileAction,
   createTaskAction,
+  prepareTaskUploadAction,
 } from "@/app/(app)/tasks/actions";
 import {
   newProjectTeamsAction,
@@ -18,14 +20,19 @@ import {
   saveProjectTaskAction,
   saveSubTaskAction,
 } from "@/app/(app)/tasks/projects/actions";
+import { AudioPlayer } from "@/components/audio-player";
+import { useRecorder } from "@/components/notes/note-tools";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { useWorkCalendar } from "@/components/work-calendar-provider";
+import { baseMime, CHAT_BUCKET } from "@/lib/chat-files";
 import { dueDateChips, earliestNewTaskDate } from "@/lib/dates";
+import { clockTime, MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { workingDueChips } from "@/lib/workdays";
 import { PRIORITIES, TASK_KINDS, type Priority, type TaskKind } from "@/lib/tasks/model";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
+import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { SmartFillBox } from "./smart-fill";
 import { useTaskSheet, type NewTaskOptions } from "./task-sheet-provider";
@@ -67,8 +74,19 @@ export function NewTaskSheet({
   // which team, by when — no person picker, no General/Project-work choice.
   const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
   const [teamId, setTeamId] = useState("");
-  // Task or Record (owner, 2026-11-27): a tag only, same team-assign flow either way.
+  // Task or Record (owner, 2026-11-27): same team-assign flow either way, except
+  // "Record" also offers a voice recording, attached to the task once it's made
+  // (the task has no id to attach to until assignTaskToTeamAction returns).
   const [entryKind, setEntryKind] = useState<TaskKind>("task");
+  const [recording, setRecording] = useState<{ blob: Blob; name: string } | null>(null);
+  const recorder = useRecorder((blob, name) => setRecording({ blob, name }));
+  const recordingUrl = useMemo(
+    () => (recording ? URL.createObjectURL(recording.blob) : null),
+    [recording],
+  );
+  useEffect(() => {
+    if (recordingUrl) return () => URL.revokeObjectURL(recordingUrl);
+  }, [recordingUrl]);
   const [priority, setPriority] = useState<Priority>("medium");
   const [details, setDetails] = useState("");
   const [repeat, setRepeat] = useState<Repeat>("none");
@@ -130,12 +148,37 @@ export function NewTaskSheet({
       if (managerSimple) {
         if (!teamId) return setError(t("pickTeam"));
         const saved = await assignTaskToTeamAction({ title, teamId, dueDate, kind: entryKind });
-        if (saved.ok) {
-          toast.success(t("created", { code: saved.code ?? "" }));
-          onClose();
-        } else {
-          setError(te(`task.${saved.error}`));
+        if (!saved.ok || !saved.id) {
+          setError(te(`task.${saved.ok ? "generic" : saved.error}`));
+          return;
         }
+        // The recording attaches after the task exists; a failure here doesn't
+        // undo the task itself — it was already made.
+        if (recording) {
+          const mime = baseMime(recording.blob.type || "audio/webm");
+          const prepared = await prepareTaskUploadAction(saved.id, {
+            name: recording.name,
+            mime,
+            size: recording.blob.size,
+          });
+          if (prepared.ok) {
+            const { error: uploadError } = await createBrowserSupabase()
+              .storage.from(CHAT_BUCKET)
+              .uploadToSignedUrl(prepared.path, prepared.token, recording.blob, {
+                contentType: mime,
+              });
+            if (!uploadError) {
+              await attachTaskFileAction(saved.id, {
+                path: prepared.path,
+                name: recording.name,
+                mime,
+                size: recording.blob.size,
+              });
+            }
+          }
+        }
+        toast.success(t("created", { code: saved.code ?? "" }));
+        onClose();
         return;
       }
       if (kind === "project") {
@@ -340,6 +383,50 @@ export function NewTaskSheet({
                 {t(`entryKinds.${k}`)}
               </button>
             ))}
+          </div>
+        )}
+
+        {managerSimple && entryKind === "record" && (
+          <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+            {recording ? (
+              <div className="flex items-center gap-2">
+                <AudioPlayer src={recordingUrl!} downloadHref={recordingUrl!} className="flex-1" />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setRecording(null)}
+                  aria-label={t("removeRecording")}
+                >
+                  <X />
+                </Button>
+              </div>
+            ) : recorder.recording ? (
+              <div
+                className="flex items-center gap-2 rounded-xl border border-red bg-red/5 px-3"
+                role="status"
+              >
+                <span className="size-3 animate-pulse rounded-full bg-red" aria-hidden />
+                <span className="font-semibold tabular-nums">
+                  {clockTime(recorder.elapsed)} / {clockTime(MAX_RECORDING_SECONDS)}
+                </span>
+                <Button type="button" variant="secondary" onClick={() => recorder.stop(true)}>
+                  <Square /> {t("stopRecording")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => recorder.stop(false)}
+                  aria-label={t("cancel")}
+                >
+                  <X />
+                </Button>
+              </div>
+            ) : (
+              <Button type="button" variant="secondary" onClick={() => void recorder.start()}>
+                <Mic /> {t("startRecording")}
+              </Button>
+            )}
           </div>
         )}
 

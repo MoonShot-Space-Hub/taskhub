@@ -611,6 +611,29 @@ malkan`'s "Co-founder" titles (set directly in the database per the owner's
   team-member rows now show a set title there too (HOD or not), so the
   title the owner actually wants shown — without touching anyone's access
   level, per the owner's explicit answer above — now does.
+- **Version 2.64** (no DB change): the Manager's "Record" entry on the
+  team-assign form now really records — a mic button (`useRecorder`, reused
+  as-is from Notes via `src/components/notes/note-tools.ts`) captures audio;
+  since the task doesn't exist yet at record time, the blob is held in
+  memory and attached only after `assignTaskToTeamAction` returns its id
+  (`prepareTaskUploadAction` + upload + `attachTaskFileAction`, same path
+  task photos/PDFs already use — a failed attach doesn't undo the task,
+  which was already made). `TaskFiles` (`task-files.tsx`) now plays an
+  attached recording inline with `AudioPlayer` instead of a plain download
+  link, wherever a task's files show. The regular manual "Add file" button
+  on an existing task still refuses audio, unchanged — only this recorder
+  entry point produces one. Owner, after being asked to check first: "in
+  recording there [is] no way to record it," confirmed wanting "record
+  audio, attach to the task."
+- **Version 2.65** (no DB change): the Manager's flat side menu
+  (`sideGroups()`'s `flat` branch in `src/components/bottom-nav.tsx`) drops
+  Trainings and Guide, down to Home · Messages · SOPs · Me. Guide stays
+  reachable from the Me screen's own unconditional "Guide" link, as it
+  already was; Trainings has no Me-screen link (removed as a duplicate in
+  Version 2.54), so the Manager loses standing menu access to it, same as
+  it already has for Tasks and Notes (Version 2.45). Owner, 2026-11-27:
+  "remove traning manger level ascces... remove guide let it be there in
+  the me" — confirmed by asking which of the two to drop: both.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
