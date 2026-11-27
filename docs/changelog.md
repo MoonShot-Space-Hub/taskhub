@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.63 — no more Overdue section for the Manager, titles that actually show (2026-11-27)
+
+- The Manager's Tasks list no longer has an "Overdue" section — everything
+  else (Due today, Blocked/on hold, Next 7 days, Later, Finished) is still
+  there, for the Manager and everyone else.
+- A person's title ("Co-founder," for instance) now shows next to their name
+  in the Me screen's People directory wherever they appear, not only when
+  they're a Founder or Super Admin.
+
 ## Version 2.62 — the Manager's Tasks view switcher is simpler too (2026-11-27)
 
 - List, Board, Calendar only for the Manager's Tasks tab — Table, History and

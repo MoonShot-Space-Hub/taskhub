@@ -230,7 +230,11 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       ) : layout === "table" ? (
         <TaskTable tasks={list} />
       ) : (
-        <TaskGroups groups={groupTasks(list, today)} />
+        <TaskGroups
+          // No "Overdue" section for the Manager (owner, 2026-11-27) — everything
+          // else (Due today, Blocked/on hold, Next 7 days, Later, Finished) stays.
+          groups={groupTasks(list, today).filter((g) => !(isManager && g.group === "overdue"))}
+        />
       )}
 
       <div className="h-16 lg:hidden">

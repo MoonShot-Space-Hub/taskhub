@@ -55,8 +55,21 @@ export default async function MembersPage() {
           id: team.id,
           title: team.name,
           members: [
-            ...hods.map((p) => ({ id: p.id, name: p.name, email: p.email, badge: t("lead") })),
-            ...rest.map((p) => ({ id: p.id, name: p.name, email: p.email })),
+            // A set title ("Co-founder") shows here too, not just for owners —
+            // owner, 2026-11-27: "just name tag them vishal and meghana as
+            // cofounder" (their stored access level is Manager, not Founder).
+            ...hods.map((p) => ({
+              id: p.id,
+              name: p.name,
+              email: p.email,
+              badge: p.title || t("lead"),
+            })),
+            ...rest.map((p) => ({
+              id: p.id,
+              name: p.name,
+              email: p.email,
+              badge: p.title || undefined,
+            })),
           ],
         };
       })
