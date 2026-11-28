@@ -12,7 +12,7 @@ import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 
-/** SOP library by department. Writes: zod → canEditSop → service-role client. */
+/** SOP library by department. Writes: zod → canEditSop (AI Automation team + Super Admin) → service-role client. */
 
 export type SopError =
   | "notAllowed"
@@ -26,6 +26,16 @@ export type SopResult = { ok: true; id?: string } | { ok: false; error: SopError
 
 type Db = ReturnType<typeof createServiceClient>;
 const uuid = z.uuid();
+
+/** The AI Automation team (app setting "tools_team", also used by Tools & Credentials and Trainings). */
+async function aiTeamId(db: Db): Promise<string | null> {
+  const { data } = await db
+    .from("app_settings")
+    .select("value")
+    .eq("key", "tools_team")
+    .maybeSingle<{ value: unknown }>();
+  return typeof data?.value === "string" && uuid.safeParse(data.value).success ? data.value : null;
+}
 
 async function loadSop(db: Db, id: string) {
   if (!uuid.safeParse(id).success) return null;
@@ -66,8 +76,8 @@ export async function saveSop(
     return { ok: false, error: m === "titleRequired" || m === "linkInvalid" ? m : "generic" };
   }
   const input = parsed.data;
-  if (!canEditSop(actor, input.teamId)) return { ok: false, error: "notAllowed" };
   const db = createServiceClient(actor.id);
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
   const row = {
     team_id: input.teamId,
     title: input.title,
@@ -79,7 +89,6 @@ export async function saveSop(
   if (input.id) {
     const existing = await loadSop(db, input.id);
     if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
-    if (!canEditSop(actor, existing.team_id)) return { ok: false, error: "notAllowed" };
     const { error } = await db
       .from("sops")
       .update({ ...row, version: existing.version + 1, updated_by: actor.id })
@@ -102,7 +111,7 @@ export async function setSopArchived(
   const db = createServiceClient(actor.id);
   const existing = await loadSop(db, id);
   if (!existing) return { ok: false, error: "notFound" };
-  if (!canEditSop(actor, existing.team_id)) return { ok: false, error: "notAllowed" };
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
   const { error } = await db
     .from("sops")
     .update({ archived_at: archived ? new Date().toISOString() : null, updated_by: actor.id })
@@ -121,7 +130,7 @@ export async function prepareSopPdf(
   const db = createServiceClient(actor.id);
   const existing = await loadSop(db, id);
   if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
-  if (!canEditSop(actor, existing.team_id)) return { ok: false, error: "notAllowed" };
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
   const path = `sops/${id}/${randomUUID()}-${safeFileName(file.name)}`;
   const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
   return error || !data
@@ -137,7 +146,7 @@ export async function attachSopPdf(
   const db = createServiceClient(actor.id);
   const existing = await loadSop(db, id);
   if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
-  if (!canEditSop(actor, existing.team_id)) return { ok: false, error: "notAllowed" };
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
   const prefix = `sops/${id}/`;
   if (!file.path.startsWith(prefix) || file.path.includes(".."))
     return { ok: false, error: "notAllowed" };

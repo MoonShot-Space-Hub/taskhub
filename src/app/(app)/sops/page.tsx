@@ -5,6 +5,7 @@ import { getCurrentEmployee } from "@/lib/session";
 import { sopTeamsFor } from "@/lib/sops";
 import { loadDirectory } from "@/server/directory";
 import { loadSops } from "@/server/sops";
+import { loadToolsTeamId } from "@/server/tool-queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("sops"))("title") };
@@ -15,11 +16,16 @@ export default async function SopsPage({ searchParams }: PageProps<"/sops">) {
   const { q } = await searchParams;
   const me = await getCurrentEmployee();
   const t = await getTranslations("sops");
-  const [sops, { teams, people }] = await Promise.all([loadSops(), loadDirectory()]);
+  const [sops, { teams, people }, aiTeamId] = await Promise.all([
+    loadSops(),
+    loadDirectory(),
+    loadToolsTeamId(),
+  ]);
   const visibleTeams = teams.filter((x) => !x.isHidden).map((x) => ({ id: x.id, name: x.name }));
   const editable = sopTeamsFor(
     me,
     visibleTeams.map((x) => x.id),
+    aiTeamId,
   );
   const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
 

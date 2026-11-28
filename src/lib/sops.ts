@@ -2,21 +2,29 @@ import type { Person } from "./permissions";
 
 /**
  * SOP library (owner, 2026-10-22). Read: own departments' SOPs + company-wide ones
- * (leaders read all) — enforced by can_read_sop_for() in the database. Write: anyone
- * on the department's own team (not just its HOD), HR Admins, Admins and the Super
- * Admin (owner, 2026-11-26: "let sop add anything everyone one can add sop" — every
- * team member can now add one for their own team); company-wide SOPs stay HR Admin /
- * Admin / Super Admin only, since those apply to everyone.
+ * (leaders read all) — enforced by can_read_sop_for() in the database. Write: only the
+ * AI Automation team (app setting "tools_team": members and HOD) and the Super Admin —
+ * every department's SOP, company-wide ones included (owner, 2026-11-28: "the AI
+ * automation team uploads the training and the SOPs. Only the AI automation team can
+ * edit it and remove it and delete it" — replacing the 2026-11-26 "everyone can add
+ * sop" rule). Mirrors `canEditTraining` in `trainings.ts` exactly, on purpose: run by
+ * the same team, the same way.
  */
-export function canEditSop(actor: Person, teamId: string | null): boolean {
+export function canEditSop(actor: Person, aiTeamId: string | null): boolean {
   if (!actor.active) return false;
-  if (["SUPER_ADMIN", "FOUNDER", "ADMIN"].includes(actor.accessLevel)) return true;
-  return teamId !== null && (actor.leadTeamIds.includes(teamId) || actor.teamIds.includes(teamId));
+  if (actor.accessLevel === "SUPER_ADMIN") return true;
+  return (
+    aiTeamId !== null && (actor.teamIds.includes(aiTeamId) || actor.leadTeamIds.includes(aiTeamId))
+  );
 }
 
-/** Departments this person may add SOPs to (null = company-wide). */
-export function sopTeamsFor(actor: Person, teamIds: string[]): (string | null)[] {
-  return [null, ...teamIds].filter((id) => canEditSop(actor, id));
+/** Departments this person may add SOPs to (null = company-wide); none if they may not edit at all. */
+export function sopTeamsFor(
+  actor: Person,
+  teamIds: string[],
+  aiTeamId: string | null,
+): (string | null)[] {
+  return canEditSop(actor, aiTeamId) ? [null, ...teamIds] : [];
 }
 
 export const SOP_PDF_MAX_BYTES = 15 * 1024 * 1024;

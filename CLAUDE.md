@@ -847,6 +847,21 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   `projects.team_id`) — never a sub task. Owner, 2026-11-28, from a screenshot of the
   table: "in this done show total project of ai automation team only main task not
   sub task and like that."
+- **Version 2.77** (branch `sops-trainings-ai-automation-only`, migration 6500): SOPs now
+  work exactly like Trainings already did — only the AI & Automation team (app setting
+  "tools_team": members and HOD) and the Super Admin may add, edit, archive or attach a
+  PDF to an SOP, company-wide SOPs included; `canEditSop()` (`src/lib/sops.ts`) dropped
+  the 2026-11-26 "anyone on the team" and "HR Admin/Admin/Founder" allowances and now
+  takes the AI team's id, same shape as `canEditTraining()`; every write in
+  `src/server/sops.ts` reads it the same way `trainings.ts` does. `can_edit_sop_for()`
+  (used only for the SOP visibility-floor read bypass) mirrors this in the database.
+  Trainings needed no code change — `canEditTraining()` already matched. Also renamed
+  the **AI Automation** team to **AI & Automation** everywhere (`teams.name`, a plain
+  data update, not a migration — the `tools_team` app setting still points at the same
+  row, and its slug `ai-automation` is unchanged) plus every hardcoded mention of the
+  old name in `messages/en.json`. Owner, 2026-11-28: "the AI automation team uploads
+  the training and the SOPs. Only the AI automation team can edit it and remove it and
+  delete it... and change name froom ai automation to ai & automation."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
@@ -945,9 +960,10 @@ The real team list lives in `data/private/team_access.csv` (owner adds it; folde
 access_level, reports_to, notes`. Build an admin "Import team from CSV" screen and a script
 `npm run import:team` that upserts people from this file.
 
-**Teams:** Management, Admin, Ads, AI Automation, AV Team, Content, Pages, Sales, Social Media,
-Studio, Support, Trading / Sales, System (hidden). A person has one main team and optional extra
-teams (e.g. Mitali: Ads + Sales).
+**Teams:** Management, Admin, Ads, AI & Automation (was "AI Automation", owner 2026-11-28 — the
+`tools_team` app setting and the team's row id are unchanged, only its display name), AV Team,
+Content, Pages, Sales, Social Media, Studio, Support, Trading / Sales, System (hidden). A person
+has one main team and optional extra teams (e.g. Mitali: Ads + Sales).
 
 **Access levels** (CHANGED by the owner on 2026-10-16; stored in the database, never taken from
 the request or the AI). Order: **Employee → HOD → Manager → HR Admin → Admin → Super Admin**.
