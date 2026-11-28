@@ -890,6 +890,24 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   SOPs and complete Trainings. Owner: "don't keep a fixed rigid structure... let
   the structure be defined by the AI automation team... because many times the
   structure change for the SOP as well as for the training things."
+- **Version 2.79** (branch `trainings-sections-wording`, no DB change): a
+  follow-up — Version 2.78 made a Training's content fully flexible, but the
+  wording around it still said "Steps to follow" (the editor's own legend and
+  the read view's heading), which read as a fixed step-by-step procedure even
+  though every card inside already took any heading. Renamed throughout
+  `messages/en.json` to the neutral "Sections" (`stepN` → "Section {n}",
+  `addStep`/`removeStep` → "Add/Remove section", etc. — only the English
+  text changed, no key names, so the diff is small), and the hint now spells
+  out that a training can be e.g. "What it is" / "Who it's for" / "How to get
+  it" / "Possibilities" as four of its own sections. **Name** (shown in every
+  list, search result and alert) and **Department** (decides who may even see
+  it) stay their own fields on purpose — the owner confirmed keeping Name
+  separate rather than deriving it from the first section, after I asked
+  which they wanted, since the two options genuinely differ in how fixed the
+  one remaining field feels. SOPs already used "Sections" wording and needed
+  no change. Owner, 2026-11-28, after creating the first training this way:
+  "don't keep it like a rigid thing... the sections can be edited, header,
+  section, and all the things can be changed."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
