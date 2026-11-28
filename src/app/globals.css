@@ -28,16 +28,27 @@
   --tick-read: #066dbe;
   /* Chat accent (send, New chat, unread) — was WhatsApp green, now the logo blue. */
   --wa-green: #066dbe;
-  /* Liquid-glass preview (owner, 2026-11-27): a translucent tint over --surface, a
-     faint top sheen, and a soft cursor-follow glow — see the "glass" utility below.
-     Real transparency (~55% opaque), not just a blur — per Apple's own Human Interface
-     Guidelines ("Materials"): the regular Liquid Glass variant "blurs and adjusts the
-     luminosity of background content to maintain legibility", used for components
-     "with a significant amount of text, such as alerts, sidebars, or popovers" — which
-     is why the blur+saturation stay fairly strong even as the tint itself is lighter. */
-  --glass-bg: color-mix(in srgb, var(--surface) 55%, transparent);
-  --glass-sheen: color-mix(in srgb, white 55%, transparent);
+  /* Liquid-glass (owner, 2026-11-27): a translucent tint over --surface, a faint top
+     sheen, a crisp top/bottom edge (so the material reads as "glass" even sitting on a
+     plain near-white page, where translucency alone barely shows), and a soft
+     cursor-follow glow — see the "glass" utility below. Real transparency (~55% opaque),
+     not just a blur — per Apple's own Human Interface Guidelines ("Materials"): the
+     regular Liquid Glass variant "blurs and adjusts the luminosity of background content
+     to maintain legibility", used for components "with a significant amount of text,
+     such as alerts, sidebars, or popovers" — which is why the blur+saturation stay
+     fairly strong even as the tint itself is lighter. --glass-bg carries a faint cool
+     tint of --focus rather than plain grey, on purpose (owner, 2026-11-28: "I'm not able
+     to see change of liquid-glass" on ordinary pages — the fix isn't more transparency,
+     it's giving the material its own identity instead of relying on what's behind it). */
+  --glass-bg: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--surface) 92%, var(--focus) 8%) 55%,
+    transparent
+  );
+  --glass-sheen: color-mix(in srgb, white 65%, transparent);
   --glass-glow: color-mix(in srgb, white 85%, transparent);
+  --glass-edge-top: color-mix(in srgb, white 75%, transparent);
+  --glass-edge-bottom: color-mix(in srgb, black 8%, transparent);
   color-scheme: light;
 }
 
@@ -61,9 +72,15 @@
     --bubble-text: #e9edef;
     --tick-read: #7cb6f5;
     --wa-green: #1f6fb8;
-    --glass-bg: color-mix(in srgb, var(--surface) 50%, transparent);
-    --glass-sheen: color-mix(in srgb, white 10%, transparent);
+    --glass-bg: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--surface) 90%, var(--focus) 10%) 50%,
+      transparent
+    );
+    --glass-sheen: color-mix(in srgb, white 16%, transparent);
     --glass-glow: color-mix(in srgb, var(--focus) 65%, white 20%);
+    --glass-edge-top: color-mix(in srgb, white 30%, transparent);
+    --glass-edge-bottom: color-mix(in srgb, black 45%, transparent);
     color-scheme: dark;
   }
 }
@@ -87,9 +104,15 @@
   --bubble-text: #e9edef;
   --tick-read: #7cb6f5;
   --wa-green: #1f6fb8;
-  --glass-bg: color-mix(in srgb, var(--surface) 50%, transparent);
-  --glass-sheen: color-mix(in srgb, white 10%, transparent);
+  --glass-bg: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--surface) 90%, var(--focus) 10%) 50%,
+    transparent
+  );
+  --glass-sheen: color-mix(in srgb, white 16%, transparent);
   --glass-glow: color-mix(in srgb, var(--focus) 65%, white 20%);
+  --glass-edge-top: color-mix(in srgb, white 30%, transparent);
+  --glass-edge-bottom: color-mix(in srgb, black 45%, transparent);
   color-scheme: dark;
 }
 
@@ -194,13 +217,18 @@ legend {
   }
 }
 
-/* Liquid-glass preview (owner, 2026-11-27): a frosted, translucent fill for a few key
-   surfaces (task cards, the Sheet pop-up, the side/bottom nav) with a faint sheen and a
-   soft cursor-follow glow, kept deliberately subtle in both themes. Use in place of
+/* Liquid-glass (owner, 2026-11-27): a frosted, translucent fill, used on every card/
+   panel surface across the app, with a faint sheen, a crisp top/bottom edge, and a soft
+   cursor-follow glow, kept deliberately subtle in both themes. Use in place of
    "bg-surface" — it does not touch border colour, so a card's own status-colour border
    (e.g. a task's red/amber/green left edge) is unaffected. The glow's position
    (--mx/--my) is set by GlassCursor (src/components/glass-cursor.tsx) and only shows for
-   a mouse with hover support — it never reaches a touch screen. */
+   a mouse with hover support — it never reaches a touch screen. The inset box-shadow
+   (a bright top edge, a soft dark bottom edge) is what makes the material read as glass
+   even on a plain near-white page, where the tint/blur alone barely shows against a
+   background that's almost the same colour (owner, 2026-11-28: "not able to see change
+   of liquid-glass" on ordinary pages, only on the Sheet pop-up, which has a dark dimmed
+   backdrop behind it to show through). */
 @utility glass {
   position: relative;
   isolation: isolate;
@@ -208,6 +236,9 @@ legend {
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
 
+  /* A crisp bright top edge + soft dark bottom edge (not a box-shadow on purpose — that
+     would fight with a plain Tailwind "shadow-*" class on the same element for the same
+     CSS property) plus the diagonal sheen, all as stacked backgrounds on one layer. */
   &::before {
     content: "";
     position: absolute;
@@ -215,7 +246,10 @@ legend {
     z-index: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(135deg, var(--glass-sheen), transparent 45%);
+    background:
+      linear-gradient(to bottom, var(--glass-edge-top), transparent 1px),
+      linear-gradient(to top, var(--glass-edge-bottom), transparent 1px),
+      linear-gradient(135deg, var(--glass-sheen), transparent 60%);
   }
 
   &::after {
