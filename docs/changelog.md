@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.76 — fixed a misleading "Done" number on the Manager's All teams table (2026-11-28)
+
+- The Manager's "Done" column for a team that works through Projects (AI Automation)
+  was counting every small sub task along with real project work, making its number
+  look far bigger than every other team's. It now counts a project's own main tasks,
+  not its sub tasks, so the number means the same thing for every team.
+
 ## Version 2.75 — made the glass look show up clearly everywhere (2026-11-28)
 
 - The frosted "glass" card look wasn't showing anywhere near as clearly on

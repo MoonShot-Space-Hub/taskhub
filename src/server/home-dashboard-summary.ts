@@ -11,16 +11,47 @@ import { loadVisibleTasks } from "./task-queries";
 
 /**
  * Every task ever marked done, counted per team (not just the recent window
- * `loadVisibleTasks()` keeps) — for the Manager's "Done till now" column
- * (owner, 2026-11-27). Reads only the team_id column, so a long history stays cheap.
+ * `loadVisibleTasks()` keeps) — for the Manager's "Done" column. Counts ordinary tasks
+ * and a project's main tasks (`project_tasks`), never a project's sub tasks
+ * (`tasks.project_task_id` set) — a sub task is one person's granular daily work under
+ * a main task, and counting those the same as a main task made a project-heavy team's
+ * number (AI Automation) far larger than a team that doesn't use Projects at all
+ * (owner, 2026-11-28: "show total project of ai automation team only main task not
+ * sub task"). Reads only the columns needed to group and count, so a long history
+ * stays cheap.
  */
 async function doneTotalsByTeam(): Promise<Map<string, number>> {
   const supabase = await createSessionClient();
-  const rows = await fetchAll<{ team_id: string }>((from, to) =>
-    supabase.from("tasks").select("team_id").eq("status", "done").order("id").range(from, to),
-  );
+  const [taskRows, projectTaskRows] = await Promise.all([
+    fetchAll<{ team_id: string }>((from, to) =>
+      supabase
+        .from("tasks")
+        .select("team_id")
+        .eq("status", "done")
+        .is("project_task_id", null)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll<{ project: { team_id: string | null } | null }>(
+      (from, to) =>
+        supabase
+          .from("project_tasks")
+          .select("project:projects(team_id)")
+          .eq("status", "done")
+          .is("archived_at", null)
+          .order("id")
+          .range(from, to) as unknown as PromiseLike<{
+          data: { project: { team_id: string | null } | null }[] | null;
+          error: { message: string } | null;
+        }>,
+    ),
+  ]);
   const totals = new Map<string, number>();
-  for (const r of rows) totals.set(r.team_id, (totals.get(r.team_id) ?? 0) + 1);
+  for (const r of taskRows) totals.set(r.team_id, (totals.get(r.team_id) ?? 0) + 1);
+  for (const r of projectTaskRows) {
+    const teamId = r.project?.team_id;
+    if (teamId) totals.set(teamId, (totals.get(teamId) ?? 0) + 1);
+  }
   return totals;
 }
 

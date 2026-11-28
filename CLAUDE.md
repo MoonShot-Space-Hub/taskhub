@@ -836,6 +836,17 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   colourful behind either) and confirmed it reads clearly in both light and dark mode
   before shipping. Owner confirmed "yes" to making it more visible everywhere, even on
   plain pages.
+- **Version 2.76** (branch `fix-manager-done-main-tasks-only`, no DB change): the
+  Manager's "All teams" table "Done" column (Version 2.67/2.68) counted every task
+  ever marked done per team, sub tasks included — for a team that works entirely
+  through Projects (AI Automation), that meant counting every granular sub task
+  (`tasks.project_task_id` set) alongside real project-level work, making its number
+  (205) wildly out of proportion with every other team's (0-3). `doneTotalsByTeam()`
+  (`src/server/home-dashboard-summary.ts`) now counts ordinary tasks (excluding sub
+  tasks) plus a project's own main tasks (`project_tasks.status = 'done'`, joined to
+  `projects.team_id`) — never a sub task. Owner, 2026-11-28, from a screenshot of the
+  table: "in this done show total project of ai automation team only main task not
+  sub task and like that."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
