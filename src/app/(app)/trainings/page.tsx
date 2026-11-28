@@ -3,7 +3,9 @@ import { getTranslations } from "next-intl/server";
 import { TrainingsView } from "@/components/trainings/trainings-view";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
+import { canPurge } from "@/server/purge";
 import { loadTrainingsPage } from "@/server/trainings";
+import { loadToolsTeamId } from "@/server/tool-queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("trainings"))("title") };
@@ -18,7 +20,11 @@ export default async function TrainingsPage({ searchParams }: PageProps<"/traini
   const { open } = await searchParams;
   const me = await getCurrentEmployee();
   const t = await getTranslations("trainings");
-  const [page, { teams, people }] = await Promise.all([loadTrainingsPage(me), loadDirectory()]);
+  const [page, { teams, people }, aiTeamId] = await Promise.all([
+    loadTrainingsPage(me),
+    loadDirectory(),
+    loadToolsTeamId(),
+  ]);
   const visibleTeams = teams.filter((x) => !x.isHidden).map((x) => ({ id: x.id, name: x.name }));
   const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
   const choices = people
@@ -38,6 +44,7 @@ export default async function TrainingsPage({ searchParams }: PageProps<"/traini
         page={page}
         teams={visibleTeams}
         people={choices}
+        canPurge={canPurge(me, "training", aiTeamId)}
         names={names}
         openId={typeof open === "string" ? open : null}
       />

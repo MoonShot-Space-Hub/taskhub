@@ -28,11 +28,12 @@ import {
 import { notify } from "./notify";
 
 /**
- * Trainings (Version 2.20 → 2.21): documents, not meetings. One template (problem · what
- * you need · steps as cards with pictures · common mistakes · done when) + PDF / link.
- * Given to departments or people with a "finish by" date; each person taps "I've
- * completed it"; leaders see progress. Writes: zod → canEditTraining (AI Automation team
- * + Super Admin) → service-role client. Alerts: assigned, updated, due today.
+ * Trainings (Version 2.20 → 2.21, free sections from 2026-11-28): documents, not
+ * meetings. A free list of headed cards (with pictures), not a fixed template — plus
+ * PDF / link. Given to departments or people with a "finish by" date; each person taps
+ * "I've completed it"; leaders see progress. Writes: zod → canEditTraining (AI
+ * Automation team + Super Admin) → service-role client. Alerts: assigned, updated, due
+ * today.
  */
 
 export type TrainingError =
@@ -150,22 +151,13 @@ const trainingLink = (id: string) => `/trainings?open=${id}`;
 // Save (template + steps)
 // ---------------------------------------------------------------------------
 
-const text = (max: number) => z.string().trim().max(max).default("");
-
 export const trainingInput = z.object({
   id: uuid.nullable().default(null),
   teamId: uuid.nullable().default(null),
   title: z.string().trim().min(1, "titleRequired").max(200),
-  /** What problem this training solves. */
-  problem: text(5000),
-  /** What you need (tool, login, file). */
-  needs: text(3000),
-  /** The steps as cards. Pictures can only be kept here; new ones come via attachStepImages. */
+  /** The cards: a free heading, the text, and a picture. Pictures can only be kept
+   * here; new ones come via attachStepImages. No fixed template any more. */
   steps: trainingStepsSchema.default([]),
-  /** Common mistakes. */
-  mistakes: text(3000),
-  /** You're done when … */
-  doneWhen: text(3000),
   link: z
     .string()
     .trim()
@@ -198,19 +190,18 @@ export async function saveTraining(
       .filter(Boolean),
   );
   const steps: TrainingStep[] = input.steps.map((s) => ({
+    heading: s.heading,
     text: s.text,
     image: s.image && ownImages.has(s.image) ? s.image : null,
   }));
   const row = {
     team_id: input.teamId,
     title: input.title,
-    problem: input.problem,
-    needs: input.needs,
     steps,
-    mistakes: input.mistakes,
-    done_when: input.doneWhen,
     link: input.link,
-    // The old one-text steps ("body") are kept as they were: cards win when there are any.
+    // The old fixed fields (problem/needs/mistakes/done_when) and the even older
+    // one-text steps ("body") are kept as they were, for history — the cards above
+    // are now the only thing the app reads or writes.
   };
 
   if (existing) {
@@ -648,13 +639,8 @@ export type Training = {
   id: string;
   teamId: string | null;
   title: string;
-  problem: string;
-  needs: string;
+  /** A free list of headed cards — the AI & Automation team's own structure. */
   steps: TrainingStep[];
-  /** Old trainings: steps as one text (shown until the training is edited). */
-  body: string;
-  mistakes: string;
-  doneWhen: string;
   link: string;
   pdfName: string | null;
   hasPdf: boolean;
@@ -688,7 +674,7 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
       supabase
         .from("trainings")
         .select(
-          "id, team_id, title, problem, needs, steps, body, mistakes, done_when, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at",
+          "id, team_id, title, steps, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at",
         )
         .order("title")
         .order("id")
@@ -717,12 +703,7 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
     id: s.id as string,
     teamId: s.team_id as string | null,
     title: s.title as string,
-    problem: s.problem as string,
-    needs: (s.needs as string) ?? "",
     steps: readSteps(s.steps),
-    body: s.body as string,
-    mistakes: (s.mistakes as string) ?? "",
-    doneWhen: (s.done_when as string) ?? "",
     link: s.link as string,
     pdfName: s.pdf_name as string | null,
     hasPdf: Boolean(s.pdf_path),

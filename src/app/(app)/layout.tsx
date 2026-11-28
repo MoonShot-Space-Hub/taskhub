@@ -6,7 +6,6 @@ import { BottomNav, SideNav } from "@/components/bottom-nav";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { RoleSwitchBanner } from "@/components/layout/role-switch-banner";
 import { AppInstallBeacon } from "@/components/live/app-install-beacon";
-import { GlassCursor } from "@/components/glass-cursor";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PollRefresh } from "@/components/live/poll-refresh";
 import { PullToRefresh } from "@/components/live/pull-to-refresh";
@@ -164,7 +163,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                       </main>
                     </div>
                     <BottomNav unread={unread} hideTabs={isManager ? ["tasks", "notes"] : []} />
-                    <GlassCursor />
                     <LiveRefresh meId={me.id} />
                     <PollRefresh />
                     <PullToRefresh />

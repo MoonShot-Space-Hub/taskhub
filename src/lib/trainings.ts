@@ -2,11 +2,15 @@ import { z } from "zod";
 import type { Person } from "./permissions";
 
 /**
- * Trainings (owner, 2026-11-23): documents, not meetings — one simple template
- * (problem · what you need · steps as cards · common mistakes · done when) with a PDF /
- * link. Read like SOPs (can_read_sop_for in the database). Added, changed and assigned
- * only by the AI Automation team (app setting "tools_team": members and HOD) and the
- * Super Admin. Everyone completes their own; leaders see progress.
+ * Trainings (owner, 2026-11-23): documents, not meetings — a free list of headed
+ * cards (steps, pictures, whatever the AI & Automation team needs) with a PDF / link,
+ * not one fixed template any more (owner, 2026-11-28: "don't keep a fixed rigid
+ * structure... many times the structure change for the SOP as well as for the
+ * training things" — the old problem/what-you-need/steps/mistakes/done-when columns
+ * are now just the first cards a training happens to have, each with its own free
+ * heading). Read like SOPs (can_read_sop_for in the database). Added, changed and
+ * assigned only by the AI Automation team (app setting "tools_team": members and HOD)
+ * and the Super Admin. Everyone completes their own; leaders see progress.
  */
 export function canEditTraining(actor: Person, aiTeamId: string | null): boolean {
   if (!actor.active) return false;
@@ -45,8 +49,12 @@ export const TRAINING_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const TRAINING_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const TRAINING_MAX_STEPS = 50;
 
-/** One step card: a short instruction and, optionally, a picture (storage path). */
+/**
+ * One card: an optional free heading (the AI & Automation team's own label — "Problem",
+ * "Step 1", anything), the instruction itself, and optionally a picture (storage path).
+ */
 export const trainingStepSchema = z.object({
+  heading: z.string().trim().max(200).default(""),
   text: z.string().trim().min(1, "stepEmpty").max(1000),
   image: z.string().max(500).nullable().default(null),
 });
@@ -77,7 +85,7 @@ export function stepsFromText(text: string): TrainingStep[] {
     )
     .filter(Boolean)
     .slice(0, TRAINING_MAX_STEPS)
-    .map((text) => ({ text: text.slice(0, 1000), image: null }));
+    .map((text) => ({ heading: "", text: text.slice(0, 1000), image: null }));
 }
 
 // ---------------------------------------------------------------------------

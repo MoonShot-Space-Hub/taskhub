@@ -37,6 +37,7 @@ import {
   saveTrainingAction,
   setTrainingArchivedAction,
 } from "@/app/(app)/trainings/actions";
+import { DeleteForever } from "@/components/delete-forever";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
@@ -48,7 +49,6 @@ import {
   TRAINING_MAX_STEPS,
   TRAINING_PDF_MAX_BYTES,
   myTrainingState,
-  stepsFromText,
   type Assignment,
   type MyTrainingState,
   type TeamProgress,
@@ -61,22 +61,25 @@ type PersonChoice = { id: string; name: string; mainTeamId: string; extraTeamIds
 const EVERYONE = "everyone";
 
 /**
- * Trainings (owner, 2026-11-23): documents, not meetings. One template — the problem,
- * what you need, steps as cards (with pictures, tick as you go), common mistakes, done
- * when — plus a PDF / link. "Given to me" on top with the finish-by date; "I've completed
- * it" when done. The AI Automation team writes, assigns and sees progress; leaders and
- * HODs see progress too.
+ * Trainings (owner, 2026-11-23; free sections from 2026-11-28): documents, not
+ * meetings. A free list of headed cards (with pictures, tick as you go) the AI &
+ * Automation team defines itself — no fixed template — plus a PDF / link. "Given to
+ * me" on top with the finish-by date; "I've completed it" when done. The AI Automation
+ * team writes, assigns and sees progress; leaders and HODs see progress too.
  */
 export function TrainingsView({
   page,
   teams,
   people,
+  canPurge,
   names,
   openId,
 }: {
   page: TrainingsPage;
   teams: Team[];
   people: PersonChoice[];
+  /** May permanently delete an archived training (AI & Automation team + Super Admin). */
+  canPurge: boolean;
   names: Record<string, string>;
   /** From an alert link: /trainings?open=<id> */
   openId: string | null;
@@ -111,7 +114,7 @@ export function TrainingsView({
   const pool = trainings.filter((x) => x.archived === showArchived);
   const matches = (x: Training) =>
     !q ||
-    [x.title, x.problem, x.needs, x.body, ...x.steps.map((s) => s.text)].some((s) =>
+    [x.title, ...x.steps.flatMap((s) => [s.heading, s.text])].some((s) =>
       s.toLowerCase().includes(q),
     );
   const visible = pool.filter(
@@ -130,6 +133,7 @@ export function TrainingsView({
       training={x}
       canEdit={canEdit}
       canAssign={canAssign}
+      canPurge={canPurge}
       myState={stateOf(x.id)}
       dueDate={page.mine[x.id] ?? null}
       completedAt={page.completed[x.id] ?? null}
@@ -300,6 +304,7 @@ function TrainingCard({
   training,
   canEdit,
   canAssign,
+  canPurge,
   myState,
   dueDate,
   completedAt,
@@ -314,6 +319,7 @@ function TrainingCard({
   training: Training;
   canEdit: boolean;
   canAssign: boolean;
+  canPurge: boolean;
   myState: MyTrainingState | null;
   dueDate: string | null;
   completedAt: string | null;
@@ -338,7 +344,7 @@ function TrainingCard({
     month: "short",
     year: "numeric",
   });
-  const steps = training.steps.length ? training.steps : stepsFromText(training.body);
+  const steps = training.steps;
 
   const toggle = (next = !open) => {
     if (next) setTicks(readTicks(training));
@@ -381,9 +387,9 @@ function TrainingCard({
           <span className="block leading-snug font-bold [overflow-wrap:anywhere]">
             {training.title}
           </span>
-          {training.problem && !open && (
+          {steps[0]?.text && !open && (
             <span className="mt-0.5 line-clamp-2 block text-sm [overflow-wrap:anywhere] text-muted">
-              {training.problem}
+              {steps[0].text}
             </span>
           )}
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
@@ -404,9 +410,6 @@ function TrainingCard({
 
       {open && (
         <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
-          <Part title={t("problem")} text={training.problem} />
-          <Part title={t("needs")} text={training.needs} />
-
           <div>
             <h3 className="mb-2 text-sm font-bold text-ink">{t("steps")}</h3>
             {steps.length === 0 ? (
@@ -435,7 +438,7 @@ function TrainingCard({
                         />
                         <span className="min-w-0 flex-1">
                           <span className="mb-0.5 block text-xs font-bold text-muted uppercase">
-                            {t("stepN", { n: i + 1 })}
+                            {s.heading || t("stepN", { n: i + 1 })}
                           </span>
                           <span
                             className={cn(
@@ -474,9 +477,6 @@ function TrainingCard({
               </p>
             )}
           </div>
-
-          <Part title={t("mistakes")} text={training.mistakes} />
-          <Part title={t("doneWhen")} text={training.doneWhen} />
 
           <div className="flex flex-wrap gap-2">
             {training.hasPdf && (
@@ -578,6 +578,9 @@ function TrainingCard({
                     {training.archived ? t("restore") : t("archive")}
                   </Button>
                 )}
+                {training.archived && canPurge && (
+                  <DeleteForever kind="training" id={training.id} name={training.title} />
+                )}
               </div>
               {canEdit && (
                 <p className="text-xs text-muted">
@@ -593,16 +596,6 @@ function TrainingCard({
         </div>
       )}
     </li>
-  );
-}
-
-function Part({ title, text }: { title: string; text: string }) {
-  if (!text) return null;
-  return (
-    <div>
-      <h3 className="mb-1 text-sm font-bold text-ink">{title}</h3>
-      <p className="text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">{text}</p>
-    </div>
   );
 }
 
@@ -662,7 +655,13 @@ function Progress({
 // Write / edit (AI Automation team)
 // ---------------------------------------------------------------------------
 
-type DraftStep = { key: number; text: string; image: string | null; file: File | null };
+type DraftStep = {
+  key: number;
+  heading: string;
+  text: string;
+  image: string | null;
+  file: File | null;
+};
 
 function TrainingForm({
   training,
@@ -681,19 +680,18 @@ function TrainingForm({
   const nextKey = () => ++keySeq.current;
   const [teamId, setTeamId] = useState<string>(training?.teamId ?? EVERYONE);
   const [title, setTitle] = useState(training?.title ?? "");
-  const [problem, setProblem] = useState(training?.problem ?? "");
-  const [needs, setNeeds] = useState(training?.needs ?? "");
   const [steps, setSteps] = useState<DraftStep[]>(() => {
-    const start = training
-      ? training.steps.length
-        ? training.steps
-        : stepsFromText(training.body)
-      : [];
-    const list = start.length ? start : [{ text: "", image: null }];
-    return list.map((s, i) => ({ key: i + 1000, text: s.text, image: s.image, file: null }));
+    const start = training?.steps.length
+      ? training.steps
+      : [{ heading: "", text: "", image: null }];
+    return start.map((s, i) => ({
+      key: i + 1000,
+      heading: s.heading,
+      text: s.text,
+      image: s.image,
+      file: null,
+    }));
   });
-  const [mistakes, setMistakes] = useState(training?.mistakes ?? "");
-  const [doneWhen, setDoneWhen] = useState(training?.doneWhen ?? "");
   const [link, setLink] = useState(training?.link ?? "");
   const [pdf, setPdf] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -728,11 +726,11 @@ function TrainingForm({
         id: training?.id ?? null,
         teamId: teamId === EVERYONE ? null : teamId,
         title,
-        problem,
-        needs,
-        steps: kept.map((s) => ({ text: s.text, image: s.file ? null : s.image })),
-        mistakes,
-        doneWhen,
+        steps: kept.map((s) => ({
+          heading: s.heading,
+          text: s.text,
+          image: s.file ? null : s.image,
+        })),
         link,
       });
       if (!saved.ok || !saved.id)
@@ -801,25 +799,6 @@ function TrainingForm({
             ))}
           </Select>
         </Field>
-        <Field label={t("problem")}>
-          <Textarea
-            rows={3}
-            maxLength={5000}
-            value={problem}
-            onChange={(e) => setProblem(e.target.value)}
-            placeholder={t("problemPlaceholder")}
-          />
-        </Field>
-        <Field label={t("needs")}>
-          <Textarea
-            rows={2}
-            maxLength={3000}
-            value={needs}
-            onChange={(e) => setNeeds(e.target.value)}
-            placeholder={t("needsPlaceholder")}
-          />
-        </Field>
-
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-medium">{t("steps")}</legend>
           <p className="text-sm text-muted">{t("stepsHint")}</p>
@@ -860,6 +839,13 @@ function TrainingForm({
                   <Trash2 />
                 </Button>
               </div>
+              <Input
+                maxLength={200}
+                value={s.heading}
+                onChange={(e) => change(s.key, { heading: e.target.value })}
+                placeholder={t("stepHeadingPlaceholder")}
+                aria-label={t("stepHeading")}
+              />
               <Textarea
                 rows={2}
                 maxLength={1000}
@@ -897,7 +883,10 @@ function TrainingForm({
               type="button"
               variant="secondary"
               onClick={() =>
-                setSteps((list) => [...list, { key: nextKey(), text: "", image: null, file: null }])
+                setSteps((list) => [
+                  ...list,
+                  { key: nextKey(), heading: "", text: "", image: null, file: null },
+                ])
               }
             >
               <Plus /> {t("addStep")}
@@ -905,24 +894,6 @@ function TrainingForm({
           )}
         </fieldset>
 
-        <Field label={t("mistakes")}>
-          <Textarea
-            rows={2}
-            maxLength={3000}
-            value={mistakes}
-            onChange={(e) => setMistakes(e.target.value)}
-            placeholder={t("mistakesPlaceholder")}
-          />
-        </Field>
-        <Field label={t("doneWhen")}>
-          <Textarea
-            rows={2}
-            maxLength={3000}
-            value={doneWhen}
-            onChange={(e) => setDoneWhen(e.target.value)}
-            placeholder={t("doneWhenPlaceholder")}
-          />
-        </Field>
         <label className="flex flex-col gap-1.5 font-medium">
           {t("pdf")}
           <span className="flex flex-wrap items-center gap-2">

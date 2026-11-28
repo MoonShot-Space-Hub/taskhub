@@ -72,9 +72,14 @@ describe("steps", () => {
   });
   it("drops broken saved steps instead of failing", () => {
     expect(readSteps([{ text: "Ok" }, { text: "" }, 5, null])).toEqual([
-      { text: "Ok", image: null },
+      { heading: "", text: "Ok", image: null },
     ]);
     expect(readSteps("nope")).toEqual([]);
+  });
+  it("keeps a saved heading", () => {
+    expect(readSteps([{ heading: "Problem", text: "Leads go cold" }])).toEqual([
+      { heading: "Problem", text: "Leads go cold", image: null },
+    ]);
   });
 });
 

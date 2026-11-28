@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.78 — free structure for SOPs and Trainings, cursor glow removed, delete forever (2026-11-28)
+
+- SOPs and Trainings no longer use a fixed template. The AI & Automation team now
+  builds each one from a free list of sections — add, remove, reorder, give each
+  a heading if that helps. Nothing written before this changed or was lost.
+- The AI & Automation team can now permanently delete an archived SOP or
+  Training, not just the Super Admin.
+- The soft glow that followed the mouse on glass-style cards is removed.
+
 ## Version 2.77 — SOPs are now AI & Automation only, team renamed (2026-11-28)
 
 - Adding, editing, archiving or deleting an SOP is now only for the AI & Automation
