@@ -3,6 +3,8 @@
 import {
   Archive,
   ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   ChevronDown,
   Download,
@@ -12,11 +14,12 @@ import {
   Plus,
   Save,
   Search,
+  Trash2,
   Upload,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   attachSopPdfAction,
@@ -24,10 +27,16 @@ import {
   saveSopAction,
   setSopArchivedAction,
 } from "@/app/(app)/sops/actions";
+import { DeleteForever } from "@/components/delete-forever";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
-import { SOP_PDF_MAX_BYTES, SOP_VISIBILITY_FLOORS, type SopVisibilityFloor } from "@/lib/sops";
+import {
+  MAX_SOP_SECTIONS,
+  SOP_PDF_MAX_BYTES,
+  SOP_VISIBILITY_FLOORS,
+  type SopVisibilityFloor,
+} from "@/lib/sops";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Sop } from "@/server/sops";
@@ -35,11 +44,16 @@ import type { Sop } from "@/server/sops";
 type Team = { id: string; name: string };
 const COMPANY = "company";
 
-/** SOP library: search, department filter, tap an SOP to read it; HOD / Admins edit. */
+/**
+ * SOP library: search, department filter, tap an SOP to read it. Each SOP is a free
+ * list of headed sections the AI & Automation team defines itself — no fixed template,
+ * since the structure changes often (owner, 2026-11-28).
+ */
 export function SopsView({
   sops,
   teams,
   editableTeamIds,
+  canPurge,
   names,
   initialQuery = "",
 }: {
@@ -49,6 +63,8 @@ export function SopsView({
   teams: Team[];
   /** Departments this person may add / edit SOPs in (null = company-wide). */
   editableTeamIds: (string | null)[];
+  /** May permanently delete an archived SOP (AI & Automation team + Super Admin). */
+  canPurge: boolean;
   names: Record<string, string>;
 }) {
   const t = useTranslations("sops");
@@ -65,7 +81,11 @@ export function SopsView({
   const visible = pool.filter(
     (s) =>
       (dept === "all" || (dept === COMPANY ? s.teamId === null : s.teamId === dept)) &&
-      (!q || s.title.toLowerCase().includes(q) || s.body.toLowerCase().includes(q)),
+      (!q ||
+        s.title.toLowerCase().includes(q) ||
+        s.sections.some(
+          (sec) => sec.heading.toLowerCase().includes(q) || sec.text.toLowerCase().includes(q),
+        )),
   );
   // Company-wide first, then departments A–Z.
   const groupIds = [
@@ -148,6 +168,7 @@ export function SopsView({
                       key={s.id}
                       sop={s}
                       canEdit={editableTeamIds.includes(s.teamId)}
+                      canPurge={canPurge}
                       updatedBy={s.updatedBy ? (names[s.updatedBy] ?? "—") : "—"}
                       onEdit={() => setForm({ sop: s })}
                     />
@@ -172,11 +193,13 @@ export function SopsView({
 function SopCard({
   sop,
   canEdit,
+  canPurge,
   updatedBy,
   onEdit,
 }: {
   sop: Sop;
   canEdit: boolean;
+  canPurge: boolean;
   updatedBy: string;
   onEdit: () => void;
 }) {
@@ -220,12 +243,17 @@ function SopCard({
       </button>
       {open && (
         <div className="flex flex-col gap-3 border-t border-line px-4 py-3">
-          {sop.body ? (
-            <div className="text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
-              {sop.body}
-            </div>
-          ) : (
+          {sop.sections.length === 0 ? (
             <p className="text-sm text-muted">{t("noText")}</p>
+          ) : (
+            sop.sections.map((sec, i) => (
+              <div key={i}>
+                {sec.heading && <h3 className="mb-1 text-sm font-bold text-ink">{sec.heading}</h3>}
+                <p className="text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
+                  {sec.text}
+                </p>
+              </div>
+            ))
           )}
           <div className="flex flex-wrap gap-2">
             {sop.link && (
@@ -250,7 +278,7 @@ function SopCard({
               </>
             )}
             {canEdit && (
-              <span className="ml-auto flex gap-1">
+              <span className="ml-auto flex flex-wrap gap-1">
                 {!sop.archived && (
                   <Button size="sm" variant="ghost" onClick={onEdit}>
                     <Pencil /> {t("edit")}
@@ -271,6 +299,9 @@ function SopCard({
                   {sop.archived ? <ArchiveRestore /> : <Archive />}
                   {sop.archived ? t("restore") : t("archive")}
                 </Button>
+                {sop.archived && canPurge && (
+                  <DeleteForever kind="sop" id={sop.id} name={sop.title} />
+                )}
               </span>
             )}
           </div>
@@ -293,11 +324,16 @@ function SopForm({
 }) {
   const t = useTranslations("sops");
   const router = useRouter();
+  const keySeq = useRef(0);
+  const nextKey = () => ++keySeq.current;
   const [teamId, setTeamId] = useState<string>(
     sop ? (sop.teamId ?? COMPANY) : (editableTeamIds[0] ?? COMPANY),
   );
   const [title, setTitle] = useState(sop?.title ?? "");
-  const [body, setBody] = useState(sop?.body ?? "");
+  const [sections, setSections] = useState<{ key: number; heading: string; text: string }[]>(() => {
+    const start = sop?.sections.length ? sop.sections : [{ heading: "", text: "" }];
+    return start.map((s, i) => ({ key: i + 1000, heading: s.heading, text: s.text }));
+  });
   const [link, setLink] = useState(sop?.link ?? "");
   const [visibilityFloor, setVisibilityFloor] = useState<SopVisibilityFloor | "">(
     sop?.visibilityFloor ?? "",
@@ -307,16 +343,28 @@ function SopForm({
   const [pending, startTransition] = useTransition();
   const choices = editableTeamIds.map((id) => ({ id: id ?? COMPANY, name: teamName(id) }));
 
+  const changeSection = (key: number, patch: Partial<{ heading: string; text: string }>) =>
+    setSections((list) => list.map((s) => (s.key === key ? { ...s, ...patch } : s)));
+  const moveSection = (index: number, by: -1 | 1) =>
+    setSections((list) => {
+      const next = [...list];
+      const [item] = next.splice(index, 1);
+      next.splice(index + by, 0, item!);
+      return next;
+    });
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (pdf && pdf.size > SOP_PDF_MAX_BYTES) return setError(t("errors.fileTooBig"));
+    const kept = sections.filter((s) => s.heading.trim() || s.text.trim());
+    if (kept.some((s) => !s.text.trim())) return setError(t("errors.sectionEmpty"));
     startTransition(async () => {
       const saved = await saveSopAction({
         id: sop?.id ?? null,
         teamId: teamId === COMPANY ? null : teamId,
         title,
-        body,
+        sections: kept.map((s) => ({ heading: s.heading, text: s.text })),
         link,
         visibilityFloor: visibilityFloor || null,
       });
@@ -368,15 +416,75 @@ function SopForm({
             onChange={(e) => setTitle(e.target.value)}
           />
         </Field>
-        <Field label={t("steps")}>
-          <Textarea
-            rows={10}
-            maxLength={20000}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder={t("stepsPlaceholder")}
-          />
-        </Field>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 font-medium">{t("sections")}</legend>
+          <p className="text-sm text-muted">{t("sectionsHint")}</p>
+          {sections.map((s, i) => (
+            <div key={s.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+              <div className="flex items-center gap-1">
+                <span className="mr-auto text-sm font-bold text-muted">
+                  {t("sectionN", { n: i + 1 })}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={i === 0}
+                  onClick={() => moveSection(i, -1)}
+                  aria-label={t("moveUp")}
+                >
+                  <ArrowUp />
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={i === sections.length - 1}
+                  onClick={() => moveSection(i, 1)}
+                  aria-label={t("moveDown")}
+                >
+                  <ArrowDown />
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={sections.length === 1}
+                  onClick={() => setSections((list) => list.filter((x) => x.key !== s.key))}
+                  aria-label={t("removeSection")}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+              <Input
+                maxLength={200}
+                value={s.heading}
+                onChange={(e) => changeSection(s.key, { heading: e.target.value })}
+                placeholder={t("sectionHeadingPlaceholder")}
+                aria-label={t("sectionHeading")}
+              />
+              <Textarea
+                rows={4}
+                maxLength={2000}
+                value={s.text}
+                onChange={(e) => changeSection(s.key, { text: e.target.value })}
+                placeholder={t("sectionTextPlaceholder")}
+                aria-label={t("sectionN", { n: i + 1 })}
+              />
+            </div>
+          ))}
+          {sections.length < MAX_SOP_SECTIONS && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setSections((list) => [...list, { key: nextKey(), heading: "", text: "" }])
+              }
+            >
+              <Plus /> {t("addSection")}
+            </Button>
+          )}
+        </fieldset>
         <Field label={t("link")}>
           <Input
             inputMode="url"

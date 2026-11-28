@@ -4,6 +4,7 @@ import { SopsView } from "@/components/sops/sops-view";
 import { getCurrentEmployee } from "@/lib/session";
 import { sopTeamsFor } from "@/lib/sops";
 import { loadDirectory } from "@/server/directory";
+import { canPurge } from "@/server/purge";
 import { loadSops } from "@/server/sops";
 import { loadToolsTeamId } from "@/server/tool-queries";
 
@@ -38,6 +39,7 @@ export default async function SopsPage({ searchParams }: PageProps<"/sops">) {
         sops={sops}
         teams={visibleTeams}
         editableTeamIds={editable}
+        canPurge={canPurge(me, "sop", aiTeamId)}
         names={names}
       />
     </>

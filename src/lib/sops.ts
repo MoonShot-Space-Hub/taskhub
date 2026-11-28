@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Person } from "./permissions";
 
 /**
@@ -28,6 +29,31 @@ export function sopTeamsFor(
 }
 
 export const SOP_PDF_MAX_BYTES = 15 * 1024 * 1024;
+
+/**
+ * An SOP's own content: a free list of headed sections the AI & Automation team fully
+ * controls — no fixed template (owner, 2026-11-28: "don't keep a fixed rigid
+ * structure... many times the structure change for the SOP as well as for the
+ * training things"). A heading is optional text, not a fixed label; add, remove or
+ * reorder as many as the SOP needs. Mirrors `trainingStepSchema` in `trainings.ts`
+ * (minus the picture, which SOPs never had).
+ */
+export const MAX_SOP_SECTIONS = 50;
+export const sopSectionSchema = z.object({
+  heading: z.string().trim().max(200).default(""),
+  text: z.string().trim().min(1, "sectionEmpty").max(2000),
+});
+export type SopSection = z.infer<typeof sopSectionSchema>;
+export const sopSectionsSchema = z.array(sopSectionSchema).max(MAX_SOP_SECTIONS);
+
+/** Sections saved in the database, cleaned (bad rows dropped, never throws). */
+export function readSopSections(raw: unknown): SopSection[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r) => {
+    const parsed = sopSectionSchema.safeParse(r);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
 
 /**
  * SOP visibility floor (owner, 2026-11-24): whoever can edit an SOP may narrow a

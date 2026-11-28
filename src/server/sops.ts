@@ -6,6 +6,9 @@ import {
   SOP_PDF_MAX_BYTES,
   SOP_VISIBILITY_FLOORS,
   canEditSop,
+  readSopSections,
+  sopSectionsSchema,
+  type SopSection,
   type SopVisibilityFloor,
 } from "@/lib/sops";
 import type { CurrentEmployee } from "@/lib/session";
@@ -19,6 +22,7 @@ export type SopError =
   | "notFound"
   | "titleRequired"
   | "linkInvalid"
+  | "sectionEmpty"
   | "fileTooBig"
   | "fileType"
   | "generic";
@@ -52,11 +56,14 @@ async function loadSop(db: Db, id: string) {
   return data;
 }
 
+const KNOWN_INPUT_ERRORS: SopError[] = ["titleRequired", "linkInvalid", "sectionEmpty"];
+
 export const sopInput = z.object({
   id: uuid.nullable().default(null),
   teamId: uuid.nullable().default(null),
   title: z.string().trim().min(1, "titleRequired").max(200),
-  body: z.string().max(20000).default(""),
+  /** The AI & Automation team's own structure — no fixed template. */
+  sections: sopSectionsSchema.default([]),
   link: z
     .string()
     .trim()
@@ -72,16 +79,17 @@ export async function saveSop(
 ): Promise<SopResult> {
   const parsed = sopInput.safeParse(raw);
   if (!parsed.success) {
-    const m = parsed.error.issues[0]?.message;
-    return { ok: false, error: m === "titleRequired" || m === "linkInvalid" ? m : "generic" };
+    const m = parsed.error.issues[0]?.message as SopError | undefined;
+    return { ok: false, error: m && KNOWN_INPUT_ERRORS.includes(m) ? m : "generic" };
   }
   const input = parsed.data;
   const db = createServiceClient(actor.id);
   if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
+  const sections: SopSection[] = input.sections;
   const row = {
     team_id: input.teamId,
     title: input.title,
-    body: input.body,
+    sections,
     link: input.link,
     visibility_floor: input.visibilityFloor,
   };
@@ -180,7 +188,7 @@ export type Sop = {
   id: string;
   teamId: string | null;
   title: string;
-  body: string;
+  sections: SopSection[];
   link: string;
   pdfName: string | null;
   hasPdf: boolean;
@@ -196,7 +204,7 @@ export async function loadSops(): Promise<Sop[]> {
   const { data } = await supabase
     .from("sops")
     .select(
-      "id, team_id, title, body, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at, visibility_floor",
+      "id, team_id, title, sections, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at, visibility_floor",
     )
     .order("title")
     .limit(2000);
@@ -204,7 +212,7 @@ export async function loadSops(): Promise<Sop[]> {
     id: s.id as string,
     teamId: s.team_id as string | null,
     title: s.title as string,
-    body: s.body as string,
+    sections: readSopSections(s.sections),
     link: s.link as string,
     pdfName: s.pdf_name as string | null,
     hasPdf: Boolean(s.pdf_path),

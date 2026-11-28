@@ -862,6 +862,34 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   old name in `messages/en.json`. Owner, 2026-11-28: "the AI automation team uploads
   the training and the SOPs. Only the AI automation team can edit it and remove it and
   delete it... and change name froom ai automation to ai & automation."
+- **Version 2.78** (branch `sops-trainings-flexible-sections-purge`, migrations
+  6600-6800): three more changes from the same 2026-11-28 message. (1) The
+  liquid-glass cursor-follow glow (Version 2.70) is gone — `GlassCursor`
+  (`src/components/glass-cursor.tsx`) deleted, `--glass-glow` and the `.glass`
+  utility's `::after` pseudo-element removed; the tint/sheen/edge look is
+  unaffected. Owner: "remove the cursor's motion animation." (2) An archived SOP
+  or Training can now be "Delete forever"-d by the AI & Automation team, not just
+  the Super Admin — `canPurge()` (`src/server/purge.ts`) takes a `kind` and the AI
+  team's id now (every other call site unchanged, still Super-Admin-only); new
+  `purge_sop`/`purge_training` database functions (migration 6800) mirror the
+  existing purge_note/purge_project pattern exactly (refuse anything not
+  archived, return stored files to remove from storage). Owner: "the training and
+  SOPs can be deleted by the AI automation team if once it is in archived, so
+  they can be deleted." (3) **No more fixed template.** An SOP's `body` and a
+  Training's problem/needs/steps/mistakes/done_when columns are replaced by one
+  free, ordered list the AI & Automation team fully controls — add, remove,
+  reorder, an optional heading on each (a Training's cards keep their picture
+  too). `sops.sections` (migration 6600) and a `heading` field added to
+  `trainings.steps`' existing cards (migration 6700) are the new shape;
+  `sopSectionSchema`/`readSopSections` (`src/lib/sops.ts`) mirror
+  `trainingStepSchema`/`readSteps` (`src/lib/trainings.ts`) exactly. Existing
+  SOPs' body text and every Training's old fixed fields were folded into
+  sections automatically, in the same order they used to show, so nothing
+  written before this was lost — the old columns are kept, untouched, for
+  history. Nothing changed for an Employee/HOD/Manager: they still only read
+  SOPs and complete Trainings. Owner: "don't keep a fixed rigid structure... let
+  the structure be defined by the AI automation team... because many times the
+  structure change for the SOP as well as for the training things."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
