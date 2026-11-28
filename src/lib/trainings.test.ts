@@ -6,7 +6,7 @@ import {
   canEditTraining,
   myTrainingState,
   progressByTeam,
-  readSteps,
+  readTrainingSections,
   stepsFromText,
   trainingProgressScope,
   type TeamMember,
@@ -70,15 +70,33 @@ describe("steps", () => {
       stepsFromText("1. Open the app\n\n2) Tap Leads\n- Reply in 5 min\n").map((s) => s.text),
     ).toEqual(["Open the app", "Tap Leads", "Reply in 5 min"]);
   });
-  it("drops broken saved steps instead of failing", () => {
-    expect(readSteps([{ text: "Ok" }, { text: "" }, 5, null])).toEqual([
-      { heading: "", text: "Ok", image: null },
+});
+
+describe("sections (a section is a group of boxes, owner 2026-11-28)", () => {
+  it("drops broken saved groups/boxes instead of failing", () => {
+    expect(readTrainingSections([[{ text: "Ok" }, { text: "" }, 5, null]])).toEqual([
+      [{ heading: "", text: "Ok", image: null }],
     ]);
-    expect(readSteps("nope")).toEqual([]);
+    expect(readTrainingSections("nope")).toEqual([]);
+    expect(readTrainingSections([[], [{ text: "Ok" }]])).toEqual([
+      [{ heading: "", text: "Ok", image: null }],
+    ]);
   });
-  it("keeps a saved heading", () => {
-    expect(readSteps([{ heading: "Problem", text: "Leads go cold" }])).toEqual([
-      { heading: "Problem", text: "Leads go cold", image: null },
+  it("keeps multiple boxes in one section, and multiple sections", () => {
+    expect(
+      readTrainingSections([
+        [
+          { heading: "Title", text: "Alex AI Training" },
+          { heading: "Subtitle", text: "How it works" },
+        ],
+        [{ heading: "Problem", text: "Leads go cold" }],
+      ]),
+    ).toEqual([
+      [
+        { heading: "Title", text: "Alex AI Training", image: null },
+        { heading: "Subtitle", text: "How it works", image: null },
+      ],
+      [{ heading: "Problem", text: "Leads go cold", image: null }],
     ]);
   });
 });

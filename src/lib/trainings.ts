@@ -48,10 +48,12 @@ export const TRAINING_PDF_MAX_BYTES = 15 * 1024 * 1024;
 export const TRAINING_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const TRAINING_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const TRAINING_MAX_STEPS = 50;
+export const TRAINING_MAX_SECTIONS = 20;
 
 /**
- * One card: an optional free heading (the AI & Automation team's own label — "Problem",
- * "Step 1", anything), the instruction itself, and optionally a picture (storage path).
+ * One box: an optional free heading (the AI & Automation team's own label — "Title",
+ * "Subtitle", "Description", anything), the text itself, and optionally a picture
+ * (storage path).
  */
 export const trainingStepSchema = z.object({
   heading: z.string().trim().max(200).default(""),
@@ -59,14 +61,27 @@ export const trainingStepSchema = z.object({
   image: z.string().max(500).nullable().default(null),
 });
 export type TrainingStep = z.infer<typeof trainingStepSchema>;
-export const trainingStepsSchema = z.array(trainingStepSchema).max(TRAINING_MAX_STEPS);
 
-/** Steps saved in the database, cleaned (bad rows dropped, never throws). */
-export function readSteps(raw: unknown): TrainingStep[] {
+/**
+ * A section: a group of boxes (owner, 2026-11-28: "there should be like another box,
+ * title, subtitle, description... if I want to add a double title... I should have
+ * that option. This will be of one section"). A training is a free list of sections,
+ * each a free list of boxes — add, remove or reorder at either level.
+ */
+export const trainingSectionSchema = z.array(trainingStepSchema).min(1).max(TRAINING_MAX_STEPS);
+export const trainingSectionsSchema = z.array(trainingSectionSchema).max(TRAINING_MAX_SECTIONS);
+export type TrainingSection = TrainingStep[];
+
+/** Sections saved in the database, cleaned (bad rows/boxes dropped, never throws). */
+export function readTrainingSections(raw: unknown): TrainingSection[] {
   if (!Array.isArray(raw)) return [];
-  return raw.flatMap((r) => {
-    const parsed = trainingStepSchema.safeParse(r);
-    return parsed.success ? [parsed.data] : [];
+  return raw.flatMap((group) => {
+    if (!Array.isArray(group)) return [];
+    const steps = group.flatMap((r) => {
+      const parsed = trainingStepSchema.safeParse(r);
+      return parsed.success ? [parsed.data] : [];
+    });
+    return steps.length ? [steps] : [];
   });
 }
 

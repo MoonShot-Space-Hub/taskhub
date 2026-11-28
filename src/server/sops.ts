@@ -6,9 +6,9 @@ import {
   SOP_PDF_MAX_BYTES,
   SOP_VISIBILITY_FLOORS,
   canEditSop,
-  readSopSections,
-  sopSectionsSchema,
-  type SopSection,
+  readSopGroups,
+  sopGroupsSchema,
+  type SopGroup,
   type SopVisibilityFloor,
 } from "@/lib/sops";
 import type { CurrentEmployee } from "@/lib/session";
@@ -63,7 +63,7 @@ export const sopInput = z.object({
   teamId: uuid.nullable().default(null),
   title: z.string().trim().min(1, "titleRequired").max(200),
   /** The AI & Automation team's own structure — no fixed template. */
-  sections: sopSectionsSchema.default([]),
+  sections: sopGroupsSchema.default([]),
   link: z
     .string()
     .trim()
@@ -85,7 +85,7 @@ export async function saveSop(
   const input = parsed.data;
   const db = createServiceClient(actor.id);
   if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
-  const sections: SopSection[] = input.sections;
+  const sections: SopGroup[] = input.sections;
   const row = {
     team_id: input.teamId,
     title: input.title,
@@ -188,7 +188,7 @@ export type Sop = {
   id: string;
   teamId: string | null;
   title: string;
-  sections: SopSection[];
+  sections: SopGroup[];
   link: string;
   pdfName: string | null;
   hasPdf: boolean;
@@ -212,7 +212,7 @@ export async function loadSops(): Promise<Sop[]> {
     id: s.id as string,
     teamId: s.team_id as string | null,
     title: s.title as string,
-    sections: readSopSections(s.sections),
+    sections: readSopGroups(s.sections),
     link: s.link as string,
     pdfName: s.pdf_name as string | null,
     hasPdf: Boolean(s.pdf_path),

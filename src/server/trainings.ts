@@ -17,13 +17,13 @@ import {
   canAssignTraining,
   canEditTraining,
   progressByTeam,
-  readSteps,
+  readTrainingSections,
   trainingProgressScope,
-  trainingStepsSchema,
+  trainingSectionsSchema,
   type Assignment,
   type TeamMember,
   type TeamProgress,
-  type TrainingStep,
+  type TrainingSection,
 } from "@/lib/trainings";
 import { notify } from "./notify";
 
@@ -155,9 +155,9 @@ export const trainingInput = z.object({
   id: uuid.nullable().default(null),
   teamId: uuid.nullable().default(null),
   title: z.string().trim().min(1, "titleRequired").max(200),
-  /** The cards: a free heading, the text, and a picture. Pictures can only be kept
-   * here; new ones come via attachStepImages. No fixed template any more. */
-  steps: trainingStepsSchema.default([]),
+  /** Sections, each a free list of boxes (heading, text, picture). Pictures can only
+   * be kept here; new ones come via attachStepImages. No fixed template any more. */
+  steps: trainingSectionsSchema.default([]),
   link: z
     .string()
     .trim()
@@ -183,17 +183,20 @@ export async function saveTraining(
 
   const existing = input.id ? await loadTraining(db, input.id) : null;
   if (input.id && (!existing || existing.archived_at)) return { ok: false, error: "notFound" };
-  // A step may keep a picture this training already had — never point at other files.
+  // A box may keep a picture this training already had — never point at other files.
   const ownImages = new Set(
-    readSteps(existing?.steps)
+    readTrainingSections(existing?.steps)
+      .flat()
       .map((s) => s.image)
       .filter(Boolean),
   );
-  const steps: TrainingStep[] = input.steps.map((s) => ({
-    heading: s.heading,
-    text: s.text,
-    image: s.image && ownImages.has(s.image) ? s.image : null,
-  }));
+  const steps: TrainingSection[] = input.steps.map((section) =>
+    section.map((s) => ({
+      heading: s.heading,
+      text: s.text,
+      image: s.image && ownImages.has(s.image) ? s.image : null,
+    })),
+  );
   const row = {
     team_id: input.teamId,
     title: input.title,
@@ -344,14 +347,20 @@ export async function prepareStepImage(
   return prepareUpload(actor, id, `trainings/${id}/steps/`, file.name);
 }
 
-/** Puts uploaded pictures on their step cards (same version: part of the same save). */
+/** Puts uploaded pictures on their boxes (same version: part of the same save). */
 export async function attachStepImages(
   actor: CurrentEmployee,
   id: string,
-  images: { index: number; path: string }[],
+  images: { sectionIndex: number; index: number; path: string }[],
 ): Promise<TrainingResult> {
   const list = z
-    .array(z.object({ index: z.number().int().min(0).max(49), path: z.string().max(500) }))
+    .array(
+      z.object({
+        sectionIndex: z.number().int().min(0).max(19),
+        index: z.number().int().min(0).max(49),
+        path: z.string().max(500),
+      }),
+    )
     .max(50)
     .safeParse(images);
   if (!list.success) return { ok: false, error: "generic" };
@@ -359,13 +368,13 @@ export async function attachStepImages(
   const existing = await loadTraining(db, id);
   if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
   if (!canEditTraining(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
-  const steps = readSteps(existing.steps);
-  for (const { index, path } of list.data) {
-    if (!steps[index] || !(await uploaded(db, path, `trainings/${id}/steps/`)))
+  const sections = readTrainingSections(existing.steps);
+  for (const { sectionIndex, index, path } of list.data) {
+    if (!sections[sectionIndex]?.[index] || !(await uploaded(db, path, `trainings/${id}/steps/`)))
       return { ok: false, error: "generic" };
-    steps[index] = { ...steps[index], image: path };
+    sections[sectionIndex]![index] = { ...sections[sectionIndex]![index]!, image: path };
   }
-  const { error } = await db.from("trainings").update({ steps }).eq("id", id);
+  const { error } = await db.from("trainings").update({ steps: sections }).eq("id", id);
   return error ? fail("attach step pictures", error.message) : { ok: true };
 }
 
@@ -640,7 +649,7 @@ export type Training = {
   teamId: string | null;
   title: string;
   /** A free list of headed cards — the AI & Automation team's own structure. */
-  steps: TrainingStep[];
+  steps: TrainingSection[];
   link: string;
   pdfName: string | null;
   hasPdf: boolean;
@@ -703,7 +712,7 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
     id: s.id as string,
     teamId: s.team_id as string | null,
     title: s.title as string,
-    steps: readSteps(s.steps),
+    steps: readTrainingSections(s.steps),
     link: s.link as string,
     pdfName: s.pdf_name as string | null,
     hasPdf: Boolean(s.pdf_path),

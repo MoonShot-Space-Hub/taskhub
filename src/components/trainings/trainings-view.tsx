@@ -46,6 +46,7 @@ import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import {
   TRAINING_IMAGE_MAX_BYTES,
+  TRAINING_MAX_SECTIONS,
   TRAINING_MAX_STEPS,
   TRAINING_PDF_MAX_BYTES,
   myTrainingState,
@@ -114,7 +115,7 @@ export function TrainingsView({
   const pool = trainings.filter((x) => x.archived === showArchived);
   const matches = (x: Training) =>
     !q ||
-    [x.title, ...x.steps.flatMap((s) => [s.heading, s.text])].some((s) =>
+    [x.title, ...x.steps.flat().flatMap((s) => [s.heading, s.text])].some((s) =>
       s.toLowerCase().includes(q),
     );
   const visible = pool.filter(
@@ -344,7 +345,9 @@ function TrainingCard({
     month: "short",
     year: "numeric",
   });
-  const steps = training.steps;
+  const sections = training.steps;
+  const totalBoxes = sections.reduce((n, g) => n + g.length, 0);
+  const firstBoxText = sections[0]?.[0]?.text;
 
   const toggle = (next = !open) => {
     if (next) setTicks(readTicks(training));
@@ -387,14 +390,14 @@ function TrainingCard({
           <span className="block leading-snug font-bold [overflow-wrap:anywhere]">
             {training.title}
           </span>
-          {steps[0]?.text && !open && (
+          {firstBoxText && !open && (
             <span className="mt-0.5 line-clamp-2 block text-sm [overflow-wrap:anywhere] text-muted">
-              {steps[0].text}
+              {firstBoxText}
             </span>
           )}
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
             {myState && <StateChip state={myState} dueDate={dueDate} />}
-            {steps.length > 0 && <span>{t("stepCount", { count: steps.length })}</span>}
+            {totalBoxes > 0 && <span>{t("stepCount", { count: totalBoxes })}</span>}
             {training.hasPdf && <span>· {t("hasPdf")}</span>}
             {progress && total > 0 && <span>· {t("doneCount", { done, total })}</span>}
           </span>
@@ -412,68 +415,87 @@ function TrainingCard({
         <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
           <div>
             <h3 className="mb-2 text-sm font-bold text-ink">{t("steps")}</h3>
-            {steps.length === 0 ? (
+            {totalBoxes === 0 ? (
               <p className="text-sm text-muted">
                 {training.hasPdf ? t("stepsInPdf") : t("noText")}
               </p>
             ) : (
-              <ol className="flex flex-col gap-2">
-                {steps.map((s, i) => {
-                  const checked = ticks.includes(i);
-                  return (
-                    <li
-                      key={i}
-                      className={cn(
-                        "rounded-xl border p-3",
-                        checked ? "border-green/40 bg-green/5" : "border-line bg-paper",
-                      )}
-                    >
-                      <label className="flex cursor-pointer items-start gap-3">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => tick(i)}
-                          className="mt-0.5 size-5 shrink-0 accent-[var(--color-green,#047857)]"
-                          aria-label={t("tickStep", { n: i + 1 })}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="mb-0.5 block text-xs font-bold text-muted uppercase">
-                            {s.heading || t("stepN", { n: i + 1 })}
-                          </span>
-                          <span
-                            className={cn(
-                              "block text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
-                              checked && "text-muted line-through",
-                            )}
-                          >
-                            {s.text}
-                          </span>
-                        </span>
-                      </label>
-                      {s.image && (
-                        <a
-                          href={`/api/trainings/${training.id}/steps/${i}?v=${training.version}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-2 block"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={`/api/trainings/${training.id}/steps/${i}?v=${training.version}`}
-                            alt={t("stepPicture", { n: i + 1 })}
-                            loading="lazy"
-                            className="max-h-80 w-full rounded-lg border border-line bg-surface object-contain"
-                          />
-                        </a>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
+              (() => {
+                let flat = -1;
+                return (
+                  <ol className="flex flex-col gap-3">
+                    {sections.map((group, si) => (
+                      <li
+                        key={si}
+                        className={cn(
+                          "flex flex-col gap-2",
+                          si > 0 && "border-t border-dashed border-line pt-3",
+                        )}
+                      >
+                        <ol className="flex flex-col gap-2">
+                          {group.map((s, bi) => {
+                            flat += 1;
+                            const i = flat;
+                            const checked = ticks.includes(i);
+                            return (
+                              <li
+                                key={bi}
+                                className={cn(
+                                  "rounded-xl border p-3",
+                                  checked ? "border-green/40 bg-green/5" : "border-line bg-paper",
+                                )}
+                              >
+                                <label className="flex cursor-pointer items-start gap-3">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => tick(i)}
+                                    className="mt-0.5 size-5 shrink-0 accent-[var(--color-green,#047857)]"
+                                    aria-label={t("tickStep", { n: i + 1 })}
+                                  />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="mb-0.5 block text-xs font-bold text-muted uppercase">
+                                      {s.heading || t("boxN", { n: bi + 1 })}
+                                    </span>
+                                    <span
+                                      className={cn(
+                                        "block text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
+                                        checked && "text-muted line-through",
+                                      )}
+                                    >
+                                      {s.text}
+                                    </span>
+                                  </span>
+                                </label>
+                                {s.image && (
+                                  <a
+                                    href={`/api/trainings/${training.id}/steps/${si}/${bi}?v=${training.version}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-2 block"
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={`/api/trainings/${training.id}/steps/${si}/${bi}?v=${training.version}`}
+                                      alt={t("stepPicture", { n: i + 1 })}
+                                      loading="lazy"
+                                      className="max-h-80 w-full rounded-lg border border-line bg-surface object-contain"
+                                    />
+                                  </a>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </li>
+                    ))}
+                  </ol>
+                );
+              })()
             )}
-            {steps.length > 0 && (
+            {totalBoxes > 0 && (
               <p className="mt-1 text-xs text-muted">
-                {t("ticked", { done: ticks.length, total: steps.length })}
+                {t("ticked", { done: ticks.length, total: totalBoxes })}
               </p>
             )}
           </div>
@@ -662,6 +684,7 @@ type DraftStep = {
   image: string | null;
   file: File | null;
 };
+type DraftSection = { key: number; boxes: DraftStep[] };
 
 function TrainingForm({
   training,
@@ -680,16 +703,20 @@ function TrainingForm({
   const nextKey = () => ++keySeq.current;
   const [teamId, setTeamId] = useState<string>(training?.teamId ?? EVERYONE);
   const [title, setTitle] = useState(training?.title ?? "");
-  const [steps, setSteps] = useState<DraftStep[]>(() => {
+  const [sections, setSections] = useState<DraftSection[]>(() => {
     const start = training?.steps.length
       ? training.steps
-      : [{ heading: "", text: "", image: null }];
-    return start.map((s, i) => ({
-      key: i + 1000,
-      heading: s.heading,
-      text: s.text,
-      image: s.image,
-      file: null,
+      : [[{ heading: "", text: "", image: null }]];
+    let key = 1000;
+    return start.map((group) => ({
+      key: key++,
+      boxes: group.map((s) => ({
+        key: key++,
+        heading: s.heading,
+        text: s.text,
+        image: s.image,
+        file: null,
+      })),
     }));
   });
   const [link, setLink] = useState(training?.link ?? "");
@@ -697,10 +724,46 @@ function TrainingForm({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const change = (key: number, patch: Partial<DraftStep>) =>
-    setSteps((list) => list.map((s) => (s.key === key ? { ...s, ...patch } : s)));
-  const move = (index: number, by: -1 | 1) =>
-    setSteps((list) => {
+  const changeBox = (sectionKey: number, boxKey: number, patch: Partial<DraftStep>) =>
+    setSections((list) =>
+      list.map((sec) =>
+        sec.key !== sectionKey
+          ? sec
+          : { ...sec, boxes: sec.boxes.map((b) => (b.key === boxKey ? { ...b, ...patch } : b)) },
+      ),
+    );
+  const moveBox = (sectionKey: number, index: number, by: -1 | 1) =>
+    setSections((list) =>
+      list.map((sec) => {
+        if (sec.key !== sectionKey) return sec;
+        const next = [...sec.boxes];
+        const [item] = next.splice(index, 1);
+        next.splice(index + by, 0, item!);
+        return { ...sec, boxes: next };
+      }),
+    );
+  const addBox = (sectionKey: number) =>
+    setSections((list) =>
+      list.map((sec) =>
+        sec.key !== sectionKey
+          ? sec
+          : {
+              ...sec,
+              boxes: [
+                ...sec.boxes,
+                { key: nextKey(), heading: "", text: "", image: null, file: null },
+              ],
+            },
+      ),
+    );
+  const removeBox = (sectionKey: number, boxKey: number) =>
+    setSections((list) =>
+      list.map((sec) =>
+        sec.key !== sectionKey ? sec : { ...sec, boxes: sec.boxes.filter((b) => b.key !== boxKey) },
+      ),
+    );
+  const moveSection = (index: number, by: -1 | 1) =>
+    setSections((list) => {
       const next = [...list];
       const [item] = next.splice(index, 1);
       next.splice(index + by, 0, item!);
@@ -719,39 +782,46 @@ function TrainingForm({
     setError(null);
     if (pdf && pdf.size > TRAINING_PDF_MAX_BYTES) return setError(t("errors.fileTooBig"));
     // Empty cards are left out; a picture needs words with it.
-    const kept = steps.filter((s) => s.text.trim() || s.file || s.image);
-    if (kept.some((s) => !s.text.trim())) return setError(t("errors.stepEmpty"));
+    const kept = sections
+      .map((sec) => sec.boxes.filter((s) => s.text.trim() || s.file || s.image))
+      .filter((boxes) => boxes.length > 0);
+    if (kept.some((boxes) => boxes.some((s) => !s.text.trim())))
+      return setError(t("errors.stepEmpty"));
     startTransition(async () => {
       const saved = await saveTrainingAction({
         id: training?.id ?? null,
         teamId: teamId === EVERYONE ? null : teamId,
         title,
-        steps: kept.map((s) => ({
-          heading: s.heading,
-          text: s.text,
-          image: s.file ? null : s.image,
-        })),
+        steps: kept.map((boxes) =>
+          boxes.map((s) => ({
+            heading: s.heading,
+            text: s.text,
+            image: s.file ? null : s.image,
+          })),
+        ),
         link,
       });
       if (!saved.ok || !saved.id)
         return setError(t(`errors.${saved.ok ? "generic" : saved.error}`));
       const id = saved.id;
 
-      const images: { index: number; path: string }[] = [];
-      for (const [index, s] of kept.entries()) {
-        if (!s.file) continue;
-        const small = await shrinkImage(s.file);
-        const type = small.blob.type || s.file.type;
-        if (small.blob.size > TRAINING_IMAGE_MAX_BYTES) return setError(t("errors.imageTooBig"));
-        const prepared = await prepareStepImageAction(id, {
-          name: small.name,
-          size: small.blob.size,
-          mime: type,
-        });
-        if (!prepared.ok) return setError(t(`errors.${prepared.error}`));
-        if (!(await upload(prepared.path, prepared.token, small.blob, type)))
-          return setError(t("errors.generic"));
-        images.push({ index, path: prepared.path });
+      const images: { sectionIndex: number; index: number; path: string }[] = [];
+      for (const [sectionIndex, boxes] of kept.entries()) {
+        for (const [index, s] of boxes.entries()) {
+          if (!s.file) continue;
+          const small = await shrinkImage(s.file);
+          const type = small.blob.type || s.file.type;
+          if (small.blob.size > TRAINING_IMAGE_MAX_BYTES) return setError(t("errors.imageTooBig"));
+          const prepared = await prepareStepImageAction(id, {
+            name: small.name,
+            size: small.blob.size,
+            mime: type,
+          });
+          if (!prepared.ok) return setError(t(`errors.${prepared.error}`));
+          if (!(await upload(prepared.path, prepared.token, small.blob, type)))
+            return setError(t("errors.generic"));
+          images.push({ sectionIndex, index, path: prepared.path });
+        }
       }
       if (images.length) {
         const attached = await attachStepImagesAction(id, images);
@@ -799,21 +869,21 @@ function TrainingForm({
             ))}
           </Select>
         </Field>
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-medium">{t("steps")}</legend>
           <p className="text-sm text-muted">{t("stepsHint")}</p>
-          {steps.map((s, i) => (
-            <div key={s.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+          {sections.map((sec, si) => (
+            <div key={sec.key} className="flex flex-col gap-2 rounded-xl border-2 border-line p-3">
               <div className="flex items-center gap-1">
-                <span className="mr-auto text-sm font-bold text-muted">
-                  {t("stepN", { n: i + 1 })}
+                <span className="mr-auto text-sm font-bold text-ink">
+                  {t("stepN", { n: si + 1 })}
                 </span>
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
+                  disabled={si === 0}
+                  onClick={() => moveSection(si, -1)}
                   aria-label={t("moveUp")}
                 >
                   <ArrowUp />
@@ -822,8 +892,8 @@ function TrainingForm({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  disabled={i === steps.length - 1}
-                  onClick={() => move(i, 1)}
+                  disabled={si === sections.length - 1}
+                  onClick={() => moveSection(si, 1)}
                   aria-label={t("moveDown")}
                 >
                   <ArrowDown />
@@ -832,60 +902,109 @@ function TrainingForm({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  disabled={steps.length === 1}
-                  onClick={() => setSteps((list) => list.filter((x) => x.key !== s.key))}
+                  disabled={sections.length === 1}
+                  onClick={() => setSections((list) => list.filter((x) => x.key !== sec.key))}
                   aria-label={t("removeStep")}
                 >
                   <Trash2 />
                 </Button>
               </div>
-              <Input
-                maxLength={200}
-                value={s.heading}
-                onChange={(e) => change(s.key, { heading: e.target.value })}
-                placeholder={t("stepHeadingPlaceholder")}
-                aria-label={t("stepHeading")}
-              />
-              <Textarea
-                rows={2}
-                maxLength={1000}
-                value={s.text}
-                onChange={(e) => change(s.key, { text: e.target.value })}
-                placeholder={t("stepPlaceholder")}
-                aria-label={t("stepN", { n: i + 1 })}
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold focus-within:ring-2 focus-within:ring-ink hover:bg-sunken">
-                  <ImagePlus className="size-4" aria-hidden />
-                  {s.file ? s.file.name : s.image ? t("changePicture") : t("addPicture")}
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    onChange={(e) => change(s.key, { file: e.target.files?.[0] ?? null })}
+              {sec.boxes.map((s, bi) => (
+                <div key={s.key} className="flex flex-col gap-2 rounded-lg border border-line p-2">
+                  <div className="flex items-center gap-1">
+                    <span className="mr-auto text-xs font-semibold text-muted">
+                      {t("boxN", { n: bi + 1 })}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={bi === 0}
+                      onClick={() => moveBox(sec.key, bi, -1)}
+                      aria-label={t("moveUp")}
+                    >
+                      <ArrowUp />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={bi === sec.boxes.length - 1}
+                      onClick={() => moveBox(sec.key, bi, 1)}
+                      aria-label={t("moveDown")}
+                    >
+                      <ArrowDown />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={sec.boxes.length === 1}
+                      onClick={() => removeBox(sec.key, s.key)}
+                      aria-label={t("removeBox")}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                  <Input
+                    maxLength={200}
+                    value={s.heading}
+                    onChange={(e) => changeBox(sec.key, s.key, { heading: e.target.value })}
+                    placeholder={t("stepHeadingPlaceholder")}
+                    aria-label={t("stepHeading")}
                   />
-                </label>
-                {(s.file || s.image) && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => change(s.key, { file: null, image: null })}
-                  >
-                    <X /> {t("removePicture")}
-                  </Button>
-                )}
-              </div>
+                  <Textarea
+                    rows={2}
+                    maxLength={1000}
+                    value={s.text}
+                    onChange={(e) => changeBox(sec.key, s.key, { text: e.target.value })}
+                    placeholder={t("stepPlaceholder")}
+                    aria-label={t("boxN", { n: bi + 1 })}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold focus-within:ring-2 focus-within:ring-ink hover:bg-sunken">
+                      <ImagePlus className="size-4" aria-hidden />
+                      {s.file ? s.file.name : s.image ? t("changePicture") : t("addPicture")}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        onChange={(e) =>
+                          changeBox(sec.key, s.key, { file: e.target.files?.[0] ?? null })
+                        }
+                      />
+                    </label>
+                    {(s.file || s.image) && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => changeBox(sec.key, s.key, { file: null, image: null })}
+                      >
+                        <X /> {t("removePicture")}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {sec.boxes.length < TRAINING_MAX_STEPS && (
+                <Button type="button" size="sm" variant="secondary" onClick={() => addBox(sec.key)}>
+                  <Plus /> {t("addBox")}
+                </Button>
+              )}
             </div>
           ))}
-          {steps.length < TRAINING_MAX_STEPS && (
+          {sections.length < TRAINING_MAX_SECTIONS && (
             <Button
               type="button"
               variant="secondary"
               onClick={() =>
-                setSteps((list) => [
+                setSections((list) => [
                   ...list,
-                  { key: nextKey(), heading: "", text: "", image: null, file: null },
+                  {
+                    key: nextKey(),
+                    boxes: [{ key: nextKey(), heading: "", text: "", image: null, file: null }],
+                  },
                 ])
               }
             >
