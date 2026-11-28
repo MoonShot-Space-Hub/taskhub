@@ -1422,7 +1422,7 @@
   },
   "tools": {
     "title": "Tools & Credentials",
-    "intro": "All the tools our company uses. Tap \"Ask for access\" to see a login — the AI Automation team or the Manager approves.",
+    "intro": "All the tools our company uses. Tap \"Ask for access\" to see a login — the AI & Automation team or the Manager approves.",
     "back": "Back to Me",
     "addTool": "Add tool",
     "suggestTool": "Suggest a tool",
@@ -1542,7 +1542,7 @@
     "whatForPlaceholder": "e.g. Video editing, DM automation",
     "addAccountsAfter": "After saving, add its accounts (with logins) on the tool card.",
     "youHaveAccess": "You can see the logins of this tool",
-    "waitingForApproval": "Asked — waiting for the AI Automation team or the Manager",
+    "waitingForApproval": "Asked — waiting for the AI & Automation team or the Manager",
     "takenBackBefore": "Your access was taken back. Ask again if you need it.",
     "nobodyElseHasAccess": "Nobody else has been given access",
     "approvedPeople": "Given access (tap a name to take it back):",
@@ -1595,7 +1595,7 @@
       "people": "Looked after by {from} → {to}",
       "teams": "Departments {from} → {to}"
     },
-    "renewalHint": "Reminders: the day before at 11 AM and 6 PM, and on the day at 11 AM — to the HOD of this account's departments, AI Automation and the Manager.",
+    "renewalHint": "Reminders: the day before at 11 AM and 6 PM, and on the day at 11 AM — to the HOD of this account's departments, AI & Automation and the Manager.",
     "usedByDepartments": "Used by departments",
     "usedByDepartmentsHint": "Tap every department that uses this tool. The first one is its main department.",
     "department": "Department",
@@ -1856,7 +1856,7 @@
     "open": "Open",
     "restore": "Restore",
     "restored": "Restored",
-    "homeTitle": "AI Automation projects",
+    "homeTitle": "AI & Automation projects",
     "seeAll": "See all",
     "homeDone": "Done",
     "homePending": "Pending",
@@ -1965,7 +1965,7 @@
     "save": "Save",
     "saved": "SOP saved",
     "errors": {
-      "notAllowed": "Only the HOD, HR Admins, Admins and the Super Admin can change SOPs",
+      "notAllowed": "Only the AI & Automation team and the Super Admin can change SOPs",
       "notFound": "SOP not found",
       "titleRequired": "Write a title",
       "linkInvalid": "The link must start with https:// or http://",
@@ -2515,7 +2515,7 @@
           "Tap a status to change it. Search and the Person filter help in big projects.",
           "“Download Excel” saves the project list."
         ],
-        "tip": "The HOD, the Manager and the Admins add and change projects. The AI Automation team can also change its own team's projects."
+        "tip": "The HOD, the Manager and the Admins add and change projects. The AI & Automation team can also change its own team's projects."
       },
       "trackers": {
         "title": "Team trackers",
@@ -2546,7 +2546,7 @@
         "what": "All the tools the company pays for, and their logins, kept safe.",
         "steps": [
           "Me → “Tools & Credentials”. Search or pick a team.",
-          "Need a login? Tap “Ask for access”, write why, and send. The AI Automation team or the Manager approves.",
+          "Need a login? Tap “Ask for access”, write why, and send. The AI & Automation team or the Manager approves.",
           "Once approved, tap “Show login”. It hides in a few seconds, and every showing is recorded.",
           "Know a tool we should use? “Suggest a tool”."
         ],
@@ -2654,14 +2654,14 @@
       },
       "trainings": {
         "title": "Trainings",
-        "what": "How-to guides from the AI Automation team: the problem each one solves, what you need, the steps (with pictures), common mistakes and when you are done.",
+        "what": "How-to guides from the AI & Automation team: the problem each one solves, what you need, the steps (with pictures), common mistakes and when you are done.",
         "steps": [
           "Open Trainings from the left menu on a computer, or Me → Trainings on a phone.",
           "\"Given to me\" at the top shows the trainings you must do and the finish-by date.",
           "Tap a training. Read the problem, then follow the steps one by one — tick each step as you do it.",
           "When you have finished, tap \"I've completed it\". You get a reminder on the finish-by day if you have not."
         ],
-        "tip": "AI Automation team: tap \"New training\", fill the template and add a picture to steps where it helps. Then tap \"Give it\" to choose departments or people and a finish-by date. Open a training to see who has finished. HODs and leaders see their people's progress too."
+        "tip": "AI & Automation team: tap \"New training\", fill the template and add a picture to steps where it helps. Then tap \"Give it\" to choose departments or people and a finish-by date. Open a training to see who has finished. HODs and leaders see their people's progress too."
       }
     }
   },
@@ -2755,14 +2755,14 @@
   "trainings": {
     "title": "Trainings",
     "intro": "How-to guides: the problem each one solves and the steps to follow. Trainings given to you are at the top — tap \"I've completed it\" when you have done them.",
-    "introEditor": "You write, give and follow up trainings (AI Automation team). Fill the template, add pictures to the steps, then tap Give it to choose departments or people.",
+    "introEditor": "You write, give and follow up trainings (AI & Automation team). Fill the template, add pictures to the steps, then tap Give it to choose departments or people.",
     "add": "New training",
     "editTitle": "Edit training",
     "search": "Search trainings",
     "department": "Department",
     "everyone": "For everyone",
     "all": "All",
-    "empty": "No trainings yet. The AI Automation team adds them here.",
+    "empty": "No trainings yet. The AI & Automation team adds them here.",
     "emptyEditor": "No trainings yet. Tap \"New training\" to add the first one.",
     "noMatch": "No training matches",
     "archived": "Archived ({count})",
@@ -2795,7 +2795,7 @@
     "saving": "Saving…",
     "saved": "Training saved",
     "errors": {
-      "notAllowed": "Only the AI Automation team and the Super Admin can change trainings",
+      "notAllowed": "Only the AI & Automation team and the Super Admin can change trainings",
       "notFound": "Training not found",
       "titleRequired": "Write a title",
       "linkInvalid": "The link must start with https:// or http://",

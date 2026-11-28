@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.77 — SOPs are now AI & Automation only, team renamed (2026-11-28)
+
+- Adding, editing, archiving or deleting an SOP is now only for the AI & Automation
+  team and the Super Admin — the same rule Trainings already followed. Everyone else
+  still reads them as before.
+- The "AI Automation" team is now called "AI & Automation" everywhere in the app.
+
 ## Version 2.76 — fixed a misleading "Done" number on the Manager's All teams table (2026-11-28)
 
 - The Manager's "Done" column for a team that works through Projects (AI Automation)
