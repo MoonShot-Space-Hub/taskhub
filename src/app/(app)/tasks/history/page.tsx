@@ -119,7 +119,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/tasks/hi
 
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((tile) => (
-          <li key={tile.label} className="rounded-2xl border border-line bg-surface p-4">
+          <li key={tile.label} className="glass rounded-2xl border border-line p-4">
             <p className="text-3xl font-bold tabular-nums">{tile.value}</p>
             <p className="text-sm text-muted">{tile.label}</p>
           </li>

@@ -140,10 +140,7 @@ export default async function GuidePage() {
 function GuideTopic({ id, topic, tipLabel }: { id: string; topic: Topic; tipLabel: string }) {
   const Icon = ICONS[id] ?? Info;
   return (
-    <details
-      id={id}
-      className="group scroll-mt-20 rounded-2xl border border-line bg-surface shadow-xs"
-    >
+    <details id={id} className="group glass scroll-mt-20 rounded-2xl border border-line shadow-xs">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-none [&::-webkit-details-marker]:hidden">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
           <Icon className="size-5" aria-hidden />

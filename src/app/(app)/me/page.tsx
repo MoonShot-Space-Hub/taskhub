@@ -274,7 +274,7 @@ function MenuLink({
   return (
     <Link
       href={href}
-      className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3 hover:bg-sunken [&>svg]:size-6"
+      className="glass flex min-h-16 items-center gap-4 rounded-2xl border border-line px-4 py-3 hover:bg-sunken [&>svg]:size-6"
     >
       {icon}
       <span className="flex flex-1 flex-col">

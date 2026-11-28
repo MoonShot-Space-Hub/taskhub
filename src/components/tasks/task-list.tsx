@@ -132,7 +132,7 @@ export function TaskGroups({ groups }: { groups: { group: Group; tasks: TaskRow[
   const t = useTranslations("taskList");
   if (groups.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-muted">
+      <p className="glass rounded-2xl border border-dashed border-line p-8 text-center text-muted">
         {t("empty")}
       </p>
     );

@@ -26,7 +26,7 @@ export function DownloadPanel({
     setKinds((list) => (list.includes(k) ? list.filter((x) => x !== k) : [...list, k]));
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+    <section className="glass flex flex-col gap-3 rounded-2xl border border-line p-4">
       <h2 className="flex items-center gap-2 text-lg font-semibold">
         <Download className="size-5" aria-hidden />
         {t("download")}

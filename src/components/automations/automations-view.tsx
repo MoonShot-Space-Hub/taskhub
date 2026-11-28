@@ -82,7 +82,7 @@ export function AutomationsView({
       )}
 
       {list.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-muted">
+        <p className="glass rounded-2xl border border-dashed border-line p-8 text-center text-muted">
           {showArchived ? t("noArchived") : t("none")}
         </p>
       ) : (
@@ -93,7 +93,7 @@ export function AutomationsView({
               <li
                 key={r.id}
                 className={cn(
-                  "flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4",
+                  "glass flex flex-col gap-2 rounded-2xl border border-line p-4",
                   !r.enabled && "opacity-70",
                 )}
               >

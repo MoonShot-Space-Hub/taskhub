@@ -192,7 +192,7 @@ export function NoteEditor({ note }: { note: Note }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 lg:p-6">
+    <div className="glass flex flex-col gap-3 rounded-2xl border border-line p-4 lg:p-6">
       <header className="flex items-center gap-1">
         <Link
           href={note.parentId ? `/notes?folder=${note.parentId}` : "/notes"}

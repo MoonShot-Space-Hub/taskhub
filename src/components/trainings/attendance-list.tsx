@@ -49,7 +49,7 @@ export function AttendanceList({
     );
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <section className="glass overflow-hidden rounded-2xl border border-line">
       <h2 className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-2.5 font-semibold">
         {t("attendance")}
         <span className="text-sm font-normal text-muted">

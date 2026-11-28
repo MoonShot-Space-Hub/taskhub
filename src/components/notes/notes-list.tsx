@@ -112,7 +112,7 @@ export function NoteComposer({
   }, [autoRecord]);
 
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3">
+    <div className="glass flex flex-col gap-2 rounded-2xl border border-line p-3">
       {recorder.recording ? (
         <div className="flex flex-wrap items-center gap-2" role="status">
           <span className="size-3 animate-pulse rounded-full bg-red" aria-hidden />
@@ -276,7 +276,7 @@ function NoteCard({ note, folders }: { note: Note; folders: FolderRef[] }) {
   const docs = note.files.filter((f) => fileKind(f.mime) === "pdf");
 
   return (
-    <li className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
+    <li className="glass flex flex-col gap-2 rounded-2xl border border-line p-4">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           {note.title && <h3 className="font-semibold break-words">{note.title}</h3>}
@@ -499,7 +499,7 @@ function FolderCard({ folder }: { folder: NoteSummary }) {
 
   if (renaming) {
     return (
-      <li className="flex items-center gap-1.5 rounded-2xl border border-line bg-surface p-3">
+      <li className="glass flex items-center gap-1.5 rounded-2xl border border-line p-3">
         <Input
           autoFocus
           value={title}
@@ -521,7 +521,7 @@ function FolderCard({ folder }: { folder: NoteSummary }) {
     );
   }
   return (
-    <li className="flex items-center gap-1 rounded-2xl border border-line bg-surface pr-2">
+    <li className="glass flex items-center gap-1 rounded-2xl border border-line pr-2">
       <Link
         href={`/notes?folder=${folder.id}`}
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 hover:bg-sunken"
@@ -698,7 +698,7 @@ export function NotesList({
           )}
           {shown.length === 0 ? (
             shownFolders.length === 0 && (
-              <p className="rounded-2xl border border-line bg-surface px-4 py-8 text-center text-muted">
+              <p className="glass rounded-2xl border border-line px-4 py-8 text-center text-muted">
                 {q ? t("noMatch") : folderId ? t("emptyFolder") : t("empty")}
               </p>
             )

@@ -64,7 +64,7 @@ export function DashboardSummarySection({
   if (failed) return null;
   if (!summary) {
     return (
-      <div className="flex min-h-24 items-center justify-center rounded-2xl border border-line bg-surface text-muted">
+      <div className="glass flex min-h-24 items-center justify-center rounded-2xl border border-line text-muted">
         {tc("loading")}
       </div>
     );

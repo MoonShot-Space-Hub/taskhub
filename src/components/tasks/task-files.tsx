@@ -96,7 +96,7 @@ export function TaskFiles({
             return (
               <li
                 key={f.id}
-                className="flex items-center gap-2 rounded-xl border border-line bg-surface pl-3"
+                className="glass flex items-center gap-2 rounded-xl border border-line pl-3"
               >
                 {isAudio ? (
                   <AudioPlayer

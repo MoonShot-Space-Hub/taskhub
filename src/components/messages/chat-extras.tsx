@@ -66,7 +66,7 @@ export function MessageMoreMenu({
       <div
         role="menu"
         aria-label={t("deleteTitle")}
-        className="mt-1 flex max-w-xs flex-col gap-1.5 rounded-2xl border border-line bg-surface p-2 shadow-md"
+        className="glass mt-1 flex max-w-xs flex-col gap-1.5 rounded-2xl border border-line p-2 shadow-md"
       >
         <p className="px-1 text-sm font-semibold">{t("deleteTitle")}</p>
         {onDeleteForEveryone && !message.deleted && (
@@ -100,7 +100,7 @@ export function MessageMoreMenu({
     <div
       role="menu"
       aria-label={t("more")}
-      className="mt-1 flex max-w-xs flex-wrap gap-1.5 rounded-2xl border border-line bg-surface p-2 shadow-md"
+      className="glass mt-1 flex max-w-xs flex-wrap gap-1.5 rounded-2xl border border-line p-2 shadow-md"
     >
       {message.body && (
         <button type="button" role="menuitem" onClick={onCopy} className={itemClass}>

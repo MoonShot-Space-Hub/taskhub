@@ -53,7 +53,7 @@ export async function ManagerTeamBreakdown({
   return (
     <div className="flex flex-col gap-3">
       {rows.map(({ team, members, teamTasks }) => (
-        <details key={team.id} className="group rounded-2xl border border-line bg-surface">
+        <details key={team.id} className="group glass rounded-2xl border border-line">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
             <span className="min-w-0">
               <span className="block font-bold">{team.name}</span>

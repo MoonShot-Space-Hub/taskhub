@@ -82,7 +82,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/tasks/p
       )}
 
       {!canSee || !current ? (
-        <p className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-muted">
+        <p className="glass rounded-2xl border border-dashed border-line p-8 text-center text-muted">
           {tp("noTeam")}
         </p>
       ) : (

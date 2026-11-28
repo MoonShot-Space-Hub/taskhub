@@ -78,7 +78,7 @@ export function RoutineForm({ teams }: { teams: { id: string; name: string }[] }
   return (
     <form
       onSubmit={submit}
-      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4"
+      className="glass flex flex-col gap-4 rounded-2xl border border-line p-4"
     >
       <h2 className="text-lg font-semibold">{t("addTitle")}</h2>
       <Field label={t("what")}>

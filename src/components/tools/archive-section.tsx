@@ -46,7 +46,7 @@ export function ArchiveSection({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+    <section className="glass flex flex-col gap-3 rounded-2xl border border-line p-4">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

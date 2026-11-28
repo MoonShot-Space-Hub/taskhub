@@ -60,7 +60,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
   const listView = scope === "mine" ? "mine" : scope === "team" ? "team" : "all";
 
   const tile = (label: string, value: string | number, tone?: string, href?: string) => {
-    const cls = "flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4 shadow-xs";
+    const cls = "glass flex flex-col gap-1 rounded-2xl border border-line p-4 shadow-xs";
     const body = (
       <>
         <span className={cn("text-3xl font-bold tabular-nums", tone)}>{value}</span>
@@ -177,7 +177,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
         <h2 id="trend" className="mb-2 text-lg font-bold">
           {t("trendTitle")}
         </h2>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="glass rounded-2xl border border-line p-4">
           <div className="flex h-48 items-end gap-1 sm:gap-4" aria-hidden>
             {trend.map((w) => (
               <div
@@ -242,7 +242,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
         </h2>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(Object.entries(late) as [keyof typeof late, number][]).map(([k, n]) => (
-            <li key={k} className="rounded-2xl border border-line bg-surface p-3">
+            <li key={k} className="glass rounded-2xl border border-line p-3">
               <span className={cn("block text-2xl font-bold tabular-nums", n > 0 && "text-red")}>
                 {n}
               </span>
