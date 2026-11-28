@@ -4,9 +4,9 @@ import { olderThanDays, istDate } from "@/lib/dates";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
 import type { CurrentEmployee } from "@/lib/session";
-import { byKey, countTasks, isOpen, topRisksOf, type TaskRow } from "@/lib/tasks/model";
+import { byKey, countTasks, isOpen, type TaskRow } from "@/lib/tasks/model";
 import { loadDirectory, type DirectoryPerson, type Team } from "./directory";
-import { loadTeamRoutine, type PersonRoutine } from "./routine-queries";
+import type { PersonRoutine } from "./routine-queries";
 import { loadVisibleTasks } from "./task-queries";
 
 /**
@@ -172,38 +172,16 @@ export async function loadDashboardSummary(me: CurrentEmployee): Promise<Dashboa
     }));
   }
 
-  let ownerKpis: DashboardSummary["ownerKpis"] = null;
-  let routineByTeam: DashboardSummary["routineByTeam"] = null;
-  let topRiskTeams: DashboardSummary["topRiskTeams"] = null;
-  if (isSuperAdmin) {
-    const c = countTasks(tasks, today);
-    ownerKpis = {
-      doneThisWeek: c.doneThisWeek,
-      doneLastWeek: c.doneLastWeek,
-      onTimeThisWeek: c.onTimeThisWeek,
-      onTimeLastWeek: c.onTimeLastWeek,
-      overdue: c.overdue,
-      blocked: c.blocked,
-    };
-    topRiskTeams = topRisksOf(allTeams);
-
-    const routineRows = await loadTeamRoutine(activePeople);
-    const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
-    routineByTeam = visibleTeams.map((team) => {
-      const rows = routineRows.filter(
-        (r) => activePeople.find((p) => p.id === r.personId)?.mainTeamId === team.id,
-      );
-      return {
-        personId: team.id,
-        label: team.name,
-        done: rows.reduce((n, r) => n + r.done, 0),
-        total: rows.reduce((n, r) => n + r.total, 0),
-        missedYesterday: rows
-          .filter((r) => r.missedYesterday.length > 0)
-          .map((r) => nameOf(r.personId)),
-      };
-    });
-  }
+  // Super Admin's Home shows only "All teams" now (owner, 2026-11-26: "top risk,
+  // work by person, routing today by team, remove that. Keep only all teams" —
+  // Version 2.55) — `dashboard-summary.tsx` never reads ownerKpis/routineByTeam/
+  // topRiskTeams, so they're not computed either. That used to mean fetching every
+  // active person's routine and re-counting company-wide tasks for nothing — the
+  // single heaviest thing this page did, and likely why Cloudflare's free-plan CPU
+  // limit hit the Super Admin account specifically (owner, 2026-11-28).
+  const ownerKpis: DashboardSummary["ownerKpis"] = null;
+  const routineByTeam: DashboardSummary["routineByTeam"] = null;
+  const topRiskTeams: DashboardSummary["topRiskTeams"] = null;
 
   return { ownerKpis, peopleAccessGroups, allTeams, workload, routineByTeam, topRiskTeams };
 }

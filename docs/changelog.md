@@ -2,6 +2,24 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.72 — the Super Admin account couldn't load on Cloudflare (2026-11-28)
+
+- Home now skips fetching data a role never shows (routine, notes, today's
+  meetings, "my tasks" tiles) instead of always loading all of it — a real
+  speed improvement for everyone, found while chasing this.
+- The Super Admin's own dashboard stopped silently doing the single heaviest
+  calculation in the app (a routine check across every person in the
+  company) for a screen that doesn't even show it anymore.
+- The actual cause of "this page couldn't load" right after signing in:
+  today's emergency Cloudflare updates were accidentally missing a required
+  setting, so the site looked fine everywhere except for someone actually
+  signed in. Found and fixed; checked directly against the live site to
+  confirm.
+- A harmless but noisy error message (about a Vercel-only feature) no
+  longer shows on Cloudflare.
+- Separately: Vercel itself was found disabled over a billing matter — not
+  something fixable in code; flagged to the owner directly.
+
 ## Version 2.71 — fixed Cloudflare dropping some requests (2026-11-27)
 
 - Both Cloudflare addresses (connect.mymoonshot.in, mvconnect.mymoonshot.in)
