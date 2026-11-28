@@ -21,6 +21,10 @@
 /.next/
 /out/
 
+# OpenNext / Cloudflare Workers build output
+/.open-next/
+/.wrangler/
+
 # production
 /build
 
@@ -37,6 +41,7 @@ yarn-error.log*
 # env files: keys live only in .env.local and Vercel, never in git
 .env*
 !.env.example
+.dev.vars
 
 # PERSONAL DATA: the real team list and anything else private. Never commit.
 /data/private/

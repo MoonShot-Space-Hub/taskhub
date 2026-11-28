@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // OpenNext / Cloudflare Workers build output (generated, never hand-edited).
+    ".open-next/**",
+    ".wrangler/**",
     // Not this app: other people's folders that sometimes sit in this checkout
     // (see CLAUDE.md "Untracked files in the main checkout that are NOT TaskHub"),
     // and other Claude Code sessions' worktrees.

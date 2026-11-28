@@ -5,6 +5,8 @@ supabase/.temp
 playwright-report
 test-results
 next-env.d.ts
+.open-next
+.wrangler
 # Not this app: other people's folders that sometimes sit in this checkout
 # (see CLAUDE.md "Untracked files in the main checkout that are NOT TaskHub").
 wp-ai-lead-generation
