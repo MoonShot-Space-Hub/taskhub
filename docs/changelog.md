@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.79 — "Steps to follow" renamed to "Sections" in Trainings (2026-11-28)
+
+- Training wording still said "Steps to follow," which read as fixed even
+  though the content underneath was already fully free. Renamed to
+  "Sections" everywhere, and the hint now gives real examples like "What it
+  is" / "Who it's for" / "How to get it" / "Possibilities." Name and
+  Department stay their own fields, since the app needs them to show the
+  training in lists and to know who may see it.
+
 ## Version 2.78 — free structure for SOPs and Trainings, cursor glow removed, delete forever (2026-11-28)
 
 - SOPs and Trainings no longer use a fixed template. The AI & Automation team now
