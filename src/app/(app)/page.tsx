@@ -55,6 +55,26 @@ export default async function HomePage() {
   const supabase = await createSessionClient();
   const dayStart = istToIso(istDate(), "00:00");
   const dayEnd = istToIso(addDays(istDate(), 1), "00:00");
+
+  // Role flags computed up front (from `me` alone) so the queries below can skip
+  // whatever this role's Home never renders — Cloudflare's free-plan CPU budget is
+  // tight, and this page used to fetch all of these unconditionally even though most
+  // are only ever shown to one or two roles (owner, 2026-11-27: Cloudflare going down
+  // under real sign-ins led to re-checking every query this page makes, not just the
+  // redirect bug already fixed in Version 2.71).
+  const isManager = me.accessLevel === "MANAGER";
+  const isManagementSimple = isManager || me.accessLevel === "FOUNDER";
+  const isSuperAdmin = me.accessLevel === "SUPER_ADMIN";
+  const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
+  const isHrAdmin = me.accessLevel === "ADMIN";
+  const simpleHome = isEmployeeOrHod || isHrAdmin;
+  const noOwnTasks = isSuperAdmin || isManagementSimple;
+  // RoutineCard/NotesCard render only for the Founder; TodayCard only for the Member
+  // and the Founder (see the render conditions further down) — everyone else never
+  // sees these, so skip fetching them at all for those roles.
+  const showRoutineOrNotes = !isManager && !simpleHome && !isSuperAdmin;
+  const showToday = !isManager && effectiveLevel(me) !== "LEAD" && !isHrAdmin && !isSuperAdmin;
+
   const [
     tasks,
     { people },
@@ -71,19 +91,21 @@ export default async function HomePage() {
     projectsData,
     myRoleGrants,
   ] = await Promise.all([
-    loadVisibleTasks(),
+    // The "my tasks" tiles never show for noOwnTasks roles (Super Admin, Manager,
+    // Founder) and `tasks` isn't used for anything else on this page.
+    noOwnTasks ? Promise.resolve([]) : loadVisibleTasks(),
     loadDirectory(),
     loadPendingApprovals(),
     loadPendingTeamRequests(),
     supabase.rpc("approver_for", { p_employee: me.id }),
-    loadMyRoutine(me.id, me.teamIds),
-    loadMeetings(dayStart, dayEnd),
-    loadMyReminders(),
+    showRoutineOrNotes ? loadMyRoutine(me.id, me.teamIds) : Promise.resolve([]),
+    showToday ? loadMeetings(dayStart, dayEnd) : Promise.resolve([]),
+    showToday ? loadMyReminders() : Promise.resolve([]),
     // Tool login requests waiting for an answer.
     supabase.from("tool_access").select("id, employee_id").eq("status", "pending"),
     supabase.from("app_settings").select("value").eq("key", "tools_team").maybeSingle(),
-    loadMyNotes(),
-    loadMyLinks(),
+    showRoutineOrNotes ? loadMyNotes() : Promise.resolve([]),
+    showRoutineOrNotes ? loadMyLinks() : Promise.resolve([]),
     // Projects card: the person's own team's projects (Version 1.4).
     projectTeamChoices(me).then((c) => loadProjects(me, c.defaultTeamId)),
     loadRoleGrants(me.id),
@@ -100,20 +122,6 @@ export default async function HomePage() {
       ? approvals
       : approvals.filter((a) => a.approverId === me.id);
   const isSenior = me.accessLevel === "MANAGER" || isTopLevel(me);
-  const isManager = me.accessLevel === "MANAGER";
-  const isManagementSimple = isManager || me.accessLevel === "FOUNDER";
-  const isSuperAdmin = me.accessLevel === "SUPER_ADMIN";
-  const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
-  const isHrAdmin = me.accessLevel === "ADMIN";
-  // Routine and a long Projects list are not of use on a simple Home — the Employee,
-  // HOD and HR Admin get only the 3 newest projects, same as the Manager (owner,
-  // 2026-11-26: "remove routine... on top all the projects of the team only top 3
-  // latest... for all employes and hod"; "for hr admin team same as employe").
-  const simpleHome = isEmployeeOrHod || isHrAdmin;
-  // The Super Admin and Management never own tasks themselves (owner, 2026-11-25) — so
-  // their own Home skips the personal "my tasks" tiles and "My work today" list; they
-  // still assign and manage everyone else's work exactly as before.
-  const noOwnTasks = isSuperAdmin || isManagementSimple;
   const myRequests = requests.filter(
     (r) => isSenior || r.approverId === me.id || me.leadTeamIds.includes(r.teamId),
   );
@@ -261,15 +269,15 @@ export default async function HomePage() {
             three. Super Admin loses all three too — the account "will not [be]
             used by anyone" day to day, so Home is admin-only for it now (owner,
             2026-11-26 follow-up). */}
-        {!isManager && !simpleHome && !isSuperAdmin && <RoutineCard items={routine} />}
-        {!isManager && level !== "LEAD" && !isHrAdmin && !isSuperAdmin && (
+        {showRoutineOrNotes && <RoutineCard items={routine} />}
+        {showToday && (
           <TodayCard
             meetings={meetingsToday}
             reminders={reminders.filter((r) => r.dueAt < dayEnd)}
             meId={me.id}
           />
         )}
-        {!isManager && !simpleHome && !isSuperAdmin && <NotesCard notes={notes} links={links} />}
+        {showRoutineOrNotes && <NotesCard notes={notes} links={links} />}
         {projectsData.canSee && projectsData.projects.length > 0 && (
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
