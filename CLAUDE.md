@@ -908,6 +908,24 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   no change. Owner, 2026-11-28, after creating the first training this way:
   "don't keep it like a rigid thing... the sections can be edited, header,
   section, and all the things can be changed."
+- **Version 2.80** (branch `trainings-nested-sections`, migration 6900): a
+  section is now a *group of boxes*, not one box — owner: "there should be
+  like another box, title, subtitle, description... if I want to add a
+  double title... I should have that option. This will be of one section...
+  now in section one there is only one box. I'm not able to add the second
+  box." Both SOPs and Trainings gained a second level: `sopGroupSchema`/
+  `trainingSectionSchema` (one group = 1-50 boxes) wrap the existing
+  `sopSectionSchema`/`trainingStepSchema` (one box = heading + text, a
+  Training's also a picture); `sops.sections` and `trainings.steps` go from
+  a flat JSON array to an array of arrays (migration 6900 wraps any existing
+  flat content as one group, guarded so it only runs once — no check
+  constraint cares about nesting depth, so this is a data-only migration).
+  Both editors gained a second add/remove/move level (box, inside its
+  group) alongside the existing section-level one; the picture API route
+  moved to `/api/trainings/[id]/steps/[n]/[m]` (section index, box index).
+  Read views show each group with a dashed divider between groups. Nothing
+  changed for who may edit (AI & Automation team + Super Admin) or who may
+  only read.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

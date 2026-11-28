@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import {
+  MAX_SOP_GROUPS,
   MAX_SOP_SECTIONS,
   SOP_PDF_MAX_BYTES,
   SOP_VISIBILITY_FLOORS,
@@ -43,6 +44,8 @@ import type { Sop } from "@/server/sops";
 
 type Team = { id: string; name: string };
 const COMPANY = "company";
+type DraftBox = { key: number; heading: string; text: string };
+type DraftGroup = { key: number; boxes: DraftBox[] };
 
 /**
  * SOP library: search, department filter, tap an SOP to read it. Each SOP is a free
@@ -83,9 +86,11 @@ export function SopsView({
       (dept === "all" || (dept === COMPANY ? s.teamId === null : s.teamId === dept)) &&
       (!q ||
         s.title.toLowerCase().includes(q) ||
-        s.sections.some(
-          (sec) => sec.heading.toLowerCase().includes(q) || sec.text.toLowerCase().includes(q),
-        )),
+        s.sections
+          .flat()
+          .some(
+            (box) => box.heading.toLowerCase().includes(q) || box.text.toLowerCase().includes(q),
+          )),
   );
   // Company-wide first, then departments A–Z.
   const groupIds = [
@@ -246,12 +251,24 @@ function SopCard({
           {sop.sections.length === 0 ? (
             <p className="text-sm text-muted">{t("noText")}</p>
           ) : (
-            sop.sections.map((sec, i) => (
-              <div key={i}>
-                {sec.heading && <h3 className="mb-1 text-sm font-bold text-ink">{sec.heading}</h3>}
-                <p className="text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
-                  {sec.text}
-                </p>
+            sop.sections.map((group, gi) => (
+              <div
+                key={gi}
+                className={cn(
+                  "flex flex-col gap-3",
+                  gi > 0 && "border-t border-dashed border-line pt-3",
+                )}
+              >
+                {group.map((box, bi) => (
+                  <div key={bi}>
+                    {box.heading && (
+                      <h3 className="mb-1 text-sm font-bold text-ink">{box.heading}</h3>
+                    )}
+                    <p className="text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
+                      {box.text}
+                    </p>
+                  </div>
+                ))}
               </div>
             ))
           )}
@@ -330,9 +347,13 @@ function SopForm({
     sop ? (sop.teamId ?? COMPANY) : (editableTeamIds[0] ?? COMPANY),
   );
   const [title, setTitle] = useState(sop?.title ?? "");
-  const [sections, setSections] = useState<{ key: number; heading: string; text: string }[]>(() => {
-    const start = sop?.sections.length ? sop.sections : [{ heading: "", text: "" }];
-    return start.map((s, i) => ({ key: i + 1000, heading: s.heading, text: s.text }));
+  const [groups, setGroups] = useState<DraftGroup[]>(() => {
+    const start = sop?.sections.length ? sop.sections : [[{ heading: "", text: "" }]];
+    let key = 1000;
+    return start.map((boxes) => ({
+      key: key++,
+      boxes: boxes.map((b) => ({ key: key++, heading: b.heading, text: b.text })),
+    }));
   });
   const [link, setLink] = useState(sop?.link ?? "");
   const [visibilityFloor, setVisibilityFloor] = useState<SopVisibilityFloor | "">(
@@ -343,10 +364,40 @@ function SopForm({
   const [pending, startTransition] = useTransition();
   const choices = editableTeamIds.map((id) => ({ id: id ?? COMPANY, name: teamName(id) }));
 
-  const changeSection = (key: number, patch: Partial<{ heading: string; text: string }>) =>
-    setSections((list) => list.map((s) => (s.key === key ? { ...s, ...patch } : s)));
-  const moveSection = (index: number, by: -1 | 1) =>
-    setSections((list) => {
+  const changeBox = (groupKey: number, boxKey: number, patch: Partial<DraftBox>) =>
+    setGroups((list) =>
+      list.map((g) =>
+        g.key !== groupKey
+          ? g
+          : { ...g, boxes: g.boxes.map((b) => (b.key === boxKey ? { ...b, ...patch } : b)) },
+      ),
+    );
+  const moveBox = (groupKey: number, index: number, by: -1 | 1) =>
+    setGroups((list) =>
+      list.map((g) => {
+        if (g.key !== groupKey) return g;
+        const next = [...g.boxes];
+        const [item] = next.splice(index, 1);
+        next.splice(index + by, 0, item!);
+        return { ...g, boxes: next };
+      }),
+    );
+  const addBox = (groupKey: number) =>
+    setGroups((list) =>
+      list.map((g) =>
+        g.key !== groupKey
+          ? g
+          : { ...g, boxes: [...g.boxes, { key: nextKey(), heading: "", text: "" }] },
+      ),
+    );
+  const removeBox = (groupKey: number, boxKey: number) =>
+    setGroups((list) =>
+      list.map((g) =>
+        g.key !== groupKey ? g : { ...g, boxes: g.boxes.filter((b) => b.key !== boxKey) },
+      ),
+    );
+  const moveGroup = (index: number, by: -1 | 1) =>
+    setGroups((list) => {
       const next = [...list];
       const [item] = next.splice(index, 1);
       next.splice(index + by, 0, item!);
@@ -357,14 +408,17 @@ function SopForm({
     e.preventDefault();
     setError(null);
     if (pdf && pdf.size > SOP_PDF_MAX_BYTES) return setError(t("errors.fileTooBig"));
-    const kept = sections.filter((s) => s.heading.trim() || s.text.trim());
-    if (kept.some((s) => !s.text.trim())) return setError(t("errors.sectionEmpty"));
+    const kept = groups
+      .map((g) => g.boxes.filter((b) => b.heading.trim() || b.text.trim()))
+      .filter((boxes) => boxes.length > 0);
+    if (kept.some((boxes) => boxes.some((b) => !b.text.trim())))
+      return setError(t("errors.sectionEmpty"));
     startTransition(async () => {
       const saved = await saveSopAction({
         id: sop?.id ?? null,
         teamId: teamId === COMPANY ? null : teamId,
         title,
-        sections: kept.map((s) => ({ heading: s.heading, text: s.text })),
+        sections: kept.map((boxes) => boxes.map((b) => ({ heading: b.heading, text: b.text }))),
         link,
         visibilityFloor: visibilityFloor || null,
       });
@@ -416,21 +470,21 @@ function SopForm({
             onChange={(e) => setTitle(e.target.value)}
           />
         </Field>
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-medium">{t("sections")}</legend>
           <p className="text-sm text-muted">{t("sectionsHint")}</p>
-          {sections.map((s, i) => (
-            <div key={s.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+          {groups.map((g, gi) => (
+            <div key={g.key} className="flex flex-col gap-2 rounded-xl border-2 border-line p-3">
               <div className="flex items-center gap-1">
-                <span className="mr-auto text-sm font-bold text-muted">
-                  {t("sectionN", { n: i + 1 })}
+                <span className="mr-auto text-sm font-bold text-ink">
+                  {t("sectionN", { n: gi + 1 })}
                 </span>
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
-                  disabled={i === 0}
-                  onClick={() => moveSection(i, -1)}
+                  disabled={gi === 0}
+                  onClick={() => moveGroup(gi, -1)}
                   aria-label={t("moveUp")}
                 >
                   <ArrowUp />
@@ -439,8 +493,8 @@ function SopForm({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  disabled={i === sections.length - 1}
-                  onClick={() => moveSection(i, 1)}
+                  disabled={gi === groups.length - 1}
+                  onClick={() => moveGroup(gi, 1)}
                   aria-label={t("moveDown")}
                 >
                   <ArrowDown />
@@ -449,36 +503,83 @@ function SopForm({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  disabled={sections.length === 1}
-                  onClick={() => setSections((list) => list.filter((x) => x.key !== s.key))}
+                  disabled={groups.length === 1}
+                  onClick={() => setGroups((list) => list.filter((x) => x.key !== g.key))}
                   aria-label={t("removeSection")}
                 >
                   <Trash2 />
                 </Button>
               </div>
-              <Input
-                maxLength={200}
-                value={s.heading}
-                onChange={(e) => changeSection(s.key, { heading: e.target.value })}
-                placeholder={t("sectionHeadingPlaceholder")}
-                aria-label={t("sectionHeading")}
-              />
-              <Textarea
-                rows={4}
-                maxLength={2000}
-                value={s.text}
-                onChange={(e) => changeSection(s.key, { text: e.target.value })}
-                placeholder={t("sectionTextPlaceholder")}
-                aria-label={t("sectionN", { n: i + 1 })}
-              />
+              {g.boxes.map((b, bi) => (
+                <div key={b.key} className="flex flex-col gap-2 rounded-lg border border-line p-2">
+                  <div className="flex items-center gap-1">
+                    <span className="mr-auto text-xs font-semibold text-muted">
+                      {t("boxN", { n: bi + 1 })}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={bi === 0}
+                      onClick={() => moveBox(g.key, bi, -1)}
+                      aria-label={t("moveUp")}
+                    >
+                      <ArrowUp />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={bi === g.boxes.length - 1}
+                      onClick={() => moveBox(g.key, bi, 1)}
+                      aria-label={t("moveDown")}
+                    >
+                      <ArrowDown />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={g.boxes.length === 1}
+                      onClick={() => removeBox(g.key, b.key)}
+                      aria-label={t("removeBox")}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                  <Input
+                    maxLength={200}
+                    value={b.heading}
+                    onChange={(e) => changeBox(g.key, b.key, { heading: e.target.value })}
+                    placeholder={t("sectionHeadingPlaceholder")}
+                    aria-label={t("sectionHeading")}
+                  />
+                  <Textarea
+                    rows={4}
+                    maxLength={2000}
+                    value={b.text}
+                    onChange={(e) => changeBox(g.key, b.key, { text: e.target.value })}
+                    placeholder={t("sectionTextPlaceholder")}
+                    aria-label={t("boxN", { n: bi + 1 })}
+                  />
+                </div>
+              ))}
+              {g.boxes.length < MAX_SOP_SECTIONS && (
+                <Button type="button" size="sm" variant="secondary" onClick={() => addBox(g.key)}>
+                  <Plus /> {t("addBox")}
+                </Button>
+              )}
             </div>
           ))}
-          {sections.length < MAX_SOP_SECTIONS && (
+          {groups.length < MAX_SOP_GROUPS && (
             <Button
               type="button"
               variant="secondary"
               onClick={() =>
-                setSections((list) => [...list, { key: nextKey(), heading: "", text: "" }])
+                setGroups((list) => [
+                  ...list,
+                  { key: nextKey(), boxes: [{ key: nextKey(), heading: "", text: "" }] },
+                ])
               }
             >
               <Plus /> {t("addSection")}

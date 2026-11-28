@@ -4,16 +4,25 @@ import { CHAT_BUCKET } from "@/lib/chat-files";
 import { getCurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
-import { readSteps } from "@/lib/trainings";
+import { readTrainingSections } from "@/lib/trainings";
 
-/** Shows a step's picture to someone allowed to read that training (Row Level Security). */
+/** Shows a box's picture to someone allowed to read that training (Row Level Security). */
 export async function GET(
   _request: NextRequest,
-  { params }: RouteContext<"/api/trainings/[id]/steps/[n]">,
+  { params }: RouteContext<"/api/trainings/[id]/steps/[n]/[m]">,
 ) {
-  const { id, n } = await params;
-  const index = Number(n);
-  if (!z.uuid().safeParse(id).success || !Number.isInteger(index) || index < 0 || index > 49)
+  const { id, n, m } = await params;
+  const sectionIndex = Number(n);
+  const index = Number(m);
+  if (
+    !z.uuid().safeParse(id).success ||
+    !Number.isInteger(sectionIndex) ||
+    sectionIndex < 0 ||
+    sectionIndex > 19 ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index > 49
+  )
     return new NextResponse(null, { status: 404 });
   const me = await getCurrentEmployee();
   const { data: training } = await (
@@ -23,7 +32,7 @@ export async function GET(
     .select("steps")
     .eq("id", id)
     .maybeSingle<{ steps: unknown }>();
-  const image = readSteps(training?.steps)[index]?.image;
+  const image = readTrainingSections(training?.steps)[sectionIndex]?.[index]?.image;
   if (!image || !image.startsWith(`trainings/${id}/steps/`))
     return new NextResponse(null, { status: 404 });
   const { data } = await createServiceClient(me.id)

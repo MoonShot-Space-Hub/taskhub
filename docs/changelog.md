@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.80 — a section can now hold multiple boxes (2026-11-28)
+
+- In SOPs and Trainings, a section used to be just one box (heading + text).
+  Now a section can hold as many boxes as you want — Title, Subtitle,
+  Description, or anything you name them — each with its own add, remove
+  and reorder. You can still add as many sections as before, each now a
+  small group of its own boxes.
+
 ## Version 2.79 — "Steps to follow" renamed to "Sections" in Trainings (2026-11-28)
 
 - Training wording still said "Steps to follow," which read as fixed even

@@ -50,7 +50,7 @@ export async function prepareStepImageAction(
 
 export async function attachStepImagesAction(
   id: string,
-  images: { index: number; path: string }[],
+  images: { sectionIndex: number; index: number; path: string }[],
 ) {
   return refresh(await attachStepImages(await getCurrentEmployee(), id, images));
 }
