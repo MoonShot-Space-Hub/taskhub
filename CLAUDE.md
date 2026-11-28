@@ -744,6 +744,49 @@ task-queries}.ts` + this one), only this one called `redirect()` internally. Fix
   actually needs it). Every call site is unchanged — same name, same signature, same
   return type. Owner, 2026-11-27: "cloudflare is not loading" → confirmed via live
   testing → "fix it because mvconnect.mymoonshot.in is out."
+- **Version 2.72** (branch `fix-home-role-queries`, no DB change): a second Cloudflare
+  incident, 2026-11-28 — `ai@mymoonshot.in` (the real Super Admin) specifically couldn't
+  load the app after signing in, on every device/network tried, while every other
+  account worked. Two real bugs found and fixed, plus the actual root cause (not a code
+  bug at all):
+  1. Home (`(app)/page.tsx`) fetched 14 things in parallel on every visit regardless of
+     role — `loadVisibleTasks()`/`loadMyRoutine`/`loadMyNotes`/`loadMyLinks`/
+     `loadMeetings`/`loadMyReminders()` now skip entirely (resolve to `[]`) for a role
+     that will never render that section (computed once from `me` before the
+     `Promise.all`, reusing two flags — `showRoutineOrNotes`, `showToday` — in the render
+     conditions too, instead of repeating the role checks inline).
+  2. `loadDashboardSummary()` (`src/server/home-dashboard-summary.ts`) still
+     unconditionally computed `ownerKpis`/`routineByTeam`/`topRiskTeams` for Super
+     Admin — including `loadTeamRoutine()` across every active person in the company —
+     even though `dashboard-summary.tsx` (the client component) never reads any of
+     those three fields; Version 2.55 trimmed the _UI_ to "All teams" only but never
+     stopped the _server_ computing the rest. All three are now always `null`; the
+     query/loop that built them is gone. This was the single heaviest thing the app
+     did, unique to the one account that's rarely used, which is exactly why it had
+     never been caught.
+  3. **The actual cause of "page couldn't load" after sign-in, on every device:**
+     neither of the above — it was `@supabase/ssr: Your project's URL and API key are
+required to create a Supabase client!`, a browser-side crash. Every emergency
+     Cloudflare deploy this session (including Version 2.71's) was built in a temporary
+     `git worktree` for speed, and `.env.local` is deliberately git-ignored (golden rule 8) — so it was never present in any of those worktrees, and `next build` baked
+     `undefined` into the client bundle's `NEXT_PUBLIC_SUPABASE_URL`/key. Server-rendered
+     pages looked completely healthy (confirmed repeatedly via `wrangler tail`, direct
+     `curl`, and a real browser) because SSR doesn't need the browser client at all —
+     only a real signed-in visit, which eventually touches a client component that does
+     (presence, realtime), actually crashed. **Lesson, now the standing rule for any
+     Cloudflare deploy done via a throwaway worktree: `cp .env.local` into the worktree
+     before `npm run build:cloudflare` — always**, or the deploy silently ships a broken
+     client bundle that looks fine from every server-side check. Confirmed fixed by
+     reading the real Supabase project URL back out of the deployed, served JS bundle
+     directly (`grep` on `.open-next/assets/_next/static/chunks/*.js`), not just by
+     "no errors in the logs."
+  4. Also while chasing this: `<SpeedInsights />` (`src/app/layout.tsx`) now only
+     renders when `process.env.VERCEL` is set — it has no endpoint on Cloudflare, so
+     every page there logged a harmless 404 for it.
+     Also found and flagged separately, not a code issue: Vercel's own deployment was
+     disabled (`402 DEPLOYMENT_DISABLED`, a billing/account matter only the owner can fix
+     in the Vercel dashboard) — unrelated to the Cloudflare bugs above, discovered while
+     investigating this incident.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
@@ -790,6 +833,18 @@ task-queries}.ts` + this one), only this one called `redirect()` internally. Fix
   → `createServiceClient(actorId)` (sends `x-actor-employee-id`).
 - On Windows, do NOT edit UTF-8 files with PowerShell `Get-Content`/`Set-Content` (it garbles
   Marathi/Hindi). Use the editor tools.
+- **Deploying to Cloudflare from a throwaway `git worktree`** (the usual way, since the
+  Cloudflare-only files — `wrangler.jsonc`, `scripts/build-cloudflare.mts`,
+  `open-next.config.ts` — live only on the `spike-cloudflare-opennext` branch, never on
+  `main`): **always `cp .env.local` into that worktree before `npm run
+build:cloudflare`.** `.env.local` is git-ignored on purpose (golden rule 8) so a fresh
+  worktree never has it; without it, `next build` bakes `undefined` into the client
+  bundle's `NEXT_PUBLIC_SUPABASE_URL`/key, which looks completely healthy in every
+  server-side check (curl, `wrangler tail`, SSR pages) and only crashes real signed-in
+  visitors client-side. This caused a real production incident (Version 2.72) —
+  confirm a deploy actually worked by reading the real Supabase URL back out of the
+  deployed JS (`grep` on `.open-next/assets/_next/static/chunks/*.js`), not just "no
+  errors in the logs."
 
 ## Decision log
 
