@@ -194,7 +194,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-black/40" />
-        <Dialog.Content className="fixed inset-x-0 top-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-[640px] flex-col border border-line bg-surface shadow-xl sm:top-[10vh] sm:rounded-3xl">
+        <Dialog.Content className="glass fixed inset-x-0 top-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-[640px] flex-col border border-line shadow-xl sm:top-[10vh] sm:rounded-3xl">
           <Dialog.Title className="sr-only">{t("title")}</Dialog.Title>
           <Dialog.Description className="sr-only">{t("hint")}</Dialog.Description>
           <div className="flex items-center gap-2 border-b border-line px-4 pt-[env(safe-area-inset-top)]">

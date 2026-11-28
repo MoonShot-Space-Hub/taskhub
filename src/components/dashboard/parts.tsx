@@ -28,7 +28,7 @@ export function Tile({
   return (
     <Link
       href={href}
-      className="flex min-h-24 flex-col justify-between gap-1 rounded-2xl border border-line bg-surface p-3 hover:bg-sunken lg:p-4"
+      className="glass flex min-h-24 flex-col justify-between gap-1 rounded-2xl border border-line p-3 transition hover:-translate-y-0.5 hover:shadow-md lg:p-4"
     >
       <span className="text-sm leading-tight text-muted">{label}</span>
       <span className={cn("text-3xl font-bold tabular-nums lg:text-4xl", color)}>{value}</span>

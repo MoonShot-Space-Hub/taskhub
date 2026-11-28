@@ -120,7 +120,7 @@ export function WorkCalendarView({
       </div>
 
       {picked && canEdit && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="glass flex flex-col gap-3 rounded-2xl border border-line p-4">
           <p className="font-bold">{label(picked)}</p>
           <Input
             value={note}

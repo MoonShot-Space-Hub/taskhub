@@ -126,7 +126,7 @@ export function TrackerView({
     <button
       type="button"
       onClick={() => setSheet({ item })}
-      className="flex w-full flex-col gap-1.5 rounded-xl border border-line bg-surface p-3 text-left shadow-xs hover:shadow-md focus-visible:outline-2 focus-visible:outline-ink"
+      className="glass flex w-full flex-col gap-1.5 rounded-xl border border-line p-3 text-left shadow-xs hover:shadow-md focus-visible:outline-2 focus-visible:outline-ink"
     >
       <span className="text-xs font-semibold text-muted tabular-nums">#{item.number}</span>
       <span className="leading-snug font-semibold [overflow-wrap:anywhere]">{item.title}</span>
@@ -282,7 +282,7 @@ export function TrackerView({
           </div>
         </div>
       ) : shown.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-muted">
+        <p className="glass rounded-2xl border border-dashed border-line p-8 text-center text-muted">
           {t("empty")}
         </p>
       ) : (

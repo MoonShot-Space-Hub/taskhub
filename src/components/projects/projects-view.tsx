@@ -179,7 +179,7 @@ export function ProjectsView({
           },
           { label: t("tileMine"), value: mine.length },
         ].map((x) => (
-          <li key={x.label} className="rounded-xl border border-line bg-surface px-2 py-2 sm:p-3">
+          <li key={x.label} className="glass rounded-xl border border-line px-2 py-2 sm:p-3">
             <p className={cn("text-xl font-bold tabular-nums sm:text-2xl", x.tone)}>{x.value}</p>
             <p className="text-xs leading-tight text-muted sm:text-sm">{x.label}</p>
           </li>
@@ -310,7 +310,7 @@ export function ProjectsView({
       {pages > 1 && view !== "timeline" && (
         <nav
           aria-label={t("pagesLabel")}
-          className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-2"
+          className="glass flex items-center justify-between gap-2 rounded-2xl border border-line p-2"
         >
           <Button
             variant="secondary"
@@ -414,7 +414,7 @@ function ProjectCard({
     <li
       ref={cardRef}
       className={cn(
-        "scroll-mt-4 rounded-2xl border border-l-[6px] border-line border-l-ink bg-surface",
+        "glass scroll-mt-4 rounded-2xl border border-l-[6px] border-line border-l-ink",
         focused && "ring-2 ring-ink/40",
       )}
     >
@@ -699,7 +699,7 @@ function SubTaskRow({
     <li className={cn("relative", dim && "opacity-50")}>
       {/* └── branch from the task line */}
       <span className="absolute top-5 -left-3 h-0.5 w-3 bg-green/50" aria-hidden />
-      <div className="rounded-lg border border-l-4 border-line border-l-green/60 bg-surface">
+      <div className="glass rounded-lg border border-l-4 border-line border-l-green/60">
         <div className="flex items-start gap-1 pt-2 pr-1 pl-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm leading-snug font-medium [overflow-wrap:anywhere]">{sub.title}</p>

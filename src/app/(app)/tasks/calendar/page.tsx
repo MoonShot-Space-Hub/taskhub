@@ -312,7 +312,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
               <section
                 key={day}
                 className={cn(
-                  "overflow-hidden rounded-2xl border bg-surface",
+                  "glass overflow-hidden rounded-2xl border",
                   isToday ? "border-2 border-ink" : "border-line",
                   view === "week" && offDay(day) && list.length === 0 && "opacity-60",
                 )}
@@ -490,7 +490,7 @@ function MonthGrid({
 }) {
   const monthKey = month.slice(0, 7);
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <div className="glass overflow-hidden rounded-2xl border border-line">
       <div className="grid grid-cols-7 border-b border-line bg-sunken/60">
         {days.slice(0, 7).map((d) => (
           <span key={d} className="py-2 text-center text-xs font-semibold text-muted uppercase">

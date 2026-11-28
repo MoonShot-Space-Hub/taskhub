@@ -48,7 +48,7 @@ export async function ProjectsCard({
   );
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-l-[6px] border-line border-l-ink bg-surface">
+    <section className="glass overflow-hidden rounded-2xl border border-l-[6px] border-line border-l-ink">
       <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
         <h2 className="flex items-center gap-2 font-bold">
           <FolderKanban className="size-5 text-ink" aria-hidden /> {t("homeTitle")}

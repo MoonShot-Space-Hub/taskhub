@@ -191,7 +191,7 @@ function SopCard({
     year: "numeric",
   });
   return (
-    <li className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <li className="glass overflow-hidden rounded-2xl border border-line">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

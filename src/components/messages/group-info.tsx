@@ -157,7 +157,7 @@ export function GroupInfo({
           : null;
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 lg:p-6">
+    <div className="glass flex flex-col gap-4 rounded-2xl border border-line p-4 lg:p-6">
       <header className="flex items-start gap-2">
         <Link
           href={`/messages/${conversationId}`}

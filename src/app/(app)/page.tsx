@@ -238,7 +238,7 @@ export default async function HomePage() {
           follow-up that had dropped it). */}
       <Link
         href="/sops"
-        className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken lg:hidden"
+        className="glass flex min-h-16 items-center gap-4 rounded-2xl border border-line p-4 shadow-xs hover:bg-sunken lg:hidden"
       >
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink">
           <BookOpen className="size-6" aria-hidden />
@@ -279,7 +279,7 @@ export default async function HomePage() {
         {toolRequestsForMe > 0 && (
           <Link
             href="/tools"
-            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border-2 border-haldi/60 bg-surface px-4 py-3 font-semibold hover:bg-sunken"
+            className="glass flex min-h-16 items-center justify-between gap-3 rounded-2xl border-2 border-haldi/60 px-4 py-3 font-semibold hover:bg-sunken"
           >
             <span className="flex items-center gap-2">
               <KeyRound className="size-5 text-haldi" aria-hidden />

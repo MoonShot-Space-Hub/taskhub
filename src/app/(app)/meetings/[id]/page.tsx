@@ -104,7 +104,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
       )}
 
       {meeting.agenda && (
-        <section className="rounded-2xl border border-line bg-surface p-4">
+        <section className="glass rounded-2xl border border-line p-4">
           <h2 className="mb-1 font-semibold">{t("agenda")}</h2>
           <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">{meeting.agenda}</p>
         </section>
@@ -133,7 +133,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
         />
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <section className="glass overflow-hidden rounded-2xl border border-line">
         <h2 className="border-b border-line px-4 py-2.5 font-semibold">
           {t("people", { count: attendees.length })}
         </h2>

@@ -82,7 +82,7 @@ export function DocsList({
       </div>
 
       {visible.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-muted">
+        <p className="glass rounded-2xl border border-dashed border-line p-8 text-center text-muted">
           {docs.length === 0 ? t("none") : t("noMatch")}
         </p>
       ) : (
@@ -91,7 +91,7 @@ export function DocsList({
             <li key={d.id}>
               <Link
                 href={`/docs/${d.id}`}
-                className="flex h-full flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken"
+                className="glass flex h-full flex-col gap-1.5 rounded-2xl border border-line p-4 shadow-xs hover:bg-sunken"
               >
                 <span className="flex items-start gap-2 font-semibold [overflow-wrap:anywhere]">
                   <FileText className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />

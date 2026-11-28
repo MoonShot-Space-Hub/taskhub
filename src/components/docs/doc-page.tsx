@@ -131,7 +131,7 @@ export function DocPage({
       </header>
 
       {showVersions && (
-        <section className="rounded-2xl border border-line bg-surface p-3">
+        <section className="glass rounded-2xl border border-line p-3">
           <h2 className="mb-2 font-semibold">{t("olderVersions")}</h2>
           <ul className="flex flex-col">
             {versions.map((v) => (
@@ -193,7 +193,7 @@ export function DocPage({
         </section>
       )}
 
-      <div className="rounded-2xl border border-line bg-surface p-4 lg:p-6">
+      <div className="glass rounded-2xl border border-line p-4 lg:p-6">
         {doc.body.trim() ? (
           <DocBody
             body={doc.body}

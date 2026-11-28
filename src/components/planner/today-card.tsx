@@ -24,7 +24,7 @@ export async function TodayCard({
   const empty = meetings.length === 0 && mine.length === 0;
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <section className="glass overflow-hidden rounded-2xl border border-line">
       <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
         <h2 className="font-semibold">{t("today")}</h2>
         <Link

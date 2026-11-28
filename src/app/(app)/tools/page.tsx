@@ -146,7 +146,7 @@ export default async function ToolsPage() {
       </header>
 
       {(requests.length > 0 || suggestions.length > 0) && (
-        <section className="overflow-hidden rounded-2xl border-2 border-haldi/60 bg-surface">
+        <section className="glass overflow-hidden rounded-2xl border-2 border-haldi/60">
           <h2 className="border-b border-line px-4 py-2.5 font-semibold">
             {t("waitingForYou")} ({requests.length + suggestions.length})
           </h2>
@@ -180,7 +180,7 @@ export default async function ToolsPage() {
       {keeper && <ArchiveSection items={archived} canPurge={me.accessLevel === "SUPER_ADMIN"} />}
 
       {seePrices && totalMonthly > 0 && (
-        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+        <section className="glass flex flex-col gap-3 rounded-2xl border border-line p-4">
           <h2 className="text-lg font-semibold">{t("spending")}</h2>
           <div className="grid grid-cols-2 gap-3">
             <div className="min-w-0 rounded-xl bg-sunken p-3">

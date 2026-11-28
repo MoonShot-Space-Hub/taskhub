@@ -56,7 +56,7 @@ export function MeetingActions({
   return (
     <>
       {myResponse !== null && !isOrganiser && (
-        <section className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
+        <section className="glass flex flex-col gap-2 rounded-2xl border border-line p-4">
           <h2 className="font-semibold">{t("areYouComing")}</h2>
           <div className="grid grid-cols-3 gap-2">
             {ANSWERS.map((a) => (
@@ -83,7 +83,7 @@ export function MeetingActions({
         </section>
       )}
 
-      <section className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
+      <section className="glass flex flex-col gap-2 rounded-2xl border border-line p-4">
         <h2 className="font-semibold">{t("notes")}</h2>
         <p className="text-sm text-muted">{t("notesHint")}</p>
         <Textarea

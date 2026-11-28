@@ -67,7 +67,7 @@ export default async function ReportsPage() {
             <details
               key={r.id}
               open={i === 0}
-              className="group rounded-2xl border border-line bg-surface shadow-xs"
+              className="group glass rounded-2xl border border-line shadow-xs"
             >
               <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-2 rounded-2xl px-4 py-3 focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 flex-1 font-semibold">

@@ -366,7 +366,7 @@ function TrainingCard({
     <li
       ref={ref}
       className={cn(
-        "overflow-hidden rounded-2xl border bg-surface",
+        "glass overflow-hidden rounded-2xl border",
         myState === "late" ? "border-red/40" : "border-line",
       )}
     >

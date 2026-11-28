@@ -22,7 +22,7 @@ export default async function TrackersPage() {
       <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
       <p className="mb-4 text-muted">{t("intro")}</p>
       {trackers.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-muted">
+        <p className="glass rounded-2xl border border-dashed border-line p-8 text-center text-muted">
           {t("none")}
         </p>
       ) : (
@@ -31,7 +31,7 @@ export default async function TrackersPage() {
             <li key={x.id}>
               <Link
                 href={`/trackers/${x.slug}`}
-                className="flex h-full flex-col gap-2 rounded-2xl border border-l-4 border-line border-l-ink bg-surface p-4 shadow-xs hover:bg-sunken"
+                className="glass flex h-full flex-col gap-2 rounded-2xl border border-l-4 border-line border-l-ink p-4 shadow-xs hover:bg-sunken"
               >
                 <span className="flex items-center gap-2 text-lg font-bold">
                   <KanbanSquare className="size-5 text-ink" aria-hidden /> {x.name}

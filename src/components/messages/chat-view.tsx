@@ -1019,7 +1019,7 @@ export function ChatView({
 
   return (
     <div
-      className="relative flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-full"
+      className="glass relative flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line lg:h-full"
       onDragEnter={(e) => {
         if (!canPost || !hasFiles(e)) return;
         e.preventDefault();
@@ -1464,7 +1464,7 @@ export function ChatView({
                     <div
                       role="group"
                       aria-label={t("react")}
-                      className="flex gap-1 rounded-full border border-line bg-surface p-1 shadow-md"
+                      className="glass flex gap-1 rounded-full border border-line p-1 shadow-md"
                     >
                       {EMOJIS.map((emoji) => (
                         <button

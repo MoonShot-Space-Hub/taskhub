@@ -269,7 +269,7 @@ export function ToolCard({
   return (
     <li
       className={cn(
-        "flex flex-col gap-2 rounded-2xl border bg-surface",
+        "glass flex flex-col gap-2 rounded-2xl border",
         open ? "border-ink/40 p-4" : "border-line",
       )}
     >
