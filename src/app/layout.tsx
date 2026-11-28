@@ -49,6 +49,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const theme = saved === "auto" ? undefined : saved;
   const allMessages = await getMessages();
   const messages = Object.fromEntries(PUBLIC_NAMESPACES.map((key) => [key, allMessages[key]]));
+  // Vercel sets this automatically; Cloudflare doesn't, and has no endpoint for this
+  // script, so every page there logged a harmless but noisy 404 for it.
+  const onVercel = Boolean(process.env.VERCEL);
 
   return (
     <html lang={locale} data-theme={theme} className={`h-full antialiased ${montserrat.variable}`}>
@@ -57,7 +60,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <Toaster position="top-center" richColors closeButton />
           {/* Real speed from people's phones (Vercel → Speed Insights). No personal data. */}
-          <SpeedInsights />
+          {onVercel && <SpeedInsights />}
         </NextIntlClientProvider>
       </body>
     </html>
