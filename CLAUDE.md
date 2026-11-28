@@ -535,11 +535,14 @@
   the same list) drops it too, automatically. Owner, 2026-11-27, from a screenshot of
   the Super Admin's Home: "in this table there should me no management row remove
   that."
-- **Deploy after every merge, both sites:** owner, 2026-11-27: "make sure everything
-  will be deployed on the both site from now." Vercel auto-deploys on merge; Cloudflare
-  (`connect.mymoonshot.in`) does not — after merging a PR, always also run the
-  Cloudflare build + deploy (see "Version 2.38" above for the steps), not just on
-  request.
+- **Deploy after every merge, both sites — Cloudflare is now the primary one:** owner,
+  2026-11-27: "make sure everything will be deployed on the both site from now"; owner,
+  2026-11-28, after the Version 2.72 incident: "my complete code will be host on
+  cloudflare from today onwards." Vercel auto-deploys on merge (when its account isn't
+  blocked); Cloudflare does not — after merging a PR, always run the Cloudflare build +
+  deploy (see "Version 2.38" above for the steps, and the `.env.local` rule just above
+  — copy it into the worktree every time, no exceptions). Cloudflare going down is now
+  the thing that matters most; Vercel is the backup, not the other way around.
 - **Version 2.59** (branch `v2.27-shortcut-labels`, no DB change): follow-up to
   Version 2.57 — removing the keyboard listeners wasn't enough, the visible
   "Ctrl F" / "Ctrl H" badges were still shown on the search button
@@ -818,9 +821,13 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   with JSON bodies (`src/lib/system-event.ts`); "All HODs" = `conversations.system_key = 'hods'`.
 - **Then:** department trackers — the owner is collecting each team's choices with a form
   (artifact "TaskHub Tracker Choices"); build them once answers are in. Then Phase 4 (files) etc.
-- Live: https://taskhub-six-eta.vercel.app (Vercel) and https://connect.mymoonshot.in
-  (Cloudflare, Version 2.38) · 43 people imported · HODs set (team_leads) ·
-  FOUNDER is shown as "Admin" (Vishal, Meghana); Super Admin = Harsh.
+- **Cloudflare is primary now** (owner, 2026-11-28: "my complete code will be host on
+  cloudflare from today onwards" — decided right after the Version 2.72 incident, and
+  Vercel's own account separately found disabled on billing that day). Live:
+  https://connect.mymoonshot.in and https://mvconnect.mymoonshot.in (Cloudflare) · Vercel
+  (https://taskhub-six-eta.vercel.app) kept only as a secondary mirror, not the primary
+  anymore · 43 people imported · HODs set (team_leads) · FOUNDER is shown as "Admin"
+  (Vishal, Meghana); Super Admin = Harsh.
 - No `taskhub-dev` project exists; DB checks are done as rolled-back trials on production via
   `npx supabase db query --linked -f <file>` (DO block ending in RAISE EXCEPTION).
 
