@@ -2,6 +2,30 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.75 — made the glass look show up clearly everywhere (2026-11-28)
+
+- The frosted "glass" card look wasn't showing anywhere near as clearly on
+  ordinary pages as it did on the Assign task pop-up. Cards now carry a
+  faint cool blue tint and a crisp light edge, so the look reads clearly
+  even on a plain white page, in both light and dark mode. Checked against
+  the real finished page before shipping, not just a guess.
+
+## Version 2.74 — the glass look everywhere (2026-11-28)
+
+- The frosted "glass" card look from the earlier preview is now on every
+  card and panel across the app — Home, Tasks, Messages, Notes, Trainings,
+  SOPs, Docs, Admin, Analytics and more — not just the three places it was
+  first tried. Form fields, tables, tabs, chips and chat bubbles are left
+  as they were, on purpose, where the frosted look would make them harder
+  to read.
+
+## Version 2.73 — Cloudflare deploys made simpler and safer (2026-11-28)
+
+- The files needed to deploy to Cloudflare now live with the rest of the
+  code, instead of a separate, easy-to-forget setup — so every future
+  deploy automatically has everything it needs and can't repeat the
+  missing-setting problem from Version 2.72.
+
 ## Version 2.72 — the Super Admin account couldn't load on Cloudflare (2026-11-28)
 
 - Home now skips fetching data a role never shows (routine, notes, today's

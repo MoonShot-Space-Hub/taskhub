@@ -790,6 +790,52 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
      disabled (`402 DEPLOYMENT_DISABLED`, a billing/account matter only the owner can fix
      in the Vercel dashboard) — unrelated to the Cloudflare bugs above, discovered while
      investigating this incident.
+- **Version 2.73** (branch `fix-cloudflare-cross-request-promise` → merged as part of the
+  same incident response, no DB change): the Cloudflare-only build files
+  (`wrangler.jsonc`, `open-next.config.ts`, `scripts/build-cloudflare.mts`) are now
+  permanently on `main` (previously only on a disconnected `spike-cloudflare-opennext`
+  branch, which forced every emergency deploy through a throwaway `git worktree` — the
+  exact mechanism behind the Version 2.72 `.env.local` incident). `package.json` gained
+  `build:cloudflare`/`deploy:cloudflare` for good, plus `@opennextjs/cloudflare`/`wrangler`
+  devDependencies and an `allowScripts` allowlist for their native postinstall binaries;
+  `.gitignore`/`.prettierignore`/`eslint.config.mjs` ignore the generated `.open-next`/
+  `.wrangler` output (lint was otherwise scanning ~26,000 problems in generated code). A
+  Cloudflare deploy from here on runs straight from the real checkout, which always has
+  `.env.local` — no worktree, no copy step, no way to repeat that incident. Owner,
+  2026-11-27: "make sure everything will be deployed on the both site from now"; confirmed
+  again 2026-11-28 after the Version 2.72 incident: "my complete code will be host on
+  cloudflare from today onwards."
+- **Version 2.74** (branch `v2.24-glass-everywhere`, no DB change): the liquid-glass
+  look (Version 2.70's preview) rolled out to every card/panel surface in the app, not
+  just the three preview spots — the shared `Card` primitive (`src/components/ui/card.tsx`)
+  and `Tile` (`src/components/dashboard/parts.tsx`) now use `glass` instead of
+  `bg-surface`, which cascades to every screen built on them, plus ~45 standalone
+  containers converted the same way (project/tool cards, every admin/analytics/guide/
+  reports/routine/tools/trackers page shell, the chat panel, SOPs/Trainings/Notes/Docs
+  views, the task list's empty state, and more). Left as plain `bg-surface` on purpose:
+  table wrappers, form inputs/selects, tab/toggle states, chips/badges, plain icon
+  buttons, chat message bubbles, dense list wrappers — places where translucency would
+  hurt legibility or fight an existing border/background rule. Owner: "use the liqued
+  glass which you have use in assign task evrry where and make it look profisonal and
+  light theam" → "yes go ahead."
+- **Version 2.75** (branch `glass-more-visible`, no DB change): the glass look wasn't
+  showing up where the owner expected it — "I'm not able to see change of
+  liquid-glass" on ordinary pages, only on the Assign task pop-up, which has a dark
+  dimmed backdrop behind it that the translucency shows through clearly. On a plain
+  near-white page a translucent card over an almost-identical-coloured background
+  barely reads as different no matter how transparent it gets, so more transparency
+  wasn't the fix — giving the material its own identity was. `--glass-bg`
+  (`src/app/globals.css`) now carries a faint cool tint of `--focus` (8% light / 10%
+  dark) instead of plain grey derived from `--surface`; new `--glass-edge-top`/
+  `--glass-edge-bottom` tokens draw a crisp bright top edge and a soft dark bottom
+  edge as stacked backgrounds inside the glass utility's existing sheen pseudo-element
+  (deliberately not a `box-shadow`, which would silently fight a plain Tailwind
+  `shadow-*` class already on the same elements). Verified against the real compiled
+  CSS (not a guess): built the app, loaded the actual output stylesheet into a
+  side-by-side comparison page (glass card vs. plain card, same background, nothing
+  colourful behind either) and confirmed it reads clearly in both light and dark mode
+  before shipping. Owner confirmed "yes" to making it more visible everywhere, even on
+  plain pages.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
