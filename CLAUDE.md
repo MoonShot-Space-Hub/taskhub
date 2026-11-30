@@ -972,6 +972,23 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   simply shows 0. Owner, 2026-11-30, after I confirmed the exact 163 + 9 split: "it
   should [be] 9 project done not 163 ordinary done so fix that if n[o]t[hi]ng is done
   then mention like that simple[,] dont mention ordinary."
+- **Version 2.84** (branch `fix-project-status-dropdown-overlap`, no DB change): fixed a
+  real bug on `/tasks/projects` — from a screenshot showing a project's status menu
+  visibly jumbled together with its own Milestones section, owner: "in this when i
+  click on in progress im not able to update the status." The project/task/sub-task
+  status dropdown (`StatusTag`, `src/components/projects/status-tag.tsx`) was a
+  hand-rolled absolute-positioned menu plus a `fixed inset-0` tap-outside catcher; its
+  ancestor is a `glass` card (`backdrop-filter` + `isolation: isolate`), which on some
+  browsers makes that card the containing block for fixed/absolute descendants instead
+  of the viewport — trapping the menu visually behind the card's own details text,
+  Milestones section and task list painted right after it, so taps meant for a status
+  option landed on whatever was underneath instead. Rebuilt on `radix-ui`'s
+  `DropdownMenu` (already used for Sheet/Dialog elsewhere) portaled straight to
+  `<body>`, sidestepping the ancestor's stacking context entirely; this also replaces
+  the old manual "open upwards near the bottom of the screen" heuristic with real
+  collision-aware positioning. Could not click-test live (no sign-in credentials for
+  the real account) — verified by lint/typecheck/259 unit tests and a clean local dev
+  boot; owner to confirm live.
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

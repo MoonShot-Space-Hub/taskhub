@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.84 — fixed: project status menu overlapping Milestones (2026-11-30)
+
+- On a project's card (Tasks → Projects), opening the status menu (e.g. "In progress")
+  could visibly overlap the project's own Milestones section, making it hard to tap the
+  status you actually wanted. The menu now always opens cleanly on top, same as every
+  other pop-up menu in the app.
+
 ## Version 2.83 — Manager's "Done" column only counts project work (2026-11-30)
 
 - On the Manager's Home "All teams" table, the "Done" number for each team now counts
