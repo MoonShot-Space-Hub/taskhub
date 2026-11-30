@@ -1005,6 +1005,12 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   Owner, 2026-11-30, pointing at the Projects tab: "there is total 16 projects and
   from that 8 are done and some thing like that so can refer that thing for manger
   level dashboard[:] To do[,] In progress[,] Done[,] Overdue[,] add in this."
+- **Version 2.86** (branch `manager-dashboard-total-column`, no DB change): a fifth
+  column, **Total** — right after HOD, before the To do/In progress/Done/Overdue
+  breakdown — the team's own project total (todo + in progress + done + cancelled,
+  archived excluded, same source as Version 2.85). For AI & Automation this shows 16,
+  matching the owner's own count exactly. Owner, 2026-11-30, straight after Version
+  2.85 shipped: "add one more column of total."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

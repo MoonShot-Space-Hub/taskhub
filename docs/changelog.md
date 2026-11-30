@@ -2,6 +2,11 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.86 — a "Total" column on the Manager's All teams table (2026-11-30)
+
+- Right after HOD, before the To do / In progress / Done / Overdue breakdown: each
+  team's total number of projects.
+
 ## Version 2.85 — Manager's "All teams" table now shows real project counts (2026-11-30)
 
 - The Manager's To do / In progress / Done / Overdue columns now count each team's
