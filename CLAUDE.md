@@ -909,7 +909,7 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   "don't keep it like a rigid thing... the sections can be edited, header,
   section, and all the things can be changed."
 - **Version 2.80** (branch `trainings-nested-sections`, migration 6900): a
-  section is now a *group of boxes*, not one box — owner: "there should be
+  section is now a _group of boxes_, not one box — owner: "there should be
   like another box, title, subtitle, description... if I want to add a
   double title... I should have that option. This will be of one section...
   now in section one there is only one box. I'm not able to add the second
@@ -937,7 +937,7 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   (`!important`, two inset hairlines + a new `--glass-outer-shadow` token) instead of
   background-gradient layers, matching the technique in a reference HTML file the
   owner shared (`Credit-Card-Ledger.html`'s own "LIQUID GLASS" section) — only the
-  *technique* was borrowed, every colour still comes from this file's own `--glass-*`
+  _technique_ was borrowed, every colour still comes from this file's own `--glass-*`
   tokens, never the reference's teal palette, per the owner's explicit "don't take
   any color from there." Owner: "refer the styling, UI, how the things are being done
   in this HTML file... don't take any color from there." (3) Messages: the open
