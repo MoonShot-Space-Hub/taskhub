@@ -909,7 +909,7 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   "don't keep it like a rigid thing... the sections can be edited, header,
   section, and all the things can be changed."
 - **Version 2.80** (branch `trainings-nested-sections`, migration 6900): a
-  section is now a *group of boxes*, not one box — owner: "there should be
+  section is now a _group of boxes_, not one box — owner: "there should be
   like another box, title, subtitle, description... if I want to add a
   double title... I should have that option. This will be of one section...
   now in section one there is only one box. I'm not able to add the second
@@ -926,6 +926,27 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   Read views show each group with a dashed divider between groups. Nothing
   changed for who may edit (AI & Automation team + Super Admin) or who may
   only read.
+- **Version 2.81** (branch `watermark-glass-chat-header`, no DB change): three more
+  changes, owner 2026-11-30. (1) The Malkansview logo now sits very faintly behind
+  **every** page, not just the chat panel — `body::before` in `globals.css`, using a
+  new `public/malkansview-watermark.png` (the owner's own file, its white backing
+  removed with `sharp` so no blend-mode tricks were needed; the existing
+  `logo-watermark.png` stays as it was, chat-only). Owner: "use it in the background
+  of this application everywhere... properly resize it as per the application."
+  (2) The `.glass` utility's edge highlight now uses one combined `box-shadow`
+  (`!important`, two inset hairlines + a new `--glass-outer-shadow` token) instead of
+  background-gradient layers, matching the technique in a reference HTML file the
+  owner shared (`Credit-Card-Ledger.html`'s own "LIQUID GLASS" section) — only the
+  _technique_ was borrowed, every colour still comes from this file's own `--glass-*`
+  tokens, never the reference's teal palette, per the owner's explicit "don't take
+  any color from there." Owner: "refer the styling, UI, how the things are being done
+  in this HTML file... don't take any color from there." (3) Messages: the open
+  chat's header name container is `flex-1` now (was relying on default flex sizing),
+  and `MessagesShell`'s grid gives the open-chat column a `minmax(360px, 1fr)` floor
+  instead of a bare `1fr`, so dragging the chat-list divider wider can no longer
+  squeeze a contact's full name down to where it keeps truncating differently each
+  time. Owner: "the name section should be fixed with the proper tab open, so full
+  name will be shown every time instead of moving here and there."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

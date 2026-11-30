@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.81 — company logo in the background, a more polished glass look, chat header fix (2026-11-30)
+
+- The Malkansview logo now sits very faintly in the background everywhere in the
+  app, not just behind chats.
+- The frosted "glass" card look is a touch more polished, closer to the reference
+  style the owner shared — same colours as before, just a refined finish.
+- In Messages, a contact or group's name no longer gets squeezed or cut off
+  differently depending on how the chat list is resized.
+
 ## Version 2.80 — a section can now hold multiple boxes (2026-11-28)
 
 - In SOPs and Trainings, a section used to be just one box (heading + text).

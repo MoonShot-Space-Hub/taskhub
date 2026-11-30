@@ -50,6 +50,12 @@
   --glass-sheen: color-mix(in srgb, white 65%, transparent);
   --glass-edge-top: color-mix(in srgb, white 75%, transparent);
   --glass-edge-bottom: color-mix(in srgb, black 8%, transparent);
+  /* A soft drop shadow under every glass surface (owner, 2026-11-30: matched to the
+     reference HTML's own two-layer glass shadow technique, tinted with our own --ink,
+     never the reference's colours). */
+  --glass-outer-shadow:
+    0 10px 30px -14px color-mix(in srgb, var(--ink) 30%, transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--ink) 14%, transparent);
   color-scheme: light;
 }
 
@@ -81,6 +87,9 @@
     --glass-sheen: color-mix(in srgb, white 16%, transparent);
     --glass-edge-top: color-mix(in srgb, white 30%, transparent);
     --glass-edge-bottom: color-mix(in srgb, black 45%, transparent);
+    --glass-outer-shadow:
+      0 14px 40px -16px color-mix(in srgb, black 60%, transparent),
+      0 2px 6px -2px color-mix(in srgb, black 35%, transparent);
     color-scheme: dark;
   }
 }
@@ -112,6 +121,9 @@
   --glass-sheen: color-mix(in srgb, white 16%, transparent);
   --glass-edge-top: color-mix(in srgb, white 30%, transparent);
   --glass-edge-bottom: color-mix(in srgb, black 45%, transparent);
+  --glass-outer-shadow:
+    0 14px 40px -16px color-mix(in srgb, black 60%, transparent),
+    0 2px 6px -2px color-mix(in srgb, black 35%, transparent);
   color-scheme: dark;
 }
 
@@ -192,6 +204,26 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The Malkansview logo, very faint, behind every page (owner, 2026-11-30: "use it in
+   the background of this application everywhere... properly resize it as per the
+   application"). Fixed behind all content so it stays centred in the viewport while
+   scrolling, same technique as the chat's own watermark below, just app-wide and much
+   fainter since it now sits behind ordinary pages, not only the chat panel. The PNG is
+   already transparent (the logo's own white backing removed), so no blend-mode tricks
+   are needed, and it reads the same in both themes. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("/malkansview-watermark.png");
+  background-repeat: no-repeat;
+  background-position: center 42%;
+  background-size: min(62%, 480px) auto;
+  opacity: 0.05;
+}
+
 /* Owner (2026-10-22): headings always bold. Outside the cascade layers on purpose, so
    it wins over "font-semibold" on any heading. */
 h1,
@@ -221,22 +253,32 @@ legend {
    deliberately subtle in both themes. Use in place of "bg-surface" — it does not touch
    border colour, so a card's own status-colour border (e.g. a task's red/amber/green
    left edge) is unaffected. The cursor-follow glow this started with is gone (owner,
-   2026-11-28: "remove the cursor's motion animation"). The inset box-shadow (a bright
-   top edge, a soft dark bottom edge) is what makes the material read as glass even on a
-   plain near-white page, where the tint/blur alone barely shows against a background
-   that's almost the same colour (owner, 2026-11-28: "not able to see change of
-   liquid-glass" on ordinary pages, only on the Sheet pop-up, which has a dark dimmed
-   backdrop behind it to show through). */
+   2026-11-28: "remove the cursor's motion animation"). The combined inset box-shadow
+   (a bright top edge, a soft dark bottom edge, plus a soft outer drop shadow) is what
+   makes the material read as glass even on a plain near-white page, where the tint/
+   blur alone barely shows against a background that's almost the same colour (owner,
+   2026-11-28: "not able to see change of liquid-glass" on ordinary pages). This
+   specific box-shadow composition — two inset hairlines plus a two-layer outer shadow,
+   all on one property with "!important" so it wins outright over a component's own
+   Tailwind "shadow-*" class instead of fighting it — follows the technique in the
+   reference HTML the owner shared (2026-11-30: "refer the styling... how things are
+   being done in this HTML file"); only the technique is borrowed, not its colours —
+   every value here still comes from this file's own --glass-* tokens. */
 @utility glass {
   position: relative;
   isolation: isolate;
   background: var(--glass-bg);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge-top),
+    inset 0 -1px 0 var(--glass-edge-bottom),
+    var(--glass-outer-shadow) !important;
+  transition:
+    background-color 0.35s ease,
+    box-shadow 0.35s ease;
 
-  /* A crisp bright top edge + soft dark bottom edge (not a box-shadow on purpose — that
-     would fight with a plain Tailwind "shadow-*" class on the same element for the same
-     CSS property) plus the diagonal sheen, all as stacked backgrounds on one layer. */
+  /* The diagonal sheen stays a background layer (a box-shadow can't paint a gradient). */
   &::before {
     content: "";
     position: absolute;
@@ -244,10 +286,7 @@ legend {
     z-index: 0;
     border-radius: inherit;
     pointer-events: none;
-    background:
-      linear-gradient(to bottom, var(--glass-edge-top), transparent 1px),
-      linear-gradient(to top, var(--glass-edge-bottom), transparent 1px),
-      linear-gradient(135deg, var(--glass-sheen), transparent 60%);
+    background: linear-gradient(135deg, var(--glass-sheen), transparent 60%);
   }
 
   & > * {

@@ -51,7 +51,11 @@ function storeWidth(n: number) {
  * and right like WhatsApp Web (owner, 2026-11-26: "I want... a section where I
  * can click and I can drag it left side, right side... Same like WhatsApp"); the
  * chosen width is remembered per device, a plain `localStorage` convenience, not
- * shared between people or devices.
+ * shared between people or devices. The open chat's own column never drops below
+ * 360px (owner, 2026-11-30: "the name section should be fixed... full name will be
+ * shown every time instead of moving here and there") — dragging the list wider
+ * can no longer squeeze the open chat's header down to where a name truncates
+ * unpredictably.
  */
 export function MessagesShell({ list, children }: { list: ReactNode; children: ReactNode }) {
   const pathname = usePathname();
@@ -96,7 +100,7 @@ export function MessagesShell({ list, children }: { list: ReactNode; children: R
 
   return (
     <div
-      className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-5.5rem)] lg:grid-cols-[var(--list-w)_auto_1fr]"
+      className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-5.5rem)] lg:grid-cols-[var(--list-w)_auto_minmax(360px,1fr)]"
       style={{ "--list-w": `${listWidth}px` } as React.CSSProperties}
     >
       <aside
