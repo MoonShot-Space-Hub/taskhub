@@ -10,44 +10,30 @@ import type { PersonRoutine } from "./routine-queries";
 import { loadVisibleTasks } from "./task-queries";
 
 /**
- * Every task ever marked done, counted per team (not just the recent window
- * `loadVisibleTasks()` keeps) — for the Manager's "Done" column. Counts ordinary tasks
- * and a project's main tasks (`project_tasks`), never a project's sub tasks
- * (`tasks.project_task_id` set) — a sub task is one person's granular daily work under
- * a main task, and counting those the same as a main task made a project-heavy team's
- * number (AI Automation) far larger than a team that doesn't use Projects at all
- * (owner, 2026-11-28: "show total project of ai automation team only main task not
- * sub task"). Reads only the columns needed to group and count, so a long history
- * stays cheap.
+ * Every project main task ever marked done, counted per team (not just the recent
+ * window `loadVisibleTasks()` keeps) — for the Manager's "Done" column. Counts only a
+ * project's main tasks (`project_tasks`), never a plain task and never a project's sub
+ * tasks (`tasks.project_task_id` set) — owner, 2026-11-30: "it should [be] 9 project
+ * done not 163 [plain task] done" (163 plain tasks were swamping the 9 real project
+ * completions for AI & Automation). A team with no projects done at all simply shows 0.
+ * Reads only the columns needed to group and count, so a long history stays cheap.
  */
 async function doneTotalsByTeam(): Promise<Map<string, number>> {
   const supabase = await createSessionClient();
-  const [taskRows, projectTaskRows] = await Promise.all([
-    fetchAll<{ team_id: string }>((from, to) =>
+  const projectTaskRows = await fetchAll<{ project: { team_id: string | null } | null }>(
+    (from, to) =>
       supabase
-        .from("tasks")
-        .select("team_id")
+        .from("project_tasks")
+        .select("project:projects(team_id)")
         .eq("status", "done")
-        .is("project_task_id", null)
+        .is("archived_at", null)
         .order("id")
-        .range(from, to),
-    ),
-    fetchAll<{ project: { team_id: string | null } | null }>(
-      (from, to) =>
-        supabase
-          .from("project_tasks")
-          .select("project:projects(team_id)")
-          .eq("status", "done")
-          .is("archived_at", null)
-          .order("id")
-          .range(from, to) as unknown as PromiseLike<{
-          data: { project: { team_id: string | null } | null }[] | null;
-          error: { message: string } | null;
-        }>,
-    ),
-  ]);
+        .range(from, to) as unknown as PromiseLike<{
+        data: { project: { team_id: string | null } | null }[] | null;
+        error: { message: string } | null;
+      }>,
+  );
   const totals = new Map<string, number>();
-  for (const r of taskRows) totals.set(r.team_id, (totals.get(r.team_id) ?? 0) + 1);
   for (const r of projectTaskRows) {
     const teamId = r.project?.team_id;
     if (teamId) totals.set(teamId, (totals.get(teamId) ?? 0) + 1);
