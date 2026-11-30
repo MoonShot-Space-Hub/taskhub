@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.83 — Manager's "Done" column only counts project work (2026-11-30)
+
+- On the Manager's Home "All teams" table, the "Done" number for each team now counts
+  only finished project tasks, not every finished plain (non-project) task too. A
+  team with none finished shows 0.
+
 ## Version 2.82 — Projects tab back for Employees, HODs and the Manager (2026-11-30)
 
 - The simplified Tasks view (List/Board/Calendar) was also hiding the Projects tab,
