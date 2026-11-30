@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("announcements"))("adminTitle") };
 }
 
-/** Super Admin: who may post in "All staff – announcements". */
+/** Super Admin: who may post in "MV announcements". */
 export default async function AnnouncementPostersPage() {
   const me = await getCurrentEmployee();
   const posters = await loadPosters(me);

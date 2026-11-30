@@ -264,7 +264,7 @@ export async function deleteChatForMe(
   return data?.length ? { ok: true } : { ok: false, error: "notAllowed" };
 }
 
-/** "All staff – announcements" always stays in everyone's chat list (no archive / delete). */
+/** "MV announcements" always stays in everyone's chat list (no archive / delete). */
 async function isAnnouncements(conversationId: string): Promise<boolean> {
   const { data } = await createServiceClient(null)
     .from("conversations")

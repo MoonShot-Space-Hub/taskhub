@@ -18,6 +18,16 @@ export type GroupResult = { ok: true } | { ok: false; error: GroupError };
 type Db = ReturnType<typeof createServiceClient>;
 const uuid = z.uuid();
 
+/** The AI & Automation team (app setting "tools_team"), for the announcements group's powers. */
+async function aiTeamId(db: Db): Promise<string | null> {
+  const { data } = await db
+    .from("app_settings")
+    .select("value")
+    .eq("key", "tools_team")
+    .maybeSingle<{ value: unknown }>();
+  return typeof data?.value === "string" && uuid.safeParse(data.value).success ? data.value : null;
+}
+
 async function systemMessage(db: Db, conversationId: string, actorId: string, event: SystemEvent) {
   await db.from("messages").insert({
     conversation_id: conversationId,
@@ -30,7 +40,7 @@ async function systemMessage(db: Db, conversationId: string, actorId: string, ev
 /** The group, my place in it, and what I may do. */
 export async function loadGroup(db: Db, actor: CurrentEmployee, conversationId: string) {
   if (!uuid.safeParse(conversationId).success) return null;
-  const [{ data: conversation }, { data: me }] = await Promise.all([
+  const [{ data: conversation }, { data: me }, aiTeam] = await Promise.all([
     db
       .from("conversations")
       .select("id, kind, title, team_id, system_key")
@@ -48,6 +58,7 @@ export async function loadGroup(db: Db, actor: CurrentEmployee, conversationId: 
       .eq("conversation_id", conversationId)
       .eq("employee_id", actor.id)
       .maybeSingle<{ role: "admin" | "member"; left_at: string | null }>(),
+    aiTeamId(db),
   ]);
   if (!conversation) return null;
   const facts: GroupFacts = {
@@ -56,7 +67,7 @@ export async function loadGroup(db: Db, actor: CurrentEmployee, conversationId: 
     teamId: conversation.team_id,
     myRole: me && !me.left_at ? me.role : null,
   };
-  return { conversation, facts, powers: groupPowers(actor, facts) };
+  return { conversation, facts, powers: groupPowers(actor, facts, aiTeam) };
 }
 
 async function teamMemberIds(db: Db, teamId: string) {

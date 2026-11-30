@@ -1036,6 +1036,26 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   down because I have already clicked on AI automation team... now I'm hovering on
   5, then it shows underline and then pop up from the bottom. So it should be like in
   the center. So same goes from the for the outside also."
+- **Version 2.88** (branch `rename-announcements-ai-team-admin`, no DB change):
+  renamed the company's one announcement conversation from "All staff –
+  announcements" to **"MV announcements"** (a plain production data update, like the
+  "AI Automation" → "AI & Automation" team rename, not a migration) and every
+  hardcoded mention of the old name in guide/help copy and code comments.
+  `groupPowers()` (`src/lib/permissions.ts`) now takes the AI & Automation team's id
+  (the "tools_team" app setting, same one Trainings/SOPs/Tools already read) as a
+  third argument and, for `kind === "announcement"` specifically, grants that team —
+  alongside the existing leaders (Manager, Admin/Founder, Super Admin, who previously
+  had no powers over this one group either) — full WhatsApp-admin-style control:
+  rename, description, add/remove members (guests only — the whole company auto-fills
+  it, same as a team group) and make/remove other admins. `leave`/`archive` stay off
+  for everyone, same as before — nobody may leave the company's one channel and it
+  can never disappear from anyone's list. `loadGroup()` (`src/server/groups.ts`) and
+  the group info page (`messages/[id]/info/page.tsx`) both now fetch this team id
+  alongside the conversation itself. Every other `groupPowers()` call site keeps its
+  old two-argument form (the new parameter defaults to `null`, same as no AI team).
+  Owner, 2026-11-30: "All staff - announcements for this rename it Mv announcements
+  and let ai & automation team has the complete a[cc]ess like wp group to edit the
+  group name group descr[i]ption admin and all like that."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

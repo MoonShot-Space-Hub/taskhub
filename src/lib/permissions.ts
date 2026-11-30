@@ -242,7 +242,7 @@ export function canChangeAppSettings(actor: Pick<Person, "accessLevel" | "active
 // Messaging
 // ---------------------------------------------------------------------------
 
-/** Only ADMIN / MANAGER / FOUNDER (and the system account) post in "All staff – announcements". */
+/** Only ADMIN / MANAGER / FOUNDER (and the system account) post in "MV announcements". */
 /**
  * Announcements (owner, 2026-11-13): the Super Admin and the people the Super Admin
  * picked (announcement_posters) post; everyone else reads.
@@ -422,14 +422,31 @@ const NONE: GroupPowers = {
  * custom group (owner, 2026-11-24), same as those three already could. Anyone can
  * leave a normal group; nobody leaves team groups, "All HODs" or announcements. Only
  * Manager, Admin (Founder) and Super Admin archive a custom group (owner, 2026-11-24) —
- * team groups and "All HODs" stay un-renameable and un-archivable.
+ * team groups and "All HODs" stay un-renameable and un-archivable. The one company-wide
+ * announcements group is run, WhatsApp-admin style, by the leaders above plus the AI &
+ * Automation team (`aiTeamId`, the app setting "tools_team" — same team that already
+ * runs Trainings/SOPs/Tools): rename, description, members and other admins, but never
+ * leaving it (everyone stays) and never archiving the one channel the whole company
+ * reads (owner, 2026-11-30: "let ai & automation team has the complete access like wp
+ * group to edit the group name group description admin and all like that").
  */
-export function groupPowers(actor: Person, group: GroupFacts): GroupPowers {
+export function groupPowers(
+  actor: Person,
+  group: GroupFacts,
+  aiTeamId: string | null = null,
+): GroupPowers {
   if (!actor.active) return NONE;
   const leader = isTopLevel(actor) || actor.accessLevel === "MANAGER";
   if (group.kind === "team") {
     const can = leader || (group.teamId !== null && actor.leadTeamIds.includes(group.teamId));
     return { ...NONE, manageMembers: can, guestsOnly: true };
+  }
+  if (group.kind === "announcement") {
+    const can =
+      leader ||
+      (aiTeamId !== null &&
+        (actor.teamIds.includes(aiTeamId) || actor.leadTeamIds.includes(aiTeamId)));
+    return { ...NONE, manageMembers: can, guestsOnly: true, rename: can, makeAdmin: can };
   }
   if (group.kind !== "group") return NONE;
   if (group.systemKey) return { ...NONE, manageMembers: leader, guestsOnly: true };

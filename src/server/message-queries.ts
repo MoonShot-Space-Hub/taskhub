@@ -38,7 +38,7 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
   ]);
   if (error) throw new Error(error.message);
   const channelIds = new Set((channels.data ?? []).map((c) => c.id as string));
-  // The Manager no longer sees "All staff – announcements" at all (owner, 2026-11-26:
+  // The Manager no longer sees "MV announcements" at all (owner, 2026-11-26:
   // "remove msg to malkansview" — the company-wide channel — "keep like msg to hod
   // team"); this only hides it from the list, mayPostAnnouncement is unchanged.
   const rows =
