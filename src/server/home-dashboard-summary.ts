@@ -10,19 +10,27 @@ import { loadDirectory, type DirectoryPerson, type Team } from "./directory";
 import type { PersonRoutine } from "./routine-queries";
 import { loadVisibleTasks } from "./task-queries";
 
-export type ProjectTotals = { todo: number; inProgress: number; done: number; overdue: number };
+export type ProjectTotals = {
+  total: number;
+  todo: number;
+  inProgress: number;
+  done: number;
+  overdue: number;
+};
 
 /**
- * The Manager's "To do / In progress / Done / Overdue" columns, counted per team from
- * the projects themselves — not from tasks of any kind — to match what the Projects
- * tab itself already shows (owner, 2026-11-30, pointing at AI & Automation's own
- * Projects list: "there is total 16 projects and from that 8 are done... can refer
- * that thing for manager level dashboard"). A project counts once, by its own status:
- * "not_started" → todo, "done" → done, anything else live (in progress/blocked/on
- * hold) → in progress; "cancelled" counts toward none of the three. "Overdue" is a
- * separate, overlapping flag — any live project whose end date has passed — same
- * idea as a task's own "late" check. A team with no projects at all simply shows 0
- * everywhere. Archived projects are excluded throughout, same as the Projects page.
+ * The Manager's "Total / To do / In progress / Done / Overdue" columns, counted per
+ * team from the projects themselves — not from tasks of any kind — to match what the
+ * Projects tab itself already shows (owner, 2026-11-30, pointing at AI & Automation's
+ * own Projects list: "there is total 16 projects and from that 8 are done... can
+ * refer that thing for manager level dashboard"; and, right after, "add one more
+ * column of total"). A project counts once toward "total" and, by its own status,
+ * once more toward exactly one of: "not_started" → todo, "done" → done, anything else
+ * live (in progress/blocked/on hold) → in progress; "cancelled" doesn't add to any of
+ * those three, but still counts toward "total". "Overdue" is a separate, overlapping
+ * flag — any live project whose end date has passed — same idea as a task's own
+ * "late" check. A team with no projects at all simply shows 0 everywhere. Archived
+ * projects are excluded throughout, same as the Projects page.
  */
 async function projectTotalsByTeam(): Promise<Map<string, ProjectTotals>> {
   const supabase = await createSessionClient();
@@ -42,7 +50,8 @@ async function projectTotalsByTeam(): Promise<Map<string, ProjectTotals>> {
   const totals = new Map<string, ProjectTotals>();
   for (const r of rows) {
     if (!r.team_id) continue;
-    const t = totals.get(r.team_id) ?? { todo: 0, inProgress: 0, done: 0, overdue: 0 };
+    const t = totals.get(r.team_id) ?? { total: 0, todo: 0, inProgress: 0, done: 0, overdue: 0 };
+    t.total++;
     if (r.status === "not_started") t.todo++;
     else if (r.status === "done") t.done++;
     else if (r.status !== "cancelled") t.inProgress++;
@@ -134,6 +143,7 @@ function teamRows(
       // projects, not late tasks (every other role's table keeps the task-based one
       // from `c.overdue` above).
       ...(projectTotals && {
+        total: p?.total ?? 0,
         todo: p?.todo ?? 0,
         inProgress: p?.inProgress ?? 0,
         doneTotal: p?.done ?? 0,
