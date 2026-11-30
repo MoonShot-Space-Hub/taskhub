@@ -1075,7 +1075,7 @@ export function ChatView({
             <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-wa-green" />
           )}
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           {kind === "assistant" ? (
             <h1 className="truncate text-lg leading-tight font-semibold">{title}</h1>
           ) : (
