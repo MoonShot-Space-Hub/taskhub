@@ -9,11 +9,15 @@ import { cn } from "@/lib/utils";
 /**
  * Tasks tab: List | Board | Table | Calendar | History | Projects. `query` keeps the task filters when switching List / Board / Table.
  *
- * The Employee, HOD (LEAD) and Manager get just the three simplest views — List,
- * Board, Calendar — never Table, History or Projects (owner, 2026-11-26: "from hod
- * section reduce this only keep 3 which are best... same goes for employee"; owner,
- * 2026-11-27, same reduction for the Manager: "reduce the i[cons] same as employe[e]").
- * HR Admin, Admin (Founder) and Super Admin keep all six.
+ * The Employee, HOD (LEAD) and Manager get just the simplest views — List, Board,
+ * Calendar, Projects — never Table or History, which stay power-user-only (owner,
+ * 2026-11-26: "from hod section reduce this only keep 3 which are best... same goes
+ * for employee"; owner, 2026-11-27, same reduction for the Manager: "reduce the
+ * i[cons] same as employe[e]"). Projects itself is for everyone (Version 1.4:
+ * "everyone has Projects", their own teams' projects) — a team that actually works
+ * through Projects (the AI & Automation team especially) needs this tab regardless of
+ * access level; owner, 2026-11-30, from a screenshot missing it: "add here one option
+ * of project". HR Admin, Admin (Founder) and Super Admin keep all six.
  */
 export async function ListCalendarSwitch({
   current,
@@ -25,8 +29,7 @@ export async function ListCalendarSwitch({
   const t = await getTranslations("planner");
   const me = await getCurrentEmployee();
   const simple = ["MEMBER", "LEAD"].includes(effectiveLevel(me)) || me.accessLevel === "MANAGER";
-  // Version 1.4: everyone has Projects (their own teams' projects).
-  const showProjects = !simple && canSeeProjects(me);
+  const showProjects = canSeeProjects(me);
 
   const item = (key: typeof current, href: string, Icon: typeof List) => (
     <Link
