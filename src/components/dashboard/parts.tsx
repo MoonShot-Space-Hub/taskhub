@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ProjectCountCell } from "@/components/dashboard/project-count-cell";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -70,6 +71,15 @@ export function LoadBar({ open, overdue, max }: { open: number; overdue: number;
   );
 }
 
+/** One project, as much as the Manager's "All teams" count pop-ups show — a name
+ * and its status, nothing to tap through to. */
+export type ProjectSummary = {
+  id: string;
+  name: string;
+  status: "not_started" | "in_progress" | "blocked" | "on_hold" | "done" | "cancelled";
+  overdue: boolean;
+};
+
 export type TeamRow = {
   id: string;
   slug: string;
@@ -86,6 +96,10 @@ export type TeamRow = {
   todo?: number;
   inProgress?: number;
   doneTotal?: number;
+  // The projects behind those four numbers, so tapping one opens a list naming
+  // them (owner, 2026-11-30: "what all things are there... same formula goes
+  // for the every team").
+  projects?: ProjectSummary[];
 };
 
 export function TeamTable({
@@ -153,19 +167,53 @@ export function TeamTable({
               <td className={cn("px-2 py-2.5", !r.hod && "text-muted")}>{r.hod || labels.noHod}</td>
               {variant === "manager" ? (
                 <>
-                  <td className="px-2 py-2.5 text-right font-semibold tabular-nums">
-                    {r.total ?? 0}
+                  <td className="p-0">
+                    <ProjectCountCell
+                      count={r.total ?? 0}
+                      projects={r.projects ?? []}
+                      label={labels.total ?? ""}
+                      teamName={r.name}
+                      bold
+                    />
                   </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">{r.todo ?? 0}</td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">{r.inProgress ?? 0}</td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">{r.doneTotal ?? 0}</td>
-                  <td
-                    className={cn(
-                      "px-4 py-2.5 text-right tabular-nums",
-                      r.overdue > 0 && "font-bold text-red",
-                    )}
-                  >
-                    {r.overdue}
+                  <td className="p-0">
+                    <ProjectCountCell
+                      count={r.todo ?? 0}
+                      projects={(r.projects ?? []).filter((p) => p.status === "not_started")}
+                      label={labels.todo ?? ""}
+                      teamName={r.name}
+                    />
+                  </td>
+                  <td className="p-0">
+                    <ProjectCountCell
+                      count={r.inProgress ?? 0}
+                      projects={(r.projects ?? []).filter(
+                        (p) =>
+                          p.status !== "not_started" &&
+                          p.status !== "done" &&
+                          p.status !== "cancelled",
+                      )}
+                      label={labels.inProgress ?? ""}
+                      teamName={r.name}
+                    />
+                  </td>
+                  <td className="p-0">
+                    <ProjectCountCell
+                      count={r.doneTotal ?? 0}
+                      projects={(r.projects ?? []).filter((p) => p.status === "done")}
+                      label={labels.doneTotal ?? ""}
+                      teamName={r.name}
+                    />
+                  </td>
+                  <td className="p-0">
+                    <ProjectCountCell
+                      count={r.overdue}
+                      projects={(r.projects ?? []).filter((p) => p.overdue)}
+                      label={labels.overdue}
+                      teamName={r.name}
+                      tone="red"
+                      className="px-4"
+                    />
                   </td>
                 </>
               ) : (

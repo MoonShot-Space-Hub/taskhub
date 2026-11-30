@@ -10,7 +10,11 @@ import { TaskCountCell } from "./task-count-cell";
  * status, one row per department — HOD name, a dropdown of its employees, and each
  * employee's To do / In progress / Done today / Overdue. `tasks` must NOT be
  * pre-filtered by status (the "open" show-filter would drop done-today tasks) —
- * pass the view/team/label-filtered list from before that filter runs.
+ * pass the view/team/label-filtered list from before that filter runs. A single
+ * row (the team chip, or a link from elsewhere, already picked one department)
+ * opens itself — no point making the Manager expand the one row they already
+ * chose (owner, 2026-11-30: "I have already clicked on AI automation team, so
+ * there is no need of drop down").
  */
 export async function ManagerTeamBreakdown({
   teams,
@@ -53,7 +57,11 @@ export async function ManagerTeamBreakdown({
   return (
     <div className="flex flex-col gap-3">
       {rows.map(({ team, members, teamTasks }) => (
-        <details key={team.id} className="group glass rounded-2xl border border-line">
+        <details
+          key={team.id}
+          open={rows.length === 1}
+          className="group glass rounded-2xl border border-line"
+        >
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
             <span className="min-w-0">
               <span className="block font-bold">{team.name}</span>

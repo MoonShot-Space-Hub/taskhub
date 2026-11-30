@@ -1,5 +1,5 @@
 import "server-only";
-import type { PersonRow, TeamRow } from "@/components/dashboard/parts";
+import type { PersonRow, ProjectSummary, TeamRow } from "@/components/dashboard/parts";
 import { olderThanDays, istDate } from "@/lib/dates";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -10,57 +10,56 @@ import { loadDirectory, type DirectoryPerson, type Team } from "./directory";
 import type { PersonRoutine } from "./routine-queries";
 import { loadVisibleTasks } from "./task-queries";
 
-export type ProjectTotals = {
-  total: number;
-  todo: number;
-  inProgress: number;
-  done: number;
-  overdue: number;
-};
-
 /**
- * The Manager's "Total / To do / In progress / Done / Overdue" columns, counted per
- * team from the projects themselves — not from tasks of any kind — to match what the
- * Projects tab itself already shows (owner, 2026-11-30, pointing at AI & Automation's
- * own Projects list: "there is total 16 projects and from that 8 are done... can
- * refer that thing for manager level dashboard"; and, right after, "add one more
- * column of total"). A project counts once toward "total" and, by its own status,
- * once more toward exactly one of: "not_started" → todo, "done" → done, anything else
- * live (in progress/blocked/on hold) → in progress; "cancelled" doesn't add to any of
- * those three, but still counts toward "total". "Overdue" is a separate, overlapping
- * flag — any live project whose end date has passed — same idea as a task's own
- * "late" check. A team with no projects at all simply shows 0 everywhere. Archived
- * projects are excluded throughout, same as the Projects page.
+ * The projects behind the Manager's "Total / To do / In progress / Done / Overdue"
+ * columns, grouped per team — not tasks of any kind — to match what the Projects tab
+ * itself already shows (owner, 2026-11-30, pointing at AI & Automation's own Projects
+ * list: "there is total 16 projects and from that 8 are done... can refer that thing
+ * for manager level dashboard"; then "add one more column of total"; then, pointing at
+ * these very numbers, "what all things are there... same formula goes for the every
+ * team" — tapping a number opens a list naming the matching projects, built in
+ * `teamRows()` below from this same list, so the count and the list behind it can
+ * never drift apart). A project counts toward "total" regardless of status, and
+ * toward exactly one of: "not_started" → todo, "done" → done, anything else live (in
+ * progress/blocked/on hold) → in progress (`cancelled` counts toward none of those
+ * three). `overdue` is a separate, overlapping flag — any live project whose end date
+ * has passed — same idea as a task's own "late" check. Archived projects are excluded
+ * throughout, same as the Projects page.
  */
-async function projectTotalsByTeam(): Promise<Map<string, ProjectTotals>> {
+async function projectsByTeam(): Promise<Map<string, ProjectSummary[]>> {
   const supabase = await createSessionClient();
   const today = istDate();
   const rows = await fetchAll<{
+    id: string;
     team_id: string | null;
+    name: string;
     status: ProjectStatus;
     end_date: string | null;
   }>((from, to) =>
     supabase
       .from("projects")
-      .select("team_id, status, end_date")
+      .select("id, team_id, name, status, end_date")
       .is("archived_at", null)
       .order("id")
       .range(from, to),
   );
-  const totals = new Map<string, ProjectTotals>();
+  const byTeam = new Map<string, ProjectSummary[]>();
   for (const r of rows) {
     if (!r.team_id) continue;
-    const t = totals.get(r.team_id) ?? { total: 0, todo: 0, inProgress: 0, done: 0, overdue: 0 };
-    t.total++;
-    if (r.status === "not_started") t.todo++;
-    else if (r.status === "done") t.done++;
-    else if (r.status !== "cancelled") t.inProgress++;
-    if (r.status !== "done" && r.status !== "cancelled" && r.end_date && r.end_date < today) {
-      t.overdue++;
-    }
-    totals.set(r.team_id, t);
+    const list = byTeam.get(r.team_id) ?? [];
+    list.push({
+      id: r.id,
+      name: r.name,
+      status: r.status,
+      overdue:
+        r.status !== "done" &&
+        r.status !== "cancelled" &&
+        Boolean(r.end_date) &&
+        r.end_date! < today,
+    });
+    byTeam.set(r.team_id, list);
   }
-  return totals;
+  return byTeam;
 }
 
 /**
@@ -122,13 +121,13 @@ function teamRows(
   tasks: TaskRow[],
   today: string,
   hodOf: (teamId: string) => string,
-  projectTotals?: Map<string, ProjectTotals>,
+  projectsByTeam?: Map<string, ProjectSummary[]>,
 ): TeamRow[] {
   const byTeam = byKey(tasks, (x) => x.teamId);
   return teams.map((team) => {
     const teamTasks = byTeam.get(team.id) ?? [];
     const c = countTasks(teamTasks, today);
-    const p = projectTotals?.get(team.id);
+    const projects = projectsByTeam?.get(team.id) ?? [];
     return {
       id: team.id,
       slug: team.slug,
@@ -142,12 +141,15 @@ function teamRows(
       // Overdue is overridden below too — the Manager's own "Overdue" means late
       // projects, not late tasks (every other role's table keeps the task-based one
       // from `c.overdue` above).
-      ...(projectTotals && {
-        total: p?.total ?? 0,
-        todo: p?.todo ?? 0,
-        inProgress: p?.inProgress ?? 0,
-        doneTotal: p?.done ?? 0,
-        overdue: p?.overdue ?? 0,
+      ...(projectsByTeam && {
+        total: projects.length,
+        todo: projects.filter((p) => p.status === "not_started").length,
+        inProgress: projects.filter(
+          (p) => p.status !== "not_started" && p.status !== "done" && p.status !== "cancelled",
+        ).length,
+        doneTotal: projects.filter((p) => p.status === "done").length,
+        overdue: projects.filter((p) => p.overdue).length,
+        projects,
       }),
     };
   });
@@ -165,7 +167,7 @@ export async function loadDashboardSummary(me: CurrentEmployee): Promise<Dashboa
   const [tasks, { teams, people }, projectTotals] = await Promise.all([
     loadVisibleTasks(),
     loadDirectory(),
-    isManager ? projectTotalsByTeam() : Promise.resolve(undefined),
+    isManager ? projectsByTeam() : Promise.resolve(undefined),
   ]);
   const visibleTeams = teams.filter((x) => !x.isHidden);
   const activePeople = people.filter((p) => p.active && !p.isHidden);
