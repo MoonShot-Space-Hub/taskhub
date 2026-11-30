@@ -18,31 +18,38 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
   const { id } = await params;
   const me = await getCurrentEmployee();
   const supabase = await createSessionClient();
-  const [{ data: conversation }, { data: rows }, { teams, people }] = await Promise.all([
-    supabase
-      .from("conversations")
-      .select(
-        "id, kind, title, description, team_id, system_key, created_at, photo_file_id, archived_at",
-      )
-      .eq("id", id)
-      .maybeSingle<{
-        id: string;
-        kind: "dm" | "group" | "team" | "announcement" | "assistant";
-        title: string;
-        description: string;
-        team_id: string | null;
-        system_key: string | null;
-        created_at: string;
-        photo_file_id: string | null;
-        archived_at: string | null;
-      }>(),
-    supabase
-      .from("conversation_members")
-      .select("employee_id, role, is_guest, joined_at")
-      .eq("conversation_id", id)
-      .is("left_at", null),
-    loadDirectory(),
-  ]);
+  const [{ data: conversation }, { data: rows }, { teams, people }, { data: aiTeamSetting }] =
+    await Promise.all([
+      supabase
+        .from("conversations")
+        .select(
+          "id, kind, title, description, team_id, system_key, created_at, photo_file_id, archived_at",
+        )
+        .eq("id", id)
+        .maybeSingle<{
+          id: string;
+          kind: "dm" | "group" | "team" | "announcement" | "assistant";
+          title: string;
+          description: string;
+          team_id: string | null;
+          system_key: string | null;
+          created_at: string;
+          photo_file_id: string | null;
+          archived_at: string | null;
+        }>(),
+      supabase
+        .from("conversation_members")
+        .select("employee_id, role, is_guest, joined_at")
+        .eq("conversation_id", id)
+        .is("left_at", null),
+      loadDirectory(),
+      supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", "tools_team")
+        .maybeSingle<{ value: unknown }>(),
+    ]);
+  const aiTeamId = typeof aiTeamSetting?.value === "string" ? aiTeamSetting.value : null;
   if (!conversation) notFound(); // RLS: only members get here
   const media = await loadChatMedia(conversation.id);
 
@@ -65,12 +72,16 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
       : (rows ?? []).some((r) => r.employee_id === me.id)
         ? "member"
         : null;
-  const powers = groupPowers(me, {
-    kind: conversation.kind,
-    systemKey: conversation.system_key,
-    teamId: conversation.team_id,
-    myRole,
-  });
+  const powers = groupPowers(
+    me,
+    {
+      kind: conversation.kind,
+      systemKey: conversation.system_key,
+      teamId: conversation.team_id,
+      myRole,
+    },
+    aiTeamId,
+  );
 
   const members: GroupMember[] = (rows ?? [])
     .map((r) => {

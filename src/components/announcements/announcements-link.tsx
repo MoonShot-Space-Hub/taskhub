@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-/** 📢 Opens "All staff – announcements" (company news from the Super Admin and helpers). */
+/** 📢 Opens "MV announcements" (company news from the Super Admin and helpers). */
 export function AnnouncementsLink({ className }: { className?: string }) {
   const t = useTranslations("announcements");
   return (

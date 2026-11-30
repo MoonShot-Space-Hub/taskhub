@@ -117,7 +117,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
         ? conversationTitle(c, names).toLowerCase().includes(query.trim().toLowerCase())
         : true,
     )
-    // "All staff – announcements" always stays on top, even before its first message.
+    // "MV announcements" always stays on top, even before its first message.
     .sort((a, b) => Number(b.kind === "announcement") - Number(a.kind === "announcement"));
   const chatTitle = (id: string) => {
     const c = conversations.find((x) => x.id === id);

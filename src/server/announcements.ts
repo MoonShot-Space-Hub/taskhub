@@ -7,7 +7,7 @@ import { createSessionClient } from "@/lib/supabase/server";
 
 /**
  * Announcements (Version 2.10): the Super Admin and the people the Super Admin picks
- * (announcement_posters) may post in "All staff – announcements"; everyone else reads.
+ * (announcement_posters) may post in "MV announcements"; everyone else reads.
  */
 
 type Db = ReturnType<typeof createServiceClient>;

@@ -382,6 +382,30 @@ describe("groups", () => {
       expect(groupPowers(p, hods).archive).toBe(false);
     }
   });
+  it("the AI & Automation team runs announcements like a WhatsApp admin, but never leaves or archives it (owner, 2026-11-30)", () => {
+    const announcement = {
+      kind: "announcement",
+      systemKey: null,
+      teamId: null,
+      myRole: "member",
+    } as const;
+    const aiMember = person("ai", "MEMBER", ["ai"]);
+    const aiLead = person("ai-lead", "MEMBER", ["ai"], ["ai"]);
+    for (const p of [aiMember, aiLead, manager, founder]) {
+      expect(groupPowers(p, announcement, "ai")).toMatchObject({
+        manageMembers: true,
+        guestsOnly: true,
+        rename: true,
+        makeAdmin: true,
+        leave: false,
+        archive: false,
+      });
+    }
+    expect(groupPowers(member, announcement, "ai").rename).toBe(false);
+    expect(groupPowers(admin, announcement, "ai").rename).toBe(false);
+    expect(groupPowers(aiMember, announcement, null).rename).toBe(false);
+    expect(groupPowers(aiMember, announcement).rename).toBe(false);
+  });
 });
 
 describe("labels", () => {
