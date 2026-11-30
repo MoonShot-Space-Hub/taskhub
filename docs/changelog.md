@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.88 — announcements renamed, AI & Automation runs it (2026-11-30)
+
+- "All staff – announcements" is now called **"MV announcements"**.
+- The AI & Automation team can now run this group the way a WhatsApp admin would —
+  rename it, change its description, add or remove members and make other admins.
+  Nobody can leave it or archive it, same as before.
+
 ## Version 2.87 — tap a number to see its projects, popups now centred (2026-11-30)
 
 - Every number on the Manager's All teams table (Total, To do, In progress, Done,
