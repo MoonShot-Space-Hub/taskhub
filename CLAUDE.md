@@ -989,6 +989,22 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   collision-aware positioning. Could not click-test live (no sign-in credentials for
   the real account) — verified by lint/typecheck/259 unit tests and a clean local dev
   boot; owner to confirm live.
+- **Version 2.85** (branch `manager-dashboard-project-totals`, no DB change): the
+  Manager's "All teams" To do / In progress / Done / Overdue columns (Version 2.67 →
+  2.76 → 2.83) were still a patchwork of task counts (To do, In progress), a
+  project-main-task count (Done) and a task-level Overdue — not what the owner is
+  actually looking at on the Projects tab itself. `projectTotalsByTeam()`
+  (`src/server/home-dashboard-summary.ts`) now counts a team's own non-archived
+  projects directly, by the project's own `status`: `not_started` → To do, `done` →
+  Done, anything else live (in progress/blocked/on hold) → In progress (`cancelled`
+  counts toward none of the three); Overdue is a separate, overlapping flag — any live
+  project past its own end date. Verified against production: AI & Automation shows
+  3 / 5 / 8 / 2 — matching the owner's own count from the Projects tab exactly. Every
+  other team currently has no projects at all, so shows 0 across the board; this is
+  correct, not a bug — the column is now a true "projects" view, not a "tasks" one.
+  Owner, 2026-11-30, pointing at the Projects tab: "there is total 16 projects and
+  from that 8 are done and some thing like that so can refer that thing for manger
+  level dashboard[:] To do[,] In progress[,] Done[,] Overdue[,] add in this."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

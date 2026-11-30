@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.85 — Manager's "All teams" table now shows real project counts (2026-11-30)
+
+- The Manager's To do / In progress / Done / Overdue columns now count each team's
+  actual projects — not a mix of tasks and projects — matching the numbers you'd see
+  on the Projects tab itself.
+
 ## Version 2.84 — fixed: project status menu overlapping Milestones (2026-11-30)
 
 - On a project's card (Tasks → Projects), opening the status menu (e.g. "In progress")
