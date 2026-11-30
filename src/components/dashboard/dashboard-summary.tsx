@@ -79,6 +79,7 @@ export function DashboardSummarySection({
     doneWeek: d("doneWeek"),
     onTime: d("onTime"),
     noHod: d("noHod"),
+    total: d("total"),
     todo: d("todo"),
     inProgress: d("inProgress"),
     doneTotal: d("doneTotal"),

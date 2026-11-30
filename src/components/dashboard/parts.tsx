@@ -80,7 +80,9 @@ export type TeamRow = {
   blocked: number;
   doneWeek: number;
   onTime: number | null;
-  // Manager-only columns (owner, 2026-11-27): To do / In progress / Total done.
+  // Manager-only columns (owner, 2026-11-27 → 2026-11-30): Total / To do / In
+  // progress / Total done, all counting the team's own projects.
+  total?: number;
   todo?: number;
   inProgress?: number;
   doneTotal?: number;
@@ -101,12 +103,14 @@ export function TeamTable({
     doneWeek: string;
     onTime: string;
     noHod: string;
+    total?: string;
     todo?: string;
     inProgress?: string;
     doneTotal?: string;
   };
-  /** "manager": To do / In progress / Done till now / Overdue, instead of the usual
-   * Open/Overdue/Blocked/Done this week/On time (owner, 2026-11-27). */
+  /** "manager": Total / To do / In progress / Done / Overdue (each counting the
+   * team's own projects), instead of the usual Open/Overdue/Blocked/Done this
+   * week/On time (owner, 2026-11-27 → 2026-11-30). */
   variant?: "full" | "manager";
 }) {
   return (
@@ -118,6 +122,7 @@ export function TeamTable({
             <th className="px-2 py-2 font-medium">{labels.hod}</th>
             {variant === "manager" ? (
               <>
+                <th className="px-2 py-2 text-right font-medium">{labels.total}</th>
                 <th className="px-2 py-2 text-right font-medium">{labels.todo}</th>
                 <th className="px-2 py-2 text-right font-medium">{labels.inProgress}</th>
                 <th className="px-2 py-2 text-right font-medium">{labels.doneTotal}</th>
@@ -148,6 +153,9 @@ export function TeamTable({
               <td className={cn("px-2 py-2.5", !r.hod && "text-muted")}>{r.hod || labels.noHod}</td>
               {variant === "manager" ? (
                 <>
+                  <td className="px-2 py-2.5 text-right font-semibold tabular-nums">
+                    {r.total ?? 0}
+                  </td>
                   <td className="px-2 py-2.5 text-right tabular-nums">{r.todo ?? 0}</td>
                   <td className="px-2 py-2.5 text-right tabular-nums">{r.inProgress ?? 0}</td>
                   <td className="px-2 py-2.5 text-right tabular-nums">{r.doneTotal ?? 0}</td>
