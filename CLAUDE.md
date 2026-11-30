@@ -961,6 +961,17 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   was never counted or listed. Owner, from a screenshot of the switch missing
   Projects: "add here one option of project... as i saw now 172 projects for ai
   automation team its not there na."
+- **Version 2.83** (branch `fix-manager-done-project-only`, no DB change): the Version
+  2.82 "172" turned out to be the Manager's own Home dashboard "All teams" table
+  "Done" column (Version 2.76/2.68), not a project count at all — and the owner then
+  asked for that column itself to change: `doneTotalsByTeam()`
+  (`src/server/home-dashboard-summary.ts`) now counts only `project_tasks.status =
+'done'` per team, no longer adding in every plain (non-project) task marked done —
+  for AI & Automation that 172 was 163 plain tasks plus 9 real project completions, and
+  only the 9 is what the owner wants shown. A team with no projects done at all now
+  simply shows 0. Owner, 2026-11-30, after I confirmed the exact 163 + 9 split: "it
+  should [be] 9 project done not 163 ordinary done so fix that if n[o]t[hi]ng is done
+  then mention like that simple[,] dont mention ordinary."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
