@@ -1011,6 +1011,31 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   archived excluded, same source as Version 2.85). For AI & Automation this shows 16,
   matching the owner's own count exactly. Owner, 2026-11-30, straight after Version
   2.85 shipped: "add one more column of total."
+- **Version 2.87** (branch `dashboard-project-popups-and-centering`, no DB change):
+  every number in the Manager's All teams Total/To do/In progress/Done/Overdue columns
+  (Version 2.85/2.86) is now a button, for every team — tapping it opens a small,
+  centred pop-up naming the matching projects (name + status tag only, nothing to tap
+  further into), same idea as the existing per-employee task count cells on the Tasks
+  page (`TaskCountCell`). `projectsByTeam()` (`src/server/home-dashboard-summary.ts`,
+  renamed from `projectTotalsByTeam()`) now returns the project list itself per team,
+  not just counts, so `teamRows()` derives the five numbers AND the list behind each
+  one from one query — they can never drift apart. New `CenterPopup`
+  (`src/components/ui/center-popup.tsx`, radix `Dialog`, centred on screen rather than
+  bottom-anchored like `Sheet`) replaces `Sheet` for this one "what's inside this
+  number" pattern specifically — both the new `ProjectCountCell`
+  (`src/components/dashboard/project-count-cell.tsx`) and the existing `TaskCountCell`
+  now use it, so the two screens behave the same way; `Sheet` itself is unchanged
+  everywhere else (task editing, Assign task, etc. stay bottom sheets on purpose).
+  Also: `ManagerTeamBreakdown`'s one department `<details>` row now opens itself when
+  a team is already picked (e.g. arriving via a link from the dashboard) — no
+  redundant extra click to expand a department the Manager already chose. Owner,
+  2026-11-30, walking through the feature live: "whenever we click on the 16 or on 3
+  or 5 8 or 2 or anyone... same formula goes for the every team... the pop-up should
+  be show... but not in the detail way... I want the pop-up in the center for
+  both... I'm clicking on AI automation team and it's drop down... remove this drop
+  down because I have already clicked on AI automation team... now I'm hovering on
+  5, then it shows underline and then pop up from the bottom. So it should be like in
+  the center. So same goes from the for the outside also."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
