@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.82 — Projects tab back for Employees, HODs and the Manager (2026-11-30)
+
+- The simplified Tasks view (List/Board/Calendar) was also hiding the Projects tab,
+  which teams that actually run their work through Projects — the AI & Automation
+  team especially — need. It's back, for everyone who could already see their
+  team's projects. Project counts were already correct — archived projects were
+  never included.
+
 ## Version 2.81 — company logo in the background, a more polished glass look, chat header fix (2026-11-30)
 
 - The Malkansview logo now sits very faintly in the background everywhere in the

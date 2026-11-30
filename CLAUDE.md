@@ -947,6 +947,20 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   squeeze a contact's full name down to where it keeps truncating differently each
   time. Owner: "the name section should be fixed with the proper tab open, so full
   name will be shown every time instead of moving here and there."
+- **Version 2.82** (branch `tasks-projects-tab-simple-roles`, no DB change): the
+  List/Board/Calendar switch (`ListCalendarSwitch`, Version 2.48/2.62) dropped
+  Table/History/Projects for the Employee, HOD and Manager as a simplification —
+  Projects shouldn't have been swept up in that: a team that actually runs its work
+  through Projects (the AI & Automation team especially) has no way to reach its own
+  projects without it. `showProjects` is now just `canSeeProjects(me)` (Version 1.4's
+  original "everyone has Projects" rule), independent of the `simple` flag that still
+  hides Table/History; `/tasks/projects` itself was never role-gated (only
+  `canSeeProject`, per department), so this was purely a missing link, not a missing
+  permission. Nothing needed fixing in the project counts themselves — the loader
+  (`loadTeamProjects`) already filters `archived_at is null`, so an archived project
+  was never counted or listed. Owner, from a screenshot of the switch missing
+  Projects: "add here one option of project... as i saw now 172 projects for ai
+  automation team its not there na."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40
