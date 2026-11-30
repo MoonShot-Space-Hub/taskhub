@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.87 — tap a number to see its projects, popups now centred (2026-11-30)
+
+- Every number on the Manager's All teams table (Total, To do, In progress, Done,
+  Overdue) can now be tapped to see which projects are behind it, by name.
+- That pop-up, and the matching one for tasks on the Tasks page, now open centred on
+  the screen instead of sliding up from the bottom.
+- Opening a single department from the dashboard no longer needs an extra tap to
+  expand it — it's already open.
+
 ## Version 2.86 — a "Total" column on the Manager's All teams table (2026-11-30)
 
 - Right after HOD, before the To do / In progress / Done / Overdue breakdown: each

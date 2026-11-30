@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Sheet } from "@/components/ui/sheet";
+import { CenterPopup } from "@/components/ui/center-popup";
 import type { TaskRow } from "@/lib/tasks/model";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils";
  * date, nothing to tap through to (owner, 2026-11-27: "this much of detail
  * they can only see what is pending not each one in detail") — the Manager
  * doesn't get the full task panel (owner/given-by, status, actions, files)
- * from here. Nothing to tap when the count is 0.
+ * from here. Nothing to tap when the count is 0. Centred pop-up, not a bottom
+ * sheet (owner, 2026-11-30: "I want the pop-up in the center").
  */
 export function TaskCountCell({
   count,
@@ -54,7 +55,7 @@ export function TaskCountCell({
       >
         {count}
       </button>
-      <Sheet open={open} onOpenChange={setOpen} title={`${personName} · ${label}`}>
+      <CenterPopup open={open} onOpenChange={setOpen} title={`${personName} · ${label}`}>
         <ul className="flex flex-col gap-2">
           {tasks.map((task) => (
             <li
@@ -69,7 +70,7 @@ export function TaskCountCell({
             </li>
           ))}
         </ul>
-      </Sheet>
+      </CenterPopup>
     </>
   );
 }
