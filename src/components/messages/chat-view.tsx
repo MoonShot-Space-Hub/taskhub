@@ -454,6 +454,15 @@ export function ChatView({
     return () => clearTimeout(id);
   }, [recording]);
 
+  // Leaving the chat mid-recording: stop (without sending), so the microphone turns off.
+  useEffect(
+    () => () => {
+      sendOnStop.current = false;
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    },
+    [],
+  );
+
   // Polling (owner, 2026-11-17: every 1 s; since 2026-12-01 only while the live link is
   // down — 10 s while it is up, 30 s when unattended): while the chat is on screen — and
   // at once when the app comes back to the screen — fetch the newest messages, so new
@@ -554,8 +563,14 @@ export function ChatView({
     const box = scrollRef.current;
     const fromBottom = box ? box.scrollHeight - box.scrollTop : 0;
     setLoadingOlder(true);
-    const page = await loadOlderMessagesAction(conversationId, oldest.createdAt);
-    setLoadingOlder(false);
+    let page: Awaited<ReturnType<typeof loadOlderMessagesAction>>;
+    try {
+      page = await loadOlderMessagesAction(conversationId, oldest.createdAt);
+    } catch {
+      return void toast.error(te("generic")); // offline: the button works again next tap
+    } finally {
+      setLoadingOlder(false);
+    }
     if (page.failed) return void toast.error(te("generic"));
     setHasOlder(page.hasOlder);
     setMessages((list) => mergeIn(list, page.messages));

@@ -1092,6 +1092,34 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   every Cloudflare build was "dev", so "New version – tap to update" never appeared there.
   File uploads/downloads were already direct browser ↔ Supabase Storage (signed URLs),
   so they cost the Worker almost nothing.
+- **Version 2.91** (same branch, no DB change): a whole-codebase audit, 2026-12-01.
+  **CPU/requests:** menu links are `prefetch={false}` (`bottom-nav.tsx`) — every
+  `router.refresh()`/`revalidatePath` invalidates Next's prefetch cache and re-prefetched
+  every visible menu page as a full render (1 refresh → up to 15 Worker renders);
+  `LiveRefresh` skips reloads while idle (5 min, marks stale) and checks the version at
+  most every 10 min, never hidden; `(app)/layout.tsx` leaves `SERVER_ONLY_MESSAGES`
+  (`src/lib/client-messages.ts`, guarded by its test) out of the client messages (−25 KB
+  per render); `markRead` writes only when a message is newer than `last_read_at`;
+  `loadProjects` reads only this team's sub tasks (was the whole company) and groups
+  them in a Map; `makeNextMeetings` skips series that already have a successor;
+  `unreadCounts` (notify.ts) uses head counts instead of downloading every unread row.
+  **Bugs fixed:** Super Admin switched to someone could change their own password from
+  the other person's Me screen (`changeMyPassword` refuses, link hidden) and moved their
+  phone's alerts to that person (`saveDeviceAction` no-op while switched);
+  `acceptRequest`/`declineRequest` claim the request while pending (double tap made two
+  tasks); routine history/export read ticks with `fetchAll` (was cut at 1,000 → ticks
+  shown as missed); `tool_access` paged (a `.limit(3000)` silently got 1,000); docs keep
+  the `baseVersion` the edit started from (a refresh let a save overwrite someone
+  else's edit); `(app)/error.tsx` + `global-error.tsx` ("Try again" instead of a blank
+  app); leaving a chat mid voice-note stops the mic; note autosave keeps failed saves
+  dirty; task panel and "Load earlier" no longer hang on a network error;
+  `assignableTeamsAction` requires sign-in; projects export dates are India dates.
+  **Found, not fixed (need a decision or a DB change):** `loadMessagesPage` reads
+  `cleared_at` by the auth user, so a switched Super Admin sees their own "Delete chat"
+  applied to the other person's view; `/api/health` is public and runs a service-role
+  count; web-push on Workers relies on `crypto.createECDH` — confirm with "Send a test
+  alert" on production; without the proxy on Workers an expired session can't be saved
+  from a server render (refresh happens in actions/the browser client instead).
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

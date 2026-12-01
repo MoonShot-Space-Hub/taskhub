@@ -229,12 +229,14 @@ export default async function MePage() {
                 hint={t("automationsHint")}
               />
             )}
-            <MenuLink
-              href="/change-password"
-              icon={<KeyRound />}
-              title={t("changePassword")}
-              hint={t("changePasswordHint")}
-            />
+            {!me.actingSuperAdmin && (
+              <MenuLink
+                href="/change-password"
+                icon={<KeyRound />}
+                title={t("changePassword")}
+                hint={t("changePasswordHint")}
+              />
+            )}
             {canManagePeople(me) && (
               <MenuLink href="/admin" icon={<Shield />} title={t("admin")} hint={t("adminHint")} />
             )}

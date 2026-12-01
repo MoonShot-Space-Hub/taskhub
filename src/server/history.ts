@@ -151,20 +151,26 @@ export async function loadHistory(
     const ids = inScope.map((p) => p.id);
     const today = istDate();
     const lastDay = range.to < today ? range.to : today;
-    const [{ data: items }, { data: checks }] = await Promise.all([
+    // Ticks are read page by page: a team's month is thousands of rows, and one read
+    // stops silently at 1,000 — ticked items then showed as missed (2026-12-01).
+    const [{ data: items }, checks] = await Promise.all([
       supabase
         .from("routine_items")
         .select("id, title, frequency, employee_id, team_id, created_at, archived_at"),
-      supabase
-        .from("routine_checks")
-        .select("item_id, employee_id, period_key, done_at")
-        .in("employee_id", ids)
-        .gte("period_key", periodKey("monthly", range.from))
-        .not("done_at", "is", null),
+      fetchAll<{ item_id: string; employee_id: string; period_key: string }>((from, to) =>
+        supabase
+          .from("routine_checks")
+          .select("item_id, employee_id, period_key")
+          .in("employee_id", ids)
+          .gte("period_key", periodKey("monthly", range.from))
+          .not("done_at", "is", null)
+          .order("employee_id")
+          .order("item_id")
+          .order("period_key")
+          .range(from, to),
+      ),
     ]);
-    const done = new Set(
-      (checks ?? []).map((c) => `${c.employee_id}:${c.item_id}:${c.period_key}`),
-    );
+    const done = new Set(checks.map((c) => `${c.employee_id}:${c.item_id}:${c.period_key}`));
     for (const p of inScope) {
       const teamIds = [p.mainTeamId, ...p.extraTeamIds];
       for (const item of items ?? []) {

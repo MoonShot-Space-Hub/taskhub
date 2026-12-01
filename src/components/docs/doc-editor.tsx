@@ -47,6 +47,10 @@ export function DocEditor({
   const router = useRouter();
   const [title, setTitle] = useState(startTitle);
   const [body, setBody] = useState(startBody);
+  // The version this edit started from, frozen: a background refresh hands this
+  // component the newest `version`, which would let a save silently overwrite
+  // someone else's edit made meanwhile (the server's baseVersion check).
+  const [baseVersion] = useState(version);
   const [teamId, setTeamId] = useState(startTeam);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +88,7 @@ export function DocEditor({
         teamId: teamId || null,
         title,
         body,
-        baseVersion: version,
+        baseVersion,
       });
       if (!result.ok) return setError(t(`errors.${result.error}`));
       toast.success(t("saved"));

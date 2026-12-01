@@ -60,6 +60,7 @@ export async function createTaskAction(input: {
 
 /** Teams for the Manager's "Assign a task" team picker (owner, 2026-11-26). */
 export async function assignableTeamsAction(): Promise<{ id: string; name: string }[]> {
+  await getCurrentEmployee(); // signed in and on the team list, like every other action
   const { teams } = await loadDirectory();
   return teams
     .filter((t) => !t.isHidden)

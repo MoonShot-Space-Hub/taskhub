@@ -1,5 +1,4 @@
 import "server-only";
-import { fetchAll } from "@/lib/supabase/fetch-all";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { DATE_LOCALE, DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
@@ -157,19 +156,19 @@ async function pushTo(db: Db, alerts: ReadyAlert[]) {
 
 /** Unread bell items per person, for the number on the app icon. */
 async function unreadCounts(db: Db, ids: string[]) {
+  // One count per person (the database counts; no rows come back). Before, every
+  // unread alert row of every recipient was downloaded just to be counted — thousands
+  // for an announcement when people never clear their bell (2026-12-01).
   const counts = new Map<string, number>();
-  const data = await fetchAll((from, to) =>
-    db
-      .from("notifications")
-      .select("id, employee_id")
-      .in("employee_id", ids)
-      .is("read_at", null)
-      .order("id")
-      .range(from, to),
+  await Promise.all(
+    [...new Set(ids)].map(async (id) => {
+      const { count } = await db
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("employee_id", id)
+        .is("read_at", null);
+      counts.set(id, count ?? 0);
+    }),
   );
-  for (const row of data) {
-    const id = row.employee_id as string;
-    counts.set(id, (counts.get(id) ?? 0) + 1);
-  }
   return counts;
 }
