@@ -25,6 +25,10 @@ if (!existsSync(proxyPath)) {
   process.exit(1);
 }
 
+// A fresh id for every Cloudflare build, so open phones get "New version – tap to
+// update" after a deploy (next.config.ts reads it; child processes inherit it).
+process.env.CF_BUILD_ID ??= `cf-${Date.now().toString(36)}`;
+
 renameSync(proxyPath, hiddenPath);
 try {
   run("npx", ["next", "build"]);

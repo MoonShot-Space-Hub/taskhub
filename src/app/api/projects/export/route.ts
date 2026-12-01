@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { istDate } from "@/lib/dates";
 import { workingDaysInclusive } from "@/lib/projects";
 import { getCurrentEmployee } from "@/lib/session";
 import { buildXlsx } from "@/lib/xlsx";
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
           task.startDate ?? "",
           task.endDate ?? "",
           workingDaysInclusive(task.startDate, task.endDate, calendar),
-          task.createdAt.slice(0, 10),
+          istDate(new Date(task.createdAt)),
         ])
       : [
           [
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
             p.startDate ?? "",
             p.endDate ?? "",
             workingDaysInclusive(p.startDate, p.endDate, calendar),
-            p.createdAt.slice(0, 10),
+            istDate(new Date(p.createdAt)),
           ],
         ],
   );
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
     p.tasks.flatMap((task) =>
       task.subTasks.map((s) => [
         teamName,
-        s.createdAt.slice(0, 10),
+        istDate(new Date(s.createdAt)),
         p.srNo,
         p.name,
         task.title,
@@ -98,7 +99,7 @@ export async function GET(request: Request) {
       ],
     },
   ]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istDate(); // India date, not UTC (was a day behind before 05:30)
   return new NextResponse(bytes as unknown as BodyInit, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

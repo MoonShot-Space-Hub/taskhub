@@ -115,11 +115,15 @@ export async function loadTools(me: Person): Promise<{
       )
       .eq("status", "active")
       .order("created_at"),
-    supabase
-      .from("tool_access")
-      .select("id, tool_id, employee_id, status, reason, requested_at, expires_at, decision_note")
-      .order("requested_at", { ascending: false })
-      .limit(3000),
+    // Page by page: one read stops at 1,000 rows (a .limit(3000) silently got 1,000).
+    fetchAll((from, to) =>
+      supabase
+        .from("tool_access")
+        .select("id, tool_id, employee_id, status, reason, requested_at, expires_at, decision_note")
+        .order("requested_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ).then((data) => ({ data })),
     fetchAll((from, to) =>
       supabase
         .from("tool_reveals")

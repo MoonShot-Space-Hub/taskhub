@@ -58,6 +58,7 @@ import {
 } from "@/lib/chat-merge";
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
+import { isUserIdle } from "@/lib/user-activity";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -126,8 +127,12 @@ const asDeleted = (m: ChatMessage): ChatMessage => ({
 
 /** At most this many photos / PDFs wait to be sent at once. */
 const MAX_OUTBOX = 10;
-/** An open chat fetches its newest messages this often (next to live updates). */
+/** An open chat fetches its newest messages this often while its live link is down. */
 const CHAT_POLL_MS = 1_000;
+/** …this often while the live link is up (live updates already show new messages). */
+const CHAT_POLL_LIVE_MS = 10_000;
+/** …and this often when nobody has touched the app for 5 minutes. */
+const CHAT_POLL_IDLE_MS = 30_000;
 /** Messages the check for new ones brings (/api/chats/<id>/latest). */
 const LATEST_PAGE = 30;
 /** Redraw the chat list / unread badge after "read" at most this often. */
@@ -265,6 +270,10 @@ export function ChatView({
     ReturnType<typeof createBrowserSupabase>["channel"]
   > | null>(null);
   const lastTypingSent = useRef(0);
+  /** Is this chat's live link to Supabase connected? Decides how often to check. */
+  const liveUp = useRef(false);
+  /** When the newest messages were last fetched (0 = fetch at the next tick). */
+  const lastPoll = useRef(0);
 
   const nameOf = (id: string | null) => (id ? (names.people[id] ?? "—") : t("system"));
 
@@ -399,7 +408,12 @@ export function ChatView({
           );
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        const up = status === "SUBSCRIBED";
+        // Just (re)connected: fetch once at once, in case something came while it was down.
+        if (up && !liveUp.current) lastPoll.current = 0;
+        liveUp.current = up;
+      });
 
     const typingCh = supabase
       .channel(`typing:${conversationId}`)
@@ -411,6 +425,7 @@ export function ChatView({
     typingChannel.current = typingCh;
 
     return () => {
+      liveUp.current = false;
       void supabase.removeChannel(channel);
       void supabase.removeChannel(typingCh);
       typingChannel.current = null;
@@ -439,9 +454,20 @@ export function ChatView({
     return () => clearTimeout(id);
   }, [recording]);
 
-  // Polling (owner, 2026-11-17: every 1 s): while the chat is on screen — and at once when
-  // the app comes back to the screen — fetch the newest messages, so new messages, edits
-  // and deletes show even if the live link dropped (phones sleeping, weak network).
+  // Leaving the chat mid-recording: stop (without sending), so the microphone turns off.
+  useEffect(
+    () => () => {
+      sendOnStop.current = false;
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    },
+    [],
+  );
+
+  // Polling (owner, 2026-11-17: every 1 s; since 2026-12-01 only while the live link is
+  // down — 10 s while it is up, 30 s when unattended): while the chat is on screen — and
+  // at once when the app comes back to the screen — fetch the newest messages, so new
+  // messages, edits and deletes show even if the live link dropped (phones sleeping,
+  // weak network).
   const messagesRef = useRef(messages);
   /** A message came while the app was in the background: mark read when it is seen. */
   const unreadWhileHidden = useRef(false);
@@ -453,6 +479,7 @@ export function ChatView({
     const poll = async () => {
       if (busy || document.visibilityState !== "visible") return;
       busy = true;
+      lastPoll.current = Date.now();
       try {
         // A plain GET: it never makes Send, reactions or "read" wait behind it.
         const started = Date.now();
@@ -500,7 +527,19 @@ export function ChatView({
         busy = false;
       }
     };
-    const id = setInterval(() => void poll(), CHAT_POLL_MS);
+    // Ticks every second, but only fetches when due: every 1 s while the live link is
+    // down (owner's 2026-11-17 pace — the safety net is needed then), every 10 s while it
+    // is up (live already shows new messages instantly), every 30 s when nobody has
+    // touched the app for 5 minutes. Each fetch is a Worker request + 6 database reads.
+    const tick = () => {
+      const every = isUserIdle()
+        ? CHAT_POLL_IDLE_MS
+        : liveUp.current
+          ? CHAT_POLL_LIVE_MS
+          : CHAT_POLL_MS;
+      if (Date.now() - lastPoll.current >= every) void poll();
+    };
+    const id = setInterval(tick, CHAT_POLL_MS);
     const onShow = () => void poll();
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("online", onShow);
@@ -524,8 +563,14 @@ export function ChatView({
     const box = scrollRef.current;
     const fromBottom = box ? box.scrollHeight - box.scrollTop : 0;
     setLoadingOlder(true);
-    const page = await loadOlderMessagesAction(conversationId, oldest.createdAt);
-    setLoadingOlder(false);
+    let page: Awaited<ReturnType<typeof loadOlderMessagesAction>>;
+    try {
+      page = await loadOlderMessagesAction(conversationId, oldest.createdAt);
+    } catch {
+      return void toast.error(te("generic")); // offline: the button works again next tap
+    } finally {
+      setLoadingOlder(false);
+    }
     if (page.failed) return void toast.error(te("generic"));
     setHasOlder(page.hasOlder);
     setMessages((list) => mergeIn(list, page.messages));
