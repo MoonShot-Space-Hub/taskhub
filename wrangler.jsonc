@@ -8,4 +8,18 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
   },
+  // Workers Paid plan (owner, 2026-12-01). The Free plan's 10 ms CPU per request was
+  // causing "error code: 1102" on every kind of page. 30 s is the Paid plan's default,
+  // written here so it is explicit; a normal page uses well under 100 ms.
+  // Needs the Paid plan: on the Free plan Cloudflare refuses a deploy with this set.
+  "limits": {
+    "cpu_ms": 30000,
+  },
+  // Request logs in the Cloudflare dashboard (Workers → taskhub → Logs), so CPU errors
+  // and slow pages can be seen without running `wrangler tail`. 10% of requests is
+  // plenty for 45 people and keeps well inside the included log allowance.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+  },
 }

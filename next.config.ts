@@ -23,8 +23,13 @@ const nextConfig: NextConfig = {
   },
   // Each deploy gets its own id, so open phones can offer "New version – tap to update".
   env: {
+    // CF_BUILD_ID is set by scripts/build-cloudflare.mts (Cloudflare has no Vercel ids;
+    // without it every Cloudflare build was "dev" and phones never heard of an update).
     NEXT_PUBLIC_BUILD_ID:
-      process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "dev",
+      process.env.CF_BUILD_ID ??
+      process.env.VERCEL_DEPLOYMENT_ID ??
+      process.env.VERCEL_GIT_COMMIT_SHA ??
+      "dev",
   },
   // The alert service worker must never be cached, so updates reach phones at once.
   async headers() {
