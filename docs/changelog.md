@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.89 — old Vercel link now sends people to the new address (2026-12-01)
+
+- Anyone still using the old `taskhub-six-eta.vercel.app` link — a bookmark, an
+  installed icon, an old message — is automatically sent to the matching page on
+  `mvconnect.mymoonshot.in` instead.
+
 ## Version 2.88 — announcements renamed, AI & Automation runs it (2026-11-30)
 
 - "All staff – announcements" is now called **"MV announcements"**.

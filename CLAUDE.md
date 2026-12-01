@@ -1056,6 +1056,25 @@ required to create a Supabase client!`, a browser-side crash. Every emergency
   Owner, 2026-11-30: "All staff - announcements for this rename it Mv announcements
   and let ai & automation team has the complete a[cc]ess like wp group to edit the
   group name group descr[i]ption admin and all like that."
+- **Version 2.89** (branch `redirect-vercel-to-cloudflare`, no DB change): anyone
+  still on the old Vercel address (`taskhub-six-eta.vercel.app`) — a bookmark, an
+  installed icon, an old message — is now sent on to the same page on
+  `mvconnect.mymoonshot.in` automatically. A `redirects()` rule in `next.config.ts`,
+  matched on the request's own `Host` header (`has: [{ type: "host", value:
+"taskhub-six-eta.vercel.app" }]`), so it only ever fires for that one domain and
+  leaves Cloudflare and local dev untouched; preserves the exact path and query
+  string (verified against a real production build: `Host:
+taskhub-six-eta.vercel.app` on `/tasks/calendar?team=sales` redirects to
+  `https://mvconnect.mymoonshot.in/tasks/calendar?team=sales`; `Host:
+connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
+  permanent (308) — a permanent redirect gets cached by browsers, sometimes
+  indefinitely, which would quietly defeat Vercel's own purpose as a backup (see
+  "Cloudflare is primary now" above): if Cloudflare ever goes down, this one rule
+  can be switched off and the old link reaches Vercel directly again at once, no
+  stale browser caching to wait out — the owner chose this over a permanent redirect
+  after I flagged the trade-off. Owner, 2026-12-01: "in starting all the user where
+  on this link https://taskhub-six-eta.vercel.app/ now we have shifted to cloudflare
+  with domain: mvconnect.mymoonshot.in so i want to redirect all the user here."
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

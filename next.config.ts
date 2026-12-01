@@ -39,6 +39,23 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Cloudflare is primary now (owner, 2026-11-28); the old Vercel address is kept
+  // only as a backup for a Cloudflare outage. Anyone still on the old link is sent
+  // on to the same page on the Cloudflare domain — temporary (307), not permanent,
+  // so a browser never "locks in" this redirect: if Cloudflare ever goes down, this
+  // one rule can be switched off and the old link reaches Vercel directly again,
+  // with no stale browser caching to wait out (owner, 2026-12-01: redirect everyone
+  // from taskhub-six-eta.vercel.app to mvconnect.mymoonshot.in).
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "taskhub-six-eta.vercel.app" }],
+        destination: "https://mvconnect.mymoonshot.in/:path*",
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default withNextIntl(nextConfig);
