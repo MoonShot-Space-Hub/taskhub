@@ -1111,6 +1111,13 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
     keep it like just name and make it default arrangement by al[p]abatically order...
     dont touch manger level acces... remove list from all other access level and make
     board default for all... okay go ahead."
+- **Version 2.93** (branch `manager-hide-tasks-toolbar`, no DB change): the
+  List/Board/Calendar/Projects switcher and the Import link are gone from the
+  Manager's `/tasks` toolbar — their "List" is a fixed department breakdown, never
+  something to switch away from, so neither serves any purpose there. "Assign a task"
+  stays, unchanged. Owner, 2026-12-02, from a screenshot of that toolbar: "can just
+  hide this all the button from the manger level acces... only on manger level acces
+  there should be no need of this" → "do it, hide it for manager level access."
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
