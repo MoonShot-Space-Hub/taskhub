@@ -13,6 +13,7 @@ import {
   canManageTask,
   canManageTools,
   canPostAnnouncement,
+  canRenameTeams,
   isSuperAdmin,
   canRequestTool,
   canSeeLoginDirectly,
@@ -281,6 +282,13 @@ describe("Super Admin (above Admin)", () => {
     expect(canPostAnnouncement(superAdmin, false)).toBe(true);
     expect(isSuperAdmin(superAdmin)).toBe(true);
     expect(isSuperAdmin(founder)).toBe(false);
+  });
+
+  it("only the Super Admin renames a team from Admin → Members (owner, 2026-12-02)", () => {
+    expect(canRenameTeams(superAdmin)).toBe(true);
+    for (const p of [founder, admin, manager, lead, member]) {
+      expect(canRenameTeams(p)).toBe(false);
+    }
   });
 
   it("an Admin's 'need more time' goes to the Super Admin", () => {
