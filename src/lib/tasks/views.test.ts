@@ -29,12 +29,15 @@ describe("moveAction", () => {
     expect(moveAction("not_started", "in_progress")).toBe("start");
     expect(moveAction("blocked", "in_progress")).toBe("reopen");
     expect(moveAction("in_progress", "done")).toBe("done");
-    expect(moveAction("in_progress", "blocked")).toBe("blocked");
     expect(moveAction("in_progress", "on_hold")).toBe("hold");
   });
-  it("refuses going back to Not started or staying put", () => {
+  it("refuses going back to Not started, onto Overdue, or staying put", () => {
     expect(moveAction("in_progress", "not_started")).toBeNull();
+    expect(moveAction("in_progress", "overdue")).toBeNull();
     expect(moveAction("done", "done")).toBeNull();
+    // Blocked and On hold share one column now, so dropping a Blocked task there
+    // is "staying put", not a real move (owner, 2026-12-01/02).
+    expect(moveAction("blocked", "on_hold")).toBeNull();
   });
 });
 
@@ -48,21 +51,45 @@ describe("board", () => {
     ];
     expect(boardTasks(list, "2026-10-29").map((t) => t.id)).toEqual(["a", "b"]);
   });
-  it("puts each task in its status column, soonest first", () => {
-    const cols = boardColumns([
-      task({ id: "late", dueDate: "2026-11-05" }),
-      task({ id: "soon", dueDate: "2026-10-29" }),
-      task({ id: "x", status: "blocked" }),
-    ]);
-    expect(cols.map((c) => c.status)).toEqual([
+  it("puts each task in its column, soonest first — To do, In progress, Done, Overdue, On hold", () => {
+    const cols = boardColumns(
+      [
+        task({ id: "late", dueDate: "2026-11-05" }),
+        task({ id: "soon", dueDate: "2026-10-22" }),
+        task({ id: "x", status: "blocked", dueDate: "2026-12-01" }),
+        task({ id: "y", status: "on_hold", dueDate: "2026-12-01" }),
+      ],
+      "2026-10-20",
+    );
+    expect(cols.map((c) => c.column)).toEqual([
       "not_started",
       "in_progress",
-      "blocked",
-      "on_hold",
       "done",
+      "overdue",
+      "on_hold",
     ]);
     expect(cols[0]!.tasks.map((t) => t.id)).toEqual(["soon", "late"]);
-    expect(cols[2]!.tasks.map((t) => t.id)).toEqual(["x"]);
+    // Blocked and On hold share the same column.
+    expect(cols[4]!.tasks.map((t) => t.id)).toEqual(["x", "y"]);
+  });
+  it("overdue wins over a task's own status column", () => {
+    const cols = boardColumns(
+      [
+        task({ id: "late-not-started", dueDate: "2026-10-01" }),
+        task({ id: "late-on-hold", status: "on_hold", dueDate: "2026-10-01" }),
+        task({
+          id: "late-done",
+          status: "done",
+          dueDate: "2026-10-01",
+          doneAt: "2026-10-28T00:00:00Z",
+        }),
+      ],
+      "2026-10-30",
+    );
+    const overdue = cols.find((c) => c.column === "overdue")!;
+    expect(overdue.tasks.map((t) => t.id).sort()).toEqual(["late-not-started", "late-on-hold"]);
+    // A done task is never overdue, however late its due date was.
+    expect(cols.find((c) => c.column === "done")!.tasks.map((t) => t.id)).toEqual(["late-done"]);
   });
 });
 

@@ -74,7 +74,12 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   // "All" instead (owner, 2026-11-27).
   const view = pick(params.view, views, isManager ? "all" : "mine");
   const show = pick(params.show, SHOW_FILTERS, "open");
-  const layout = pick(params.layout, LAYOUTS, "list");
+  // Board is the default for everyone except the Manager, whose "list" layout is
+  // really the department breakdown below, not a plain list — removing it would
+  // remove that screen (owner, 2026-12-01/02: "remove list from all other access
+  // level and make board default for all... dont touch manger level acces").
+  const defaultLayout = isManager ? "list" : "board";
+  const layout = pick(params.layout, LAYOUTS, defaultLayout);
   const teamSlug = typeof params.team === "string" ? params.team : "";
   const team = teams.find((x) => x.slug === teamSlug);
   const personId = typeof params.person === "string" ? params.person : "";
@@ -108,7 +113,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       ...(team ? { team: team.slug } : {}),
       ...(person ? { person: person.id } : {}),
       ...(label ? { label: label.id } : {}),
-      ...(layout !== "list" ? { layout } : {}),
+      ...(layout !== defaultLayout ? { layout } : {}),
       ...changes,
     });
     for (const [k, v] of [...next.entries()]) if (!v) next.delete(k);
@@ -175,9 +180,15 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
       {(view === "all" || view === "team") && !person && (
         <div className="-mx-4 mb-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
-          <Link href={href({ team: "" })} className={chip(!team)}>
-            {t("allTeams")}
-          </Link>
+          {/* Every team already has its own chip below, so the Manager doesn't
+              need a separate "All" option too (owner, 2026-12-01: "remove all
+              team option from the manger level access beacuse already all team
+              name his mention there"). Every other role keeps it. */}
+          {!isManager && (
+            <Link href={href({ team: "" })} className={chip(!team)}>
+              {t("allTeams")}
+            </Link>
+          )}
           {teams
             .filter(
               (x) =>
@@ -239,7 +250,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       )}
 
       {layout === "board" ? (
-        <TaskBoard tasks={onBoard ?? list} />
+        <TaskBoard tasks={onBoard ?? list} today={today} showOwner={!isManager} />
       ) : layout === "table" ? (
         <TaskTable tasks={list} />
       ) : isManager ? (

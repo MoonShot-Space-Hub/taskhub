@@ -898,6 +898,8 @@ const PROJECT_COLUMNS =
  * A team's open projects. Reads the optional SOP / way-of-working columns too, but if
  * the database does not have them yet (migration not applied), still returns every
  * project without them — projects must never disappear because of a newer field.
+ * Default order is alphabetical by name (owner, 2026-12-01/02) — was creation order
+ * (`sr_no`), which `project.srNo` still carries for anywhere else that shows it.
  */
 async function loadTeamProjects(db: Db, teamId: string) {
   const base = () =>
@@ -907,8 +909,8 @@ async function loadTeamProjects(db: Db, teamId: string) {
     .select(`${PROJECT_COLUMNS}, sop_id, flow`)
     .eq("team_id", teamId)
     .is("archived_at", null)
-    .order("sr_no");
+    .order("name");
   if (!full.error) return full;
   console.error("Projects: reading without the newer columns:", full.error.message);
-  return base().order("sr_no");
+  return base().order("name");
 }

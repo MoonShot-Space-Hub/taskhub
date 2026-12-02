@@ -1075,6 +1075,42 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   after I flagged the trade-off. Owner, 2026-12-01: "in starting all the user where
   on this link https://taskhub-six-eta.vercel.app/ now we have shifted to cloudflare
   with domain: mvconnect.mymoonshot.in so i want to redirect all the user here."
+- **Version 2.92** (branch `board-default-overdue-column-manager-tweaks`, no DB
+  change): a batch of owner requests confirmed over several messages, 2026-12-01/02.
+  **Board is the default Tasks view now, List is gone — for every role except the
+  Manager** (`tasks/page.tsx`'s `defaultLayout = isManager ? "list" : "board"`;
+  `ListCalendarSwitch` only renders the "List" tab, and only points "Board" at
+  `?layout=board` explicitly, when `isManager`). The Manager keeps "List" exactly as
+  before, since it's their department breakdown screen, not a plain list — "dont
+  touch manger level acces" (repeated twice). **Board columns reworked**
+  (`src/lib/tasks/views.ts`): "Not started" reads **"To do"** now (`status.not_started`
+  in `messages/en.json` — shared with Projects' own status tag, which now also says
+  "To do"); "Blocked" is no longer its own column, folded into **"On hold"** (same
+  grouping the List view's "Blocked/on hold" show-filter already used) — dropping a
+  card there always sets "On hold", no reason asked (that's still asked from the
+  task's own "Blocked" button elsewhere); a real **"Overdue"** column exists now (any
+  open task past its due date, whichever its own status, takes precedence over its
+  normal column — same idea as the List view's own Overdue group) and isn't a drop
+  target (`moveAction` returns `null` for it — a task can't be dragged into being
+  late). Final order: **To do, In progress, Done, Overdue, On hold**. `boardColumns()`
+  takes `today` now; `TaskBoard` takes `today` and `showOwner` props. **Manager-only:**
+  the "All teams" chip is gone from the team filter row on `/tasks` (every team's own
+  chip stays) — "already all team name his mention there"; the little avatar +
+  owner-name on a Manager's own board cards is gone too (`TaskItem`'s existing
+  `showOwner` prop, now `false` for the Manager specifically) — my own reading of "the
+  image name... no need there," flagged to the owner as a guess, not confirmed
+  verbatim. **Projects:** a project card's "#6 PROJECT" eyebrow line is gone, just the
+  name now (`projects-view.tsx`); `loadTeamProjects()` (`src/server/projects.ts`)
+  orders by `name` instead of `sr_no` — alphabetical by default; `project.srNo` itself
+  is untouched (still used elsewhere, e.g. the archive list). Owner, over several
+  messages: "make board default and remove list from task page... not started rename
+  - to do... blocked remove column and keep only on hold... in this way i want in the
+    board page[:] to do in progress done overdue on hold... remove all team option from
+    the manger level access... remove the image name from the manger level acces as no
+    need there and just keep assign task... remove project mention on that project and
+    keep it like just name and make it default arrangement by al[p]abatically order...
+    dont touch manger level acces... remove list from all other access level and make
+    board default for all... okay go ahead."
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate

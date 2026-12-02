@@ -2,6 +2,18 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.90 — Board is now the default Tasks view, reworked columns (2026-12-02)
+
+- Board is now the default Tasks view, and the List tab is gone — for every role
+  except the Manager, whose Tasks list is the department breakdown and stays as it
+  was.
+- The Board's columns are now: To do, In progress, Done, Overdue, On hold (Blocked
+  joined On hold; Overdue is a real column now, not just a red badge).
+- Manager only: the "All teams" filter chip is gone (every team's own chip stays),
+  and board cards no longer show the little avatar + owner name.
+- Projects: a card's "#6 PROJECT" line is gone — just the name — and projects now
+  list alphabetically by default.
+
 ## Version 2.89 — old Vercel link now sends people to the new address (2026-12-01)
 
 - Anyone still using the old `taskhub-six-eta.vercel.app` link — a bookmark, an
