@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.98 — fixed a real bug: extra-team members missing from Admin → Members (2026-12-02)
+
+- Someone added to a team only as an "extra team" never showed up under that team's
+  card in Admin → Members, even though the assignment saved correctly. Fixed; they now
+  show under both their main team and the extra team.
+
 ## Version 2.97 — Super Admin can rename a team itself (2026-12-02)
 
 - From Admin → Members, the Super Admin can now rename a team (e.g. "Sales",
