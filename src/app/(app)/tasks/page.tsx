@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { LabelsProvider } from "@/components/tasks/labels-context";
 import { SavedViews } from "@/components/tasks/saved-views";
+import { BoardRangeSelect } from "@/components/tasks/board-range-select";
 import { ShowFilterSelect } from "@/components/tasks/show-filter-select";
 import { ViewFilterSelect } from "@/components/tasks/view-filter-select";
 import { ManagerTeamBreakdown } from "@/components/tasks/manager-team-breakdown";
@@ -21,9 +22,17 @@ import {
   matchesShow,
   type ShowFilter,
 } from "@/lib/tasks/model";
-import { LAYOUTS, boardTasks, cleanViewQuery } from "@/lib/tasks/views";
+import {
+  BOARD_RANGES,
+  LAYOUTS,
+  boardProjectTasks,
+  boardTasks,
+  cleanViewQuery,
+  inBoardRange,
+} from "@/lib/tasks/views";
 import { cn } from "@/lib/utils";
 import { loadDirectory } from "@/server/directory";
+import { loadMyProjectTasks } from "@/server/projects";
 import {
   loadLabels,
   loadSavedViews,
@@ -49,13 +58,19 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const me = await getCurrentEmployee();
   const t = await getTranslations("taskList");
   const tt = await getTranslations("tasks");
-  const [allTasks, { teams, people }, labels, labelIds, savedViews] = await Promise.all([
-    loadVisibleTasks(),
-    loadDirectory(),
-    loadLabels(),
-    loadTaskLabelIds(),
-    loadSavedViews(),
-  ]);
+  // Project tasks on the Board are Employee/HOD only (owner, 2026-12-02): "i want
+  // there general task and project task also on board so i can have track of what
+  // im doing". Skip the extra read for everyone else.
+  const isEmployeeOrHod = ["MEMBER", "LEAD"].includes(effectiveLevel(me));
+  const [allTasks, { teams, people }, labels, labelIds, savedViews, myProjectTasks] =
+    await Promise.all([
+      loadVisibleTasks(),
+      loadDirectory(),
+      loadLabels(),
+      loadTaskLabelIds(),
+      loadSavedViews(),
+      isEmployeeOrHod ? loadMyProjectTasks(me.id) : Promise.resolve([]),
+    ]);
   const tasks = allTasks.map((task) => ({ ...task, labelIds: labelIds.get(task.id) ?? [] }));
   const today = istDate();
 
@@ -84,6 +99,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const person = people.find((p) => p.id === personId);
   const labelId = typeof params.label === "string" ? params.label : "";
   const label = labels.find((l) => l.id === labelId);
+  const range = pick(params.range, BOARD_RANGES, "all");
 
   const myTeams = isLead ? [...new Set([...me.leadTeamIds, ...me.teamIds])] : me.teamIds;
   let list = tasks.filter((task) => {
@@ -96,6 +112,10 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   });
   if (team) list = list.filter((task) => task.teamId === team.id);
   if (label) list = list.filter((task) => task.labelIds.includes(label.id));
+  // The Today/Week/Month filter is Board-only, Employee/HOD only (same scope as the
+  // project tasks it's shown with).
+  const useRange = layout === "board" && isEmployeeOrHod && range !== "all";
+  if (useRange) list = list.filter((task) => inBoardRange(task.dueDate, range, today));
   const givenCounts = view === "given" && !person ? givenSummary(list, today) : null;
   // The board's "Open" also shows what was finished this week, so Done is not empty.
   const onBoard = layout === "board" && show === "open" ? boardTasks(list, today) : null;
@@ -103,6 +123,16 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   // reads from before the show-filter below drops done-today tasks.
   const preShowList = list;
   list = list.filter((task) => matchesShow(task, show as ShowFilter, today));
+
+  // My own project tasks, merged onto the board (Employee/HOD, "For me" view only —
+  // a project task we loaded is always ours, so it would make no sense under
+  // Given/My team/All, and we never loaded anyone else's).
+  const showProjectBoard =
+    isEmployeeOrHod && layout === "board" && view === "mine" && !person && !label;
+  const myProjectList = showProjectBoard
+    ? myProjectTasks.filter((pt) => !useRange || inBoardRange(pt.dueDate, range, today))
+    : [];
+  const onBoardProjects = showProjectBoard ? boardProjectTasks(myProjectList, today) : [];
 
   const queryWith = (changes: Record<string, string>) => {
     const next = new URLSearchParams({
@@ -112,6 +142,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       ...(person ? { person: person.id } : {}),
       ...(label ? { label: label.id } : {}),
       ...(layout !== defaultLayout ? { layout } : {}),
+      ...(range !== "all" ? { range } : {}),
       ...changes,
     });
     for (const [k, v] of [...next.entries()]) if (!v) next.delete(k);
@@ -172,6 +203,15 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
             current={show as ShowFilter}
             options={SHOW_FILTERS.map((s) => ({ value: s, href: href({ show: s }) }))}
           />
+          {isEmployeeOrHod && layout === "board" && (
+            <BoardRangeSelect
+              current={range}
+              options={BOARD_RANGES.map((r) => ({
+                value: r,
+                href: href({ range: r === "all" ? "" : r }),
+              }))}
+            />
+          )}
         </div>
       )}
 
@@ -247,7 +287,12 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       )}
 
       {layout === "board" ? (
-        <TaskBoard tasks={onBoard ?? list} today={today} showOwner={!isManager} />
+        <TaskBoard
+          tasks={onBoard ?? list}
+          today={today}
+          showOwner={!isManager}
+          projectTasks={onBoardProjects}
+        />
       ) : layout === "table" ? (
         <TaskTable tasks={list} />
       ) : isManager ? (

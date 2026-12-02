@@ -5,8 +5,15 @@ import { useState, useTransition, type DragEvent } from "react";
 import { toast } from "sonner";
 import { changeStatusAction } from "@/app/(app)/tasks/actions";
 import type { TaskRow, TaskStatus } from "@/lib/tasks/model";
-import { boardColumns, moveAction, type BoardColumn } from "@/lib/tasks/views";
+import {
+  boardColumns,
+  boardProjectColumns,
+  moveAction,
+  type BoardColumn,
+  type BoardProjectTask,
+} from "@/lib/tasks/views";
 import { cn } from "@/lib/utils";
+import { ProjectTaskCard } from "./project-task-card";
 import { TaskItem } from "./task-list";
 
 /**
@@ -23,12 +30,16 @@ export function TaskBoard({
   tasks,
   today,
   showOwner = true,
+  projectTasks,
 }: {
   tasks: TaskRow[];
   today: string;
   /** The Manager's own board cards drop the little avatar + owner name (owner,
    * 2026-12-01: "no need there"). */
   showOwner?: boolean;
+  /** The viewer's own project tasks, shown read-only alongside each column
+   * (Employee/HOD only — owner, 2026-12-02: "project task also on board"). */
+  projectTasks?: BoardProjectTask[];
 }) {
   const t = useTranslations("taskList");
   const ts = useTranslations("status");
@@ -40,6 +51,7 @@ export function TaskBoard({
 
   const shown = tasks.map((task) => (moved[task.id] ? { ...task, status: moved[task.id]! } : task));
   const columns = boardColumns(shown, today);
+  const projectColumns = projectTasks ? boardProjectColumns(projectTasks, today) : null;
 
   const move = (taskId: string, toColumn: BoardColumn) => {
     const task = shown.find((x) => x.id === taskId);
@@ -74,52 +86,60 @@ export function TaskBoard({
     <div className="-mx-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:px-0">
       <p className="mb-3 hidden text-sm text-muted lg:block">{t("boardHint")}</p>
       <div className="grid auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-3">
-        {columns.map(({ column, tasks: list }) => (
-          <section
-            key={column}
-            aria-labelledby={`col-${column}`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "move";
-              setOver(column);
-            }}
-            onDragLeave={() => setOver((o) => (o === column ? null : o))}
-            onDrop={onDrop(column)}
-            className={cn(
-              "flex min-h-40 flex-col gap-2 rounded-2xl border-2 bg-sunken/60 p-2",
-              over === column ? "border-dashed border-ink bg-ink/5" : "border-transparent",
-            )}
-          >
-            <h2
-              id={`col-${column}`}
-              className="flex items-center gap-2 px-1 pt-1 text-sm font-bold tracking-wide uppercase"
+        {columns.map(({ column, tasks: list }) => {
+          const projectList = projectColumns?.find((c) => c.column === column)?.tasks ?? [];
+          return (
+            <section
+              key={column}
+              aria-labelledby={`col-${column}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                setOver(column);
+              }}
+              onDragLeave={() => setOver((o) => (o === column ? null : o))}
+              onDrop={onDrop(column)}
+              className={cn(
+                "flex min-h-40 flex-col gap-2 rounded-2xl border-2 bg-sunken/60 p-2",
+                over === column ? "border-dashed border-ink bg-ink/5" : "border-transparent",
+              )}
             >
-              {ts(column)}
-              <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted tabular-nums">
-                {list.length}
-              </span>
-            </h2>
-            {list.length === 0 && (
-              <p className="px-1 py-4 text-center text-sm text-muted">{t("columnEmpty")}</p>
-            )}
-            <ul className="flex flex-col gap-2">
-              {list.map((task) => (
-                <li
-                  key={task.id}
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData("text/plain", task.id);
-                    e.dataTransfer.effectAllowed = "move";
-                  }}
-                  onDragEnd={() => setOver(null)}
-                  className="cursor-grab active:cursor-grabbing"
-                >
-                  <TaskItem task={task} showOwner={showOwner} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+              <h2
+                id={`col-${column}`}
+                className="flex items-center gap-2 px-1 pt-1 text-sm font-bold tracking-wide uppercase"
+              >
+                {ts(column)}
+                <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted tabular-nums">
+                  {list.length + projectList.length}
+                </span>
+              </h2>
+              {list.length === 0 && projectList.length === 0 && (
+                <p className="px-1 py-4 text-center text-sm text-muted">{t("columnEmpty")}</p>
+              )}
+              <ul className="flex flex-col gap-2">
+                {list.map((task) => (
+                  <li
+                    key={task.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", task.id);
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragEnd={() => setOver(null)}
+                    className="cursor-grab active:cursor-grabbing"
+                  >
+                    <TaskItem task={task} showOwner={showOwner} />
+                  </li>
+                ))}
+                {projectList.map((task) => (
+                  <li key={`project-${task.id}`}>
+                    <ProjectTaskCard task={task} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

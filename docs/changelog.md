@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.99 — project tasks on the Board, for Employee/HOD, with a When filter (2026-12-02)
+
+- Employee and HOD's Board now also shows their own project tasks next to regular
+  tasks, so you can see everything you're working on in one place. A project task's
+  card is read-only here (tap it to open the project and change its status there);
+  once marked done it stays for a few days, then drops off, same as a regular task.
+- A new "When" dropdown (Any time / Due today / Due this week / Due this month)
+  narrows the Board to what's due in that range. Both of these are only on the
+  Board, and only for Employee/HOD.
+
 ## Version 2.98 — fixed a real bug: extra-team members missing from Admin → Members (2026-12-02)
 
 - Someone added to a team only as an "extra team" never showed up under that team's

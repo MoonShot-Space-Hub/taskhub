@@ -534,6 +534,14 @@
     },
     "showFilter": "Show",
     "viewFilter": "View",
+    "rangeFilter": "When",
+    "ranges": {
+      "all": "Any time",
+      "today": "Due today",
+      "week": "Due this week",
+      "month": "Due this month"
+    },
+    "projectTag": "Project: {name}",
     "allTeams": "All teams",
     "teamFilter": "Team",
     "personFilter": "Showing tasks of {name}",

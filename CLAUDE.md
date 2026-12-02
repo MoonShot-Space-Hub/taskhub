@@ -1210,6 +1210,29 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   that same pattern: a person with an extra team shows under both their main team's
   card and that extra team's card. Owner, 2026-12-02: "if any one is added to the
   exter team then its not showing."
+- **Version 2.101** (branch `board-project-tasks-and-range-filter`, no DB change):
+  Employee/HOD's Board now also shows their own project tasks (`project_tasks`),
+  alongside regular tasks in the same To do/In progress/Done/Overdue/On hold columns
+  — `loadMyProjectTasks()` (`src/server/projects.ts`), unlike the Calendar's own
+  `loadProjectTasksOf`, keeps undated items too. A project task's card
+  (`ProjectTaskCard`) is read-only here — tagged with its project's name, it links to
+  the Projects tab instead of dragging, since its status already has a proper editor
+  there (`StatusTag`, fixed in Version 2.84); `TaskBoard` takes an optional
+  `projectTasks` prop and buckets them with the new `boardProjectColumns`. Once marked
+  done, a project task follows the same 7-day grace period as a regular task
+  (`boardProjectTasks`, reading `updated_at` as its done date, since `project_tasks`
+  has no `doneAt` column) before it drops off the board. A new "When" dropdown
+  (`BoardRangeSelect`) — Any time / Due today / Due this week / Due this month
+  (`inBoardRange`) — narrows both lists by due date; "today" is exact, "week"/"month"
+  have no lower bound so anything overdue still matches. Both the project tasks and
+  the range filter are Board-only and Employee/HOD only, and only in the "For me"
+  view (a project task we load is always the viewer's own, so it would make no sense
+  under Given/My team/All) with no team/label filter active. Owner, 2026-12-02: "for
+  all emoplyes and hod board i want there general task and project task also on
+  board so i can have track of what im doing and like that and once it go done then
+  hide it and addd filter drop down for today, week and monthly like that" —
+  confirmed via one clarifying question that "done" should hide after a grace period
+  (same as regular tasks), not immediately.
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
