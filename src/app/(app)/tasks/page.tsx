@@ -132,14 +132,21 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold lg:text-3xl">{tt("title")}</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <ListCalendarSwitch current={layout} query={queryWith({ layout: "" })} />
-          <Link
-            href="/tasks/import"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3 font-semibold hover:bg-sunken"
-          >
-            <FileSpreadsheet className="size-5" aria-hidden />
-            {ti("link")}
-          </Link>
+          {/* The Manager has no need of the view switcher or Import — its "List"
+              is a fixed department breakdown, never something to switch away from
+              (owner, 2026-12-02: "hide it for manager level access"). */}
+          {!isManager && (
+            <>
+              <ListCalendarSwitch current={layout} query={queryWith({ layout: "" })} />
+              <Link
+                href="/tasks/import"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3 font-semibold hover:bg-sunken"
+              >
+                <FileSpreadsheet className="size-5" aria-hidden />
+                {ti("link")}
+              </Link>
+            </>
+          )}
           <div className="hidden lg:block">
             <AddTaskButton label={t("add")} />
           </div>
