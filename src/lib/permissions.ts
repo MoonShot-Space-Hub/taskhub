@@ -434,7 +434,13 @@ const NONE: GroupPowers = {
  * 2026-12-02: "this will be default in every group and they can give access to any
  * user to be admin... still in few group its not working" — team groups and "All
  * HODs" were the only kinds left out; both now use the same eligibility they already
- * had for managing members).
+ * had for managing members). The Super Admin specifically can also rename a team
+ * group or "All HODs" — the one exception to "un-renameable" above — since the
+ * Super Admin is already a member/admin of every group by default (database trigger
+ * `sync_super_admin_groups`, Version 2.10) and the owner wants that account to have
+ * complete control everywhere (owner, 2026-12-02, asked to confirm scope: "Super
+ * Admin only", not Manager/Admin too). Manager and Admin (Founder) still cannot
+ * rename a team group or "All HODs".
  */
 export function groupPowers(
   actor: Person,
@@ -443,9 +449,16 @@ export function groupPowers(
 ): GroupPowers {
   if (!actor.active) return NONE;
   const leader = isTopLevel(actor) || actor.accessLevel === "MANAGER";
+  const superAdminRename = actor.accessLevel === "SUPER_ADMIN";
   if (group.kind === "team") {
     const can = leader || (group.teamId !== null && actor.leadTeamIds.includes(group.teamId));
-    return { ...NONE, manageMembers: can, guestsOnly: true, makeAdmin: can };
+    return {
+      ...NONE,
+      manageMembers: can,
+      guestsOnly: true,
+      rename: superAdminRename,
+      makeAdmin: can,
+    };
   }
   if (group.kind === "announcement") {
     const can =
@@ -456,7 +469,13 @@ export function groupPowers(
   }
   if (group.kind !== "group") return NONE;
   if (group.systemKey)
-    return { ...NONE, manageMembers: leader, guestsOnly: true, makeAdmin: leader };
+    return {
+      ...NONE,
+      manageMembers: leader,
+      guestsOnly: true,
+      rename: superAdminRename,
+      makeAdmin: leader,
+    };
   const isHod = actor.leadTeamIds.length > 0 && group.myRole !== null;
   const can = leader || group.myRole === "admin" || isHod;
   return {

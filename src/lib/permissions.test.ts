@@ -388,15 +388,20 @@ describe("groups", () => {
     expect(groupPowers(admin, custom(null)).manageMembers).toBe(false);
     expect(groupPowers(admin, custom(null)).archive).toBe(false);
   });
-  it("team groups and All HODs are never renameable or archivable", () => {
+  it('team groups and All HODs are never archivable, and only the Super Admin can rename them (owner, 2026-12-02: "Super Admin only")', () => {
     const team = { kind: "team", systemKey: null, teamId: "content", myRole: "admin" } as const;
     const hods = { kind: "group", systemKey: "hods", teamId: null, myRole: "admin" } as const;
-    for (const p of [manager, founder]) {
-      expect(groupPowers(p, team).rename).toBe(false);
+    const superAdmin = person("super", "SUPER_ADMIN", ["management"]);
+    for (const p of [manager, founder, superAdmin]) {
       expect(groupPowers(p, team).archive).toBe(false);
-      expect(groupPowers(p, hods).rename).toBe(false);
       expect(groupPowers(p, hods).archive).toBe(false);
     }
+    for (const p of [manager, founder]) {
+      expect(groupPowers(p, team).rename).toBe(false);
+      expect(groupPowers(p, hods).rename).toBe(false);
+    }
+    expect(groupPowers(superAdmin, team).rename).toBe(true);
+    expect(groupPowers(superAdmin, hods).rename).toBe(true);
   });
   it("the AI & Automation team runs announcements like a WhatsApp admin, but never leaves or archives it (owner, 2026-11-30)", () => {
     const announcement = {

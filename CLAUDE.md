@@ -1178,6 +1178,17 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   people" in some groups → asked to confirm scope → "this will be default in every
   group and they can give access to any user to be admin its working but still in
   few group its not working so check the issue."
+- **Version 2.98** (branch `super-admin-rename-locked-groups`, no DB change): a
+  follow-up to Version 2.97, same thread — `groupPowers()` now also returns
+  `rename: true` for a team group or "All HODs" when the actor is specifically
+  `SUPER_ADMIN`; Manager and Admin (Founder) still can't rename either, confirmed
+  on asking ("Super Admin only"). Archiving those two kinds is untouched — still
+  nobody, per the existing golden rule — since this was only about the name.
+  Being an admin-by-default member of every group (so the Super Admin could
+  already reach this screen for a team group/All HODs at all) already existed
+  via `sync_super_admin_groups` (Version 2.10); nothing needed changing there.
+  Owner, 2026-12-02: "superadmin has complete acces to edit the group name and
+  by default group in every group."
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
