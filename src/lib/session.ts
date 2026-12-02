@@ -1,5 +1,4 @@
 import "server-only";
-import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createSessionClient } from "@/lib/supabase/server";
 import type { AccessLevel, Person } from "@/lib/permissions";
@@ -47,21 +46,27 @@ type EmployeeLookup =
   | { status: "ok"; employee: CurrentEmployee };
 
 /**
- * The actual lookup, cached for the duration of one request — but it only ever
- * returns a value, never throws via `redirect()` (owner, 2026-11-27: Cloudflare
- * reported "This promise was created by a request that has since ended" under
- * concurrent traffic). `redirect()` works by throwing, and a throw stored in
- * React's per-request cache is a rejected promise; on Cloudflare Workers, where one
- * isolate can be mid-flight on more than one request at once, that rejection could
- * apparently be read from a different request than the one that created it, right
- * as the first request's own I/O context was torn down — exactly what Cloudflare's
- * `handle_cross_request_promise_resolution` safety check caught and refused to
- * settle, surfacing as an intermittent 500. Vercel's Node runtime never showed
- * this. Keeping this inner function throw-free removes the only plausible source
- * of a rejected promise here, while the real fix — `getCurrentEmployee()` below —
- * still only redirects, fresh, in the request actually asking for it.
+ * The actual lookup. It only ever returns a value, never throws via `redirect()`
+ * (owner, 2026-11-27: Cloudflare reported "This promise was created by a request
+ * that has since ended" under concurrent traffic) — `redirect()` works by
+ * throwing, which is unsafe to let leak out of here regardless of caching.
+ *
+ * Deliberately **not** wrapped in React's `cache()` any more (owner, 2026-12-02:
+ * found live — a Super Admin switched to view/act as an HOD still saw the real
+ * Manager's own Tasks toolbar, right after testing as the Manager, even after a
+ * hard refresh). On Cloudflare Workers a warm isolate can serve more than one
+ * request at once, and `cache()`'s memoization isn't reliably scoped to just the
+ * one request there — a result computed for one person's request could get reused
+ * for a completely different person's request on the same isolate. This is the
+ * same Workers-vs-Node concurrency gap behind the Version 2.71 incident, just
+ * leaking stale *data* this time instead of crashing. `createSessionClient()`
+ * (reads Next's own `cookies()`, which Next.js itself guarantees is correctly
+ * scoped per request) is unaffected and stays exactly as it was — only this
+ * extra memoization layer on top of it is removed. The cost is a handful of
+ * extra Supabase reads per request (this is called from ~77 files); correctness
+ * comes first for something every permission check in the app depends on.
  */
-const lookupCurrentEmployee = cache(async (): Promise<EmployeeLookup> => {
+async function lookupCurrentEmployee(): Promise<EmployeeLookup> {
   const supabase = await createSessionClient();
   // Checks the signed sign-in token (no extra trip to the sign-in server when possible).
   const { data: auth } = await supabase.auth.getClaims();
@@ -126,13 +131,14 @@ const lookupCurrentEmployee = cache(async (): Promise<EmployeeLookup> => {
       homeAccessLevel: row.home_access_level,
     },
   };
-});
+}
 
 /**
  * The signed-in employee, read through Row Level Security. Sends people who are not
  * signed in to /sign-in and people who are not (or no longer) on the team list to
- * /not-allowed. The expensive part (the lookup above) is cached for one request;
- * the redirect itself always throws fresh, in whichever request actually needs it.
+ * /not-allowed. The lookup above is no longer cached across calls in one request
+ * (owner, 2026-12-02 — see the comment above `lookupCurrentEmployee`); the redirect
+ * here always throws fresh, in whichever request actually needs it.
  *
  * `current_employee_id()` (the one function every Row Level Security policy calls)
  * resolves to the person a Super Admin is switched to, once they have switched — so

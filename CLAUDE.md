@@ -1143,6 +1143,29 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   now a standing rule: `npm run check` does not cover `test:e2e` — run it too, and
   confirm the real GitHub Actions "Checks" run is green (not just local commands),
   before calling any PR verified.**
+- **Version 2.96** (branch `fix-cloudflare-cross-request-identity-leak`, no DB
+  change): a real cross-request identity leak on Cloudflare Workers, found live by
+  the owner — a Super Admin switched to view/act as Manish Tiwari (a genuine
+  Employee-level HOD, confirmed by a direct production query) still saw the real
+  Manager's own Tasks toolbar (List + Import both showing), right after testing as
+  the real Manager, and still present after a hard refresh. `lookupCurrentEmployee()`
+  (`src/lib/session.ts`) was wrapped in React's `cache()`, meant only to memoize the
+  lookup for the ~77 call sites within one request. `createSessionClient()` beneath
+  it is correctly scoped (reads Next's own `cookies()`, which Next.js itself
+  guarantees is request-correct) — but on a Cloudflare Workers isolate, which can be
+  mid-flight on more than one request at once, `cache()`'s own memoization isn't
+  reliably scoped to just the one request: a result computed for one person's
+  request could get reused for a completely different person's on the same warm
+  isolate. Same underlying Workers-vs-Node concurrency gap as the Version 2.71
+  incident ("This promise was created by a request that has since ended") — that fix
+  addressed the crash it caused there; this is a second, separate symptom leaking
+  stale _data_ instead, and far more serious, since this one function decides every
+  person's access level everywhere in the app. Fix: removed the `cache()` wrapper —
+  `lookupCurrentEmployee()` is now a plain function, always freshly computed, at the
+  cost of a handful of extra Supabase reads per request. Verified lint/typecheck/unit
+  tests (263/263)/e2e tests (20/20, actually run this time)/a full production build,
+  all clean. Owner, 2026-12-02, after confirming a hard refresh didn't fix it: "did a
+  hard refresh, still showing."
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
