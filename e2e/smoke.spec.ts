@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 test("design preview shows every task status as a stamp", async ({ page }) => {
   await page.goto("/dev/ui");
   await expect(page.getByRole("heading", { name: "Design preview" })).toBeVisible();
-  for (const label of ["Not started", "In progress", "Blocked", "On hold", "Done", "Cancelled"]) {
+  for (const label of ["To do", "In progress", "Blocked", "On hold", "Done", "Cancelled"]) {
     await expect(page.getByRole("status").filter({ hasText: label }).first()).toBeVisible();
   }
 });
@@ -13,7 +13,7 @@ test("design preview shows every task status as a stamp", async ({ page }) => {
 test("tapping the demo stamp changes the status", async ({ page }) => {
   await page.goto("/dev/ui");
   const demo = page.getByTestId("stamp-demo");
-  await expect(demo).toHaveText("Not started");
+  await expect(demo).toHaveText("To do");
   await demo.click();
   await expect(demo).toHaveText("In progress");
 });
