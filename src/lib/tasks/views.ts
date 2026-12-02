@@ -3,34 +3,61 @@
  * sorting. Pure helpers, no database access.
  */
 import { addDays } from "../dates.ts";
-import { doneDate, isOpen, type Priority, type TaskRow, type TaskStatus } from "./model.ts";
+import {
+  doneDate,
+  isOpen,
+  isOverdue,
+  type Priority,
+  type TaskRow,
+  type TaskStatus,
+} from "./model.ts";
 
 export const LAYOUTS = ["list", "board", "table"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
-/** Board columns, left to right. Cancelled tasks are not on the board. */
-export const BOARD_COLUMNS = [
+/**
+ * Board columns, left to right (owner, 2026-12-01/02): "Not started" reads "To do"
+ * (just the word — `status.not_started` in messages/en.json); "Blocked" is no longer
+ * its own column, folded into "On hold" (same grouping the List view's own
+ * "Blocked/on hold" show-filter already uses); "Overdue" is a real column now, not
+ * just a card badge. A task's column is decided in that order — done always wins,
+ * then overdue (any open task past its due date, whatever its own status), then its
+ * plain status — so a column never needs two tasks fighting over it. Cancelled tasks
+ * are still never on the board.
+ */
+export type BoardColumn = "not_started" | "in_progress" | "done" | "overdue" | "on_hold";
+export const BOARD_COLUMNS: readonly BoardColumn[] = [
   "not_started",
   "in_progress",
-  "blocked",
-  "on_hold",
   "done",
-] as const satisfies readonly TaskStatus[];
+  "overdue",
+  "on_hold",
+];
+
+function columnOf(t: Pick<TaskRow, "status" | "dueDate">, today: string): BoardColumn | null {
+  if (t.status === "cancelled") return null;
+  if (t.status === "done") return "done";
+  if (isOverdue(t, today)) return "overdue";
+  if (t.status === "blocked" || t.status === "on_hold") return "on_hold";
+  return t.status;
+}
 
 /**
- * Which status button a move from one column to another means (the same rules as the
- * buttons in the task). Null = not possible ("Not started" again, or no change).
+ * Which status button dropping a card on a column means (the same rules as the
+ * buttons in the task). Null = not possible: back onto "Not started", "Overdue"
+ * (not a real status — a task can't be dragged into being late), or no real change.
  */
 export function moveAction(
   from: TaskStatus,
-  to: TaskStatus,
-): "start" | "done" | "blocked" | "reopen" | "hold" | "cancel" | null {
-  if (from === to) return null;
-  if (to === "done") return "done";
-  if (to === "blocked") return "blocked";
-  if (to === "on_hold") return "hold";
-  if (to === "cancelled") return "cancel";
-  if (to === "in_progress") return from === "not_started" ? "start" : "reopen";
+  toColumn: BoardColumn,
+): "start" | "done" | "reopen" | "hold" | null {
+  if (toColumn === "overdue" || toColumn === "not_started") return null;
+  if (toColumn === "done") return from === "done" ? null : "done";
+  if (toColumn === "on_hold") return from === "on_hold" || from === "blocked" ? null : "hold";
+  if (toColumn === "in_progress") {
+    if (from === "in_progress") return null;
+    return from === "not_started" ? "start" : "reopen";
+  }
   return null;
 }
 
@@ -43,12 +70,12 @@ export function boardTasks(tasks: TaskRow[], today: string): TaskRow[] {
   return tasks.filter((t) => isOpen(t) || (t.status === "done" && (doneDate(t) ?? "") >= since));
 }
 
-export function boardColumns(tasks: TaskRow[]) {
+export function boardColumns(tasks: TaskRow[], today: string) {
   const order: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
-  return BOARD_COLUMNS.map((status) => ({
-    status,
+  return BOARD_COLUMNS.map((column) => ({
+    column,
     tasks: tasks
-      .filter((t) => t.status === status)
+      .filter((t) => columnOf(t, today) === column)
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || order[a.priority] - order[b.priority]),
   }));
 }

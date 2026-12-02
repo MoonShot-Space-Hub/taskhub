@@ -91,12 +91,13 @@
     }
   },
   "status": {
-    "not_started": "Not started",
+    "not_started": "To do",
     "in_progress": "In progress",
     "blocked": "Blocked",
     "on_hold": "On hold",
     "done": "Done",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "overdue": "Overdue"
   },
   "levels": {
     "SUPER_ADMIN": "Super Admin",

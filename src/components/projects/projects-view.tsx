@@ -425,15 +425,9 @@ function ProjectCard({
         className="flex w-full items-start gap-2 rounded-tr-2xl p-3 text-left hover:bg-sunken/60 sm:p-4"
       >
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="rounded-md bg-ink px-1.5 py-0.5 text-xs font-bold text-ink-foreground">
-              #{project.srNo}
-            </span>
-            <span className="text-xs font-semibold tracking-wide text-ink uppercase">
-              {t("levelProject")}
-            </span>
-          </span>
-          <span className="mt-1 block text-lg leading-snug font-bold [overflow-wrap:anywhere]">
+          {/* The "#6 PROJECT" eyebrow is gone — just the name now (owner,
+              2026-12-01: "remove project mention... keep it like just name"). */}
+          <span className="block text-lg leading-snug font-bold [overflow-wrap:anywhere]">
             {project.name}
           </span>
           <span className="mt-0.5 block text-sm text-muted">
