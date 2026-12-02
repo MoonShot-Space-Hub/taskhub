@@ -158,7 +158,7 @@ export function PeopleManager({
             isTeam: true,
             members: filtered.filter(
               (p) =>
-                p.mainTeamId === team.id &&
+                (p.mainTeamId === team.id || p.extraTeamIds.includes(team.id)) &&
                 p.accessLevel !== "FOUNDER" &&
                 p.accessLevel !== "SUPER_ADMIN",
             ),
