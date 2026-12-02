@@ -1131,6 +1131,18 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   fix for employe and hod... now dont touch manger level acces un till i say" —
   confirmed scope on asking: HR Admin, Admin (Founder) and Super Admin lose Table and
   Import too, Manager untouched.
+- **Version 2.95** (branch `fix-e2e-not-started-to-do`, no DB change): PR #165/166/167
+  all merged with a genuinely failing CI "Checks" run (`npm run test:e2e`) — missed
+  because only `lint`/`typecheck`/unit tests/a plain build were run locally before
+  each merge, never `test:e2e` itself, so three PRs in a row shipped to production
+  with `main`'s own CI red. Root cause: Version 2.92's "Not started" → "To do" rename
+  broke `e2e/smoke.spec.ts`'s two `/dev/ui` design-preview assertions, which still
+  expected the literal old word on the Stamp demo. Both updated to `"To do"`; verified
+  `npm run test:e2e` passes (20/20) before pushing this fix, and confirmed via a real
+  GitHub Actions run on the PR itself (`gh run watch`), not just locally. **Lesson,
+  now a standing rule: `npm run check` does not cover `test:e2e` — run it too, and
+  confirm the real GitHub Actions "Checks" run is green (not just local commands),
+  before calling any PR verified.**
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate

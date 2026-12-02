@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.93 — fixed a broken automated check (2026-12-02)
+
+- An internal automated test (not visible to anyone using the app) was still
+  expecting the old word "Not started" and failing since the "To do" rename. Fixed;
+  no change for anyone using the app.
+
 ## Version 2.92 — Table and Import gone from the Tasks toolbar, for everyone (2026-12-02)
 
 - "Table" is gone from the Tasks view switcher — it was the last tab still shown only
