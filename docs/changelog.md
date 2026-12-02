@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.94 — fixed a real bug: wrong account's Tasks screen could show (2026-12-02)
+
+- When Switch view was used to act as someone else, that person's Tasks screen could
+  sometimes still show pieces of a different person's view (noticed as the Manager's
+  toolbar showing for an Employee/HOD). Fixed at the root — every screen always
+  reflects the person you're actually signed in or switched as now.
+
 ## Version 2.93 — fixed a broken automated check (2026-12-02)
 
 - An internal automated test (not visible to anyone using the app) was still
