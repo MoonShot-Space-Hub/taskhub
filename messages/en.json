@@ -2365,8 +2365,7 @@
           "Who will do it? Pick “Me” or a person. You can only pick people you are allowed to give tasks to.",
           "By when? Tap Today, Tomorrow or In a week, or pick a date. Tomorrow and In a week skip weekends and holidays.",
           "Optional: Priority (Medium if you skip it), More details, a Start date and Repeat (every day, week or month).",
-          "Tap “Add task”. The person gets an alert at once.",
-          "Many tasks at once: Tasks → Import → download the sample Excel, fill one row per task, upload it. If any row is wrong, nothing is imported and you see what to fix."
+          "Tap “Add task”. The person gets an alert at once."
         ],
         "tip": "Project work: choose “Project work” at the top, pick the project, then add it as a sub task under a main task or as a new main task."
       },
@@ -2388,7 +2387,7 @@
           "At the top pick For me (work you must do), Given (work you gave to others, to see if it is done), My team or All (you see the choices your access allows).",
           "Tap Open, Overdue, Blocked or Finished to filter.",
           "Tasks are grouped: Overdue, Due today, Blocked / on hold, Next 7 days, Later, Finished.",
-          "Change how they show: List, Board (drag a card to another column to change its status), Table or Calendar.",
+          "Change how they show: Board (drag a card to another column to change its status) or Calendar.",
           "Use Team, Sort by and Any label to narrow the list. “Save this view” keeps that filter as a button for next time."
         ]
       },

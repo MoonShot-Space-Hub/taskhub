@@ -1,4 +1,3 @@
-import { FileSpreadsheet } from "lucide-react";
 import type { Metadata } from "next";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import Link from "next/link";
@@ -50,7 +49,6 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const me = await getCurrentEmployee();
   const t = await getTranslations("taskList");
   const tt = await getTranslations("tasks");
-  const ti = await getTranslations("taskImport");
   const [allTasks, { teams, people }, labels, labelIds, savedViews] = await Promise.all([
     loadVisibleTasks(),
     loadDirectory(),
@@ -132,21 +130,13 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold lg:text-3xl">{tt("title")}</h1>
         <div className="flex flex-wrap items-center gap-3">
-          {/* The Manager has no need of the view switcher or Import — its "List"
-              is a fixed department breakdown, never something to switch away from
-              (owner, 2026-12-02: "hide it for manager level access"). */}
-          {!isManager && (
-            <>
-              <ListCalendarSwitch current={layout} query={queryWith({ layout: "" })} />
-              <Link
-                href="/tasks/import"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3 font-semibold hover:bg-sunken"
-              >
-                <FileSpreadsheet className="size-5" aria-hidden />
-                {ti("link")}
-              </Link>
-            </>
-          )}
+          {/* The Manager has no need of the view switcher — its "List" is a fixed
+              department breakdown, never something to switch away from (owner,
+              2026-12-02: "hide it for manager level access"). Import is gone for
+              everyone now (owner, 2026-12-02: "remove... import... for employe and
+              hod" — and, for HR Admin/Admin/Super Admin too, same message); the
+              page itself stays reachable at /tasks/import directly. */}
+          {!isManager && <ListCalendarSwitch current={layout} query={queryWith({ layout: "" })} />}
           <div className="hidden lg:block">
             <AddTaskButton label={t("add")} />
           </div>

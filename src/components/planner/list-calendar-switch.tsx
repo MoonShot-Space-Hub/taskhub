@@ -1,4 +1,4 @@
-import { CalendarDays, Columns3, FolderKanban, History, List, Table2 } from "lucide-react";
+import { CalendarDays, Columns3, FolderKanban, History, List } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { effectiveLevel } from "@/lib/permissions";
@@ -7,22 +7,28 @@ import { getCurrentEmployee } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 /**
- * Tasks tab: [List] Board | Table | Calendar | History | Projects. `query` keeps the task filters when switching Board / Table.
+ * Tasks tab: [List] Board | Calendar | History | Projects. `query` keeps the task
+ * filters when switching Board / Calendar.
  *
  * The Employee, HOD (LEAD) and Manager get just the simplest views — Board,
- * Calendar, Projects — never Table or History, which stay power-user-only (owner,
+ * Calendar, Projects — never History, which stays power-user-only (owner,
  * 2026-11-26: "from hod section reduce this only keep 3 which are best... same goes
  * for employee"; owner, 2026-11-27, same reduction for the Manager: "reduce the
  * i[cons] same as employe[e]"). Projects itself is for everyone (Version 1.4:
  * "everyone has Projects", their own teams' projects) — a team that actually works
  * through Projects (the AI & Automation team especially) needs this tab regardless of
  * access level; owner, 2026-11-30, from a screenshot missing it: "add here one option
- * of project". HR Admin, Admin (Founder) and Super Admin keep Table/History too.
- * "List" itself is gone for everyone except the Manager (owner, 2026-12-01/02:
- * "remove list from all other access level and make board default for all... dont
- * touch manger level acces") — for the Manager, "List" opens the department
- * breakdown, not a plain list, so it stays exactly as it was; Board is now the
- * default and first tab for every other role.
+ * of project". "List" itself is gone for everyone except the Manager (owner,
+ * 2026-12-01/02: "remove list from all other access level and make board default for
+ * all... dont touch manger level acces") — for the Manager, "List" opens the
+ * department breakdown, not a plain list, so it stays exactly as it was; Board is now
+ * the default and first tab for every other role. "Table" is gone for everyone too
+ * now (owner, 2026-12-02, from a screenshot of HR Admin/Admin/Super Admin's own
+ * toolbar: "remove table and import... for employe and hod" — extended on asking to
+ * every remaining role that still had it, HR Admin/Admin (Founder)/Super Admin;
+ * History stays for them) — `/tasks?layout=table` itself still works if ever opened
+ * directly, same as every other "removed from the menu, not deleted" screen in this
+ * app.
  */
 export async function ListCalendarSwitch({
   current,
@@ -60,7 +66,6 @@ export async function ListCalendarSwitch({
           : `/tasks${query ? `?${query}` : ""}`,
         Columns3,
       )}
-      {!simple && item("table", `/tasks?${query ? `${query}&` : ""}layout=table`, Table2)}
       {item("calendar", "/tasks/calendar", CalendarDays)}
       {!simple && item("history", "/tasks/history", History)}
       {showProjects && item("projects", "/tasks/projects", FolderKanban)}
