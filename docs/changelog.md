@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.92 — Table and Import gone from the Tasks toolbar, for everyone (2026-12-02)
+
+- "Table" is gone from the Tasks view switcher — it was the last tab still shown only
+  to HR Admin, Admin and Super Admin.
+- The Import link is gone from the Tasks toolbar for every role; the Import page
+  itself still works if opened directly.
+
 ## Version 2.91 — Manager's Tasks toolbar simplified further (2026-12-02)
 
 - The view switcher (List/Board/Calendar/Projects) and the Import link are gone from

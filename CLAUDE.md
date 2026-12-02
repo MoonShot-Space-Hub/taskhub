@@ -1118,6 +1118,19 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   stays, unchanged. Owner, 2026-12-02, from a screenshot of that toolbar: "can just
   hide this all the button from the manger level acces... only on manger level acces
   there should be no need of this" → "do it, hide it for manager level access."
+- **Version 2.94** (branch `remove-table-import-power-roles`, no DB change): "Table"
+  is gone from the Tasks switcher for everyone now — it was the last tab still shown
+  only to HR Admin, Admin (Founder) and Super Admin (Employee/HOD/Manager already
+  lacked it); History stays for those three. The Import link is gone from the toolbar
+  for every role too, Employee/HOD included (Manager already lost it in Version 2.93)
+  — `/tasks/import` itself still works if opened directly, same as every other
+  "removed from the menu, not deleted" screen in this app. Guide text updated to
+  match: the view-switcher step no longer lists List/Table, and the old "Tasks →
+  Import" tip under "Add a task" is gone. Owner, 2026-12-02, from a screenshot of HR
+  Admin/Admin/Super Admin's own toolbar: "remove table and import and make all other
+  fix for employe and hod... now dont touch manger level acces un till i say" —
+  confirmed scope on asking: HR Admin, Admin (Founder) and Super Admin lose Table and
+  Import too, Manager untouched.
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
