@@ -2,6 +2,18 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.101 — multi-select messages, link previews, and polls in chat (2026-12-02)
+
+- **Multi-select:** pick several messages at once (tap "Select" on one, then tap
+  others) and forward, star, or delete them together instead of one at a time.
+- **Link previews:** paste a link in a chat and it now shows a small preview card
+  (title, description, picture) under your message, like other chat apps do.
+- **Polls:** a new icon next to the attach button lets you ask a question with 2-10
+  answer choices (single-choice or "pick more than one"); everyone in the chat sees
+  live results as people vote.
+- Per-person "seen by" in groups was already there — tapping a message's info
+  already shows exactly who has and hasn't read it.
+
 ## Version 2.100 — asks to turn on alerts right after sign-in (2026-12-02)
 
 - A small banner now asks everyone to turn on phone/desktop alerts right after they

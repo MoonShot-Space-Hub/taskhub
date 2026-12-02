@@ -1251,6 +1251,32 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   of the owner's ask needed no change. Owner, 2026-12-02: "i want notification the
   way i get wp and other notification app as because this web app is live on
   desktop and mobile application also."
+- **Version 2.103** (branch `chat-multiselect-links-polls`, migrations 7000-7100):
+  three of the four WhatsApp-style chat features the owner picked from a menu of
+  candidates — the fourth, per-person "seen by" in a group, already existed
+  (`MessageInfoSheet` + the `readAt` map already loaded for every member). **Multi-
+  select:** "Select" on a message's `MessageMoreMenu` turns the chat into pick-many
+  mode (`chat-view.tsx`'s `selectMode`/`selected`); the header becomes a toolbar
+  (count + Forward/Star/Delete), each looping the existing single-message actions —
+  no new server logic. **Link previews:** `link_previews` (migration 7000, RLS
+  enabled with no policies — service-role/server-only, relying on this project's
+  default-deny-unless-granted privilege pattern) caches a 7-day-old fetch per URL;
+  `loadLinkPreview()` (`src/server/link-preview.ts`) is an SSRF-guarded server-side
+  fetch (rejects localhost/private IP ranges, 5s timeout, 300KB cap, requires
+  `text/html`) that pulls OpenGraph/meta tags; `LinkPreviewCard` renders under any
+  text message whose body contains a URL, and renders nothing if the fetch found no
+  title/description/image. **Polls:** a new message kind (`messages.kind` gains
+  `'poll'`) backed by `polls`/`poll_options`/`poll_votes` (migration 7100, RLS scoped
+  to conversation membership via `is_conversation_member_for`; `poll_votes` uses the
+  same `removed_at` soft-delete toggle as reactions/stars, never a real DELETE,
+  per golden rule 3); a new poll icon next to the attach button opens
+  `CreatePollSheet` (question + 2-10 options + "allow more than one answer");
+  `PollMessage` shows live percentages, with the voter's own tap applied optimistically
+  (protected by the existing `myChanges`/`MY_CHANGE_WINS_MS` guard) and every other
+  viewer's vote arriving via a `poll_votes` realtime subscription that just resets the
+  chat's existing poll interval, no bespoke reconciliation. `src/server/polls.ts`
+  (`createPoll`/`votePoll`) checks membership and (for the announcement group)
+  `mayPostAnnouncement`, same as an ordinary message.
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
