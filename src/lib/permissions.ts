@@ -262,6 +262,18 @@ export function isSuperAdmin(actor: Pick<Person, "accessLevel" | "active">): boo
   return actor.active && actor.accessLevel === "SUPER_ADMIN";
 }
 
+/**
+ * Only the Super Admin renames a team itself (e.g. "Sales"), from Admin → Members
+ * (owner, 2026-12-02, right after asking for the same Super-Admin-only rename power
+ * on team chat groups: "let the super admin as the access to rename team name").
+ * Nobody else — HR Admin, Admin (Founder), Manager included — gets this; a team's
+ * name otherwise only ever changed as a plain production data update (e.g. "AI
+ * Automation" → "AI & Automation").
+ */
+export function canRenameTeams(actor: Pick<Person, "accessLevel" | "active">): boolean {
+  return isSuperAdmin(actor);
+}
+
 // ---------------------------------------------------------------------------
 // Routine and reminders
 // ---------------------------------------------------------------------------

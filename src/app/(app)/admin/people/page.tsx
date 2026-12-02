@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { canEditPerson, canGrantRoles, grantableLevels } from "@/lib/permissions";
+import { canEditPerson, canGrantRoles, canRenameTeams, grantableLevels } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory, loadPeopleNotes } from "@/server/directory";
 import { loadAllRoleGrants } from "@/server/role-grants";
@@ -38,6 +38,7 @@ export default async function AdminPeoplePage() {
         grantable={grantableLevels(me)}
         canGrantRoles={grantRoles}
         roleGrants={roleGrants}
+        canRenameTeams={canRenameTeams(me)}
       />
     </>
   );

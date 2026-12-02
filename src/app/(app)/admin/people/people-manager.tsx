@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { Check, Pencil, Plus, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -18,7 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { setRoleGrantsAction } from "@/app/actions/role-grants";
 import type { DirectoryPerson, Team } from "@/server/directory";
-import { savePersonAction } from "./actions";
+import { renameTeamAction, savePersonAction } from "./actions";
 
 type Person = DirectoryPerson & { notes: string; editable: boolean };
 
@@ -39,6 +39,7 @@ export function PeopleManager({
   grantable,
   canGrantRoles,
   roleGrants,
+  canRenameTeams,
 }: {
   meId: string;
   teams: Team[];
@@ -46,13 +47,39 @@ export function PeopleManager({
   grantable: AccessLevel[];
   canGrantRoles: boolean;
   roleGrants: Record<string, AccessLevel[]>;
+  canRenameTeams: boolean;
 }) {
   const t = useTranslations("people");
   const tl = useTranslations("levels");
   const tc = useTranslations("common");
+  const te = useTranslations("errors");
   const [query, setQuery] = useState("");
   const [levels, setLevels] = useState<Set<EffectiveLevel>>(new Set());
   const [editing, setEditing] = useState<Person | "new" | null>(null);
+  const [renamingTeamId, setRenamingTeamId] = useState<string | null>(null);
+  const [teamNameDraft, setTeamNameDraft] = useState("");
+  const [teamPending, startTeamTransition] = useTransition();
+
+  function startRenamingTeam(teamId: string, name: string) {
+    setRenamingTeamId(teamId);
+    setTeamNameDraft(name);
+  }
+
+  function saveTeamName() {
+    const teamId = renamingTeamId;
+    if (!teamId) return;
+    const name = teamNameDraft.trim();
+    if (!name) return;
+    startTeamTransition(async () => {
+      const result = await renameTeamAction(teamId, name);
+      if (!result.ok) {
+        toast.error(te(result.error));
+        return;
+      }
+      setRenamingTeamId(null);
+      toast.success(t("teamRenamed", { name: result.name }));
+    });
+  }
 
   const toggleLevel = (level: EffectiveLevel) =>
     setLevels((prev) => {
@@ -120,6 +147,7 @@ export function PeopleManager({
           {
             id: "owners",
             name: tc("owners"),
+            isTeam: false,
             members: filtered.filter(
               (p) => p.accessLevel === "FOUNDER" || p.accessLevel === "SUPER_ADMIN",
             ),
@@ -127,6 +155,7 @@ export function PeopleManager({
           ...teams.map((team) => ({
             id: team.id,
             name: team.name,
+            isTeam: true,
             members: filtered.filter(
               (p) =>
                 p.mainTeamId === team.id &&
@@ -134,11 +163,59 @@ export function PeopleManager({
                 p.accessLevel !== "SUPER_ADMIN",
             ),
           })),
-        ].map(({ id, name, members }) => {
+        ].map(({ id, name, isTeam, members }) => {
           if (members.length === 0) return null;
+          const isRenaming = isTeam && renamingTeamId === id;
           return (
             <Card key={id} className={id === "owners" ? "border-ink/40 p-0" : "p-0"}>
-              <h2 className="border-b border-line px-4 py-3 text-lg font-semibold">{name}</h2>
+              {isRenaming ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    saveTeamName();
+                  }}
+                  className="flex items-center gap-1.5 border-b border-line p-3"
+                >
+                  <Input
+                    autoFocus
+                    value={teamNameDraft}
+                    onChange={(e) => setTeamNameDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setRenamingTeamId(null);
+                    }}
+                    maxLength={60}
+                    aria-label={t("renameTeam", { name })}
+                    className="h-11 min-w-0 flex-1"
+                  />
+                  <Button type="submit" disabled={teamPending || !teamNameDraft.trim()}>
+                    <Check aria-hidden />
+                    <span className="sr-only">{tc("save")}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={teamPending}
+                    onClick={() => setRenamingTeamId(null)}
+                  >
+                    <X aria-hidden />
+                    <span className="sr-only">{tc("cancel")}</span>
+                  </Button>
+                </form>
+              ) : (
+                <h2 className="flex items-center gap-2 border-b border-line px-4 py-3 text-lg font-semibold">
+                  {name}
+                  {isTeam && canRenameTeams && (
+                    <button
+                      type="button"
+                      onClick={() => startRenamingTeam(id, name)}
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-sunken"
+                      aria-label={t("renameTeam", { name })}
+                    >
+                      <Pencil className="size-4" aria-hidden />
+                    </button>
+                  )}
+                </h2>
+              )}
               <ul className="divide-y divide-line">
                 {members.map((p) => (
                   <li key={p.id}>

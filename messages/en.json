@@ -486,7 +486,9 @@
     "generate": "Make a password",
     "added": "{name} was added. They can sign in now.",
     "updated": "Saved changes for {name}.",
-    "cannotEdit": "Only founders can change founders and the manager."
+    "cannotEdit": "Only founders can change founders and the manager.",
+    "renameTeam": "Rename \"{name}\"",
+    "teamRenamed": "Team renamed to \"{name}\"."
   },
   "importTeam": {
     "title": "Import team from CSV",
