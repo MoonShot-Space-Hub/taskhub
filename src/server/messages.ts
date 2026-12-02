@@ -242,7 +242,7 @@ export async function sendMessage(
  * only people who were @mentioned or replied to are told (43 phones ringing for
  * every team message would be too much).
  */
-async function alertChat(
+export async function alertChat(
   actor: CurrentEmployee,
   kind: string,
   conversationId: string,
