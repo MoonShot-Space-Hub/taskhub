@@ -2,7 +2,7 @@
  * Board and Table views of the task list: columns, moving a card between columns, and
  * sorting. Pure helpers, no database access.
  */
-import { addDays } from "../dates.ts";
+import { addDays, istDate } from "../dates.ts";
 import {
   doneDate,
   isOpen,
@@ -80,6 +80,73 @@ export function boardColumns(tasks: TaskRow[], today: string) {
   }));
 }
 
+/**
+ * A project's own main task (`project_tasks`), read-only here — shown alongside the
+ * Board for Employee/HOD so a person can see their whole workload in one place (owner,
+ * 2026-12-02: "i want there general task and project task also on board"). Its status
+ * is still only changed from the Projects tab (`StatusTag`, fixed in Version 2.84);
+ * `dueDate` is its end date, falling back to its start date, or null when it has
+ * neither — the Calendar's own `loadProjectTasksOf` drops undated items, but the Board
+ * should not.
+ */
+export type BoardProjectTask = {
+  id: string;
+  title: string;
+  projectId: string;
+  project: string;
+  status: TaskStatus;
+  dueDate: string | null;
+  updatedAt: string;
+};
+
+function projectColumnOf(t: BoardProjectTask, today: string): BoardColumn | null {
+  if (t.status === "cancelled") return null;
+  if (t.status === "done") return "done";
+  if (isOpen(t) && t.dueDate && t.dueDate < today) return "overdue";
+  if (t.status === "blocked" || t.status === "on_hold") return "on_hold";
+  return t.status;
+}
+
+/**
+ * Project tasks for the board: open ones, plus the ones finished in the last 7 days —
+ * same grace period as `boardTasks`, read off `updatedAt` since `project_tasks` has no
+ * `doneAt` column (a database trigger touches it on every change, done included).
+ */
+export function boardProjectTasks(tasks: BoardProjectTask[], today: string): BoardProjectTask[] {
+  const since = addDays(today, -7);
+  return tasks.filter(
+    (t) => isOpen(t) || (t.status === "done" && istDate(new Date(t.updatedAt)) >= since),
+  );
+}
+
+export function boardProjectColumns(tasks: BoardProjectTask[], today: string) {
+  return BOARD_COLUMNS.map((column) => ({
+    column,
+    tasks: tasks
+      .filter((t) => projectColumnOf(t, today) === column)
+      .sort((a, b) => (a.dueDate ?? "9999-99-99").localeCompare(b.dueDate ?? "9999-99-99")),
+  }));
+}
+
+export const BOARD_RANGES = ["all", "today", "week", "month"] as const;
+export type BoardRange = (typeof BOARD_RANGES)[number];
+
+/**
+ * The Board's Today / This week / This month filter (Employee/HOD only — owner,
+ * 2026-12-02: "addd filter drop down for today, week and monthly"). "Today" is an
+ * exact match (the separate Overdue column already covers anything late); "week" and
+ * "month" have no lower bound, so anything already overdue still matches both — same
+ * as the existing "Next 7 days" task group. A null due date (an undated project task)
+ * never matches a real range, only "all".
+ */
+export function inBoardRange(dueDate: string | null, range: BoardRange, today: string): boolean {
+  if (range === "all") return true;
+  if (!dueDate) return false;
+  if (range === "today") return dueDate === today;
+  if (range === "week") return dueDate <= addDays(today, 7);
+  return dueDate <= addDays(today, 30);
+}
+
 export const SORT_KEYS = [
   "code",
   "title",
@@ -136,7 +203,7 @@ export function sortTasks(
 }
 
 /** Filters a saved view may hold (the Tasks address after "?"). */
-const VIEW_KEYS = ["view", "show", "team", "person", "layout", "label"] as const;
+const VIEW_KEYS = ["view", "show", "team", "person", "layout", "label", "range"] as const;
 
 /**
  * Keeps only known filters with plain values, in a fixed order, so a saved view can

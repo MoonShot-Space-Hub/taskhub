@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { TaskRow } from "./model";
-import { boardColumns, boardTasks, cleanViewQuery, moveAction, sortTasks } from "./views";
+import {
+  boardColumns,
+  boardProjectColumns,
+  boardProjectTasks,
+  boardTasks,
+  cleanViewQuery,
+  inBoardRange,
+  moveAction,
+  sortTasks,
+  type BoardProjectTask,
+} from "./views";
 
 const base: TaskRow = {
   id: "1",
@@ -90,6 +100,69 @@ describe("board", () => {
     expect(overdue.tasks.map((t) => t.id).sort()).toEqual(["late-not-started", "late-on-hold"]);
     // A done task is never overdue, however late its due date was.
     expect(cols.find((c) => c.column === "done")!.tasks.map((t) => t.id)).toEqual(["late-done"]);
+  });
+});
+
+describe("project tasks on the board", () => {
+  const pt = (over: Partial<BoardProjectTask>): BoardProjectTask => ({
+    id: "p1",
+    title: "A project task",
+    projectId: "proj1",
+    project: "Launch",
+    status: "not_started",
+    dueDate: "2026-10-30",
+    updatedAt: "2026-10-01T00:00:00Z",
+    ...over,
+  });
+
+  it("keeps open project tasks and ones done in the last 7 days", () => {
+    const list = [
+      pt({ id: "a" }),
+      pt({ id: "b", status: "done", updatedAt: "2026-10-27T06:00:00Z" }),
+      pt({ id: "c", status: "done", updatedAt: "2026-10-01T06:00:00Z" }),
+      pt({ id: "d", status: "cancelled" }),
+    ];
+    expect(boardProjectTasks(list, "2026-10-29").map((t) => t.id)).toEqual(["a", "b"]);
+  });
+
+  it("puts each in its column, same rules as regular tasks — overdue wins, null dates never overdue", () => {
+    const cols = boardProjectColumns(
+      [
+        pt({ id: "late", dueDate: "2026-10-01" }),
+        pt({ id: "soon", dueDate: "2026-10-22" }),
+        pt({ id: "undated", dueDate: null }),
+        pt({ id: "hold", status: "on_hold", dueDate: "2026-12-01" }),
+      ],
+      "2026-10-20",
+    );
+    expect(cols.find((c) => c.column === "overdue")!.tasks.map((t) => t.id)).toEqual(["late"]);
+    expect(
+      cols
+        .find((c) => c.column === "not_started")!
+        .tasks.map((t) => t.id)
+        .sort(),
+    ).toEqual(["soon", "undated"]);
+    expect(cols.find((c) => c.column === "on_hold")!.tasks.map((t) => t.id)).toEqual(["hold"]);
+  });
+});
+
+describe("inBoardRange", () => {
+  it("'today' is an exact match; 'week'/'month' have no lower bound, so overdue matches both", () => {
+    const today = "2026-10-20";
+    expect(inBoardRange("2026-10-20", "today", today)).toBe(true);
+    expect(inBoardRange("2026-10-21", "today", today)).toBe(false);
+    expect(inBoardRange("2026-10-01", "today", today)).toBe(false);
+    expect(inBoardRange("2026-10-01", "week", today)).toBe(true);
+    expect(inBoardRange("2026-10-25", "week", today)).toBe(true);
+    expect(inBoardRange("2026-11-01", "week", today)).toBe(false);
+    expect(inBoardRange("2026-11-10", "month", today)).toBe(true);
+    expect(inBoardRange("2026-12-01", "month", today)).toBe(false);
+  });
+
+  it("'all' matches anything, and a null date only matches 'all'", () => {
+    expect(inBoardRange(null, "all", "2026-10-20")).toBe(true);
+    expect(inBoardRange(null, "today", "2026-10-20")).toBe(false);
+    expect(inBoardRange(null, "month", "2026-10-20")).toBe(false);
   });
 });
 

@@ -9,7 +9,9 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createSessionClient } from "@/lib/supabase/server";
 import { loadDirectory } from "./directory";
+import type { TaskStatus } from "@/lib/tasks/model";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
+import type { BoardProjectTask } from "@/lib/tasks/views";
 import { cleanFlow, hasFlow, type WorkFlow } from "@/lib/work-flow";
 import { notify } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
@@ -844,6 +846,39 @@ export async function loadProjectTasksOf(ownerId: string): Promise<CalendarProje
       endDate: r.end_date as string | null,
     }))
     .filter((r) => r.startDate || r.endDate);
+}
+
+/**
+ * A person's own project tasks for the Tasks Board (Employee/HOD — owner, 2026-12-02:
+ * "board i want there general task and project task also on board so i can have track
+ * of what im doing"). Unlike `loadProjectTasksOf` above (the Calendar), this keeps
+ * undated items too — the Board should show every project task the person owns.
+ */
+export async function loadMyProjectTasks(ownerId: string): Promise<BoardProjectTask[]> {
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase
+    .from("project_tasks")
+    .select(
+      "id, project_id, title, status, start_date, end_date, updated_at, project:projects!inner(name, archived_at)",
+    )
+    .eq("owner_id", ownerId)
+    .is("archived_at", null)
+    .is("project.archived_at", null)
+    .neq("status", "cancelled")
+    .limit(500);
+  if (error) {
+    console.error("Could not load project tasks for the board:", error.message);
+    return [];
+  }
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    title: r.title as string,
+    projectId: r.project_id as string,
+    project: (r.project as unknown as { name: string }).name,
+    status: r.status as TaskStatus,
+    dueDate: (r.end_date as string | null) ?? (r.start_date as string | null),
+    updatedAt: r.updated_at as string,
+  }));
 }
 
 export type ProjectChoice = {
