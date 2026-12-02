@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.100 — asks to turn on alerts right after sign-in (2026-12-02)
+
+- A small banner now asks everyone to turn on phone/desktop alerts right after they
+  sign in, the same moment apps like WhatsApp ask — instead of only being available
+  if you go looking for it in Me → settings. Tap "Turn on alerts", or "Not now" to
+  be asked again in a week. On iPhone, it tells you to add the app to your Home
+  Screen first (Apple's own rule for every web app).
+- The pop-up alerts you already see inside the app (a new task, a message, and so
+  on) were already automatic for everyone — nothing changed there.
+
 ## Version 2.99 — project tasks on the Board, for Employee/HOD, with a When filter (2026-12-02)
 
 - Employee and HOD's Board now also shows their own project tasks next to regular
