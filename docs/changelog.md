@@ -2,6 +2,11 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.91 — Manager's Tasks toolbar simplified further (2026-12-02)
+
+- The view switcher (List/Board/Calendar/Projects) and the Import link are gone from
+  the Manager's Tasks page — "Assign a task" stays.
+
 ## Version 2.90 — Board is now the default Tasks view, reworked columns (2026-12-02)
 
 - Board is now the default Tasks view, and the List tab is gone — for every role
