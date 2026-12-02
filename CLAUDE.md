@@ -1189,6 +1189,16 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   via `sync_super_admin_groups` (Version 2.10); nothing needed changing there.
   Owner, 2026-12-02: "superadmin has complete acces to edit the group name and
   by default group in every group."
+- **Version 2.99** (branch `super-admin-rename-team`, no DB change): a team itself
+  (e.g. "Sales", "Content" — `teams.name`) previously had no in-app way to rename at
+  all, only ever changed as a plain production data update. `canRenameTeams()`
+  (`src/lib/permissions.ts`) — Super Admin only, same pattern as the chat-group
+  rename above — and `renameTeam()` (new `src/server/teams.ts`, zod-validated,
+  service-role write) back a small pencil icon on each team's card header in
+  Admin → Members (`people-manager.tsx`), Super Admin only, that turns the heading
+  into an inline rename field (Check/X to save or cancel — same pattern already
+  used for renaming a Notes folder). Owner, 2026-12-02, right after the chat-group
+  rename above: "let the super admin as the access to rename team name."
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate

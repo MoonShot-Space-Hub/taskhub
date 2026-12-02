@@ -2,6 +2,11 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.97 — Super Admin can rename a team itself (2026-12-02)
+
+- From Admin → Members, the Super Admin can now rename a team (e.g. "Sales",
+  "Content") with a small pencil icon on its card. Nobody else sees this control.
+
 ## Version 2.96 — Super Admin can rename a team group or "All HODs" (2026-12-02)
 
 - Only the Super Admin account can now rename these two kinds of group. Manager and
