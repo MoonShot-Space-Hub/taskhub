@@ -1199,6 +1199,17 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   into an inline rename field (Check/X to save or cancel — same pattern already
   used for renaming a Notes folder). Owner, 2026-12-02, right after the chat-group
   rename above: "let the super admin as the access to rename team name."
+- **Version 2.100** (branch `fix-admin-members-extra-team`, no DB change): fixed a real
+  bug found right after Version 2.99 shipped — Admin → Members' team cards
+  (`people-manager.tsx`) only ever listed people whose **main** team matched; someone
+  added to a team only as an extra team (`employee_teams`) never showed up under that
+  team's card, even though the assignment itself saved correctly. This was the only
+  place in the codebase grouping people by team without also checking
+  `extraTeamIds` — every other team listing (Me → People directory, task assignment,
+  trainings, trackers, the Manager's department breakdown) already does. Now matches
+  that same pattern: a person with an extra team shows under both their main team's
+  card and that extra team's card. Owner, 2026-12-02: "if any one is added to the
+  exter team then its not showing."
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
