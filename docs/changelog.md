@@ -2,6 +2,11 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.96 — Super Admin can rename a team group or "All HODs" (2026-12-02)
+
+- Only the Super Admin account can now rename these two kinds of group. Manager and
+  Admin still can't, same as before; nothing else about those groups changed.
+
 ## Version 2.95 — "Make admin" now works in every group (2026-12-02)
 
 - Team groups and "All HODs" were the only two group types where nobody — not even
