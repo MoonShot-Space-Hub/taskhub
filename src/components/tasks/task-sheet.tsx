@@ -49,8 +49,11 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
   const [pending, startTransition] = useTransition();
 
   const reload = useCallback(() => {
-    loadTaskSheetAction(taskId).then(setData);
-  }, [taskId]);
+    // Offline: say so instead of showing "Loading…" forever.
+    loadTaskSheetAction(taskId)
+      .then(setData)
+      .catch(() => setError(te("generic")));
+  }, [taskId, te]);
   useEffect(reload, [reload]);
 
   const today = istDate();
@@ -101,7 +104,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
         title={data === null ? t("notFound") : t("loading")}
       >
         <p className="py-6 text-center text-muted">
-          {data === null ? t("notFound") : t("loading")}
+          {data === null ? t("notFound") : (error ?? t("loading"))}
         </p>
       </Sheet>
     );

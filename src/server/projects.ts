@@ -564,10 +564,12 @@ export async function loadProjects(
     fetchAll((from, to) =>
       db
         .from("tasks")
+        // Only this team's sub tasks — this used to read every project sub task in the
+        // company (thousands, growing with each repeat) on every Projects page load.
         .select(
-          "id, code, title, owner_id, start_date, due_date, status, created_at, project_task_id, repeat",
+          "id, code, title, owner_id, start_date, due_date, status, created_at, project_task_id, repeat, project_task:project_tasks!inner(project:projects!inner(team_id))",
         )
-        .not("project_task_id", "is", null)
+        .eq("project_task.project.team_id", teamId)
         .neq("status", "cancelled")
         .order("start_date", { nullsFirst: true })
         .order("id")
@@ -595,6 +597,14 @@ export async function loadProjects(
       .is("removed_at", null)
       .order("due_date"),
   ]);
+  // Grouped once, instead of scanning every sub task for every main task.
+  const subsByTask = new Map<string, NonNullable<typeof subs>>();
+  for (const s of subs ?? []) {
+    const key = s.project_task_id as string;
+    const list = subsByTask.get(key);
+    if (list) list.push(s);
+    else subsByTask.set(key, [s]);
+  }
 
   return {
     canSee: true,
@@ -647,19 +657,17 @@ export async function loadProjects(
           startDate: t.start_date as string | null,
           endDate: t.end_date as string | null,
           createdAt: t.created_at as string,
-          subTasks: (subs ?? [])
-            .filter((s) => s.project_task_id === t.id)
-            .map((s) => ({
-              id: s.id as string,
-              code: s.code as string,
-              repeat: (s.repeat as Repeat) ?? "none",
-              title: s.title as string,
-              ownerId: s.owner_id as string,
-              startDate: s.start_date as string | null,
-              endDate: s.due_date as string,
-              status: s.status as ProjectStatus,
-              createdAt: s.created_at as string,
-            })),
+          subTasks: (subsByTask.get(t.id as string) ?? []).map((s) => ({
+            id: s.id as string,
+            code: s.code as string,
+            repeat: (s.repeat as Repeat) ?? "none",
+            title: s.title as string,
+            ownerId: s.owner_id as string,
+            startDate: s.start_date as string | null,
+            endDate: s.due_date as string,
+            status: s.status as ProjectStatus,
+            createdAt: s.created_at as string,
+          })),
         })),
     })),
   };

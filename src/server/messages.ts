@@ -335,11 +335,24 @@ export async function setPinned(
 
 export async function markRead(actor: CurrentEmployee, conversationId: string) {
   const db = createServiceClient(actor.id);
-  await db
-    .from("conversation_members")
-    .update({ last_read_at: new Date().toISOString() })
+  // Only when something arrived since I last read it. The chat page calls this on
+  // every render (each 15 s check, each live refresh), and every write here is also
+  // pushed to every member's open chat as a "read" tick (2026-12-01).
+  const { data: newest } = await db
+    .from("messages")
+    .select("created_at")
     .eq("conversation_id", conversationId)
-    .eq("employee_id", actor.id);
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ created_at: string }>();
+  if (newest) {
+    await db
+      .from("conversation_members")
+      .update({ last_read_at: new Date().toISOString() })
+      .eq("conversation_id", conversationId)
+      .eq("employee_id", actor.id)
+      .or(`last_read_at.is.null,last_read_at.lt."${newest.created_at}"`);
+  }
   // Alerts about this chat (mentions, replies, announcements) are done once it is read.
   await db
     .from("notifications")
@@ -459,20 +472,29 @@ export async function acceptRequest(
   if (!request) return { ok: false, error: "notFound" };
   if (!canAnswerRequest(actor, request)) return { ok: false, error: "notAllowed" };
 
+  // Claim it first (only while still pending), like decideMoreTime: a double tap, or
+  // the HOD and the Manager answering at the same moment, made two tasks before.
+  const { data: claimed } = await db
+    .from("approvals")
+    .update({ status: "approved", decided_by: actor.id, decided_at: new Date().toISOString() })
+    .eq("id", approvalId)
+    .eq("status", "pending")
+    .select("id");
+  if (!claimed?.length) return { ok: false, error: "notFound" };
+
   const created = await createTask(actor, task, {
     source: "message",
     sourceRef: { approval_id: approvalId },
   });
-  if (!created.ok) return created;
-  await db
-    .from("approvals")
-    .update({
-      status: "approved",
-      decided_by: actor.id,
-      decided_at: new Date().toISOString(),
-      created_task_id: created.id,
-    })
-    .eq("id", approvalId);
+  if (!created.ok) {
+    // The task could not be made (e.g. a bad date): give the request back.
+    await db
+      .from("approvals")
+      .update({ status: "pending", decided_by: null, decided_at: null })
+      .eq("id", approvalId);
+    return created;
+  }
+  await db.from("approvals").update({ created_task_id: created.id }).eq("id", approvalId);
   await notify(db, actor.id, [
     {
       to: request.requested_by,
@@ -494,7 +516,7 @@ export async function declineRequest(
   const request = await loadRequest(db, approvalId);
   if (!request) return { ok: false, error: "notFound" };
   if (!canAnswerRequest(actor, request)) return { ok: false, error: "notAllowed" };
-  const { error } = await db
+  const { data: declined, error } = await db
     .from("approvals")
     .update({
       status: "declined",
@@ -502,8 +524,11 @@ export async function declineRequest(
       decided_at: new Date().toISOString(),
       decision_note: note.trim().slice(0, 1000),
     })
-    .eq("id", approvalId);
+    .eq("id", approvalId)
+    .eq("status", "pending") // never flip one already accepted (its task exists)
+    .select("id");
   if (error) return fail("decline request", error.message);
+  if (!declined?.length) return { ok: false, error: "notFound" };
   await notify(db, actor.id, [
     {
       to: request.requested_by,

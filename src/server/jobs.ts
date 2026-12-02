@@ -272,8 +272,16 @@ async function makeNextMeetings(db: Db, now: Date) {
     .is("cancelled_at", null)
     .lt("ends_at", now.toISOString())
     .gte("ends_at", new Date(now.getTime() - 40 * 86_400_000).toISOString());
+  // Skip the ones whose next meeting already exists. Before, every 5-minute tick tried
+  // to insert all of them again and the unique index refused each one (~1,400 failed
+  // writes a day per weekly series).
+  const endedIds = (ended ?? []).map((m) => m.id as string);
+  const { data: successors } = endedIds.length
+    ? await db.from("meetings").select("repeated_from").in("repeated_from", endedIds)
+    : { data: [] };
+  const hasNext = new Set((successors ?? []).map((s) => s.repeated_from as string));
   let made = 0;
-  for (const m of ended ?? []) {
+  for (const m of (ended ?? []).filter((x) => !hasNext.has(x.id as string))) {
     const shift = (iso: string) => nextMeetingTime(iso, m.repeat as "weekly" | "monthly");
     const { data: next } = await db
       .from("meetings")

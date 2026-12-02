@@ -23,7 +23,8 @@
     "comingSoonBody": "This part of the app is being built. It will appear here soon.",
     "aiLabel": "AI",
     "aiLabelTitle": "Written by AI",
-    "cantPlayDownload": "Can't play here — tap to download"
+    "cantPlayDownload": "Can't play here — tap to download",
+    "tryAgain": "Try again"
   },
   "nav": {
     "home": "Home",

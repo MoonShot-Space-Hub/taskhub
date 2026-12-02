@@ -64,8 +64,16 @@ export function NoteEditor({ note }: { note: Note }) {
     if (!dirty.current) return;
     dirty.current = false;
     setSaveState("saving");
-    const result = await saveNoteAction(note.id, latest.current);
-    setSaveState(result.ok ? (dirty.current ? "unsaved" : "saved") : "failed");
+    let ok = false;
+    try {
+      ok = (await saveNoteAction(note.id, latest.current)).ok;
+    } catch {
+      // offline for a moment
+    }
+    // A failed save stays "dirty", so the next edit, leaving the page or closing the
+    // tab still saves it (before, a failed save was forgotten and the edits lost).
+    if (!ok) dirty.current = true;
+    setSaveState(ok ? (dirty.current ? "unsaved" : "saved") : "failed");
   }
 
   function change(next: { title?: string; body?: string }) {

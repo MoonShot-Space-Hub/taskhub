@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isRelevant } from "@/lib/live-relevance";
+import { isUserIdle } from "@/lib/user-activity";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
@@ -48,8 +49,11 @@ export function LiveRefresh({ meId }: { meId: string }) {
   const pathRef = useRef(pathname);
 
   const refresh = useCallback(() => {
-    if (document.visibilityState !== "visible") {
-      stale.current = true; // do it when the person comes back
+    // Hidden, or nobody has touched it for 5 minutes (a screen left open on a desk):
+    // don't re-render on the Worker for every change anywhere in the company — mark it
+    // stale and catch up on return / the first tap (PollRefresh does that).
+    if (document.visibilityState !== "visible" || isUserIdle()) {
+      stale.current = true;
       return;
     }
     if (timer.current) return; // one is already on its way
@@ -125,7 +129,17 @@ export function LiveRefresh({ meId }: { meId: string }) {
 
   // Back to the app / back online / new version.
   useEffect(() => {
+    // At most once per 10 minutes, and never from a hidden tab (it used to also run on
+    // every switch back to the app — two requests each time).
+    let lastVersionCheck = 0;
     const checkVersion = async () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastVersionCheck < 10 * 60_000) return;
+      lastVersionCheck = Date.now();
+      void navigator.serviceWorker
+        ?.getRegistration()
+        .then((r) => r?.update())
+        .catch(() => {});
       try {
         const res = await fetch("/api/version", { cache: "no-store" });
         const { id } = (await res.json()) as { id?: string };
@@ -138,16 +152,12 @@ export function LiveRefresh({ meId }: { meId: string }) {
       if (document.visibilityState !== "visible") return;
       if (stale.current || Date.now() - lastRefresh.current > 30_000) refresh();
       void checkVersion();
-      void navigator.serviceWorker
-        ?.getRegistration()
-        .then((r) => r?.update())
-        .catch(() => {});
     };
     const onOnline = () => refresh();
 
     lastRefresh.current = Date.now();
     void checkVersion();
-    const versionTimer = setInterval(checkVersion, 10 * 60_000);
+    const versionTimer = setInterval(() => void checkVersion(), 10 * 60_000);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
     return () => {

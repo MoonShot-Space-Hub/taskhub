@@ -1075,7 +1075,7 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   after I flagged the trade-off. Owner, 2026-12-01: "in starting all the user where
   on this link https://taskhub-six-eta.vercel.app/ now we have shifted to cloudflare
   with domain: mvconnect.mymoonshot.in so i want to redirect all the user here."
-- **Version 2.90** (branch `board-default-overdue-column-manager-tweaks`, no DB
+- **Version 2.92** (branch `board-default-overdue-column-manager-tweaks`, no DB
   change): a batch of owner requests confirmed over several messages, 2026-12-01/02.
   **Board is the default Tasks view now, List is gone — for every role except the
   Manager** (`tasks/page.tsx`'s `defaultLayout = isManager ? "list" : "board"`;
@@ -1111,6 +1111,51 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
     keep it like just name and make it default arrangement by al[p]abatically order...
     dont touch manger level acces... remove list from all other access level and make
     board default for all... okay go ahead."
+- **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
+  "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
+  and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
+  is over the Free plan's 10 ms, so no page-level trim could fix it. Owner, 2026-12-01:
+  moving to **Workers Paid** ($5/month: 10M requests + 30M CPU-ms included).
+  `wrangler.jsonc` now sets `limits.cpu_ms: 30000` (refused on the Free plan — upgrade
+  first) and `observability` (10% sampled logs in the dashboard). Lighter background
+  traffic, same freshness: the open chat's 1 s check (`CHAT_POLL_MS`, 6 DB reads each)
+  now runs only while its Realtime channel is down; 10 s while it is up
+  (`CHAT_POLL_LIVE_MS`), 30 s after 5 minutes without a tap/key/scroll
+  (`CHAT_POLL_IDLE_MS`, `isUserIdle()` in `src/lib/user-activity.ts`), and once at once
+  on reconnect. `PollRefresh` keeps 15 s / 45 s while someone is using the screen, 5 min
+  when unattended, and catches up on the first tap. Cloudflare builds now get a real
+  `NEXT_PUBLIC_BUILD_ID` (`CF_BUILD_ID` set in `scripts/build-cloudflare.mts`) — before,
+  every Cloudflare build was "dev", so "New version – tap to update" never appeared there.
+  File uploads/downloads were already direct browser ↔ Supabase Storage (signed URLs),
+  so they cost the Worker almost nothing.
+- **Version 2.91** (same branch, no DB change): a whole-codebase audit, 2026-12-01.
+  **CPU/requests:** menu links are `prefetch={false}` (`bottom-nav.tsx`) — every
+  `router.refresh()`/`revalidatePath` invalidates Next's prefetch cache and re-prefetched
+  every visible menu page as a full render (1 refresh → up to 15 Worker renders);
+  `LiveRefresh` skips reloads while idle (5 min, marks stale) and checks the version at
+  most every 10 min, never hidden; `(app)/layout.tsx` leaves `SERVER_ONLY_MESSAGES`
+  (`src/lib/client-messages.ts`, guarded by its test) out of the client messages (−25 KB
+  per render); `markRead` writes only when a message is newer than `last_read_at`;
+  `loadProjects` reads only this team's sub tasks (was the whole company) and groups
+  them in a Map; `makeNextMeetings` skips series that already have a successor;
+  `unreadCounts` (notify.ts) uses head counts instead of downloading every unread row.
+  **Bugs fixed:** Super Admin switched to someone could change their own password from
+  the other person's Me screen (`changeMyPassword` refuses, link hidden) and moved their
+  phone's alerts to that person (`saveDeviceAction` no-op while switched);
+  `acceptRequest`/`declineRequest` claim the request while pending (double tap made two
+  tasks); routine history/export read ticks with `fetchAll` (was cut at 1,000 → ticks
+  shown as missed); `tool_access` paged (a `.limit(3000)` silently got 1,000); docs keep
+  the `baseVersion` the edit started from (a refresh let a save overwrite someone
+  else's edit); `(app)/error.tsx` + `global-error.tsx` ("Try again" instead of a blank
+  app); leaving a chat mid voice-note stops the mic; note autosave keeps failed saves
+  dirty; task panel and "Load earlier" no longer hang on a network error;
+  `assignableTeamsAction` requires sign-in; projects export dates are India dates.
+  **Found, not fixed (need a decision or a DB change):** `loadMessagesPage` reads
+  `cleared_at` by the auth user, so a switched Super Admin sees their own "Delete chat"
+  applied to the other person's view; `/api/health` is public and runs a service-role
+  count; web-push on Workers relies on `crypto.createECDH` — confirm with "Send a test
+  alert" on production; without the proxy on Workers an expired session can't be saved
+  from a server render (refresh happens in actions/the browser client instead).
 - **Owner's 2026-11-26 audit/redesign list** (voice-dictated, 9 items; owner: "audit
   each and everything and make a proper plan... once I confirm, we go ahead";
   confirmed with "go ahead"). Status: (9) Switch role audit — done, Version 2.40

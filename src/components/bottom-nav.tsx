@@ -92,7 +92,10 @@ export function BottomNav({
             <li key={href}>
               <Link
                 href={href}
-                prefetch
+                // No prefetch: every refresh (live update, 15/45 s check, save) clears
+                // Next's prefetch cache, which re-prefetched every visible menu page —
+                // one full Worker render per link, each time (2026-12-01).
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold sm:text-sm",
@@ -372,7 +375,7 @@ export function SideNav({
                   <li key={href}>
                     <Link
                       href={href}
-                      prefetch
+                      prefetch={false}
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? t(key) : undefined}
                       className={cn(

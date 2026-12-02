@@ -18,6 +18,7 @@ import { WorkCalendarProvider } from "@/components/work-calendar-provider";
 import { canManageAutomation } from "@/lib/automations";
 import { canSwitchAccount, effectiveLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
+import { SERVER_ONLY_MESSAGES } from "@/lib/client-messages";
 import { SIDENAV_COOKIE, isSideNavCollapsed } from "@/lib/sidenav";
 import { createSessionClient } from "@/lib/supabase/server";
 import { aiConfigured } from "@/server/ai";
@@ -105,8 +106,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     .map((p) => ({ id: p.id, name: p.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
   // The root layout only sends public pages a small slice of messages (owner,
-  // 2026-11-26) — the signed-in app needs the rest, so it provides the full set here.
-  const messages = await getMessages();
+  // 2026-11-26) — the signed-in app needs the rest, so it provides them here. Words only
+  // server pages read (the Guide alone is ~19 KB) stay on the server: this object is
+  // serialized into every signed-in page and every background refresh, which is real
+  // CPU on the Cloudflare Worker (2026-12-01).
+  const messages = Object.fromEntries(
+    Object.entries(await getMessages()).filter(([ns]) => !SERVER_ONLY_MESSAGES.has(ns)),
+  );
 
   return (
     <NextIntlClientProvider messages={messages}>

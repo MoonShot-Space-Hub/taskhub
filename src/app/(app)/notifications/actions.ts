@@ -24,8 +24,12 @@ export async function markAllReadAction() {
 }
 
 export async function saveDeviceAction(subscription: unknown) {
+  const me = await getCurrentEmployee();
+  // Switched to view/act as someone: this is still the Super Admin's own phone — never
+  // move it to that person (it would get their private alerts and stop getting its own).
+  if (me.actingSuperAdmin) return false;
   const userAgent = (await headers()).get("user-agent") ?? "";
-  return saveDevice(await getCurrentEmployee(), subscription, userAgent);
+  return saveDevice(me, subscription, userAgent);
 }
 
 export async function removeDeviceAction(endpoint: string) {
