@@ -1233,6 +1233,24 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   hide it and addd filter drop down for today, week and monthly like that" —
   confirmed via one clarifying question that "done" should hide after a grace period
   (same as regular tasks), not immediately.
+- **Version 2.102** (branch `notification-prompt-banner`, no DB change): phone/desktop
+  alerts are asked for right after sign-in now, on every page, not only if someone
+  finds "Turn on alerts" buried in Me → settings — the same moment WhatsApp and other
+  notification apps ask. New `NotificationPrompt` (mounted in `(app)/layout.tsx`,
+  skipped while a Super Admin is only switched to view/act as someone) shows a slim
+  banner when alerts are off: a "Turn on alerts" button, or — on iPhone, where Apple
+  requires the app on the Home Screen before push works at all — a message plus a
+  link to Me's own install steps. Dismissing it ("Not now") snoozes it for a week in
+  `localStorage`, not forever, so it comes back; it never shows once alerts are on,
+  already blocked, or the server has no alert keys. The Me screen's own "Phone
+  alerts" card (unchanged for anyone who prefers it) and this banner now share one
+  hook, `usePhoneAlerts()` (`src/lib/use-phone-alerts.ts`) — the same
+  check/turn-on/turn-off/install logic that used to live only in `PhoneAlerts`.
+  In-app pop-up alerts (`AlertsProvider`, a `sonner` toast on every new notification
+  row) were already on by default for everyone, with nothing to opt into — that part
+  of the owner's ask needed no change. Owner, 2026-12-02: "i want notification the
+  way i get wp and other notification app as because this web app is live on
+  desktop and mobile application also."
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate

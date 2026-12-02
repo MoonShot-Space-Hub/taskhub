@@ -13,12 +13,14 @@ import { PresenceProvider } from "@/components/messages/presence-provider";
 import { SearchProvider } from "@/components/search/search-dialog";
 import { SwitchAccountProvider } from "@/components/admin/switch-account-provider";
 import { AlertsProvider } from "@/components/notifications/alerts-provider";
+import { NotificationPrompt } from "@/components/notifications/notification-prompt";
 import { TaskSheetProvider } from "@/components/tasks/task-sheet-provider";
 import { WorkCalendarProvider } from "@/components/work-calendar-provider";
 import { canManageAutomation } from "@/lib/automations";
 import { canSwitchAccount, effectiveLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { SERVER_ONLY_MESSAGES } from "@/lib/client-messages";
+import { vapidPublicKey } from "@/lib/push";
 import { SIDENAV_COOKIE, isSideNavCollapsed } from "@/lib/sidenav";
 import { createSessionClient } from "@/lib/supabase/server";
 import { aiConfigured } from "@/server/ai";
@@ -164,6 +166,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                             homeLevel={me.homeAccessLevel}
                           />
                         )}
+                      {!me.actingSuperAdmin && <NotificationPrompt publicKey={vapidPublicKey()} />}
                       <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
                         {children}
                       </main>
