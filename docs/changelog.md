@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.95 — "Make admin" now works in every group (2026-12-02)
+
+- Team groups and "All HODs" were the only two group types where nobody — not even
+  the Super Admin — could promote a member to admin. Fixed; works the same
+  everywhere now.
+
 ## Version 2.94 — fixed a real bug: wrong account's Tasks screen could show (2026-12-02)
 
 - When Switch view was used to act as someone else, that person's Tasks screen could

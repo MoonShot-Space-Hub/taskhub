@@ -1166,6 +1166,18 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   tests (263/263)/e2e tests (20/20, actually run this time)/a full production build,
   all clean. Owner, 2026-12-02, after confirming a hard refresh didn't fix it: "did a
   hard refresh, still showing."
+- **Version 2.97** (branch `group-make-admin-every-kind`, no DB change): "Make admin"
+  (`groupPowers()` in `src/lib/permissions.ts`) now works in every kind of group, no
+  exceptions — team groups (one per department) and "All HODs" were the only two
+  kinds that never let anyone, not even a leader or the Super Admin, promote a member
+  to admin there (only custom groups and the announcement group supported it). Both
+  now reuse the exact same eligibility they already had for managing members in that
+  group (leader, or for a team group, that team's own HOD) — no new permission
+  concept, just extending one that already existed in the same function to two kinds
+  that had been left out of it. Owner, 2026-12-02: "im not able to make admin other
+  people" in some groups → asked to confirm scope → "this will be default in every
+  group and they can give access to any user to be admin its working but still in
+  few group its not working so check the issue."
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate

@@ -428,7 +428,13 @@ const NONE: GroupPowers = {
  * runs Trainings/SOPs/Tools): rename, description, members and other admins, but never
  * leaving it (everyone stays) and never archiving the one channel the whole company
  * reads (owner, 2026-11-30: "let ai & automation team has the complete access like wp
- * group to edit the group name group description admin and all like that").
+ * group to edit the group name group description admin and all like that"). Making
+ * someone an admin works the same everywhere now, no group kind excepted — whoever can
+ * already add/remove members in a group can also make one of them an admin (owner,
+ * 2026-12-02: "this will be default in every group and they can give access to any
+ * user to be admin... still in few group its not working" — team groups and "All
+ * HODs" were the only kinds left out; both now use the same eligibility they already
+ * had for managing members).
  */
 export function groupPowers(
   actor: Person,
@@ -439,7 +445,7 @@ export function groupPowers(
   const leader = isTopLevel(actor) || actor.accessLevel === "MANAGER";
   if (group.kind === "team") {
     const can = leader || (group.teamId !== null && actor.leadTeamIds.includes(group.teamId));
-    return { ...NONE, manageMembers: can, guestsOnly: true };
+    return { ...NONE, manageMembers: can, guestsOnly: true, makeAdmin: can };
   }
   if (group.kind === "announcement") {
     const can =
@@ -449,7 +455,8 @@ export function groupPowers(
     return { ...NONE, manageMembers: can, guestsOnly: true, rename: can, makeAdmin: can };
   }
   if (group.kind !== "group") return NONE;
-  if (group.systemKey) return { ...NONE, manageMembers: leader, guestsOnly: true };
+  if (group.systemKey)
+    return { ...NONE, manageMembers: leader, guestsOnly: true, makeAdmin: leader };
   const isHod = actor.leadTeamIds.length > 0 && group.myRole !== null;
   const can = leader || group.myRole === "admin" || isHod;
   return {
