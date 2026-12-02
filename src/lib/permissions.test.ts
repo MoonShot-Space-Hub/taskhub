@@ -348,15 +348,31 @@ describe("groups", () => {
     expect(groupPowers(lead, team)).toMatchObject({
       manageMembers: true,
       guestsOnly: true,
+      makeAdmin: true,
       leave: false,
     });
     expect(groupPowers(member, team).manageMembers).toBe(false);
+    expect(groupPowers(member, team).makeAdmin).toBe(false);
   });
   it("only leaders add guests to All HODs; nobody leaves it", () => {
     const hods = { kind: "group", systemKey: "hods", teamId: null, myRole: "member" } as const;
     expect(groupPowers(lead, hods).manageMembers).toBe(false);
+    expect(groupPowers(lead, hods).makeAdmin).toBe(false);
     expect(groupPowers(manager, hods).manageMembers).toBe(true);
+    expect(groupPowers(manager, hods).makeAdmin).toBe(true);
     expect(groupPowers(manager, hods).leave).toBe(false);
+  });
+  it("make admin works the same everywhere now — team groups and All HODs included (owner, 2026-12-02)", () => {
+    const team = { kind: "team", systemKey: null, teamId: "content", myRole: "member" } as const;
+    const hods = { kind: "group", systemKey: "hods", teamId: null, myRole: "member" } as const;
+    const superAdmin = person("super", "SUPER_ADMIN", ["management"]);
+    for (const p of [manager, founder, superAdmin]) {
+      expect(groupPowers(p, team).makeAdmin).toBe(true);
+      expect(groupPowers(p, hods).makeAdmin).toBe(true);
+    }
+    // A plain Employee still can't, in either kind.
+    expect(groupPowers(member, team).makeAdmin).toBe(false);
+    expect(groupPowers(member, hods).makeAdmin).toBe(false);
   });
   it("Manager, Admin and Super Admin archive a custom group; nobody else can (owner, 2026-11-24)", () => {
     const superAdmin = person("super", "SUPER_ADMIN", ["management"]);
