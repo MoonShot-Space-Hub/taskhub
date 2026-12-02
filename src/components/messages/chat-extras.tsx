@@ -1,12 +1,14 @@
 "use client";
 
 import {
+  CheckSquare,
   Copy,
   EyeOff,
   Forward,
   Info,
   Pencil,
   Pin,
+  Plus,
   Search,
   Send,
   Star,
@@ -16,7 +18,11 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { forwardMessageAction, myChatsAction } from "@/app/(app)/messages/actions";
+import {
+  createPollAction,
+  forwardMessageAction,
+  myChatsAction,
+} from "@/app/(app)/messages/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -44,6 +50,7 @@ export function MessageMoreMenu({
   onMakeTask,
   onHide,
   onDeleteForEveryone,
+  onSelect,
 }: {
   message: ChatMessage;
   mine: boolean;
@@ -57,6 +64,8 @@ export function MessageMoreMenu({
   onHide: () => void;
   /** Only for my own messages. */
   onDeleteForEveryone?: () => void;
+  /** Start picking several messages at once (forward / star / delete together). */
+  onSelect: () => void;
 }) {
   const t = useTranslations("messages");
   const [askDelete, setAskDelete] = useState(false);
@@ -102,6 +111,9 @@ export function MessageMoreMenu({
       aria-label={t("more")}
       className="glass mt-1 flex max-w-xs flex-wrap gap-1.5 rounded-2xl border border-line p-2 shadow-md"
     >
+      <button type="button" role="menuitem" onClick={onSelect} className={itemClass}>
+        <CheckSquare className="size-4" aria-hidden /> {t("select")}
+      </button>
       {message.body && (
         <button type="button" role="menuitem" onClick={onCopy} className={itemClass}>
           <Copy className="size-4" aria-hidden /> {t("copy")}
@@ -138,13 +150,25 @@ export function MessageMoreMenu({
   );
 }
 
-/** Pick up to 10 chats and forward the message. */
-export function ForwardSheet({ messageId, onClose }: { messageId: string; onClose: () => void }) {
+/** Pick up to 10 chats and forward one or several messages there, in order. */
+export function ForwardSheet({
+  messageIds,
+  onClose,
+}: {
+  messageIds: string[];
+  onClose: () => void;
+}) {
   const t = useTranslations("messages");
   return (
     <ChatPickerSheet
       title={t("forwardTo")}
-      onSend={(picked) => forwardMessageAction(messageId, picked)}
+      onSend={async (picked) => {
+        for (const id of messageIds) {
+          const result = await forwardMessageAction(id, picked);
+          if (!result.ok) return result;
+        }
+        return { ok: true };
+      }}
       doneText={t("forwarded")}
       onClose={onClose}
     />
@@ -300,6 +324,92 @@ export function MessageInfoSheet({
         )}
         <Button variant="secondary" onClick={onClose}>
           <X /> {t("close")}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** "Create a poll": a question and 2-10 options, like WhatsApp's poll. */
+export function CreatePollSheet({
+  conversationId,
+  onClose,
+}: {
+  conversationId: string;
+  onClose: () => void;
+}) {
+  const t = useTranslations("messages");
+  const te = useTranslations("errors");
+  const [question, setQuestion] = useState("");
+  const [options, setOptions] = useState(["", ""]);
+  const [multiple, setMultiple] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  const filled = options.map((o) => o.trim()).filter(Boolean);
+  const canSend = question.trim().length > 0 && filled.length >= 2;
+
+  function setOption(i: number, value: string) {
+    setOptions((list) => list.map((o, idx) => (idx === i ? value : o)));
+  }
+
+  function send() {
+    startTransition(async () => {
+      const result = await createPollAction(conversationId, question, filled, multiple);
+      if (result.ok) onClose();
+      else toast.error(te(`chat.${result.error === "emptyMessage" ? "emptyMessage" : "generic"}`));
+    });
+  }
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("createPoll")}>
+      <div className="flex flex-col gap-3">
+        <Input
+          autoFocus
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder={t("pollQuestion")}
+          aria-label={t("pollQuestion")}
+          maxLength={300}
+        />
+        <ul className="flex flex-col gap-2">
+          {options.map((opt, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <Input
+                value={opt}
+                onChange={(e) => setOption(i, e.target.value)}
+                placeholder={t("pollOption", { n: i + 1 })}
+                aria-label={t("pollOption", { n: i + 1 })}
+                maxLength={120}
+              />
+              {options.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => setOptions((list) => list.filter((_, idx) => idx !== i))}
+                  aria-label={t("removeOption")}
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {options.length < 10 && (
+          <Button variant="secondary" size="sm" onClick={() => setOptions((list) => [...list, ""])}>
+            <Plus className="size-4" aria-hidden /> {t("addOption")}
+          </Button>
+        )}
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            className="size-5 accent-[var(--wa-green)]"
+            checked={multiple}
+            onChange={(e) => setMultiple(e.target.checked)}
+          />
+          {t("pollMultiple")}
+        </label>
+        <Button size="lg" block disabled={!canSend || pending} onClick={send}>
+          <Send /> {t("createPoll")}
         </Button>
       </div>
     </Sheet>

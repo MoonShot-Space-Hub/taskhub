@@ -79,6 +79,14 @@ export type Reaction = { emoji: string; by: string[] };
 
 export type ChatFile = { id: string; name: string; mime: string; size: number };
 
+export type PollOption = { id: string; text: string; votes: number; mine: boolean };
+export type PollData = {
+  id: string;
+  multiple: boolean;
+  options: PollOption[];
+  totalVoters: number;
+};
+
 export type ChatMessage = {
   file: ChatFile | null;
   id: string;
@@ -94,6 +102,8 @@ export type ChatMessage = {
   forwarded?: boolean;
   /** "This message was deleted" (by its sender). */
   deleted?: boolean;
+  /** Only on a poll message (kind === "poll"); the question is the message's own body. */
+  poll?: PollData | null;
 };
 
 /** Groups live reactions per emoji, in a fixed order. */
@@ -122,6 +132,59 @@ type DbMessageRow = {
   deleted_at: string | null;
   file: ChatFile | null;
 };
+
+type SessionDb = Awaited<ReturnType<typeof createSessionClient>>;
+
+/** Poll results for a page's poll messages: options, vote counts, and my own vote(s). */
+async function loadPolls(
+  db: SessionDb,
+  messageIds: string[],
+  myEmployeeId: string | undefined,
+): Promise<Map<string, PollData>> {
+  const { data: polls } = await db
+    .from("polls")
+    .select("id, message_id, multiple")
+    .in("message_id", messageIds);
+  const pollRows = (polls ?? []) as { id: string; message_id: string; multiple: boolean }[];
+  if (pollRows.length === 0) return new Map();
+  const pollIds = pollRows.map((p) => p.id);
+
+  const [{ data: optionRows }, { data: voteRows }] = await Promise.all([
+    db.from("poll_options").select("id, poll_id, text").in("poll_id", pollIds).order("position"),
+    db
+      .from("poll_votes")
+      .select("poll_id, option_id, employee_id")
+      .in("poll_id", pollIds)
+      .is("removed_at", null),
+  ]);
+  const options = (optionRows ?? []) as { id: string; poll_id: string; text: string }[];
+  const votes = (voteRows ?? []) as { poll_id: string; option_id: string; employee_id: string }[];
+
+  const result = new Map<string, PollData>();
+  for (const p of pollRows) {
+    const myVotedOptions = new Set(
+      votes
+        .filter((v) => v.poll_id === p.id && v.employee_id === myEmployeeId)
+        .map((v) => v.option_id),
+    );
+    const totalVoters = new Set(votes.filter((v) => v.poll_id === p.id).map((v) => v.employee_id))
+      .size;
+    result.set(p.message_id, {
+      id: p.id,
+      multiple: p.multiple,
+      totalVoters,
+      options: options
+        .filter((o) => o.poll_id === p.id)
+        .map((o) => ({
+          id: o.id,
+          text: o.text,
+          votes: votes.filter((v) => v.poll_id === p.id && v.option_id === o.id).length,
+          mine: myVotedOptions.has(o.id),
+        })),
+    });
+  }
+  return result;
+}
 
 /**
  * One page of a chat, newest first in the database, returned oldest first.
@@ -153,7 +216,7 @@ export async function loadMessagesPage(
   const [{ data: mine }, { data, error }] = await Promise.all([
     supabase
       .from("conversation_members")
-      .select("cleared_at, employee:employees!inner(auth_user_id)")
+      .select("cleared_at, employee:employees!inner(id, auth_user_id)")
       .eq("conversation_id", conversationId)
       .eq("employee.auth_user_id", userId)
       .maybeSingle<{ cleared_at: string | null }>(),
@@ -166,12 +229,14 @@ export async function loadMessagesPage(
   // "Delete chat": messages from before cleared_at are not shown to me (and are not
   // "older messages" either).
   const cleared = mine?.cleared_at ?? null;
+  const myEmployeeId = (mine as unknown as { employee?: { id: string } } | null)?.employee?.id;
   const all = (data ?? []) as unknown as DbMessageRow[];
   const rows = cleared ? all.filter((m) => m.created_at > cleared) : all;
   const hasOlder = all.length > pageSize && rows.length === all.length;
   const page = rows.slice(0, pageSize);
 
   const ids = page.map((m) => m.id);
+  const pollMessageIds = page.filter((m) => m.kind === "poll").map((m) => m.id);
   const none = { data: [] as Record<string, unknown>[] };
   const [{ data: reactionRows }, { data: edits }, { data: stars }, { data: hidden }] = ids.length
     ? await Promise.all([
@@ -204,6 +269,9 @@ export async function loadMessagesPage(
         (r) => r.message_id === id,
       ),
     );
+  const pollsByMessage = pollMessageIds.length
+    ? await loadPolls(supabase, pollMessageIds, myEmployeeId)
+    : new Map<string, PollData>();
 
   return {
     hasOlder,
@@ -225,6 +293,7 @@ export async function loadMessagesPage(
         file: m.file,
         mentions: m.mentions ?? [],
         reactions: reactionsOf(m.id),
+        poll: m.kind === "poll" ? (pollsByMessage.get(m.id) ?? null) : undefined,
       })) satisfies ChatMessage[],
   };
 }

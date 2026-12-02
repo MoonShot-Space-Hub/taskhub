@@ -26,7 +26,9 @@ import {
   setMuted,
   toggleStar,
 } from "@/server/chat-extras";
+import { loadLinkPreview } from "@/server/link-preview";
 import { loadMessagesPage, loadMyConversations } from "@/server/message-queries";
+import { createPoll, votePoll } from "@/server/polls";
 import {
   addGroupMembers,
   leaveGroup,
@@ -242,6 +244,34 @@ export async function myChatsAction() {
 }
 
 // The open chat's check for new messages is a plain GET: /api/chats/<id>/latest.
+
+/** "Create a poll" in a chat: a question + 2-10 options. */
+export async function createPollAction(
+  conversationId: string,
+  question: string,
+  options: string[],
+  multiple: boolean,
+) {
+  const result = await createPoll(
+    await getCurrentEmployee(),
+    conversationId,
+    question,
+    options,
+    multiple,
+  );
+  if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+export async function votePollAction(pollId: string, optionId: string) {
+  return votePoll(await getCurrentEmployee(), pollId, optionId);
+}
+
+/** A pasted link's title / description / image, cached a week (link_previews). */
+export async function loadLinkPreviewAction(url: string) {
+  await getCurrentEmployee();
+  return loadLinkPreview(url);
+}
 
 /** "Load earlier messages": the page before the oldest one on screen (RLS decides). */
 export async function loadOlderMessagesAction(conversationId: string, before: string) {
