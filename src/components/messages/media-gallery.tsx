@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { AudioPlayer } from "@/components/audio-player";
 import { fileKind, humanSize } from "@/lib/chat-files";
+import { openFileInNewTab } from "@/lib/open-file";
 import { cn } from "@/lib/utils";
 import type { ChatMedia } from "@/server/chat-extras";
 
@@ -56,6 +57,10 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
                   href={`/api/files/${f.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    openFileInNewTab(`/api/files/${f.id}`);
+                  }}
                   className="block aspect-square overflow-hidden rounded-lg bg-sunken"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -94,6 +99,10 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
                     href={`/api/files/${f.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      openFileInNewTab(`/api/files/${f.id}`);
+                    }}
                     className="block truncate font-medium hover:underline"
                   >
                     {f.name}

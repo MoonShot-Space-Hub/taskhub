@@ -65,6 +65,7 @@ import {
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { isUserIdle } from "@/lib/user-activity";
+import { openFileInNewTab } from "@/lib/open-file";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -1077,6 +1078,10 @@ export function ChatView({
           href={fileUrl(f)}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={(e) => {
+            e.preventDefault();
+            openFileInNewTab(fileUrl(f));
+          }}
           className="-mx-1 -mt-1 mb-1 block"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1103,6 +1108,10 @@ export function ChatView({
         href={fileUrl(f)}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={(e) => {
+          e.preventDefault();
+          openFileInNewTab(fileUrl(f));
+        }}
         className="mb-1 flex min-h-12 items-center gap-2 rounded-lg bg-black/5 px-2 py-2 dark:bg-white/10"
       >
         <FileText className="size-6 shrink-0 text-red" aria-hidden />

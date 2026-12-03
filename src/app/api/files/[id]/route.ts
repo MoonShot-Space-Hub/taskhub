@@ -36,6 +36,16 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/f
     .createSignedUrl(file.storage_path, 300, download ? { download: file.name } : undefined);
   if (error || !data) return new NextResponse(null, { status: 404 });
 
+  // An installed app keeps an in-scope link inside its own window instead of opening a
+  // real browser tab. `openFileInNewTab` (src/lib/open-file.ts) asks for the storage URL
+  // itself here first, so it can open that already-external address directly.
+  if (request.nextUrl.searchParams.get("resolve") === "1") {
+    return NextResponse.json(
+      { url: data.signedUrl },
+      { headers: { "Cache-Control": "private, max-age=240" } },
+    );
+  }
+
   return NextResponse.redirect(data.signedUrl, {
     status: 302,
     headers: { "Cache-Control": "private, max-age=240" },

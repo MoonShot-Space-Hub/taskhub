@@ -12,6 +12,7 @@ import {
 import { AudioPlayer } from "@/components/audio-player";
 import { Button } from "@/components/ui/button";
 import { CHAT_BUCKET, MAX_FILE_BYTES, baseMime, fileKind, isAllowedMime } from "@/lib/chat-files";
+import { openFileInNewTab } from "@/lib/open-file";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 type TaskFile = { id: string; name: string; mime: string; size: number; addedBy: string };
@@ -111,6 +112,10 @@ export function TaskFiles({
                       href={`/api/files/${f.id}`}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openFileInNewTab(`/api/files/${f.id}`);
+                      }}
                       className="flex min-h-11 min-w-0 flex-1 items-center gap-2 font-medium hover:text-ink hover:underline"
                     >
                       <span className="truncate">{f.name}</span>
