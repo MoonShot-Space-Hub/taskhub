@@ -1396,6 +1396,27 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   descriptions asked to confirm Supabase backup/PITR readiness in the dashboard
   first, which this session has no access to check — flagged here, not separately
   re-confirmed before this push.
+- **Version 2.110** (branch `fix-images-open-new-tab-v2`, no DB change): Version
+  2.109's `capture_links: "none"` fix didn't actually work — the owner reported
+  "still its opeaning new tab" after it deployed. That manifest member only governs
+  a navigation arriving from _outside_ an installed app's own scope; it was never
+  the control for a link tapped from _inside_ the app, which is what Android was
+  really doing — keeping an in-scope `target="_blank"` tap inside the standalone
+  app's own window instead of opening a real browser tab. Reverted the now-known-
+  ineffective field from `src/app/manifest.ts` (and the `as MetadataRoute.Manifest`
+  cast it needed). The real fix: `openFileInNewTab()` (new `src/lib/open-file.ts`)
+  opens a blank tab synchronously on the tap (so popup blockers allow it), asks a
+  new `?resolve=1` JSON mode on `/api/files/[id]` for the file's real signed
+  Supabase Storage address, then points that tab straight at it — a genuinely
+  different domain, which Android treats as leaving the app and hands to a real
+  browser tab. Wired into every "open file" link with this problem: chat
+  photos/files (`chat-view.tsx`), a group's Media tab (`media-gallery.tsx`), and
+  task attachments (`task-files.tsx`); plain `<img>`/`<audio>` `src` attributes and
+  download links were already fine and are untouched. **Could not click-test live on
+  a real Android device** (no device access in this session) — verified by
+  lint/typecheck/format/278 unit tests/20 e2e tests/a clean production build;
+  deployed to both Cloudflare domains and confirmed serving (owner to confirm
+  on-device).
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
