@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.112 — tap a photo to see it big, right there (2026-12-03)
+
+- Chat photos and photos in a group's Media tab no longer try to open in a new
+  browser tab at all — tapping one now pops it up big, right on the screen you're
+  already on. Tap outside it, tap the X, or go back to close it.
+- PDFs and other files still open the way the last fix set up, which should work
+  properly now.
+
 ## Version 2.111 — fixed the real bug behind the photo-tab problem (2026-12-03)
 
 - The Version 2.110 fix below had a real bug in it — the new tab it opened could
