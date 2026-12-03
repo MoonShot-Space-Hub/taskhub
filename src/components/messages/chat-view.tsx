@@ -66,6 +66,7 @@ import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { isUserIdle } from "@/lib/user-activity";
 import { openFileInNewTab } from "@/lib/open-file";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -259,6 +260,7 @@ export function ChatView({
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [forwarding, setForwarding] = useState<string[] | null>(null);
   const [infoFor, setInfoFor] = useState<ChatMessage | null>(null);
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   /** Picking several messages at once (forward / star / delete together). */
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -1074,14 +1076,9 @@ export function ChatView({
     const k = fileKind(f.mime);
     if (k === "image") {
       return (
-        <a
-          href={fileUrl(f)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => {
-            e.preventDefault();
-            openFileInNewTab(fileUrl(f));
-          }}
+        <button
+          type="button"
+          onClick={() => setLightbox({ src: fileUrl(f), alt: f.name })}
           className="-mx-1 -mt-1 mb-1 block"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1091,7 +1088,7 @@ export function ChatView({
             loading="lazy"
             className="max-h-72 w-full max-w-64 rounded-lg object-cover"
           />
-        </a>
+        </button>
       );
     }
     if (k === "audio") {
@@ -2003,6 +2000,9 @@ export function ChatView({
           nameOf={(id) => nameOf(id)}
           onClose={() => setInfoFor(null)}
         />
+      )}
+      {lightbox && (
+        <ImageLightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />
       )}
       {(error || uploading) && (
         <div className="px-3 pb-3">
