@@ -13,6 +13,7 @@ import {
   Mic,
   MoreHorizontal,
   Paperclip,
+  Plus,
   Reply,
   Search,
   Send,
@@ -279,6 +280,14 @@ export function ChatView({
   const [creatingPoll, setCreatingPoll] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
+  /** The floating per-message toolbar, shown by a mobile long-press (desktop uses :hover). */
+  const [longPressId, setLongPressId] = useState<string | null>(null);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  /** The composer's "+" menu (attach a file, create a poll). */
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  /** The composer only scrolls once it has actually grown to its max height. */
+  const [composerAtMax, setComposerAtMax] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   // Photos / PDFs waiting to be sent (picked, pasted or dropped), shown above the box.
@@ -1090,14 +1099,16 @@ export function ChatView({
         <button
           type="button"
           onClick={() => setLightbox({ src: fileUrl(f), alt: f.name })}
-          className="-mx-1 -mt-1 mb-1 block"
+          className="-mx-1 -mt-1 mb-1 block w-fit max-w-full"
         >
+          {/* No forced width/object-fit: a screenshot of a report or table needs its
+              real aspect ratio kept, not cropped to fill a fixed box. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={fileUrl(f)}
             alt={f.name}
             loading="lazy"
-            className="max-h-72 w-full max-w-64 rounded-lg object-cover"
+            className="max-h-80 max-w-[220px] rounded-xl lg:max-w-[320px]"
           />
         </button>
       );
@@ -1173,13 +1184,68 @@ export function ChatView({
     [],
   );
 
-  // The message box grows with what you type (up to about 40% of the screen).
+  // The message box grows with what you type (up to about 40% of the screen) — and only
+  // shows its own scrollbar once it has actually reached that cap (otherwise a growing
+  // box would briefly show one on every keystroke).
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
+    setComposerAtMax(el.scrollHeight > el.clientHeight);
   }, [text]);
+  useEffect(() => {
+    const onResize = () => {
+      const el = inputRef.current;
+      if (el) setComposerAtMax(el.scrollHeight > el.clientHeight);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // A message's floating toolbar: :hover on desktop (CSS), a long press on mobile (here).
+  // A short tap elsewhere while one is open closes it.
+  function startLongPress(id: string, e: React.TouchEvent) {
+    if (selectMode) return;
+    const touch = e.touches[0];
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    longPressTimer.current = setTimeout(() => setLongPressId(id), 500);
+  }
+  function moveCancelsLongPress(e: React.TouchEvent) {
+    const touch = e.touches[0];
+    const start = touchStart.current;
+    if (!touch || !start || !longPressTimer.current) return;
+    if (Math.abs(touch.clientX - start.x) > 10 || Math.abs(touch.clientY - start.y) > 10) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  }
+  function endLongPressTimer() {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  }
+  useEffect(() => {
+    if (!longPressId) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest(`[data-toolbar-msg="${longPressId}"]`)) return;
+      setLongPressId(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [longPressId]);
+  // The composer's "+" menu closes on a tap anywhere else.
+  useEffect(() => {
+    if (!attachMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if ((e.target as HTMLElement | null)?.closest("[data-attach-menu]")) return;
+      setAttachMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [attachMenuOpen]);
 
   // MV Announcements' welcome card shows in place of the message list until a real
   // (non-system) message exists — group-created/renamed system events don't count.
@@ -1389,7 +1455,7 @@ export function ChatView({
       <div
         ref={scrollRef}
         data-no-pull
-        className="chat-watermark min-h-0 flex-1 overflow-y-auto overscroll-contain bg-chat-bg px-3 py-4 lg:px-8"
+        className="chat-watermark min-h-0 chat-scrollbar flex-1 overflow-y-auto overscroll-contain bg-chat-bg px-3 py-4 lg:px-8"
       >
         {loadFailed && (
           <p
@@ -1420,7 +1486,7 @@ export function ChatView({
                 {t("empty")}
               </p>
             )}
-            <ol className="flex flex-col gap-1">
+            <ol className="flex flex-col">
               {messages.map((m, i) => {
                 const event = m.kind === "system" ? parseSystemEvent(m.body) : null;
                 if (event) {
@@ -1451,7 +1517,7 @@ export function ChatView({
                   <li
                     key={m.id}
                     id={`msg-${m.id}`}
-                    className={cn("flex scroll-mt-4 flex-col", firstOfRun && "mt-2")}
+                    className={cn("flex scroll-mt-4 flex-col", firstOfRun ? "mt-4" : "mt-1")}
                   >
                     {newDay && (
                       <p className="my-2 self-center rounded-lg bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
@@ -1480,9 +1546,19 @@ export function ChatView({
                           {selected.has(m.id) && <Check className="size-4" aria-hidden />}
                         </button>
                       )}
+                      {/* A sender's picture, once per run of their messages in a group chat
+                          (never a DM — the header already says who that is). A fixed-width
+                          spacer on every other message in the run keeps bubbles aligned
+                          under it, shown or not. */}
+                      {!mine && kind !== "dm" && (
+                        <div className="w-7 shrink-0 self-end">
+                          {showName && <ConversationAvatar kind="dm" photoUrl={null} size={28} />}
+                        </div>
+                      )}
                       <div
+                        data-toolbar-msg={m.id}
                         className={cn(
-                          "group flex max-w-[85%] flex-col lg:max-w-[65%]",
+                          "group relative flex max-w-[85%] flex-col lg:max-w-[65%]",
                           mine ? "items-end" : "items-start",
                           selectMode && !m.id.startsWith("tmp-") && "cursor-pointer",
                         )}
@@ -1491,10 +1567,14 @@ export function ChatView({
                             ? () => toggleSelected(m.id)
                             : undefined
                         }
+                        onTouchStart={(e) => startLongPress(m.id, e)}
+                        onTouchMove={moveCancelsLongPress}
+                        onTouchEnd={endLongPressTimer}
+                        onTouchCancel={endLongPressTimer}
                       >
                         <div
                           className={cn(
-                            "relative rounded-lg px-2.5 pt-1.5 pb-1 text-bubble-text shadow-xs",
+                            "relative rounded-xl px-3 py-2.5 text-sm leading-[1.5] text-bubble-text shadow-xs",
                             mine ? "bg-bubble-mine" : "bg-bubble-other",
                             firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
                             mentionsMe && !mine && "ring-2 ring-haldi",
@@ -1617,38 +1697,70 @@ export function ChatView({
                           </div>
                         )}
 
+                        {/* The message toolbar: floats above the bubble so it never pushes
+                            later messages down. Revealed by :hover on a mouse (pointer-fine),
+                            by keyboard focus (any device), or — on touch — a long press on the
+                            bubble, which sets longPressId (see startLongPress above). */}
                         {!selectMode && (
-                          <span className="flex flex-wrap items-center gap-0.5 px-1 text-xs text-muted opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
-                            {canPost && !m.deleted && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setReplyTo(m);
-                                  inputRef.current?.focus();
-                                }}
-                                className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
-                              >
-                                <Reply className="size-3.5" aria-hidden /> {t("reply")}
-                              </button>
+                          <div
+                            role="group"
+                            aria-label={t("more")}
+                            className={cn(
+                              "glass pointer-events-none absolute -top-4 z-10 flex items-center gap-0.5 rounded-full border border-line p-0.5 opacity-0 shadow-md transition-opacity duration-150 motion-reduce:transition-none",
+                              mine ? "right-1" : "left-1",
+                              "group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100",
+                              longPressId === m.id && "pointer-events-auto opacity-100",
                             )}
-                            {!m.deleted && m.body.trim() !== "" && (
-                              <button
-                                type="button"
-                                onClick={() => copyText(m.body)}
-                                className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
-                              >
-                                <Copy className="size-3.5" aria-hidden /> {t("copy")}
-                              </button>
-                            )}
+                          >
                             {!m.deleted && (
                               <button
                                 type="button"
                                 onClick={() => setReactFor(reactFor === m.id ? null : m.id)}
                                 aria-expanded={reactFor === m.id}
                                 aria-label={t("react")}
-                                className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5 pointer-coarse:min-h-11"
+                                className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
                               >
                                 <SmilePlus className="size-4" aria-hidden />
+                              </button>
+                            )}
+                            {canPost && !m.deleted && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLongPressId(null);
+                                  setReplyTo(m);
+                                  inputRef.current?.focus();
+                                }}
+                                aria-label={t("reply")}
+                                className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                              >
+                                <Reply className="size-4" aria-hidden />
+                              </button>
+                            )}
+                            {!m.id.startsWith("tmp-") && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLongPressId(null);
+                                  setForwarding([m.id]);
+                                }}
+                                aria-label={t("forward")}
+                                className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                              >
+                                <Forward className="size-4" aria-hidden />
+                              </button>
+                            )}
+                            {!m.deleted && m.body.trim() !== "" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLongPressId(null);
+                                  copyText(m.body);
+                                }}
+                                aria-label={t("copy")}
+                                className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                              >
+                                <Copy className="size-4" aria-hidden />
                               </button>
                             )}
                             {!m.id.startsWith("tmp-") && (
@@ -1657,12 +1769,12 @@ export function ChatView({
                                 onClick={() => setMoreFor(moreFor === m.id ? null : m.id)}
                                 aria-expanded={moreFor === m.id}
                                 aria-label={t("more")}
-                                className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
+                                className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
                               >
-                                <MoreHorizontal className="size-4" aria-hidden /> {t("more")}
+                                <MoreHorizontal className="size-4" aria-hidden />
                               </button>
                             )}
-                          </span>
+                          </div>
                         )}
 
                         {moreFor === m.id && (
@@ -1909,24 +2021,55 @@ export function ChatView({
                   addFiles(files);
                 }}
               />
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => fileRef.current?.click()}
-                className="flex size-12 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                aria-label={t("attach")}
-              >
-                <Paperclip className="size-5" aria-hidden />
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setCreatingPoll(true)}
-                className="flex size-12 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                aria-label={t("createPoll")}
-              >
-                <BarChart3 className="size-5" aria-hidden />
-              </button>
+              {/* One "+" menu for every attach option (a file, or a poll), instead of a
+                  separate always-visible button for each. */}
+              <div className="relative shrink-0" data-attach-menu>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setAttachMenuOpen((v) => !v)}
+                  aria-expanded={attachMenuOpen}
+                  aria-label={t("attach")}
+                  className="flex size-12 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                >
+                  <Plus
+                    className={cn(
+                      "size-5 transition-transform duration-150 motion-reduce:transition-none",
+                      attachMenuOpen && "rotate-45",
+                    )}
+                    aria-hidden
+                  />
+                </button>
+                {attachMenuOpen && (
+                  <div
+                    role="menu"
+                    className="glass absolute bottom-full left-0 mb-2 flex flex-col gap-0.5 rounded-2xl border border-line p-1.5 shadow-md"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAttachMenuOpen(false);
+                        fileRef.current?.click();
+                      }}
+                      className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold whitespace-nowrap hover:bg-sunken"
+                    >
+                      <Paperclip className="size-4" aria-hidden /> {t("attach")}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAttachMenuOpen(false);
+                        setCreatingPoll(true);
+                      }}
+                      className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold whitespace-nowrap hover:bg-sunken"
+                    >
+                      <BarChart3 className="size-4" aria-hidden /> {t("createPoll")}
+                    </button>
+                  </div>
+                )}
+              </div>
               <label className="sr-only" htmlFor="message">
                 {t("typeMessage")}
               </label>
@@ -1964,7 +2107,10 @@ export function ChatView({
                       ? t("typeMessageMention")
                       : t("typeMessage")
                 }
-                className="max-h-[40dvh] min-h-12 flex-1 resize-none overflow-y-auto rounded-3xl border border-line bg-surface px-4 py-3 text-base placeholder:text-muted"
+                className={cn(
+                  "max-h-[40dvh] min-h-12 chat-scrollbar flex-1 resize-none rounded-3xl border border-line bg-surface px-4 py-3 text-base transition-[border-color] duration-150 placeholder:text-muted motion-reduce:transition-none",
+                  composerAtMax ? "overflow-y-auto" : "overflow-y-hidden",
+                )}
               />
               {text.trim() || outbox.length > 0 ? (
                 <button
