@@ -1277,6 +1277,30 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   chat's existing poll interval, no bespoke reconciliation. `src/server/polls.ts`
   (`createPoll`/`votePoll`) checks membership and (for the announcement group)
   `mayPostAnnouncement`, same as an ordinary message.
+- **Version 2.104** (branch `ci-build-safety-guards`, no DB change): the first PR of the
+  owner's "Consolidated 15-PR Implementation Master Plan" (CI & build safety-net guards,
+  PR-02 / AP-016, AP-020, AP-024, AP-030, AP-039) — closes gaps the production-audit pass
+  found. `npm run check:full` (= `check` + `check:column-grants` + `test:e2e`) is now the
+  real pre-push command; `check` alone is exactly what let the Version 2.95 incident
+  happen (3 PRs merged with CI red). A new `scripts/check-column-grants.mts`
+  (`npm run check:column-grants`, wired into `.github/workflows/checks.yml`) reads every
+  migration and fails if a column added to `employees`/`tool_accounts` since the
+  2026-10-30 "4000" migration has no matching `grant select (...) to authenticated`
+  anywhere, unless marked `-- no-authenticated-grant: <column>` — the exact rule that
+  already broke sign-in once (Version 2.36.2) when missed by hand; verified against the
+  real migration history (passes clean) and against a deliberately-broken test migration
+  (fails loudly, as intended). `scripts/build-cloudflare.mts` gained two build-time
+  guards: it now refuses to run if `src/proxy.ts.cloudflare-disabled` already exists (a
+  sign a previous run was killed before restoring `src/proxy.ts`, left ambiguous rather
+  than silently built-around or clobbered), and refuses to build if
+  `NEXT_PUBLIC_SUPABASE_URL` is unset (the exact silent-failure class behind the Version
+  2.72 incident, now caught at build time instead of in a user's crash report).
+  `eslint.config.mjs` now ignores a leading-underscore parameter in
+  `@typescript-eslint/no-unused-vars` (`argsIgnorePattern: "^_"`), closing the 3 existing
+  warnings in `src/lib/automations.ts`/`chat-files.ts` without changing either function's
+  signature (both were already prefixed with `_` to signal "deliberately unused," just
+  not recognized by lint until now). None of this changes any application behavior,
+  screen, or employee workflow — every change here is a build-time/CI-time check.
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
@@ -1366,7 +1390,20 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
 ## How to work in this repo
 
 - Node 24. `npm run check` = lint + typecheck + format check + unit tests. `npm run test:e2e` =
-  Playwright (builds the app). `npm run test:db` = pgTAP tests on the DEV project.
+  Playwright (builds the app). `npm run test:db` = pgTAP tests on the DEV project (no dev project
+  currently exists — see "Current status" below — so this fails with a clear message telling you
+  to fill in `SUPABASE_DB_URL`, rather than being silently skipped; it is therefore **not** part
+  of `check:full`, so it won't block anyone until a dev project exists again). **`npm run
+check:full` = `check` + `check:column-grants` + `test:e2e` — run this, not just `check`, before
+  pushing** (the Version 2.95 incident — 3 PRs merged with CI red — happened specifically because
+  `check` alone doesn't cover `test:e2e`; CI itself always runs all of these plus `check:column-grants`, so a
+  green `check:full` locally should mean a green CI run).
+- `npm run check:column-grants` fails if any column ever added to `employees`/`tool_accounts` has
+  no matching `grant select (...) ... to authenticated` anywhere in `supabase/migrations/`, unless
+  the migration also has a `-- no-authenticated-grant: <column>` comment marking it deliberately
+  private. This is the exact rule two lines below ("a new column... must be granted"), now checked
+  by CI instead of relying on memory — it already broke sign-in once (Version 2.36.2) when missed
+  by hand.
 - `npm run db:push:dev` applies migrations + fake seed to the dev project (refuses production).
 - Reads: `createSessionClient()` (RLS). Writes: `src/server/*` services → zod → `permissions.ts`
   → `createServiceClient(actorId)` (sends `x-actor-employee-id`).

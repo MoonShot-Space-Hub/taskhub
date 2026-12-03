@@ -20,8 +20,33 @@ function run(command: string, args: string[]) {
   execFileSync(command, args, { stdio: "inherit", shell: true });
 }
 
+if (existsSync(hiddenPath)) {
+  // A previous run of this script was killed before its `finally` could rename the
+  // file back (e.g. a hard-cancelled build). Nothing after this point can tell a
+  // genuinely-missing proxy.ts apart from this half-renamed state, so fail loudly
+  // now instead of silently building with it hidden or clobbering it on restore.
+  console.error(
+    `${hiddenPath} already exists — a previous build:cloudflare run did not finish ` +
+      `cleanly. Rename it back to ${proxyPath} (after checking neither file was ` +
+      `edited independently) before running this again.`,
+  );
+  process.exit(1);
+}
+
 if (!existsSync(proxyPath)) {
   console.error(`${proxyPath} not found — nothing to hide, aborting.`);
+  process.exit(1);
+}
+
+// Without this, a Cloudflare build silently bakes `undefined` into the client bundle's
+// Supabase URL/key — every server-rendered page still looks healthy, and only a real
+// signed-in visit crashes client-side (the Version 2.72 incident). Fail at build time
+// instead of discovering it from a user's crash report.
+if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  console.error(
+    "NEXT_PUBLIC_SUPABASE_URL is not set — the client bundle would silently build with " +
+      "no Supabase URL. Make sure .env.local is present in this checkout before building.",
+  );
   process.exit(1);
 }
 
