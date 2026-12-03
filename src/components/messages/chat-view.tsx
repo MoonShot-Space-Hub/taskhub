@@ -162,6 +162,15 @@ function filesFrom(data: DataTransfer | null): File[] {
 const hasFiles = (e: React.DragEvent) => [...e.dataTransfer.types].includes("Files");
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const SENDER_COLORS = 6;
+/** Same sender, same colour, every time — a small fixed palette (--chat-sender-1..6 in
+    globals.css), picked deterministically from the sender's own id. */
+function senderColorVar(senderId: string): string {
+  let h = 0;
+  for (let i = 0; i < senderId.length; i++) h = (h * 31 + senderId.charCodeAt(i)) | 0;
+  return `var(--chat-sender-${(Math.abs(h) % SENDER_COLORS) + 1})`;
+}
 const fileUrl = (f: ChatFile, download = false) =>
   `/api/files/${f.id}${download ? "?download=1" : ""}`;
 
@@ -1175,6 +1184,7 @@ export function ChatView({
 
   return (
     <div
+      data-chat-theme={kind === "dm" ? "personal" : "group"}
       className="glass relative flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line lg:h-full"
       onDragEnter={(e) => {
         if (!canPost || !hasFiles(e)) return;
@@ -1490,7 +1500,10 @@ export function ChatView({
                       )}
                     >
                       {showName && (
-                        <span className="block text-xs font-semibold text-wa-green">
+                        <span
+                          className="block text-xs font-semibold"
+                          style={{ color: senderColorVar(m.senderId ?? "") }}
+                        >
                           {nameOf(m.senderId)}
                         </span>
                       )}

@@ -59,6 +59,49 @@
   color-scheme: light;
 }
 
+/* Chat themes (owner, 2026-12-03): two defaults, switched automatically by conversation
+   kind via a `data-chat-theme="group" | "personal"` attribute on the open chat's own
+   root element (chat-view.tsx) — scoped to that one subtree, so nothing outside the
+   open chat (the conversation list, group/contact info, search, or any other screen)
+   changes. These blocks re-point the SAME tokens every message bubble, poll
+   (poll-message.tsx), quoted reply and sender name already read — --chat-bg,
+   --bubble-mine, --bubble-other and --wa-green (the chat's one "accent" token, used via
+   bg-wa-green/text-wa-green/border-wa-green) — rather than inventing new ones, so every
+   existing call site in chat-view.tsx picks the theme up with no code change there.
+   --tick-read (the read-receipt colour) is deliberately left alone in both themes — a
+   constant, learned signal (WhatsApp's own ticks don't change with wallpaper either),
+   not a decoration. --chat-wallpaper feeds the subtle pattern layer in .chat-watermark
+   below. "group" covers group/team/announcement conversations; "personal" covers DMs
+   (and the unused "assistant" kind, Version 2.52/2.108 — never reachable, no UI route). */
+[data-chat-theme="group"] {
+  --chat-bg: #e8f2ef;
+  --bubble-mine: #cbede3;
+  --bubble-other: #ffffff;
+  --wa-green: #0f766e;
+  --chat-wallpaper: #619d8e;
+}
+[data-chat-theme="personal"] {
+  --chat-bg: #e4edf5;
+  --bubble-mine: #d6e9ff;
+  --bubble-other: #ffffff;
+  --wa-green: #3390ec;
+  --chat-wallpaper: #809fb8;
+}
+
+/* Distinct per-sender name colours in a group chat (owner: "Display distinct sender
+   name colours in group chats") — a small, fixed palette; chat-view.tsx picks one of
+   these six deterministically from the sender's own id (same sender, same colour, every
+   time), via senderColorVar(). Chosen to stay clear of this app's meaning-bearing
+   colours elsewhere (--red/--haldi/--green = overdue/due-today/done). */
+:root {
+  --chat-sender-1: #6366f1;
+  --chat-sender-2: #c026d3;
+  --chat-sender-3: #ea580c;
+  --chat-sender-4: #0e7490;
+  --chat-sender-5: #7c3aed;
+  --chat-sender-6: #475569;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ink: #7cb6f5;
@@ -91,6 +134,32 @@
       0 14px 40px -16px color-mix(in srgb, black 60%, transparent),
       0 2px 6px -2px color-mix(in srgb, black 35%, transparent);
     color-scheme: dark;
+  }
+
+  /* Personal/DM chats keep their exact pre-existing dark-mode look, unchanged (owner:
+     "preserve existing dark mode functionality") — the light-mode Ocean Blue spec above
+     only ever applied to light mode. Group chats get a new dark Premium Teal variant. */
+  :root:not([data-theme="light"]) [data-chat-theme="group"] {
+    --chat-bg: #0f1e1b;
+    --bubble-mine: #1c3f37;
+    --bubble-other: #16211f;
+    --wa-green: #2dd4bf;
+    --chat-wallpaper: #4f8577;
+  }
+  :root:not([data-theme="light"]) [data-chat-theme="personal"] {
+    --chat-bg: #0b1220;
+    --bubble-mine: #1c3460;
+    --bubble-other: #1a2335;
+    --wa-green: #1f6fb8;
+    --chat-wallpaper: #4a6fa5;
+  }
+  :root:not([data-theme="light"]) {
+    --chat-sender-1: #818cf8;
+    --chat-sender-2: #e879f9;
+    --chat-sender-3: #fb923c;
+    --chat-sender-4: #22d3ee;
+    --chat-sender-5: #a78bfa;
+    --chat-sender-6: #94a3b8;
   }
 }
 
@@ -125,6 +194,29 @@
     0 14px 40px -16px color-mix(in srgb, black 60%, transparent),
     0 2px 6px -2px color-mix(in srgb, black 35%, transparent);
   color-scheme: dark;
+}
+
+:root[data-theme="dark"] [data-chat-theme="group"] {
+  --chat-bg: #0f1e1b;
+  --bubble-mine: #1c3f37;
+  --bubble-other: #16211f;
+  --wa-green: #2dd4bf;
+  --chat-wallpaper: #4f8577;
+}
+:root[data-theme="dark"] [data-chat-theme="personal"] {
+  --chat-bg: #0b1220;
+  --bubble-mine: #1c3460;
+  --bubble-other: #1a2335;
+  --wa-green: #1f6fb8;
+  --chat-wallpaper: #4a6fa5;
+}
+:root[data-theme="dark"] {
+  --chat-sender-1: #818cf8;
+  --chat-sender-2: #e879f9;
+  --chat-sender-3: #fb923c;
+  --chat-sender-4: #22d3ee;
+  --chat-sender-5: #a78bfa;
+  --chat-sender-6: #94a3b8;
 }
 
 @theme inline {
@@ -295,10 +387,55 @@ legend {
   }
 }
 
-/* Chats: the Malkansview logo, very light, in the middle behind the messages. */
+/* Chats: a subtle, theme-coloured wallpaper pattern plus the Malkansview logo, very
+   faint, behind the messages. Two independent pseudo-element layers (rather than one
+   flat background-image) so each one's own opacity can be tuned on its own: ::before is
+   the repeating pattern, tinted via --chat-wallpaper (set per theme above) at ~6-8%
+   opacity using a mask — the colour is a plain CSS custom property, not baked into an
+   image; ::after is the MV Connect logo mark at 2% (owner, 2026-12-03: "if retaining the
+   MV Connect logo watermark, reduce its opacity to 2%" — down from the old flat
+   background-image, which had no independent opacity control of its own). */
 .chat-watermark {
+  position: relative;
+  isolation: isolate;
+}
+.chat-watermark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--chat-wallpaper, transparent);
+  opacity: 0.07;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%23000'%3E%3Ccircle cx='8' cy='8' r='2.2'/%3E%3Ccircle cx='40' cy='8' r='2.2'/%3E%3Ccircle cx='24' cy='24' r='2.2'/%3E%3Ccircle cx='56' cy='24' r='2.2'/%3E%3Ccircle cx='8' cy='40' r='2.2'/%3E%3Ccircle cx='40' cy='40' r='2.2'/%3E%3Ccircle cx='24' cy='56' r='2.2'/%3E%3Ccircle cx='56' cy='56' r='2.2'/%3E%3Cpath d='M16 14l3 3-3 3-3-3z'/%3E%3Cpath d='M48 14l3 3-3 3-3-3z'/%3E%3Cpath d='M16 46l3 3-3 3-3-3z'/%3E%3Cpath d='M48 46l3 3-3 3-3-3z'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%23000'%3E%3Ccircle cx='8' cy='8' r='2.2'/%3E%3Ccircle cx='40' cy='8' r='2.2'/%3E%3Ccircle cx='24' cy='24' r='2.2'/%3E%3Ccircle cx='56' cy='24' r='2.2'/%3E%3Ccircle cx='8' cy='40' r='2.2'/%3E%3Ccircle cx='40' cy='40' r='2.2'/%3E%3Ccircle cx='24' cy='56' r='2.2'/%3E%3Ccircle cx='56' cy='56' r='2.2'/%3E%3Cpath d='M16 14l3 3-3 3-3-3z'/%3E%3Cpath d='M48 14l3 3-3 3-3-3z'/%3E%3Cpath d='M16 46l3 3-3 3-3-3z'/%3E%3Cpath d='M48 46l3 3-3 3-3-3z'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-size: 64px 64px;
+  mask-size: 64px 64px;
+}
+.chat-watermark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background-image: url("/logo-watermark.png");
   background-repeat: no-repeat;
   background-position: center;
   background-size: min(55%, 340px) auto;
+  opacity: 0.02;
+}
+.chat-watermark > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .chat-watermark::before {
+    opacity: 0.08;
+  }
+}
+:root[data-theme="dark"] .chat-watermark::before {
+  opacity: 0.08;
 }
