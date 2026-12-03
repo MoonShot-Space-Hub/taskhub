@@ -88,6 +88,65 @@
   --chat-wallpaper: #809fb8;
 }
 
+/* Premium segmented chat-list filter (All / Personal / Groups, owner, 2026-12-03) —
+   exact spec colours (a neutral slate/blue palette, distinct from this app's own
+   --ink/--focus) kept as tokens so conversation-list.tsx never hardcodes them. No
+   light/dark spec was given for this one (it's a UI chrome element, not message
+   content), so the dark variant reuses this app's own --surface/--surface-sunken/
+   --line dark tones for the neutral parts, and a lightened version of the active-text
+   blue for contrast — same methodology as every other dark variant in this file. */
+:root {
+  --seg-bg: #f1f5f9;
+  --seg-active-bg: #ffffff;
+  --seg-active-text: #0866b5;
+  --seg-inactive-text: #64748b;
+  --seg-active-border: #e2e8f0;
+  --seg-active-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --seg-bg: #0e1524;
+    --seg-active-bg: #121a2b;
+    --seg-active-text: #5ba8e0;
+    --seg-inactive-text: #94a3b8;
+    --seg-active-border: #26324a;
+    --seg-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+}
+:root[data-theme="dark"] {
+  --seg-bg: #0e1524;
+  --seg-active-bg: #121a2b;
+  --seg-active-text: #5ba8e0;
+  --seg-inactive-text: #94a3b8;
+  --seg-active-border: #26324a;
+  --seg-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* MV Announcements' empty-state "welcome" card (owner, 2026-12-03) — exact spec
+   colours (a dedicated teal palette; the icon colour #0F766E happens to match the
+   group chat theme's own accent above). Dark variants derived the same way as every
+   other pair in this file (darken backgrounds, lighten text for contrast). */
+:root {
+  --announce-icon-bg: #d1e8e0;
+  --announce-icon-fg: #0f766e;
+  --announce-heading: #134e4a;
+  --announce-body: #527a72;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --announce-icon-bg: #1a3630;
+    --announce-icon-fg: #2dd4bf;
+    --announce-heading: #cfe8e3;
+    --announce-body: #9fbdb6;
+  }
+}
+:root[data-theme="dark"] {
+  --announce-icon-bg: #1a3630;
+  --announce-icon-fg: #2dd4bf;
+  --announce-heading: #cfe8e3;
+  --announce-body: #9fbdb6;
+}
+
 /* Distinct per-sender name colours in a group chat (owner: "Display distinct sender
    name colours in group chats") — a small, fixed palette; chat-view.tsx picks one of
    these six deterministically from the sender's own id (same sender, same colour, every

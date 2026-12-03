@@ -38,10 +38,13 @@ import { NewChatSheet } from "./new-chat-sheet";
 import { useOnline } from "./presence-provider";
 
 /**
- * Chat list filters (owner, 2026-11-13): just All · Unread · Groups. "Groups" holds every
- * group chat — groups people made, the company channels and the team groups.
+ * Chat list filters (owner, 2026-12-03): All · Personal · Groups — a premium segmented
+ * control, replacing the old All/Unread/Groups pill row. "Personal" is one-to-one DMs
+ * only; "Groups" holds every group chat — groups people made, the company channels
+ * (MV announcements included) and the team groups. The standalone "Unread" filter is
+ * gone, but each chat's own unread badge/count (below) is untouched.
  */
-const FILTERS = ["all", "unread", "group"] as const;
+const FILTERS = ["all", "personal", "group"] as const;
 type ChatFilter = (typeof FILTERS)[number];
 
 const menuItem =
@@ -105,11 +108,11 @@ export function ConversationList({ conversations }: { conversations: Conversatio
 
   const archivedCount = conversations.filter((c) => c.archived).length;
   const matches = (c: ConversationSummary, f: ChatFilter) =>
-    f === "all" || (f === "unread" ? c.unread > 0 : c.kind === "group" || c.kind === "team");
+    f === "all" ||
+    (f === "personal"
+      ? c.kind === "dm"
+      : c.kind === "group" || c.kind === "team" || c.kind === "announcement");
   const inView = conversations.filter((c) => (query.trim() ? true : c.archived === showArchived));
-  const counts = Object.fromEntries(
-    FILTERS.map((f) => [f, inView.filter((c) => matches(c, f)).length]),
-  ) as Record<ChatFilter, number>;
   const shown = inView
     .filter((c) => matches(c, filter))
     .filter((c) =>
@@ -163,10 +166,16 @@ export function ConversationList({ conversations }: { conversations: Conversatio
         />
       </label>
 
+      {/* Premium segmented control (owner, 2026-12-03): three equal-width segments,
+          replacing the old pill row. Colours are deliberately exact spec values (a
+          distinct, neutral slate/blue palette), not this app's own --ink/--focus
+          tokens — kept as --seg-* custom properties in globals.css (light + dark) so
+          they stay swappable without touching this markup. */}
       <div
         role="group"
         aria-label={t("filterChats")}
-        className="-mx-1 no-scrollbar flex gap-2 overflow-x-auto px-1 pb-0.5"
+        className="grid grid-cols-3 gap-1 rounded-xl p-1"
+        style={{ backgroundColor: "var(--seg-bg)" }}
       >
         {FILTERS.map((f) => (
           <button
@@ -174,24 +183,25 @@ export function ConversationList({ conversations }: { conversations: Conversatio
             type="button"
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
-            className={cn(
-              "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold whitespace-nowrap pointer-coarse:min-h-11",
+            className="min-h-9 rounded-lg px-2 text-[13px] whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 pointer-coarse:min-h-10"
+            style={
               filter === f
-                ? "border-wa-green bg-wa-green text-white"
-                : "border-line bg-surface hover:bg-sunken",
-            )}
+                ? {
+                    backgroundColor: "var(--seg-active-bg)",
+                    color: "var(--seg-active-text)",
+                    border: "1px solid var(--seg-active-border)",
+                    boxShadow: "var(--seg-active-shadow)",
+                    fontWeight: 600,
+                  }
+                : {
+                    backgroundColor: "transparent",
+                    color: "var(--seg-inactive-text)",
+                    border: "1px solid transparent",
+                    fontWeight: 500,
+                  }
+            }
           >
             {t(`filters.${f}`)}
-            {f !== "all" && counts[f] > 0 && (
-              <span
-                className={cn(
-                  "rounded-full px-1.5 text-xs leading-5",
-                  filter === f ? "bg-white/25" : "bg-sunken",
-                )}
-              >
-                {counts[f]}
-              </span>
-            )}
           </button>
         ))}
       </div>

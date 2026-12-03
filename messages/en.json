@@ -167,6 +167,9 @@
     "makeTask": "Make task",
     "announcementsOnly": "Only the Super Admin and the people they pick can post here.",
     "announcementHint": "Everyone in the company",
+    "announcementWelcomeHeading": "Welcome to MV Announcements",
+    "announcementWelcomeBody": "Stay connected with company updates, important announcements and team news.",
+    "announcementWelcomeSub": "Your central space for company-wide communication.",
     "members": "{count, plural, one {# person} other {# people}}",
     "messagePerson": "Message {name}",
     "unread": "{count, plural, one {# unread message} other {# unread messages}}",
@@ -278,7 +281,7 @@
     "filterChats": "Show chats",
     "filters": {
       "all": "All",
-      "unread": "Unread",
+      "personal": "Personal",
       "group": "Groups"
     },
     "noChatsInFilter": "No chats here. Tap \"All\" to see every chat."
@@ -2511,7 +2514,7 @@
         "what": "Chat like WhatsApp, but only with your company.",
         "steps": [
           "Messages → “New chat” to talk to one person, “New group” to make a group.",
-          "Use the chips above the list: All, Unread, or Groups (every group chat — team groups and company groups like Sales or Webinar). Search finds any chat or message. \"MV announcements\" is always at the top.",
+          "Use the three tabs above the list: All, Personal (one-to-one chats) or Groups (every group chat — team groups and company groups like Sales or Webinar). Search finds any chat or message. \"MV announcements\" is always at the top, and opens by itself when you come to Messages on a computer.",
           "Your team group and “MV announcements” are there already. Only leaders can post announcements.",
           "Send text, photos, PDFs or a voice message (tap the mic). Type @ to mention someone.",
           "To send photos or PDFs: tap 📎 (pick several at once), paste a copied photo or screenshot (Ctrl + V), or drag files onto the chat on a computer. They wait above the box — add a message, then tap Send.",
