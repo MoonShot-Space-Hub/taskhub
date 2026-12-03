@@ -39,6 +39,7 @@ import {
   loadOlderMessagesAction,
   votePollAction,
 } from "@/app/(app)/messages/actions";
+import { AnnouncementWelcome } from "./announcement-welcome";
 import { CreatePollSheet, ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
 import { LinkPreviewCard } from "./link-preview-card";
 import { PollMessage } from "./poll-message";
@@ -1179,6 +1180,10 @@ export function ChatView({
     el.style.height = `${el.scrollHeight}px`;
   }, [text]);
 
+  // MV Announcements' welcome card shows in place of the message list until a real
+  // (non-system) message exists — group-created/renamed system events don't count.
+  const isEmptyAnnouncement = kind === "announcement" && messages.every((m) => m.kind === "system");
+
   const busy = pending || uploading;
   const seconds = recording ? Math.floor((now - recording.started) / 1000) : 0;
 
@@ -1402,367 +1407,375 @@ export function ChatView({
             {t("loadFailed")}
           </p>
         )}
-        {hasOlder && (
-          <div className="mb-3 flex justify-center">
-            <button
-              type="button"
-              onClick={() => void loadOlder()}
-              disabled={loadingOlder}
-              className="min-h-11 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink shadow-xs hover:bg-sunken disabled:opacity-60"
-            >
-              {loadingOlder ? t("loadingOlder") : t("loadOlder")}
-            </button>
-          </div>
-        )}
-        {messages.length === 0 && !loadFailed && (
-          <p className="mx-auto mt-6 max-w-xs rounded-lg bg-surface/80 px-3 py-2 text-center text-sm text-muted">
-            {t("empty")}
-          </p>
-        )}
-        <ol className="flex flex-col gap-1">
-          {messages.map((m, i) => {
-            const event = m.kind === "system" ? parseSystemEvent(m.body) : null;
-            if (event) {
-              return (
-                <li key={m.id} id={`msg-${m.id}`} className="my-1 flex justify-center">
-                  <p className="max-w-[85%] rounded-lg bg-surface/90 px-3 py-1 text-center text-xs text-muted shadow-xs">
-                    {systemEventText(
-                      event,
-                      (id) => (id === meId ? t("you") : nameOf(id)),
-                      (key, values) => tg(key as "sys.created", values),
-                    )}
-                  </p>
-                </li>
-              );
-            }
-            const mine = m.senderId === meId;
-            const prev = messages[i - 1];
-            const newDay =
-              !prev ||
-              new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
-            const firstOfRun = !prev || prev.senderId !== m.senderId || newDay;
-            const showName = !mine && kind !== "dm" && firstOfRun;
-            const quoted = m.replyTo ? messages.find((x) => x.id === m.replyTo) : null;
-            const mentionsMe = m.mentions.includes(meId);
-            const read = mine && readByAll(m);
-            const linkUrl = !m.deleted && m.kind === "text" ? firstUrl(m.body) : null;
-            return (
-              <li
-                key={m.id}
-                id={`msg-${m.id}`}
-                className={cn("flex scroll-mt-4 flex-col", firstOfRun && "mt-2")}
-              >
-                {newDay && (
-                  <p className="my-2 self-center rounded-lg bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
-                    {day(m.createdAt)}
-                  </p>
-                )}
-                <div
-                  className={cn(
-                    "flex items-end gap-2",
-                    mine ? "flex-row-reverse self-end" : "self-start",
-                  )}
+        {!loadFailed && isEmptyAnnouncement ? (
+          <AnnouncementWelcome />
+        ) : (
+          <>
+            {hasOlder && (
+              <div className="mb-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => void loadOlder()}
+                  disabled={loadingOlder}
+                  className="min-h-11 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink shadow-xs hover:bg-sunken disabled:opacity-60"
                 >
-                  {selectMode && !m.id.startsWith("tmp-") && (
-                    <button
-                      type="button"
-                      onClick={() => toggleSelected(m.id)}
-                      aria-pressed={selected.has(m.id)}
-                      aria-label={t("select")}
-                      className={cn(
-                        "mb-1 flex size-7 shrink-0 items-center justify-center rounded-full border-2",
-                        selected.has(m.id)
-                          ? "border-wa-green bg-wa-green text-white"
-                          : "border-line bg-surface",
-                      )}
-                    >
-                      {selected.has(m.id) && <Check className="size-4" aria-hidden />}
-                    </button>
-                  )}
-                  <div
-                    className={cn(
-                      "group flex max-w-[85%] flex-col lg:max-w-[65%]",
-                      mine ? "items-end" : "items-start",
-                      selectMode && !m.id.startsWith("tmp-") && "cursor-pointer",
-                    )}
-                    onClick={
-                      selectMode && !m.id.startsWith("tmp-")
-                        ? () => toggleSelected(m.id)
-                        : undefined
-                    }
+                  {loadingOlder ? t("loadingOlder") : t("loadOlder")}
+                </button>
+              </div>
+            )}
+            {messages.length === 0 && !loadFailed && (
+              <p className="mx-auto mt-6 max-w-xs rounded-lg bg-surface/80 px-3 py-2 text-center text-sm text-muted">
+                {t("empty")}
+              </p>
+            )}
+            <ol className="flex flex-col gap-1">
+              {messages.map((m, i) => {
+                const event = m.kind === "system" ? parseSystemEvent(m.body) : null;
+                if (event) {
+                  return (
+                    <li key={m.id} id={`msg-${m.id}`} className="my-1 flex justify-center">
+                      <p className="max-w-[85%] rounded-lg bg-surface/90 px-3 py-1 text-center text-xs text-muted shadow-xs">
+                        {systemEventText(
+                          event,
+                          (id) => (id === meId ? t("you") : nameOf(id)),
+                          (key, values) => tg(key as "sys.created", values),
+                        )}
+                      </p>
+                    </li>
+                  );
+                }
+                const mine = m.senderId === meId;
+                const prev = messages[i - 1];
+                const newDay =
+                  !prev ||
+                  new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
+                const firstOfRun = !prev || prev.senderId !== m.senderId || newDay;
+                const showName = !mine && kind !== "dm" && firstOfRun;
+                const quoted = m.replyTo ? messages.find((x) => x.id === m.replyTo) : null;
+                const mentionsMe = m.mentions.includes(meId);
+                const read = mine && readByAll(m);
+                const linkUrl = !m.deleted && m.kind === "text" ? firstUrl(m.body) : null;
+                return (
+                  <li
+                    key={m.id}
+                    id={`msg-${m.id}`}
+                    className={cn("flex scroll-mt-4 flex-col", firstOfRun && "mt-2")}
                   >
+                    {newDay && (
+                      <p className="my-2 self-center rounded-lg bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
+                        {day(m.createdAt)}
+                      </p>
+                    )}
                     <div
                       className={cn(
-                        "relative rounded-lg px-2.5 pt-1.5 pb-1 text-bubble-text shadow-xs",
-                        mine ? "bg-bubble-mine" : "bg-bubble-other",
-                        firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
-                        mentionsMe && !mine && "ring-2 ring-haldi",
+                        "flex items-end gap-2",
+                        mine ? "flex-row-reverse self-end" : "self-start",
                       )}
                     >
-                      {showName && (
-                        <span
-                          className="block text-xs font-semibold"
-                          style={{ color: senderColorVar(m.senderId ?? "") }}
+                      {selectMode && !m.id.startsWith("tmp-") && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSelected(m.id)}
+                          aria-pressed={selected.has(m.id)}
+                          aria-label={t("select")}
+                          className={cn(
+                            "mb-1 flex size-7 shrink-0 items-center justify-center rounded-full border-2",
+                            selected.has(m.id)
+                              ? "border-wa-green bg-wa-green text-white"
+                              : "border-line bg-surface",
+                          )}
                         >
-                          {nameOf(m.senderId)}
-                        </span>
+                          {selected.has(m.id) && <Check className="size-4" aria-hidden />}
+                        </button>
                       )}
-                      {m.forwarded && (
-                        <span className="mb-0.5 flex items-center gap-1 text-xs italic opacity-70">
-                          <Forward className="size-3" aria-hidden /> {t("forwardedLabel")}
-                        </span>
-                      )}
-                      {m.replyTo && (
-                        <a
-                          href={quoted ? `#msg-${quoted.id}` : undefined}
-                          className="mb-1 block rounded-md border-l-4 border-wa-green bg-black/5 px-2 py-1 text-sm dark:bg-white/10"
-                        >
-                          <span className="block font-semibold text-wa-green">
-                            {quoted ? nameOf(quoted.senderId) : t("reply")}
-                          </span>
-                          <span className="line-clamp-2 opacity-80">
-                            {quoted ? snippet(quoted) : t("olderMessage")}
-                          </span>
-                        </a>
-                      )}
-                      {m.deleted && (
-                        <span className="inline-flex items-center gap-1.5 italic opacity-70">
-                          <Ban className="size-4" aria-hidden />
-                          {mine ? t("youDeleted") : t("deletedMessage")}
-                          <span className="inline-block w-12" aria-hidden />
-                        </span>
-                      )}
-                      {m.file && renderFile(m.file)}
-                      {m.body && (
-                        <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
-                          {renderBody(m)}
-                          {/* space so the time never covers the last word */}
-                          <span className="inline-block w-16" aria-hidden />
-                        </span>
-                      )}
-                      <span
+                      <div
                         className={cn(
-                          "float-right -mb-0.5 ml-2 flex items-center gap-0.5 text-[11px] opacity-70",
-                          !m.body && "mt-0.5",
+                          "group flex max-w-[85%] flex-col lg:max-w-[65%]",
+                          mine ? "items-end" : "items-start",
+                          selectMode && !m.id.startsWith("tmp-") && "cursor-pointer",
                         )}
-                      >
-                        {m.starred && (
-                          <Star className="size-3 fill-current" aria-label={t("starred")} />
-                        )}
-                        {m.edited && <span className="italic">{t("edited")}</span>}
-                        {time(m.createdAt)}
-                        {mine && failed.has(m.id) ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              deliver(
-                                m.id,
-                                m.body,
-                                messages.find((x) => x.id === m.replyTo) ?? null,
-                                m.mentions,
-                              )
-                            }
-                            className="font-semibold text-red underline"
-                          >
-                            {t("notSentRetry")}
-                          </button>
-                        ) : mine && m.id.startsWith("tmp-") ? (
-                          <Clock3 className="size-3.5" aria-label={t("sending")} />
-                        ) : (
-                          mine &&
-                          (read ? (
-                            <CheckCheck
-                              className="size-4 text-tick-read opacity-100"
-                              aria-label={t("read")}
-                            />
-                          ) : others.length > 0 ? (
-                            <Check className="size-4" aria-label={t("sent")} />
-                          ) : null)
-                        )}
-                      </span>
-                      {linkUrl && <LinkPreviewCard url={linkUrl} />}
-                      {m.kind === "poll" && m.poll && (
-                        <PollMessage
-                          poll={m.poll}
-                          onVote={(optionId) => votePollOption(m, optionId)}
-                        />
-                      )}
-                    </div>
-
-                    {m.reactions.length > 0 && (
-                      <div className="-mt-1 flex flex-wrap gap-1 px-1">
-                        {m.reactions.map((r) => {
-                          const byMe = r.by.includes(meId);
-                          const who = r.by
-                            .map((id) => (id === meId ? t("you") : nameOf(id)))
-                            .join(", ");
-                          return (
-                            <button
-                              key={r.emoji}
-                              type="button"
-                              onClick={() => react(m, r.emoji)}
-                              aria-pressed={byMe}
-                              aria-label={t("reactedBy", { emoji: r.emoji, names: who })}
-                              title={who}
-                              className={cn(
-                                "inline-flex min-h-7 items-center gap-1 rounded-full border bg-surface px-1.5 text-xs shadow-xs pointer-coarse:min-h-9 pointer-coarse:px-2",
-                                byMe ? "border-wa-green font-semibold" : "border-line",
-                              )}
-                            >
-                              {r.emoji} {r.by.length > 1 && r.by.length}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {!selectMode && (
-                      <span className="flex flex-wrap items-center gap-0.5 px-1 text-xs text-muted opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
-                        {canPost && !m.deleted && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplyTo(m);
-                              inputRef.current?.focus();
-                            }}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
-                          >
-                            <Reply className="size-3.5" aria-hidden /> {t("reply")}
-                          </button>
-                        )}
-                        {!m.deleted && m.body.trim() !== "" && (
-                          <button
-                            type="button"
-                            onClick={() => copyText(m.body)}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
-                          >
-                            <Copy className="size-3.5" aria-hidden /> {t("copy")}
-                          </button>
-                        )}
-                        {!m.deleted && (
-                          <button
-                            type="button"
-                            onClick={() => setReactFor(reactFor === m.id ? null : m.id)}
-                            aria-expanded={reactFor === m.id}
-                            aria-label={t("react")}
-                            className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5 pointer-coarse:min-h-11"
-                          >
-                            <SmilePlus className="size-4" aria-hidden />
-                          </button>
-                        )}
-                        {!m.id.startsWith("tmp-") && (
-                          <button
-                            type="button"
-                            onClick={() => setMoreFor(moreFor === m.id ? null : m.id)}
-                            aria-expanded={moreFor === m.id}
-                            aria-label={t("more")}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
-                          >
-                            <MoreHorizontal className="size-4" aria-hidden /> {t("more")}
-                          </button>
-                        )}
-                      </span>
-                    )}
-
-                    {moreFor === m.id && (
-                      <MessageMoreMenu
-                        message={m}
-                        mine={mine}
-                        canEdit={
-                          mine &&
-                          canPost &&
-                          m.kind === "text" &&
-                          !!m.body &&
-                          now - new Date(m.createdAt).getTime() < 15 * 60_000
-                        }
-                        onCopy={() => {
-                          setMoreFor(null);
-                          copyText(m.body);
-                        }}
-                        onForward={() => {
-                          setMoreFor(null);
-                          setForwarding([m.id]);
-                        }}
-                        onSelect={() => startSelecting(m.id)}
-                        onStar={() => {
-                          setMoreFor(null);
-                          noteMyChange(myChanges.current, m.id);
-                          setMessages((list) =>
-                            list.map((x) => (x.id === m.id ? { ...x, starred: !x.starred } : x)),
-                          );
-                          void toggleStarAction(m.id);
-                        }}
-                        onEdit={() => {
-                          setMoreFor(null);
-                          setEditing(m);
-                          setReplyTo(null);
-                          setText(m.body);
-                          inputRef.current?.focus();
-                        }}
-                        onInfo={() => {
-                          setMoreFor(null);
-                          setInfoFor(m);
-                        }}
-                        onMakeTask={() => {
-                          setMoreFor(null);
-                          openNewTask({
-                            title: (m.body || m.file?.name || "").slice(0, 300),
-                            from: { kind: "message", id: m.id },
-                          });
-                        }}
-                        onHide={() => {
-                          setMoreFor(null);
-                          hiddenIds.current.add(m.id);
-                          setMessages((list) => list.filter((x) => x.id !== m.id));
-                          void hideForMeAction(m.id);
-                        }}
-                        onDeleteForEveryone={
-                          mine && m.kind === "text"
-                            ? () => {
-                                setMoreFor(null);
-                                const before = m;
-                                noteMyChange(myChanges.current, m.id);
-                                setMessages((list) =>
-                                  list.map((x) => (x.id === m.id ? asDeleted(x) : x)),
-                                );
-                                void deleteForEveryoneAction(m.id).then((r) => {
-                                  if (r.ok) return;
-                                  toast.error(te("generic"));
-                                  setMessages((list) =>
-                                    list.map((x) => (x.id === before.id ? before : x)),
-                                  );
-                                });
-                              }
+                        onClick={
+                          selectMode && !m.id.startsWith("tmp-")
+                            ? () => toggleSelected(m.id)
                             : undefined
                         }
-                      />
-                    )}
-
-                    {reactFor === m.id && (
-                      <div
-                        role="group"
-                        aria-label={t("react")}
-                        className="glass flex gap-1 rounded-full border border-line p-1 shadow-md"
                       >
-                        {EMOJIS.map((emoji) => (
-                          <button
-                            key={emoji}
-                            type="button"
-                            onClick={() => react(m, emoji)}
-                            className="flex size-11 items-center justify-center rounded-full text-xl hover:bg-sunken"
+                        <div
+                          className={cn(
+                            "relative rounded-lg px-2.5 pt-1.5 pb-1 text-bubble-text shadow-xs",
+                            mine ? "bg-bubble-mine" : "bg-bubble-other",
+                            firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
+                            mentionsMe && !mine && "ring-2 ring-haldi",
+                          )}
+                        >
+                          {showName && (
+                            <span
+                              className="block text-xs font-semibold"
+                              style={{ color: senderColorVar(m.senderId ?? "") }}
+                            >
+                              {nameOf(m.senderId)}
+                            </span>
+                          )}
+                          {m.forwarded && (
+                            <span className="mb-0.5 flex items-center gap-1 text-xs italic opacity-70">
+                              <Forward className="size-3" aria-hidden /> {t("forwardedLabel")}
+                            </span>
+                          )}
+                          {m.replyTo && (
+                            <a
+                              href={quoted ? `#msg-${quoted.id}` : undefined}
+                              className="mb-1 block rounded-md border-l-4 border-wa-green bg-black/5 px-2 py-1 text-sm dark:bg-white/10"
+                            >
+                              <span className="block font-semibold text-wa-green">
+                                {quoted ? nameOf(quoted.senderId) : t("reply")}
+                              </span>
+                              <span className="line-clamp-2 opacity-80">
+                                {quoted ? snippet(quoted) : t("olderMessage")}
+                              </span>
+                            </a>
+                          )}
+                          {m.deleted && (
+                            <span className="inline-flex items-center gap-1.5 italic opacity-70">
+                              <Ban className="size-4" aria-hidden />
+                              {mine ? t("youDeleted") : t("deletedMessage")}
+                              <span className="inline-block w-12" aria-hidden />
+                            </span>
+                          )}
+                          {m.file && renderFile(m.file)}
+                          {m.body && (
+                            <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                              {renderBody(m)}
+                              {/* space so the time never covers the last word */}
+                              <span className="inline-block w-16" aria-hidden />
+                            </span>
+                          )}
+                          <span
+                            className={cn(
+                              "float-right -mb-0.5 ml-2 flex items-center gap-0.5 text-[11px] opacity-70",
+                              !m.body && "mt-0.5",
+                            )}
                           >
-                            {emoji}
-                          </button>
-                        ))}
+                            {m.starred && (
+                              <Star className="size-3 fill-current" aria-label={t("starred")} />
+                            )}
+                            {m.edited && <span className="italic">{t("edited")}</span>}
+                            {time(m.createdAt)}
+                            {mine && failed.has(m.id) ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  deliver(
+                                    m.id,
+                                    m.body,
+                                    messages.find((x) => x.id === m.replyTo) ?? null,
+                                    m.mentions,
+                                  )
+                                }
+                                className="font-semibold text-red underline"
+                              >
+                                {t("notSentRetry")}
+                              </button>
+                            ) : mine && m.id.startsWith("tmp-") ? (
+                              <Clock3 className="size-3.5" aria-label={t("sending")} />
+                            ) : (
+                              mine &&
+                              (read ? (
+                                <CheckCheck
+                                  className="size-4 text-tick-read opacity-100"
+                                  aria-label={t("read")}
+                                />
+                              ) : others.length > 0 ? (
+                                <Check className="size-4" aria-label={t("sent")} />
+                              ) : null)
+                            )}
+                          </span>
+                          {linkUrl && <LinkPreviewCard url={linkUrl} />}
+                          {m.kind === "poll" && m.poll && (
+                            <PollMessage
+                              poll={m.poll}
+                              onVote={(optionId) => votePollOption(m, optionId)}
+                            />
+                          )}
+                        </div>
+
+                        {m.reactions.length > 0 && (
+                          <div className="-mt-1 flex flex-wrap gap-1 px-1">
+                            {m.reactions.map((r) => {
+                              const byMe = r.by.includes(meId);
+                              const who = r.by
+                                .map((id) => (id === meId ? t("you") : nameOf(id)))
+                                .join(", ");
+                              return (
+                                <button
+                                  key={r.emoji}
+                                  type="button"
+                                  onClick={() => react(m, r.emoji)}
+                                  aria-pressed={byMe}
+                                  aria-label={t("reactedBy", { emoji: r.emoji, names: who })}
+                                  title={who}
+                                  className={cn(
+                                    "inline-flex min-h-7 items-center gap-1 rounded-full border bg-surface px-1.5 text-xs shadow-xs pointer-coarse:min-h-9 pointer-coarse:px-2",
+                                    byMe ? "border-wa-green font-semibold" : "border-line",
+                                  )}
+                                >
+                                  {r.emoji} {r.by.length > 1 && r.by.length}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {!selectMode && (
+                          <span className="flex flex-wrap items-center gap-0.5 px-1 text-xs text-muted opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
+                            {canPost && !m.deleted && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReplyTo(m);
+                                  inputRef.current?.focus();
+                                }}
+                                className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
+                              >
+                                <Reply className="size-3.5" aria-hidden /> {t("reply")}
+                              </button>
+                            )}
+                            {!m.deleted && m.body.trim() !== "" && (
+                              <button
+                                type="button"
+                                onClick={() => copyText(m.body)}
+                                className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
+                              >
+                                <Copy className="size-3.5" aria-hidden /> {t("copy")}
+                              </button>
+                            )}
+                            {!m.deleted && (
+                              <button
+                                type="button"
+                                onClick={() => setReactFor(reactFor === m.id ? null : m.id)}
+                                aria-expanded={reactFor === m.id}
+                                aria-label={t("react")}
+                                className="inline-flex min-h-9 items-center rounded-full px-2 hover:bg-black/5 pointer-coarse:min-h-11"
+                              >
+                                <SmilePlus className="size-4" aria-hidden />
+                              </button>
+                            )}
+                            {!m.id.startsWith("tmp-") && (
+                              <button
+                                type="button"
+                                onClick={() => setMoreFor(moreFor === m.id ? null : m.id)}
+                                aria-expanded={moreFor === m.id}
+                                aria-label={t("more")}
+                                className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 font-semibold hover:bg-black/5 pointer-coarse:min-h-11"
+                              >
+                                <MoreHorizontal className="size-4" aria-hidden /> {t("more")}
+                              </button>
+                            )}
+                          </span>
+                        )}
+
+                        {moreFor === m.id && (
+                          <MessageMoreMenu
+                            message={m}
+                            mine={mine}
+                            canEdit={
+                              mine &&
+                              canPost &&
+                              m.kind === "text" &&
+                              !!m.body &&
+                              now - new Date(m.createdAt).getTime() < 15 * 60_000
+                            }
+                            onCopy={() => {
+                              setMoreFor(null);
+                              copyText(m.body);
+                            }}
+                            onForward={() => {
+                              setMoreFor(null);
+                              setForwarding([m.id]);
+                            }}
+                            onSelect={() => startSelecting(m.id)}
+                            onStar={() => {
+                              setMoreFor(null);
+                              noteMyChange(myChanges.current, m.id);
+                              setMessages((list) =>
+                                list.map((x) =>
+                                  x.id === m.id ? { ...x, starred: !x.starred } : x,
+                                ),
+                              );
+                              void toggleStarAction(m.id);
+                            }}
+                            onEdit={() => {
+                              setMoreFor(null);
+                              setEditing(m);
+                              setReplyTo(null);
+                              setText(m.body);
+                              inputRef.current?.focus();
+                            }}
+                            onInfo={() => {
+                              setMoreFor(null);
+                              setInfoFor(m);
+                            }}
+                            onMakeTask={() => {
+                              setMoreFor(null);
+                              openNewTask({
+                                title: (m.body || m.file?.name || "").slice(0, 300),
+                                from: { kind: "message", id: m.id },
+                              });
+                            }}
+                            onHide={() => {
+                              setMoreFor(null);
+                              hiddenIds.current.add(m.id);
+                              setMessages((list) => list.filter((x) => x.id !== m.id));
+                              void hideForMeAction(m.id);
+                            }}
+                            onDeleteForEveryone={
+                              mine && m.kind === "text"
+                                ? () => {
+                                    setMoreFor(null);
+                                    const before = m;
+                                    noteMyChange(myChanges.current, m.id);
+                                    setMessages((list) =>
+                                      list.map((x) => (x.id === m.id ? asDeleted(x) : x)),
+                                    );
+                                    void deleteForEveryoneAction(m.id).then((r) => {
+                                      if (r.ok) return;
+                                      toast.error(te("generic"));
+                                      setMessages((list) =>
+                                        list.map((x) => (x.id === before.id ? before : x)),
+                                      );
+                                    });
+                                  }
+                                : undefined
+                            }
+                          />
+                        )}
+
+                        {reactFor === m.id && (
+                          <div
+                            role="group"
+                            aria-label={t("react")}
+                            className="glass flex gap-1 rounded-full border border-line p-1 shadow-md"
+                          >
+                            {EMOJIS.map((emoji) => (
+                              <button
+                                key={emoji}
+                                type="button"
+                                onClick={() => react(m, emoji)}
+                                className="flex size-11 items-center justify-center rounded-full text-xl hover:bg-sunken"
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <div ref={bottomRef} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+            <div ref={bottomRef} />
+          </>
+        )}
       </div>
 
       {canPost ? (
