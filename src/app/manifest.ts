@@ -17,5 +17,10 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-  };
+    // Chromium's default for an installed app opens an in-scope "new tab" link (e.g. a
+    // chat photo, `target="_blank"`) in another app-style window with no address bar,
+    // not a real browser tab. "none" turns that off, so those links always land in a
+    // normal, full browser tab.
+    capture_links: "none",
+  } as MetadataRoute.Manifest;
 }
