@@ -1431,6 +1431,19 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   front. Verified the same way (lint/typecheck/278 unit tests/20 e2e tests/clean
   build), deployed to both Cloudflare domains, confirmed serving — still not
   click-tested on a real device.
+- **Version 2.112** (branch `chat-image-lightbox`, no DB change): after two rounds
+  of trying to make Android's installed app open a photo in a real browser tab
+  (Version 2.110's `capture_links`, then Version 2.111's `openFileInNewTab` fix),
+  the owner asked for something simpler instead: "it should there only pop in on
+  the big screen." New `ImageLightbox` (`src/components/ui/image-lightbox.tsx`) —
+  a full-screen overlay showing the tapped photo large, right inside the app,
+  closing on a backdrop tap, its own close button, or Escape — replaces the
+  new-tab link for chat photos (`chat-view.tsx`) and a group's Media tab
+  (`media-gallery.tsx`), the two places a photo shows as a tappable thumbnail.
+  PDFs/other files are unaffected (still `openFileInNewTab`, now confirmed
+  correct) — a "big screen" view doesn't apply to those the same way. Verified by
+  lint/typecheck/278 unit tests/20 e2e tests/a clean build; could not click-test
+  interactively (no sign-in credentials for a real account in this session).
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
