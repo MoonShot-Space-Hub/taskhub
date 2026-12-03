@@ -62,7 +62,11 @@ export async function underDailyLimit(db: Db, employeeId: string, feature: strin
     console.error("AI daily limit: could not count runs:", error?.message);
     return false;
   }
-  return count < (DAILY_LIMIT[feature] ?? 30);
+  // PR-03 (AP-033): a feature name missing from DAILY_LIMIT now fails closed (0/day)
+  // instead of silently defaulting to a loose 30/day — a future AI feature added to
+  // the code without also adding its own limit here is caught at review/test time
+  // instead of quietly getting an unintended allowance.
+  return count < (DAILY_LIMIT[feature] ?? 0);
 }
 
 /** Every AI call is logged (golden rule 11). Never throws. */
