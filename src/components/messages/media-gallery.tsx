@@ -4,6 +4,7 @@ import { Download, FileText, Link2, Mic } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { AudioPlayer } from "@/components/audio-player";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { fileKind, humanSize } from "@/lib/chat-files";
 import { openFileInNewTab } from "@/lib/open-file";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
   const t = useTranslations("groups");
   const format = useFormatter();
   const [tab, setTab] = useState<(typeof TABS)[number]>("media");
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const photos = media.files.filter((f) => fileKind(f.mime) === "image");
   const docs = media.files.filter((f) => fileKind(f.mime) === "pdf");
   const voice = media.files.filter((f) => fileKind(f.mime) === "audio");
@@ -53,14 +55,9 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
           <ul className="grid grid-cols-3 gap-1 sm:grid-cols-4">
             {photos.map((f) => (
               <li key={f.id}>
-                <a
-                  href={`/api/files/${f.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    openFileInNewTab(`/api/files/${f.id}`);
-                  }}
+                <button
+                  type="button"
+                  onClick={() => setLightbox({ src: `/api/files/${f.id}`, alt: f.name })}
                   className="block aspect-square overflow-hidden rounded-lg bg-sunken"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -70,7 +67,7 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
                     loading="lazy"
                     className="size-full object-cover"
                   />
-                </a>
+                </button>
               </li>
             ))}
           </ul>
@@ -147,6 +144,9 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
             <li className="py-4 text-center text-sm text-muted">{t("nothingShared")}</li>
           )}
         </ul>
+      )}
+      {lightbox && (
+        <ImageLightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />
       )}
     </section>
   );
