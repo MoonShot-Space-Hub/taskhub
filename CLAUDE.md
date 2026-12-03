@@ -1301,6 +1301,101 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   signature (both were already prefixed with `_` to signal "deliberately unused," just
   not recognized by lint until now). None of this changes any application behavior,
   screen, or employee workflow — every change here is a build-time/CI-time check.
+- **Version 2.105** (branch `fix-build-cloudflare-env`, no DB change): a regression in
+  Version 2.104 found the same day, before it could bite — the new
+  `NEXT_PUBLIC_SUPABASE_URL` build-time guard in `scripts/build-cloudflare.mts` checked
+  `process.env` in the wrapping script's own process, but that script runs as plain
+  `node scripts/build-cloudflare.mts`, so only the child `next build` process (which
+  Next.js loads `.env.local` into internally) ever saw the variable — the parent
+  script's own `process.env` never had it, so the new guard fired unconditionally even
+  with a correct `.env.local` present. Fixed the same way every other env-dependent
+  script in this project already does: `--env-file-if-exists=.env.local` added to
+  `build:cloudflare`. CI doesn't run `build:cloudflare` at all, so this was only
+  caught by actually running a real Cloudflare build locally — not by lint/typecheck/
+  unit/e2e alone.
+- **Version 2.106** (branch `fix-switch-view-chat-identity`, migration 7200): a second,
+  Approval-ID-driven pass from the owner's "Consolidated 15-PR Implementation Master
+  Plan" (PR-09: AP-007, AP-011). **AP-007** — `loadMessagesPage()` resolved "who is
+  asking" from the raw Supabase auth session instead of the impersonation-aware
+  `current_employee_id()` every other query uses, so during Super Admin Switch View it
+  showed the Super Admin's own "Delete chat" state and own identity for poll-vote
+  highlighting, not the person being viewed. New database function
+  `my_conversation_membership(conversation_id)` resolves via `current_employee_id()`
+  server-side in the same single round trip the old query used — the open chat's
+  once-a-second polling budget is unchanged. **AP-011** — Cloudflare session-refresh
+  gap investigated and documented in `src/lib/supabase/server.ts` as a likely
+  refresh-but-not-persisted inefficiency rather than an actual sign-in failure, not
+  independently reproduced. **Addendum:** audited the app's other 5
+  `React.cache()`-wrapped loaders for the same risk class as the proven Version 2.96
+  Cloudflare identity leak (zero-argument, person-specific, relying on `cache()`'s
+  request-scoping alone) — `loadDirectory`, `loadUnreadCount`, `loadBellCount`,
+  `loadVisibleTasks` had the same shape and are fixed the same way; `loadLabels` (same
+  shape, but nothing person-specific to leak) and `loadMyRoutine` (takes the
+  employee's own id as an explicit argument, so `cache()` can't cross-assign it) were
+  reviewed and left as-is. 1,620+ concurrent synthetic requests against a real
+  Cloudflare Workers build (local, then a remote edge preview) reproduced no leak
+  either way — most likely because `wrangler dev` doesn't model production's real
+  isolate reuse; the fix shipped anyway on the strength of the already-proven Version
+  2.96 incident plus identical code shape.
+- **Version 2.107** (migration 7300): a third pass (PR-05: AP-006, AP-021) — two real
+  RLS gaps the database never enforced, even though the app's own pages already
+  restricted them. **AP-006** — "Tools & Credentials" has been keepers/HR Admin/HODs
+  only at the app layer since Version 2.27, but the "See tools"/"See tool accounts"
+  policies still had a blanket `status = 'active'` clause with no role check at all,
+  so any signed-in Employee could read another department's tool labels, login URLs
+  and auth type straight from the database. Fixed by mirroring
+  `canSeeToolsList()` (`src/lib/permissions.ts`) exactly in SQL: `is_tools_keeper()` +
+  `has_company_view()` + a new `cardinality(lead_team_ids(...)) > 0` clause for "any
+  HOD of any department," the one case those two functions didn't already cover; the
+  existing "a tool's own creator still sees it" exception is unchanged. **AP-021** —
+  `automation_runs`' policy only checked that the referenced automation row exists,
+  not the same team-visibility predicate `automations` itself already enforces, so run
+  metadata (counts, task/tracker-item ids) was readable company-wide regardless of
+  team; fixed by joining through `automations` and re-applying that exact predicate.
+  Nobody who was ever supposed to have this access loses it — this only closes access
+  a plain Employee was never meant to have and never used through the app's own UI.
+- **Version 2.108** (no DB change): a fourth pass (PR-03: AP-001, AP-033). **AP-001** —
+  AI Reports was supposed to be gone everywhere, Founder and Super Admin included
+  (owner, Version 2.54), but only the menu link and admin-grant screen were ever
+  actually removed; Super Admin and the 2 Admin (Founder) accounts passed
+  `hasAiByLevel()` unconditionally, so `/reports` still generated real, billed AI
+  reports for those 3 accounts. Fixed at both layers: a new `reports/layout.tsx` calls
+  `notFound()` unconditionally (same pattern as `/assistant`), and `createAiReport()`
+  is gutted to an unconditional refusal (same pattern as `canManageAutomation()`) —
+  `aiAllowed()`/`hasAiByLevel()` and the daily-limit machinery themselves are
+  untouched, since Smart Create still depends on them; already-saved reports stay
+  readable, only making a new one is blocked. **AP-033** — `underDailyLimit()`'s
+  fallback for an unrecognized feature name changed from a loose 30/day to fail-closed
+  (0/day). Side effect: `src/server/*` is unit-testable now — every file there starts
+  with `import "server-only"`, which throws outside Next's bundling split; a small
+  `vitest.config.mts` alias (`"server-only"` → a no-op stub) fixed it, unblocking the
+  entire `src/server` layer for testing, not just these two files. New
+  `src/server/ai.test.ts`/`ai-reports.test.ts` are the first tests ever written
+  against that layer.
+- **Version 2.109** (branch `fix-images-open-new-tab`, no DB change): tapping a chat
+  photo or file already opened `target="_blank"`, but when MV Connect is installed
+  (phone Home Screen or desktop), Chromium's default behavior traps that same-origin
+  "new tab" navigation into another chromeless app-style window instead of a real
+  tabbed browser window — no address bar, no tab strip, indistinguishable from
+  "nothing happened" to whoever tapped it. Fixed with one manifest setting,
+  `capture_links: "none"` (`src/app/manifest.ts`, cast through
+  `as MetadataRoute.Manifest` since Next's own manifest type doesn't list this field
+  yet) — confirmed present in the real built `manifest.webmanifest` output. Only
+  affects full-page navigations from an in-scope link (chat images/files, PDFs);
+  normal in-app navigation (menus, Tasks, Messages) uses client-side routing and is
+  unaffected. Owner, 2026-12-03: "in messge when i click on the image it show there
+  only i dont the image should get open in new tab."
+- **Deployed together, 2026-12-03:** Versions 2.105-2.109 (PRs #178-182) had all been
+  merged to `main` by a parallel session working the "Consolidated 15-PR" plan, but
+  nobody had pushed their 2 pending migrations (7200, 7300) or deployed since Version
+  2.103 — found only when this session went to deploy its own Version 2.109 fix and
+  saw `main` had moved. Migration 7200 is a hard dependency of already-merged code
+  (`loadMessagesPage()`'s once-a-second poll calls `my_conversation_membership()`), so
+  deploying the code without it would have broken live chat polling. Owner approved
+  pushing both migrations and deploying everything together; PR-09/PR-05's own
+  descriptions asked to confirm Supabase backup/PITR readiness in the dashboard
+  first, which this session has no access to check — flagged here, not separately
+  re-confirmed before this push.
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate

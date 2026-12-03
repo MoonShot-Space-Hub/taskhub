@@ -2,6 +2,18 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.102 — chat photos open in a real browser tab now (2026-12-03)
+
+- When MV Connect is installed on your phone or computer, tapping a photo or file in
+  a chat used to open it in a confusing in-app window with no address bar, which
+  looked like nothing had happened. It now opens in a real browser tab every time.
+- Also deployed: a database security fix closing a gap where any signed-in person
+  could read other departments' tool logins and automation details directly, bypassing
+  the app's own screens (the app itself already blocked this; the database now does
+  too), and a fix for a privacy bug where a Super Admin viewing the app as someone
+  else could briefly see that other person's own chat "delete" and poll-vote state
+  mixed with their own.
+
 ## Version 2.101 — multi-select messages, link previews, and polls in chat (2026-12-02)
 
 - **Multi-select:** pick several messages at once (tap "Select" on one, then tap
