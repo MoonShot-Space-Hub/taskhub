@@ -6,6 +6,7 @@ import {
   EyeOff,
   Forward,
   Info,
+  MoreHorizontal,
   Pencil,
   Pin,
   Plus,
@@ -15,6 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -27,21 +29,35 @@ import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/server/message-queries";
 import { conversationTitle } from "./conversation-list";
 
+// 13px/16px/36px/180-200px/10px-radius isn't on this app's usual Tailwind scale, so
+// this one menu's sizing is spelled out in arbitrary values rather than reusing the
+// nearest existing step. Colour still comes from this app's own tokens (bg-surface,
+// border-line, hover:bg-sunken, text-red), which already sit within a few shades of
+// what was asked for, rather than a second, parallel one-off palette — except the
+// item text itself, asked for literally (and noticeably different from this app's
+// near-black --text), which gets its own small light/dark pair below.
 const itemClass =
-  "inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold hover:bg-sunken";
+  "flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] font-medium text-[#334155] outline-none hover:bg-sunken data-[highlighted]:bg-sunken dark:text-[#cbd5e1]";
+const dangerItemClass = cn(itemClass, "text-red hover:text-red dark:text-red");
 
 /**
  * "More" for one message: copy, forward, star, edit, info, make task, delete.
  * Delete works like WhatsApp: "Delete for everyone" only on my own messages,
- * "Delete for me" on any message.
+ * "Delete for me" on any message. A real Radix dropdown (portaled to <body>, not an
+ * inline flow-wrap panel) so it floats over the message list with no layout shift,
+ * closes itself on an outside click/Escape/another menu opening, and repositions
+ * itself near a viewport edge instead of clipping.
  */
 export function MessageMoreMenu({
   message,
   mine,
   canEdit,
+  open,
+  onOpenChange,
   onCopy,
   onForward,
   onStar,
@@ -55,6 +71,8 @@ export function MessageMoreMenu({
   message: ChatMessage;
   mine: boolean;
   canEdit: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onCopy: () => void;
   onForward: () => void;
   onStar: () => void;
@@ -69,84 +87,104 @@ export function MessageMoreMenu({
 }) {
   const t = useTranslations("messages");
   const [askDelete, setAskDelete] = useState(false);
-
-  if (askDelete || message.deleted) {
-    return (
-      <div
-        role="menu"
-        aria-label={t("deleteTitle")}
-        className="glass mt-1 flex max-w-xs flex-col gap-1.5 rounded-2xl border border-line p-2 shadow-md"
-      >
-        <p className="px-1 text-sm font-semibold">{t("deleteTitle")}</p>
-        {onDeleteForEveryone && !message.deleted && (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={onDeleteForEveryone}
-            className={`${itemClass} text-red`}
-          >
-            <Trash2 className="size-4" aria-hidden /> {t("deleteForEveryone")}
-          </button>
-        )}
-        <button type="button" role="menuitem" onClick={onHide} className={`${itemClass} text-red`}>
-          <EyeOff className="size-4" aria-hidden /> {t("hideForMe")}
-        </button>
-        {askDelete && (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => setAskDelete(false)}
-            className={itemClass}
-          >
-            {t("cancel")}
-          </button>
-        )}
-      </div>
-    );
+  // The delete-confirm step is local to one opening of the menu, never carried into
+  // the next one (the menu stays mounted now, closed-but-present, instead of being
+  // thrown away and recreated on every open like the old inline panel was). Adjusted
+  // during render (react.dev's "adjust state during rendering" pattern), not in an
+  // effect, since it only ever needs to react to `open` itself changing.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) setAskDelete(false);
   }
 
   return (
-    <div
-      role="menu"
-      aria-label={t("more")}
-      className="glass mt-1 flex max-w-xs flex-wrap gap-1.5 rounded-2xl border border-line p-2 shadow-md"
-    >
-      <button type="button" role="menuitem" onClick={onSelect} className={itemClass}>
-        <CheckSquare className="size-4" aria-hidden /> {t("select")}
-      </button>
-      {message.body && (
-        <button type="button" role="menuitem" onClick={onCopy} className={itemClass}>
-          <Copy className="size-4" aria-hidden /> {t("copy")}
+    <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
+      <DropdownMenu.Trigger asChild>
+        <button
+          type="button"
+          aria-label={t("more")}
+          className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
+        >
+          <MoreHorizontal className="size-4" aria-hidden />
         </button>
-      )}
-      <button type="button" role="menuitem" onClick={onForward} className={itemClass}>
-        <Forward className="size-4" aria-hidden /> {t("forward")}
-      </button>
-      <button type="button" role="menuitem" onClick={onStar} className={itemClass}>
-        <Star className="size-4" aria-hidden /> {message.starred ? t("unstar") : t("star")}
-      </button>
-      {canEdit && (
-        <button type="button" role="menuitem" onClick={onEdit} className={itemClass}>
-          <Pencil className="size-4" aria-hidden /> {t("edit")}
-        </button>
-      )}
-      {mine && (
-        <button type="button" role="menuitem" onClick={onInfo} className={itemClass}>
-          <Info className="size-4" aria-hidden /> {t("info")}
-        </button>
-      )}
-      <button type="button" role="menuitem" onClick={onMakeTask} className={itemClass}>
-        <Pin className="size-4" aria-hidden /> {t("makeTask")}
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => setAskDelete(true)}
-        className={`${itemClass} text-red`}
-      >
-        <Trash2 className="size-4" aria-hidden /> {t("delete")}
-      </button>
-    </div>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align={mine ? "end" : "start"}
+          sideOffset={4}
+          collisionPadding={8}
+          className="z-50 flex w-48 flex-col gap-0.5 rounded-[10px] border border-line bg-surface p-1.5 shadow-[0_8px_30px_rgba(15,23,42,0.12)] outline-none dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]"
+        >
+          {askDelete || message.deleted ? (
+            <>
+              <DropdownMenu.Label className="px-2.5 pt-1 pb-1.5 text-[13px] font-semibold text-[#334155] dark:text-[#cbd5e1]">
+                {t("deleteTitle")}
+              </DropdownMenu.Label>
+              {onDeleteForEveryone && !message.deleted && (
+                <DropdownMenu.Item onSelect={onDeleteForEveryone} className={dangerItemClass}>
+                  <Trash2 className="size-4 shrink-0" aria-hidden /> {t("deleteForEveryone")}
+                </DropdownMenu.Item>
+              )}
+              <DropdownMenu.Item onSelect={onHide} className={dangerItemClass}>
+                <EyeOff className="size-4 shrink-0" aria-hidden /> {t("hideForMe")}
+              </DropdownMenu.Item>
+              {askDelete && (
+                <DropdownMenu.Item
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    setAskDelete(false);
+                  }}
+                  className={itemClass}
+                >
+                  {t("cancel")}
+                </DropdownMenu.Item>
+              )}
+            </>
+          ) : (
+            <>
+              <DropdownMenu.Item onSelect={onSelect} className={itemClass}>
+                <CheckSquare className="size-4 shrink-0" aria-hidden /> {t("select")}
+              </DropdownMenu.Item>
+              {message.body && (
+                <DropdownMenu.Item onSelect={onCopy} className={itemClass}>
+                  <Copy className="size-4 shrink-0" aria-hidden /> {t("copy")}
+                </DropdownMenu.Item>
+              )}
+              <DropdownMenu.Item onSelect={onForward} className={itemClass}>
+                <Forward className="size-4 shrink-0" aria-hidden /> {t("forward")}
+              </DropdownMenu.Item>
+              <DropdownMenu.Item onSelect={onStar} className={itemClass}>
+                <Star className="size-4 shrink-0" aria-hidden />{" "}
+                {message.starred ? t("unstar") : t("star")}
+              </DropdownMenu.Item>
+              {canEdit && (
+                <DropdownMenu.Item onSelect={onEdit} className={itemClass}>
+                  <Pencil className="size-4 shrink-0" aria-hidden /> {t("edit")}
+                </DropdownMenu.Item>
+              )}
+              {mine && (
+                <DropdownMenu.Item onSelect={onInfo} className={itemClass}>
+                  <Info className="size-4 shrink-0" aria-hidden /> {t("info")}
+                </DropdownMenu.Item>
+              )}
+              <DropdownMenu.Item onSelect={onMakeTask} className={itemClass}>
+                <Pin className="size-4 shrink-0" aria-hidden /> {t("makeTask")}
+              </DropdownMenu.Item>
+              <DropdownMenu.Item
+                onSelect={(e) => {
+                  e.preventDefault();
+                  setAskDelete(true);
+                }}
+                className={dangerItemClass}
+              >
+                <Trash2 className="size-4 shrink-0" aria-hidden /> {t("delete")}
+              </DropdownMenu.Item>
+            </>
+          )}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 
