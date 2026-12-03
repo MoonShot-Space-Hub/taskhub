@@ -26,7 +26,7 @@
     "set-password": "node --env-file-if-exists=.env.local scripts/set-password.mts",
     "set-starting-passwords": "node --env-file-if-exists=.env.local scripts/set-starting-passwords.mts",
     "set-cron-secret": "node --env-file-if-exists=.env.local scripts/set-cron-secret.mts",
-    "build:cloudflare": "node scripts/build-cloudflare.mts",
+    "build:cloudflare": "node --env-file-if-exists=.env.local scripts/build-cloudflare.mts",
     "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy"
   },
   "dependencies": {
