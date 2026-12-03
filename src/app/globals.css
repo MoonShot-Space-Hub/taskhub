@@ -147,6 +147,35 @@
   --announce-body: #9fbdb6;
 }
 
+/* Default conversation avatars (owner, 2026-12-03) — same Premium Teal / Ocean Blue
+   looks as the chat themes above, but as their own globally-scoped tokens: the chat
+   theme's own --bubble-mine/--wa-green only exist inside an open chat's
+   [data-chat-theme] subtree, and this avatar also renders in the conversation list,
+   a chat's header, and group/contact info — all outside that subtree. Dark variants
+   reuse the exact same dark hex values already used for --bubble-mine/--wa-green in
+   the group/personal dark chat themes above, so an avatar's colour always matches
+   whichever chat it represents. */
+:root {
+  --avatar-group-bg: #cbede3;
+  --avatar-group-fg: #0f766e;
+  --avatar-personal-bg: #d6e9ff;
+  --avatar-personal-fg: #3390ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --avatar-group-bg: #1c3f37;
+    --avatar-group-fg: #2dd4bf;
+    --avatar-personal-bg: #1c3460;
+    --avatar-personal-fg: #1f6fb8;
+  }
+}
+:root[data-theme="dark"] {
+  --avatar-group-bg: #1c3f37;
+  --avatar-group-fg: #2dd4bf;
+  --avatar-personal-bg: #1c3460;
+  --avatar-personal-fg: #1f6fb8;
+}
+
 /* Distinct per-sender name colours in a group chat (owner: "Display distinct sender
    name colours in group chats") — a small, fixed palette; chat-view.tsx picks one of
    these six deterministically from the sender's own id (same sender, same colour, every

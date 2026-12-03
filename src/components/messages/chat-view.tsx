@@ -40,6 +40,7 @@ import {
   votePollAction,
 } from "@/app/(app)/messages/actions";
 import { AnnouncementWelcome } from "./announcement-welcome";
+import { ConversationAvatar } from "./conversation-avatar";
 import { CreatePollSheet, ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
 import { LinkPreviewCard } from "./link-preview-card";
 import { PollMessage } from "./poll-message";
@@ -1270,20 +1271,11 @@ export function ChatView({
           >
             <ArrowLeft className="size-5" aria-hidden />
           </Link>
-          <span
-            className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-wa-green/15 font-bold text-wa-green"
-            aria-hidden
-          >
-            {photoFileId ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`/api/files/${photoFileId}`}
-                alt=""
-                className="size-10 rounded-full object-cover"
-              />
-            ) : (
-              title.slice(0, 1).toUpperCase()
-            )}
+          <span className="relative inline-flex shrink-0" aria-hidden>
+            <ConversationAvatar
+              kind={kind}
+              photoUrl={photoFileId ? `/api/files/${photoFileId}` : null}
+            />
             {kind === "dm" && otherId && online.has(otherId) && (
               <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-wa-green" />
             )}
