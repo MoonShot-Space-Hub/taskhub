@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.111 — fixed the real bug behind the photo-tab problem (2026-12-03)
+
+- The Version 2.110 fix below had a real bug in it — the new tab it opened could
+  never actually be pointed at the photo, so it just sat on the browser's own blank
+  new-tab page, which is exactly what you saw. Fixed that bug directly.
+- Please try tapping a chat photo or file on your phone again — this one should
+  really work now. Let us know either way.
+
 ## Version 2.110 — chat photos really do open in a real browser tab now (2026-12-03)
 
 - The Version 2.102 fix below didn't actually work on an installed phone app — tapping

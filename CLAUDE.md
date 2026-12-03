@@ -1417,6 +1417,20 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   lint/typecheck/format/278 unit tests/20 e2e tests/a clean production build;
   deployed to both Cloudflare domains and confirmed serving (owner to confirm
   on-device).
+- **Version 2.111** (branch `fix-open-file-noopener-null-window`, no DB change):
+  Version 2.110 still didn't work — owner: "still not working... its redircting me
+  to the new web." Root cause: `openFileInNewTab()` opened its blank tab with
+  `window.open("", "_blank", "noopener,noreferrer")` — passing `"noopener"` makes
+  browsers hand back `null` for the opened window on purpose (it's what severs the
+  reverse opener link), so the code held no handle to ever navigate that tab
+  anywhere; it just sat on the browser's own blank new-tab page, exactly matching
+  "redirecting me to the new web." Fixed by opening the blank tab _without_
+  `"noopener"` (keeping a real handle), then setting `win.opener = null` right
+  after navigating it to the resolved file address — the same reverse-tabnabbing
+  protection, just applied once the reference is no longer needed instead of up
+  front. Verified the same way (lint/typecheck/278 unit tests/20 e2e tests/clean
+  build), deployed to both Cloudflare domains, confirmed serving — still not
+  click-tested on a real device.
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
