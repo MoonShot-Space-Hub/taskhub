@@ -37,6 +37,7 @@ import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { ChatMedia } from "@/server/chat-extras";
+import { ConversationAvatar } from "./conversation-avatar";
 import { MediaGallery } from "./media-gallery";
 import { useOnline } from "./presence-provider";
 
@@ -168,17 +169,11 @@ export function GroupInfo({
         </Link>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
           <span className="relative">
-            <span
-              className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-wa-green/15 text-3xl font-bold text-wa-green"
-              aria-hidden
-            >
-              {photoFileId ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/api/files/${photoFileId}`} alt="" className="size-full object-cover" />
-              ) : (
-                title.slice(0, 1).toUpperCase()
-              )}
-            </span>
+            <ConversationAvatar
+              kind={kind}
+              photoUrl={photoFileId ? `/api/files/${photoFileId}` : null}
+              size={96}
+            />
             {canSetPhoto && (
               <label
                 className={cn(

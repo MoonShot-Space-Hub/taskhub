@@ -7,7 +7,6 @@ import {
   BellOff,
   Check,
   CheckCheck,
-  Megaphone,
   MoreVertical,
   Star,
   MessageCirclePlus,
@@ -34,6 +33,7 @@ import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/server/message-queries";
+import { ConversationAvatar } from "./conversation-avatar";
 import { NewChatSheet } from "./new-chat-sheet";
 import { useOnline } from "./presence-provider";
 
@@ -97,14 +97,6 @@ export function ConversationList({ conversations }: { conversations: Conversatio
     if (rel === "yesterday") return t("yesterday");
     return format.dateTime(d, { day: "numeric", month: "short" });
   };
-
-  // Channels and team chats look like any other group.
-  const icon = (kind: ConversationSummary["kind"]) =>
-    kind === "announcement" ? (
-      <Megaphone className="size-5" aria-hidden />
-    ) : kind === "team" || kind === "group" ? (
-      <Users className="size-5" aria-hidden />
-    ) : null;
 
   const archivedCount = conversations.filter((c) => c.archived).length;
   const matches = (c: ConversationSummary, f: ChatFilter) =>
@@ -272,26 +264,11 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                   active && "bg-sunken",
                 )}
               >
-                <span
-                  className={cn(
-                    "relative flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-bold",
-                    c.kind === "announcement"
-                      ? "bg-ink/10 text-ink"
-                      : "bg-wa-green/15 text-wa-green",
-                  )}
-                  aria-hidden
-                >
-                  {c.photoFileId ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`/api/files/${c.photoFileId}`}
-                      alt=""
-                      loading="lazy"
-                      className="size-12 rounded-full object-cover"
-                    />
-                  ) : (
-                    (icon(c.kind) ?? title.slice(0, 1).toUpperCase())
-                  )}
+                <span className="relative inline-flex shrink-0">
+                  <ConversationAvatar
+                    kind={c.kind}
+                    photoUrl={c.photoFileId ? `/api/files/${c.photoFileId}` : null}
+                  />
                   {c.kind === "dm" && c.otherEmployeeId && online.has(c.otherEmployeeId) && (
                     <span className="absolute right-0 bottom-0 size-3.5 rounded-full border-2 border-surface bg-wa-green" />
                   )}
