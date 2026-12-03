@@ -1,5 +1,4 @@
 import "server-only";
-import { cache } from "react";
 import { canManagePeople, type AccessLevel } from "@/lib/permissions";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -43,9 +42,22 @@ type EmployeeRow = {
 /**
  * Teams and people as the signed-in person may see them (Row Level Security applies:
  * the hidden system account only shows up for founders, manager and admins).
+ *
+ * Deliberately **not** wrapped in React's `cache()` (PR-09, 2026-12-03 — the same fix
+ * already applied to `getCurrentEmployee()`): this result varies by who is asking (the
+ * hidden system account shows or not), and on a Cloudflare Workers isolate serving more
+ * than one request at once, `cache()`'s memoization isn't reliably scoped to just the
+ * one request — a result computed for one person could be reused for a different
+ * person's request on the same isolate. No live reproduction of this specific function
+ * leaking was achieved (tested with real concurrent requests against both a local and
+ * a real remote Cloudflare Workers preview, 1,600+ requests, zero leaks observed — most
+ * likely because a `wrangler dev` session is itself isolated differently from real
+ * deployed traffic), but the code shape is identical to the one function already
+ * confirmed to leak in production (see `src/lib/session.ts`), so the same defensive fix
+ * is applied here on that basis rather than waiting for a reproduction that may require
+ * an actual deployment to obtain.
  */
-/** Loaded once per page view even when the layout and the page both ask for it. */
-export const loadDirectory = cache(loadDirectoryOnce);
+export const loadDirectory = loadDirectoryOnce;
 
 async function loadDirectoryOnce(): Promise<{ teams: Team[]; people: DirectoryPerson[] }> {
   const supabase = await createSessionClient();

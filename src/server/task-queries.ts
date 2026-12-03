@@ -89,7 +89,15 @@ export async function loadDoneTasksBetween(
   return (rows as unknown as DbTask[]).map(toTaskRow);
 }
 
-/** Labels that can be used (not archived), A → Z. */
+/**
+ * Labels that can be used (not archived), A → Z.
+ *
+ * Reviewed during PR-09's cache() concurrency audit (2026-12-03) and deliberately left
+ * cached: this list is the same for every signed-in person (not filtered by who is
+ * asking), so even if cache()'s cross-request memoization bled between two people's
+ * requests on the same Cloudflare Workers isolate, they would just see the same
+ * correct list the real asker would have gotten — no leak is possible here.
+ */
 export const loadLabels = cache(async (): Promise<Label[]> => {
   const supabase = await createSessionClient();
   const { data } = await supabase
@@ -142,8 +150,14 @@ export async function loadSavedViews(): Promise<SavedView[]> {
 /**
  * Every task the person may see that is still open, or was finished in the last
  * `recentDays` days (enough for "this week vs last week").
+ *
+ * Deliberately **not** wrapped in React's `cache()` (PR-09, 2026-12-03 — see
+ * src/lib/session.ts for the fix this mirrors): which tasks someone "may see" varies
+ * hugely by person, and cache()'s memoization isn't reliably scoped to just one
+ * request on a Cloudflare Workers isolate serving more than one at once — a leak here
+ * would mean one person's full task list being shown to someone else.
  */
-export const loadVisibleTasks = cache(loadVisibleTasksOnce);
+export const loadVisibleTasks = loadVisibleTasksOnce;
 
 async function loadVisibleTasksOnce(recentDays = 21): Promise<TaskRow[]> {
   const supabase = await createSessionClient();

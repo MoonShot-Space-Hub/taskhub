@@ -1,5 +1,4 @@
 import "server-only";
-import { cache } from "react";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 
@@ -67,7 +66,11 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
   }));
 }
 
-export const loadUnreadCount = cache(loadUnreadCountOnce);
+// Deliberately not wrapped in React's `cache()` (PR-09, 2026-12-03 — see
+// src/lib/session.ts for the fix this mirrors): the result is per-person (my own
+// unread count), and cache()'s memoization isn't reliably scoped to just one request
+// on a Cloudflare Workers isolate serving more than one at once.
+export const loadUnreadCount = loadUnreadCountOnce;
 
 async function loadUnreadCountOnce(): Promise<number> {
   const supabase = await createSessionClient();
@@ -214,12 +217,13 @@ export async function loadMessagesPage(
     .limit(pageSize + 1);
   if (before) query = query.lt("created_at", before);
   const [{ data: mine }, { data, error }] = await Promise.all([
+    // PR-09 (AP-007): resolved via current_employee_id() inside the database, not the
+    // raw auth session — during Super Admin "Switch View" this correctly returns the
+    // person being viewed, not the Super Admin's own row (the earlier `auth_user_id`
+    // join couldn't tell them apart). Still one round trip, same as before.
     supabase
-      .from("conversation_members")
-      .select("cleared_at, employee:employees!inner(id, auth_user_id)")
-      .eq("conversation_id", conversationId)
-      .eq("employee.auth_user_id", userId)
-      .maybeSingle<{ cleared_at: string | null }>(),
+      .rpc("my_conversation_membership", { p_conversation_id: conversationId })
+      .maybeSingle<{ employee_id: string; cleared_at: string | null }>(),
     query,
   ]);
   if (error) {
@@ -229,7 +233,7 @@ export async function loadMessagesPage(
   // "Delete chat": messages from before cleared_at are not shown to me (and are not
   // "older messages" either).
   const cleared = mine?.cleared_at ?? null;
-  const myEmployeeId = (mine as unknown as { employee?: { id: string } } | null)?.employee?.id;
+  const myEmployeeId = mine?.employee_id;
   const all = (data ?? []) as unknown as DbMessageRow[];
   const rows = cleared ? all.filter((m) => m.created_at > cleared) : all;
   const hasOlder = all.length > pageSize && rows.length === all.length;

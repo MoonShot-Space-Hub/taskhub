@@ -58,7 +58,17 @@ const appliesTo = (item: RoutineItem, personId: string, teamIds: readonly string
 
 export type MyRoutineItem = RoutineItem & { done: boolean; dueDate: string; late: boolean };
 
-/** My routine for today: daily items (Mon–Sat), this week's and this month's. */
+/**
+ * My routine for today: daily items (Mon–Sat), this week's and this month's.
+ *
+ * Reviewed during PR-09's cache() concurrency audit (2026-12-03) and left cached:
+ * unlike the other person-specific loaders fixed in that same pass, this one takes the
+ * employee's own id as an explicit argument rather than reading it from the session
+ * internally — React's cache() keys its memoization on the exact arguments passed, so
+ * even on a Cloudflare Workers isolate where cache()'s per-request scoping isn't
+ * reliable, two different people's calls (different `meId`) can never collide on the
+ * same cache entry. Safe by construction, not by luck.
+ */
 export const loadMyRoutine = cache(
   async (meId: string, teamIds: readonly string[]): Promise<MyRoutineItem[]> => {
     const today = istDate();
