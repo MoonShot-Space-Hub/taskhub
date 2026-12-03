@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.110 — chat photos really do open in a real browser tab now (2026-12-03)
+
+- The Version 2.102 fix below didn't actually work on an installed phone app — tapping
+  a photo still opened it "in place" instead of a real tab. Fixed properly this time:
+  tapping a chat photo or file, a photo in a group's Media tab, or a task attachment
+  now opens a genuine browser tab, even from the installed app on an Android phone.
+- Could not test this on a real Android phone directly — please try it and let us know
+  if tapping a photo still doesn't open a proper browser tab.
+
 ## Version 2.102 — chat photos open in a real browser tab now (2026-12-03)
 
 - When MV Connect is installed on your phone or computer, tapping a photo or file in
