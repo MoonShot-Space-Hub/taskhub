@@ -1693,6 +1693,28 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   (Vishal, Meghana); Super Admin = Harsh.
 - No `taskhub-dev` project exists; DB checks are done as rolled-back trials on production via
   `npx supabase db query --linked -f <file>` (DO block ending in RAISE EXCEPTION).
+- **Version 2.117** (branch `training-multi-department`, migration 7900): a training can
+  belong to more than one department now, not just one. New table `training_teams`
+  (training_id, team_id; soft-removed, never a real DELETE — same shape as
+  `training_assignments`) replaces the old single `trainings.team_id` as the live source
+  of truth for "which department(s) is this training for" (zero rows = company-wide,
+  exactly as `team_id is null` did before); the old column is kept, untouched, for
+  history and backfilled into the new table once in this migration. `TrainingForm`'s
+  "For who?" field is a multi-select toggle-button group now (same pattern `AssignSheet`
+  already used for picking departments to give a training to), not a single dropdown.
+  The read rule (company-wide for all, a department's for its people, leaders read all)
+  moved into a new security-definer function `can_read_training_for()` that checks every
+  row in `training_teams` for a training, replacing `team_id`-based checks on `trainings`
+  and `training_assignments` — `can_read_sop_for()` itself, and SOPs entirely, are
+  untouched; this is a Trainings-only change. `assignTraining()`'s own restriction ("a
+  department's training can only go to that department, others could not open it") now
+  checks against the training's full department set instead of one team, so a training
+  tied to several departments can be given to all of them in one go, exactly what was
+  asked for. Owner, 2026-12-04: "the training can be given to the multiple time so add
+  the feature i can select multiple team while allocating the training" — asked whether
+  a training itself should be able to belong to more than one department (rather than
+  this already working today for company-wide trainings via the existing multi-select
+  assign picker), confirmed: "Yes — let it belong to several departments."
 
 ## How to work in this repo
 

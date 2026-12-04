@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.117 — a training can now be given to several departments (2026-12-04)
+
+- A training can belong to more than one department now, not just one — pick
+  as many as you like under "For who?" when you add or edit it.
+- Giving an existing training to departments ("Give it") already let you pick
+  several at once for a company-wide training; now it works the same way for
+  a training that belongs to specific departments too.
+
 ## Version 2.116 — fixed two bugs from the removed-from-group update (2026-12-04)
 
 - Fixed: a group's header was showing "0 people" even when it had members —

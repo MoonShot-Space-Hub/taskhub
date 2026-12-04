@@ -2899,6 +2899,7 @@
     "trainingTitle": "Title",
     "titlePlaceholder": "e.g. How to reply to a new lead",
     "forWho": "For who?",
+    "forWhoHint": "Pick one or more departments, or none for everyone.",
     "content": "Content",
     "contentPlaceholder": "Start writing here…",
     "pdf": "PDF (up to 15 MB)",
@@ -2921,8 +2922,8 @@
       "imageTooBig": "Picture too big — up to 5 MB",
       "pickSomeone": "Pick at least one department or person",
       "dateInvalid": "The finish-by date can't be in the past",
-      "outsideTeam": "This training is only for one department. To give it to others, set \"For who?\" to For everyone first.",
-      "givenToOthers": "Some people outside that department have this training. Take it back from them first (Give it → Take back)."
+      "outsideTeam": "This training is only for its own department(s). To give it to others too, add them under \"For who?\" first.",
+      "givenToOthers": "Some people outside those departments have this training. Take it back from them first (Give it → Take back)."
     },
     "givenToMe": "Given to me",
     "leftToDo": "{count, plural, one {# left to do} other {# left to do}}",
