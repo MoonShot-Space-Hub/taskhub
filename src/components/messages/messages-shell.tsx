@@ -12,9 +12,9 @@ import {
 import { cn } from "@/lib/utils";
 
 const WIDTH_KEY = "mv-messages-list-width";
-const MIN_WIDTH = 260;
-const MAX_WIDTH = 480;
-const DEFAULT_WIDTH = 352; // 22rem, the previous fixed width
+const MIN_WIDTH = 280;
+const MAX_WIDTH = 420;
+const DEFAULT_WIDTH = 320;
 
 function clamp(n: number) {
   return Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, n));

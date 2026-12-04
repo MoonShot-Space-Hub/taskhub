@@ -269,6 +269,8 @@
     "deleteForEveryone": "Delete for everyone",
     "deletedMessage": "This message was deleted",
     "youDeleted": "You deleted this message",
+    "groupActivityUpdates": "{count} group activity updates",
+    "collapseActivity": "Hide these updates",
     "cancel": "Cancel",
     "loadOlder": "Load earlier messages",
     "loadingOlder": "Loading…",
