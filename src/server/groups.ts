@@ -298,12 +298,15 @@ export async function leaveGroup(
     .eq("employee_id", actor.id);
   if (error) return fail("leave group", error.message);
 
-  const { data: everyone } = await db
+  const { data: everyone, error: everyoneError } = await db
     .from("conversation_members")
-    .select("employee_id, role, employee:employees!inner(access_level)")
+    .select(
+      "employee_id, role, employee:employees!conversation_members_employee_id_fkey!inner(access_level)",
+    )
     .eq("conversation_id", conversationId)
     .is("left_at", null)
     .order("joined_at");
+  if (everyoneError) console.error("Could not list remaining members:", everyoneError.message);
   // The Super Admin is admin of every group but doesn't run it day to day: if no one
   // else is admin, the longest member takes over.
   const rest = (everyone ?? []).filter(

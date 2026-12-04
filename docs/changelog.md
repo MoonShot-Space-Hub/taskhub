@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.116 — fixed two bugs from the removed-from-group update (2026-12-04)
+
+- Fixed: a group's header was showing "0 people" even when it had members —
+  it now shows the real count again.
+- Fixed: opening a chat right after being removed from it showed a bare "page
+  not found." It now sends you back to your chat list instead, where it
+  still shows (greyed out) for a little while, same as everywhere else.
+
 ## Version 2.115 — removed-from-group now shows plainly, for a short while (2026-12-04)
 
 - Being removed from a group now tells you, with a notification — it didn't

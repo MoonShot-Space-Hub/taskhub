@@ -330,7 +330,7 @@ export async function loadConversation(conversationId: string) {
     supabase
       .from("conversation_members")
       .select(
-        "employee_id, last_read_at, delivered_up_to_at, employee:employees!inner(access_level)",
+        "employee_id, last_read_at, delivered_up_to_at, employee:employees!conversation_members_employee_id_fkey!inner(access_level)",
       )
       .eq("conversation_id", conversationId)
       .is("left_at", null),
@@ -374,4 +374,21 @@ export async function loadConversation(conversationId: string) {
     hasOlder: page.hasOlder,
     loadFailed: page.failed,
   };
+}
+
+/**
+ * True if I ever had a row in this conversation, even a past (left/removed) one —
+ * used only to tell "you used to be here" (send back to the chat list, no 404) apart
+ * from "this never existed for you" (a real 404). Never tells me about anyone else's
+ * membership (`"See my own membership row"` RLS only ever returns my own row).
+ */
+export async function wasEverMember(conversationId: string): Promise<boolean> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("conversation_members")
+    .select("employee_id")
+    .eq("conversation_id", conversationId)
+    .limit(1)
+    .maybeSingle();
+  return Boolean(data);
 }

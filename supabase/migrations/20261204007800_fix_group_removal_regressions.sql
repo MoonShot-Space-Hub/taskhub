@@ -1,0 +1,44 @@
+-- =============================================================================
+-- MV Connect · 7800 · Fix two regressions from migration 7700
+-- Owner found live, right after PR #198 (the removed-from-group visibility fix)
+-- merged: (1) a group's own chat header showed "0 people" for a 12-member group,
+-- and (2) opening a chat you were just removed from showed a bare, unexplained
+-- 404 instead of sending you back to the chat list.
+--
+-- Root cause of (1): migration 7700 added `conversation_members.removed_by uuid
+-- references employees(id)`. That gave `conversation_members` a SECOND foreign
+-- key to `employees` (alongside the existing `employee_id` one), so PostgREST
+-- could no longer tell which relationship an unqualified `employees!inner(...)`
+-- embed meant. Confirmed directly against production: the old, unqualified
+-- query now returns PGRST201 "Could not embed because more than one
+-- relationship was found for 'conversation_members' and 'employees'" — and
+-- both call sites that embed it (`loadConversation()` in
+-- src/server/message-queries.ts, `leaveGroup()`'s "who becomes the next admin"
+-- query in src/server/groups.ts) never checked their query's `error`, so the
+-- failure was swallowed and silently treated as "zero members" / "nobody else
+-- here" instead of surfacing. Fixed in the app code (same PR, no migration
+-- needed for this part): both embeds now name the exact FK constraint
+-- (`employees!conversation_members_employee_id_fkey!inner(...)`), the same
+-- disambiguation style `src/server/tasks.ts` already uses for `tasks.owner_id`.
+--
+-- Root cause of (2): `is_conversation_member_for()` — deliberately left as a
+-- hard, instant `left_at is null` cutoff by migration 7700, on purpose, so
+-- messages/files stay cut off immediately — means `conversations`' own RLS
+-- policy ("See own conversations") also denies the removed person the instant
+-- `left_at` is set. If they were already looking at that chat, their next
+-- fetch of it returns nothing, and the page had only one response to that:
+-- `notFound()`, a bare 404. This migration does not touch that cutoff (still
+-- correct — no message/file access should survive removal). Instead it adds
+-- one narrow, additive RLS policy: a person may always see their OWN
+-- `conversation_members` row, active or not. Postgres combines multiple
+-- permissive select policies with OR, so this only adds "I can see my own
+-- membership history" on top of the existing "I can see everyone's rows while
+-- I'm an active member" — nobody gains visibility into anyone else's
+-- membership. The app (src/app/(app)/messages/[id]/page.tsx) uses this to
+-- redirect to the chat list instead of 404ing when it finds the viewer has a
+-- past (non-active) row for that conversation.
+-- =============================================================================
+
+create policy "See my own membership row" on public.conversation_members
+  for select to authenticated
+  using (employee_id = public.current_employee_id());

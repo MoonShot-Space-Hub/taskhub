@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ChatView } from "@/components/messages/chat-view";
 import { canIPostAnnouncement } from "@/server/announcements";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
 import { markRead } from "@/server/messages";
-import { loadConversation } from "@/server/message-queries";
+import { loadConversation, wasEverMember } from "@/server/message-queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("messages"))("title") };
@@ -17,7 +17,13 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
   const me = await getCurrentEmployee();
   const t = await getTranslations("messages");
   const conversation = await loadConversation(id); // null unless I am a member (RLS)
-  if (!conversation) notFound();
+  if (!conversation) {
+    // I was removed, left, or my team changed while this chat was open (or I followed
+    // an old link to it): a past member, not a stranger — send me back to the chat
+    // list (where it still shows, greyed out, for 48h) instead of a bare 404.
+    if (await wasEverMember(id)) redirect("/messages");
+    notFound();
+  }
   await markRead(me, id);
 
   const { teams, people } = await loadDirectory();

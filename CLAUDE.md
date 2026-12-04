@@ -1562,11 +1562,52 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   removed person directly, linking to `/messages` in general rather than the
   specific chat for the same reason. Verified by lint/typecheck/format/326 unit
   tests/column-grants/20 e2e tests, and a rolled-back trial of the migration
-  against production (clean — no errors); **migration not yet pushed to
-  production**, needs the owner's explicit go-ahead first, same as always.
-  Built on a fresh branch off `main` rather than continuing on
-  `sop-training-multi-attachments`, since this fix is unrelated to that PR's
-  own work.
+  against production (clean — no errors). Owner approved pushing migration
+  7700 ("Yes, push it"); pushed and confirmed live via direct SQL (this PR's
+  own merge commit didn't pick up the follow-up doc commit that said so —
+  corrected here, see Version 2.116). Built on a fresh branch off `main`
+  rather than continuing on `sop-training-multi-attachments`, since this fix
+  is unrelated to that PR's own work.
+- **Version 2.116** (branch `fix-group-removal-regressions`, migration 7800):
+  two real regressions from Version 2.115, found live by the owner within
+  minutes of that PR merging. (1) **"0 people" shown for a 12-member group.**
+  Migration 7700 added `conversation_members.removed_by uuid references
+employees(id)` — a SECOND foreign key from `conversation_members` to
+  `employees` (alongside the existing `employee_id` one). PostgREST can no
+  longer tell which relationship an unqualified `employees!inner(...)` embed
+  means; confirmed directly against production that the old query now
+  returns `PGRST201 "Could not embed because more than one relationship was
+found"` instead of data. Neither call site that embeds it —
+  `loadConversation()` (`src/server/message-queries.ts`, the open chat's own
+  header "X members" line) nor `leaveGroup()`'s "who becomes the next admin"
+  query (`src/server/groups.ts`) — checked its query's `error`, so the
+  failure was silently swallowed via `?? []` and read as "zero members" /
+  "nobody else here" instead of surfacing. Fixed by naming the exact FK in
+  both embeds (`employees!conversation_members_employee_id_fkey!inner(...)`),
+  the same disambiguation style `src/server/tasks.ts` already uses for
+  `tasks.owner_id` — confirmed fixed against production with a throwaway
+  read-only script before and after. `leaveGroup()` also now logs (not fails)
+  if that query ever errors again. (2) **A removed/left person opening the
+  chat they were just in saw a bare "This page could not be found," not an
+  explanation.** `is_conversation_member_for()` is deliberately still a hard,
+  instant `left_at is null` cutoff (Version 2.115's own choice, unchanged
+  here — message access must stay cut off immediately); its own page had only
+  `notFound()` for "I'm not an active member anymore," no way to tell "I used
+  to be" apart from "I never was." New RLS policy `"See my own membership
+row"` on `conversation_members` (`employee_id = current_employee_id()`,
+  additive — Postgres ORs permissive policies, so this only ever adds seeing
+  _my own_ row, never anyone else's) backs a new `wasEverMember()`
+  (`src/server/message-queries.ts`); both `/messages/[id]/page.tsx` and its
+  `info/page.tsx` now `redirect("/messages")` instead of `notFound()` when
+  that's true — sent back to the chat list, where the row still shows,
+  greyed out, for the 48h window Version 2.115 already built. Verified by
+  lint/typecheck/format/326 unit tests/column-grants/20 e2e tests, and a
+  rolled-back trial of migration 7800 against production (clean — no
+  errors); migration not yet pushed to production, needs the owner's
+  explicit go-ahead. Owner, 2026-12-04, from two screenshots taken minutes
+  after Version 2.115 shipped: "if any one is remove from that group then
+  this msg is showing never show this msg and check the second photo also
+  in that group 12 member are there why 0 people."
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate
