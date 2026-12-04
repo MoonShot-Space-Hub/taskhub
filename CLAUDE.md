@@ -1516,9 +1516,11 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   `.remove()` call. Verified by lint/typecheck/format/326 unit tests (13
   new: `attachments.test.ts` + `purge.test.ts`)/column-grants/20 e2e
   tests/a clean production build, and a rolled-back trial of the migration
-  against production; migration not yet pushed to production (needs the
-  owner's go-ahead, same as always) and could not click-test the real
-  upload/drag-drop flow live (no sign-in credentials for a real account in
+  against production, then pushed to production (owner approved, 2026-12-04:
+  "Yes, push it") and confirmed live via direct SQL — the bucket, both
+  tables, both RLS policies and all three functions exist as expected; could
+  not click-test the real upload/drag-drop flow live (no sign-in credentials
+  for a real account in
   this session). Left out of this PR, by the owner's own "Download all"
   constraint ("no paid services", and a zip-everything button would need a
   new dependency): a single "Download all" button — every file still
