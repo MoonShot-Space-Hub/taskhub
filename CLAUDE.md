@@ -1523,6 +1523,50 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   constraint ("no paid services", and a zip-everything button would need a
   new dependency): a single "Download all" button — every file still
   downloads individually.
+- **Version 2.115** (branch `fix-group-removal-visibility`, migration 7700): a
+  read-only audit requested by the owner
+  (`docs/audit-group-membership-visibility-2026-12-04.md`), reporting "when an
+  employee is removed from a group, that group continues appearing in the
+  removed employee's conversation list." The audit found `my_conversations()`
+  already excludes a removed/left membership on the very next fresh read (its
+  join was a hard `left_at is null` cutoff) — the real gaps were that nothing
+  ever told the removed person it happened (no notification, no immediate
+  signal) and there was no "still shown, but read-only, for a short grace
+  period" state at all, unlike every other soft-removal in this app
+  (archived/cleared chats, cancelled tasks). Owner: "go and fix in one pr."
+  Fixed additively, nothing existing touched: `conversation_members.removed_by`
+  (nullable, references `employees`) records who explicitly removed someone —
+  set only by `removeGroupMember()` (`src/server/groups.ts`), left null by a
+  voluntary `leaveGroup()` and by the silent team-sync drop
+  (`sync_employee_conversations()`), so the client can tell "you were removed"
+  apart from "you left" or "your team changed." `my_conversations()`'s own
+  membership join becomes a 48-hour window instead of a hard cutoff
+  (`left_at is null or left_at > now() - interval '48 hours'`) — a removed
+  membership keeps showing, greyed out and read-only, until the window passes,
+  then drops out of the result set on its own; no scheduled job, the same
+  "it just ages out of the query" pattern this project already uses for
+  `archived_at`/`cleared_at`. Two new `AlertKind`s'-worth of columns
+  (`removed`, `removed_by_someone`) ride the same RPC result, so
+  `loadMyConversations()` (`src/server/message-queries.ts`) needed no second
+  query. `ConversationList` (`src/components/messages/conversation-list.tsx`)
+  renders a removed row as a plain, non-clickable, greyed-out line — no
+  unread badge, no pin/mute/archive/delete menu, the last-message preview
+  replaced by "You were removed from this group" or the quieter "You're no
+  longer in this group" (left/team-sync) — and never links into the chat
+  itself, since messages stay instantly cut off (`is_conversation_member_for()`
+  and every RLS policy that depends on it are deliberately untouched — still a
+  hard `left_at is null`, no window, exactly as before this PR; extending
+  historical message access into the 48h window was explicitly left for a
+  separate, later decision). A new `removed_from_group` alert
+  (`src/lib/notifications.ts`'s `ALERT_KINDS`, `messages/en.json`) tells the
+  removed person directly, linking to `/messages` in general rather than the
+  specific chat for the same reason. Verified by lint/typecheck/format/326 unit
+  tests/column-grants/20 e2e tests, and a rolled-back trial of the migration
+  against production (clean — no errors); **migration not yet pushed to
+  production**, needs the owner's explicit go-ahead first, same as always.
+  Built on a fresh branch off `main` rather than continuing on
+  `sop-training-multi-attachments`, since this fix is unrelated to that PR's
+  own work.
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate

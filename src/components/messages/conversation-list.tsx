@@ -259,6 +259,31 @@ export function ConversationList({ conversations }: { conversations: Conversatio
             !event && !mineLast && c.kind !== "dm" && c.lastSenderId
               ? `${(names.people[c.lastSenderId] ?? "").split(" ")[0]}: `
               : "";
+          // Removed (or left, or dropped by a team change): kept visible for 48 hours
+          // (query-time window, server-side) so it doesn't just vanish, but read-only —
+          // no unread badge, no options menu, no link into the chat (its messages are
+          // already out of reach the instant membership ends).
+          if (c.removed) {
+            return (
+              <li
+                key={c.id}
+                className="flex min-h-[4.5rem] items-center gap-3 border-b border-line py-2.5 pr-4 pl-3 opacity-60 last:border-b-0"
+              >
+                <span className="shrink-0">
+                  <ConversationAvatar
+                    kind={c.kind}
+                    photoUrl={c.photoFileId ? `/api/files/${c.photoFileId}` : null}
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="truncate font-semibold">{title}</span>
+                  <span className="block truncate text-sm text-muted italic">
+                    {c.removedBySomeone ? t("removedFromGroup") : t("noLongerMember")}
+                  </span>
+                </span>
+              </li>
+            );
+          }
           return (
             <li key={c.id} className="group relative border-b border-line last:border-b-0">
               <Link

@@ -15,6 +15,7 @@ export const ALERT_KINDS = [
   "request_accepted",
   "request_declined",
   "added_to_group",
+  "removed_from_group",
   "new_message",
   "mention",
   "reply",

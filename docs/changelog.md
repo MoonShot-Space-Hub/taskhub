@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.115 — removed-from-group now shows plainly, for a short while (2026-12-04)
+
+- Being removed from a group now tells you, with a notification — it didn't
+  before.
+- For 48 hours after you're removed (or leave, or your team changes), the
+  group still shows in your chat list, greyed out, with a plain note ("You
+  were removed from this group" or "You're no longer in this group") — then
+  it quietly drops off on its own. You already couldn't read its messages or
+  do anything with it from the moment you left; this just stops it from
+  simply vanishing with no explanation.
+- Nothing about who can post, read messages, or manage a group changed —
+  only how the chat list itself shows a membership that just ended.
+
 ## Version 2.114 — any number of files and links on a Training or SOP (2026-12-04)
 
 - Trainings and SOPs now take as many attached files as you need, not just one
