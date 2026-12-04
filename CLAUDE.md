@@ -1562,8 +1562,11 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   removed person directly, linking to `/messages` in general rather than the
   specific chat for the same reason. Verified by lint/typecheck/format/326 unit
   tests/column-grants/20 e2e tests, and a rolled-back trial of the migration
-  against production (clean — no errors); **migration not yet pushed to
-  production**, needs the owner's explicit go-ahead first, same as always.
+  against production (clean — no errors). Owner approved pushing migration
+  7700 ("Yes, push it"); pushed and confirmed live via direct SQL — the
+  `removed_by` column, and `my_conversations()`'s new `removed`/
+  `removed_by_someone` output columns, both exist exactly as expected,
+  and one real membership row already falls inside the new 48-hour window.
   Built on a fresh branch off `main` rather than continuing on
   `sop-training-multi-attachments`, since this fix is unrelated to that PR's
   own work.
