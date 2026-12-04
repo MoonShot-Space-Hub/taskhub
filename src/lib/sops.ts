@@ -29,6 +29,10 @@ export function sopTeamsFor(
 }
 
 export const SOP_PDF_MAX_BYTES = 15 * 1024 * 1024;
+/** SOPs never had pictures before the free-document editor (2026-12-04) — now one
+ * document can hold any number, inserted anywhere, same size/type rule as Trainings. */
+export const SOP_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const SOP_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 /**
  * An SOP's own content: a free list of sections, each a free list of boxes (heading +

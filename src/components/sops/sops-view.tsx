@@ -3,8 +3,6 @@
 import {
   Archive,
   ArchiveRestore,
-  ArrowDown,
-  ArrowUp,
   BookOpen,
   ChevronDown,
   Download,
@@ -14,8 +12,6 @@ import {
   Plus,
   Save,
   Search,
-  Trash2,
-  Upload,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -23,29 +19,26 @@ import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   attachSopPdfAction,
+  prepareSopDocImageAction,
   prepareSopPdfAction,
   saveSopAction,
   setSopArchivedAction,
 } from "@/app/(app)/sops/actions";
 import { DeleteForever } from "@/components/delete-forever";
+import { AttachmentsControl } from "@/components/editor/attachments-control";
+import { DocumentModal } from "@/components/editor/document-modal";
+import { RichDocBody } from "@/components/editor/rich-doc-body";
+import { RichTextEditor } from "@/components/editor/rich-text-editor";
 import { Button } from "@/components/ui/button";
-import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
-import { Sheet } from "@/components/ui/sheet";
-import {
-  MAX_SOP_GROUPS,
-  MAX_SOP_SECTIONS,
-  SOP_PDF_MAX_BYTES,
-  SOP_VISIBILITY_FLOORS,
-  type SopVisibilityFloor,
-} from "@/lib/sops";
+import { ErrorText, Field, Input, Select } from "@/components/ui/field";
+import { findTempImageIds, resolveDocImages, sopGroupsToHtml } from "@/lib/rich-doc";
+import { SOP_PDF_MAX_BYTES, SOP_VISIBILITY_FLOORS, type SopVisibilityFloor } from "@/lib/sops";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Sop } from "@/server/sops";
 
 type Team = { id: string; name: string };
 const COMPANY = "company";
-type DraftBox = { key: number; heading: string; text: string };
-type DraftGroup = { key: number; boxes: DraftBox[] };
 
 /**
  * SOP library: search, department filter, tap an SOP to read it. Each SOP is a free
@@ -248,7 +241,9 @@ function SopCard({
       </button>
       {open && (
         <div className="flex flex-col gap-3 border-t border-line px-4 py-3">
-          {sop.sections.length === 0 ? (
+          {sop.docHtml ? (
+            <RichDocBody html={sop.docHtml} />
+          ) : sop.sections.length === 0 ? (
             <p className="text-sm text-muted">{t("noText")}</p>
           ) : (
             sop.sections.map((group, gi) => (
@@ -340,107 +335,83 @@ function SopForm({
   onClose: () => void;
 }) {
   const t = useTranslations("sops");
+  const te = useTranslations("richEditor");
   const router = useRouter();
-  const keySeq = useRef(0);
-  const nextKey = () => ++keySeq.current;
   const [teamId, setTeamId] = useState<string>(
     sop ? (sop.teamId ?? COMPANY) : (editableTeamIds[0] ?? COMPANY),
   );
   const [title, setTitle] = useState(sop?.title ?? "");
-  const [groups, setGroups] = useState<DraftGroup[]>(() => {
-    const start = sop?.sections.length ? sop.sections : [[{ heading: "", text: "" }]];
-    let key = 1000;
-    return start.map((boxes) => ({
-      key: key++,
-      boxes: boxes.map((b) => ({ key: key++, heading: b.heading, text: b.text })),
-    }));
-  });
+  const [docHtml, setDocHtml] = useState<string>(() =>
+    sop ? sop.docHtml || sopGroupsToHtml(sop.sections) : "",
+  );
   const [link, setLink] = useState(sop?.link ?? "");
   const [visibilityFloor, setVisibilityFloor] = useState<SopVisibilityFloor | "">(
     sop?.visibilityFloor ?? "",
   );
   const [pdf, setPdf] = useState<File | null>(null);
+  const [preview, setPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const pendingImages = useRef(new Map<string, File>()).current;
+  const dirty = useRef(false);
   const choices = editableTeamIds.map((id) => ({ id: id ?? COMPANY, name: teamName(id) }));
 
-  const changeBox = (groupKey: number, boxKey: number, patch: Partial<DraftBox>) =>
-    setGroups((list) =>
-      list.map((g) =>
-        g.key !== groupKey
-          ? g
-          : { ...g, boxes: g.boxes.map((b) => (b.key === boxKey ? { ...b, ...patch } : b)) },
-      ),
-    );
-  const moveBox = (groupKey: number, index: number, by: -1 | 1) =>
-    setGroups((list) =>
-      list.map((g) => {
-        if (g.key !== groupKey) return g;
-        const next = [...g.boxes];
-        const [item] = next.splice(index, 1);
-        next.splice(index + by, 0, item!);
-        return { ...g, boxes: next };
-      }),
-    );
-  const addBox = (groupKey: number) =>
-    setGroups((list) =>
-      list.map((g) =>
-        g.key !== groupKey
-          ? g
-          : { ...g, boxes: [...g.boxes, { key: nextKey(), heading: "", text: "" }] },
-      ),
-    );
-  const removeBox = (groupKey: number, boxKey: number) =>
-    setGroups((list) =>
-      list.map((g) =>
-        g.key !== groupKey ? g : { ...g, boxes: g.boxes.filter((b) => b.key !== boxKey) },
-      ),
-    );
-  const moveGroup = (index: number, by: -1 | 1) =>
-    setGroups((list) => {
-      const next = [...list];
-      const [item] = next.splice(index, 1);
-      next.splice(index + by, 0, item!);
-      return next;
-    });
+  async function upload(path: string, token: string, file: File) {
+    const { error: e } = await createBrowserSupabase()
+      .storage.from("chat-files")
+      .uploadToSignedUrl(path, token, file, { contentType: file.type });
+    return !e;
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (pdf && pdf.size > SOP_PDF_MAX_BYTES) return setError(t("errors.fileTooBig"));
-    const kept = groups
-      .map((g) => g.boxes.filter((b) => b.heading.trim() || b.text.trim()))
-      .filter((boxes) => boxes.length > 0);
-    if (kept.some((boxes) => boxes.some((b) => !b.text.trim())))
-      return setError(t("errors.sectionEmpty"));
     startTransition(async () => {
       const saved = await saveSopAction({
         id: sop?.id ?? null,
         teamId: teamId === COMPANY ? null : teamId,
         title,
-        sections: kept.map((boxes) => boxes.map((b) => ({ heading: b.heading, text: b.text }))),
+        sections: [],
+        docHtml,
         link,
         visibilityFloor: visibilityFloor || null,
       });
       if (!saved.ok || !saved.id)
         return setError(t(`errors.${saved.ok ? "generic" : saved.error}`));
+      const id = saved.id;
+
+      if (findTempImageIds(docHtml).length > 0) {
+        const resolved = await resolveDocImages(
+          docHtml,
+          pendingImages,
+          (file) => prepareSopDocImageAction(id, file),
+          upload,
+          (name) => `/api/sops/${id}/doc-images/${name}`,
+        );
+        if (!resolved.ok) return setError(t(`errors.${resolved.error}`));
+        const resaved = await saveSopAction({
+          id,
+          teamId: teamId === COMPANY ? null : teamId,
+          title,
+          sections: [],
+          docHtml: resolved.html,
+          link,
+          visibilityFloor: visibilityFloor || null,
+        });
+        if (!resaved.ok) return setError(t(`errors.${resaved.ok ? "generic" : resaved.error}`));
+      }
+
       if (pdf) {
-        const prepared = await prepareSopPdfAction(saved.id, {
+        const prepared = await prepareSopPdfAction(id, {
           name: pdf.name,
           size: pdf.size,
           mime: pdf.type || "application/pdf",
         });
         if (!prepared.ok) return setError(t(`errors.${prepared.error}`));
-        const { error: upload } = await createBrowserSupabase()
-          .storage.from("chat-files")
-          .uploadToSignedUrl(prepared.path, prepared.token, pdf, {
-            contentType: "application/pdf",
-          });
-        if (upload) return setError(t("errors.generic"));
-        const attached = await attachSopPdfAction(saved.id, {
-          path: prepared.path,
-          name: pdf.name,
-        });
+        if (!(await upload(prepared.path, prepared.token, pdf)))
+          return setError(t("errors.generic"));
+        const attached = await attachSopPdfAction(id, { path: prepared.path, name: pdf.name });
         if (!attached.ok) return setError(t(`errors.${attached.error}`));
       }
       toast.success(t("saved"));
@@ -450,186 +421,143 @@ function SopForm({
   }
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={sop ? t("editTitle") : t("add")}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field label={t("department")}>
-          <Select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-            {choices.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t("sopTitle")}>
-          <Input
-            required
-            autoFocus
-            maxLength={200}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </Field>
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 font-medium">{t("sections")}</legend>
-          <p className="text-sm text-muted">{t("sectionsHint")}</p>
-          {groups.map((g, gi) => (
-            <div key={g.key} className="flex flex-col gap-2 rounded-xl border-2 border-line p-3">
-              <div className="flex items-center gap-1">
-                <span className="mr-auto text-sm font-bold text-ink">
-                  {t("sectionN", { n: gi + 1 })}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={gi === 0}
-                  onClick={() => moveGroup(gi, -1)}
-                  aria-label={t("moveUp")}
-                >
-                  <ArrowUp />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={gi === groups.length - 1}
-                  onClick={() => moveGroup(gi, 1)}
-                  aria-label={t("moveDown")}
-                >
-                  <ArrowDown />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={groups.length === 1}
-                  onClick={() => setGroups((list) => list.filter((x) => x.key !== g.key))}
-                  aria-label={t("removeSection")}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-              {g.boxes.map((b, bi) => (
-                <div key={b.key} className="flex flex-col gap-2 rounded-lg border border-line p-2">
-                  <div className="flex items-center gap-1">
-                    <span className="mr-auto text-xs font-semibold text-muted">
-                      {t("boxN", { n: bi + 1 })}
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={bi === 0}
-                      onClick={() => moveBox(g.key, bi, -1)}
-                      aria-label={t("moveUp")}
-                    >
-                      <ArrowUp />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={bi === g.boxes.length - 1}
-                      onClick={() => moveBox(g.key, bi, 1)}
-                      aria-label={t("moveDown")}
-                    >
-                      <ArrowDown />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={g.boxes.length === 1}
-                      onClick={() => removeBox(g.key, b.key)}
-                      aria-label={t("removeBox")}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </div>
-                  <Input
-                    maxLength={200}
-                    value={b.heading}
-                    onChange={(e) => changeBox(g.key, b.key, { heading: e.target.value })}
-                    placeholder={t("sectionHeadingPlaceholder")}
-                    aria-label={t("sectionHeading")}
-                  />
-                  <Textarea
-                    rows={4}
-                    maxLength={2000}
-                    value={b.text}
-                    onChange={(e) => changeBox(g.key, b.key, { text: e.target.value })}
-                    placeholder={t("sectionTextPlaceholder")}
-                    aria-label={t("boxN", { n: bi + 1 })}
-                  />
-                </div>
-              ))}
-              {g.boxes.length < MAX_SOP_SECTIONS && (
-                <Button type="button" size="sm" variant="secondary" onClick={() => addBox(g.key)}>
-                  <Plus /> {t("addBox")}
-                </Button>
-              )}
-            </div>
-          ))}
-          {groups.length < MAX_SOP_GROUPS && (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() =>
-                setGroups((list) => [
-                  ...list,
-                  { key: nextKey(), boxes: [{ key: nextKey(), heading: "", text: "" }] },
-                ])
-              }
-            >
-              <Plus /> {t("addSection")}
+    <DocumentModal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      onAttemptClose={() => !dirty.current || window.confirm(te("confirmDiscard"))}
+      title={sop ? t("editTitle") : t("add")}
+      footer={
+        preview ? (
+          <div className="flex justify-end">
+            <Button type="button" variant="secondary" onClick={() => setPreview(false)}>
+              {te("backToEdit")}
             </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setPreview(true)}>
+              {te("preview")}
+            </Button>
+            <Button type="submit" form="sop-doc-form" size="lg" disabled={pending || !title.trim()}>
+              <Save /> {t("save")}
+            </Button>
+          </div>
+        )
+      }
+    >
+      {preview ? (
+        <div className="mx-auto flex max-w-[720px] flex-col gap-3">
+          <h2 className="text-2xl font-bold [overflow-wrap:anywhere] text-[#0f172a] dark:text-[#f1f5f9]">
+            {title || t("sopTitle")}
+          </h2>
+          <p className="text-sm text-muted">{teamName(teamId === COMPANY ? null : teamId)}</p>
+          <RichDocBody html={docHtml} />
+          {(pdf || sop?.hasPdf) && (
+            <p className="text-sm font-semibold text-muted">
+              <FileText className="mr-1 inline size-4 align-text-bottom" aria-hidden />
+              {pdf ? pdf.name : t("pdf")}
+            </p>
           )}
-        </fieldset>
-        <Field label={t("link")}>
-          <Input
-            inputMode="url"
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-            placeholder="https://docs.google.com/…"
+          {link && (
+            <a
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-focus text-sm font-semibold underline"
+            >
+              {link}
+            </a>
+          )}
+        </div>
+      ) : (
+        <form
+          id="sop-doc-form"
+          onSubmit={submit}
+          className="mx-auto flex max-w-[720px] flex-col gap-4"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row">
+            <div className="sm:flex-1">
+              <Field label={t("department")}>
+                <Select
+                  value={teamId}
+                  onChange={(e) => {
+                    setTeamId(e.target.value);
+                    dirty.current = true;
+                  }}
+                >
+                  {choices.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <div className="sm:flex-1">
+              <Field label={t("visibleTo")} hint={t("visibleToHint")}>
+                <Select
+                  value={visibilityFloor}
+                  onChange={(e) => {
+                    setVisibilityFloor(e.target.value as SopVisibilityFloor | "");
+                    dirty.current = true;
+                  }}
+                >
+                  <option value="">{t("visibleToEmployee")}</option>
+                  {SOP_VISIBILITY_FLOORS.map((floor) => (
+                    <option key={floor} value={floor}>
+                      {t(`visibleTo${floor}`)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          </div>
+          <Field label={t("sopTitle")}>
+            <Input
+              required
+              autoFocus
+              maxLength={200}
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                dirty.current = true;
+              }}
+              placeholder={t("titlePlaceholder")}
+            />
+          </Field>
+          <Field label={t("content")}>
+            <RichTextEditor
+              content={docHtml}
+              onChange={(html) => {
+                setDocHtml(html);
+                dirty.current = true;
+              }}
+              onImageAdded={(id, file) => {
+                pendingImages.set(id, file);
+                dirty.current = true;
+              }}
+              placeholder={t("contentPlaceholder")}
+            />
+          </Field>
+          <AttachmentsControl
+            pdf={pdf}
+            onPdfChange={(f) => {
+              setPdf(f);
+              dirty.current = true;
+            }}
+            hasExistingPdf={Boolean(sop?.hasPdf)}
+            link={link}
+            onLinkChange={(v) => {
+              setLink(v);
+              dirty.current = true;
+            }}
           />
-        </Field>
-        <Field label={t("visibleTo")} hint={t("visibleToHint")}>
-          <Select
-            value={visibilityFloor}
-            onChange={(e) => setVisibilityFloor(e.target.value as SopVisibilityFloor | "")}
-          >
-            <option value="">{t("visibleToEmployee")}</option>
-            {SOP_VISIBILITY_FLOORS.map((floor) => (
-              <option key={floor} value={floor}>
-                {t(`visibleTo${floor}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <label className="flex flex-col gap-1.5 font-medium">
-          {t("pdf")}
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line px-4 font-semibold focus-within:ring-2 focus-within:ring-ink hover:bg-sunken">
-              <Upload className="size-5" aria-hidden /> {pdf ? pdf.name : t("choosePdf")}
-              <input
-                type="file"
-                accept="application/pdf"
-                className="sr-only"
-                onChange={(e) => setPdf(e.target.files?.[0] ?? null)}
-              />
-            </span>
-            {sop?.hasPdf && !pdf && <span className="text-sm text-muted">{t("pdfKept")}</span>}
-          </span>
-        </label>
-        {sop && (
-          <p className="text-sm text-muted">{t("versionHint", { version: sop.version + 1 })}</p>
-        )}
-        {error && <ErrorText>{error}</ErrorText>}
-        <Button type="submit" size="lg" block disabled={pending || !title.trim()}>
-          <Save /> {t("save")}
-        </Button>
-      </form>
-    </Sheet>
+          {sop && (
+            <p className="text-sm text-muted">{t("versionHint", { version: sop.version + 1 })}</p>
+          )}
+          {error && <ErrorText>{error}</ErrorText>}
+        </form>
+      )}
+    </DocumentModal>
   );
 }

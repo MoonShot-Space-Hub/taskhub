@@ -8,6 +8,7 @@ import {
   attachStepImages,
   attachTrainingPdf,
   completeTraining,
+  prepareDocImage,
   prepareStepImage,
   prepareTrainingPdf,
   removeTrainingAssignment,
@@ -53,6 +54,14 @@ export async function attachStepImagesAction(
   images: { sectionIndex: number; index: number; path: string }[],
 ) {
   return refresh(await attachStepImages(await getCurrentEmployee(), id, images));
+}
+
+/** A one-time upload link for a picture inserted anywhere in the document editor. */
+export async function prepareDocImageAction(
+  id: string,
+  file: { name: string; size: number; mime: string },
+) {
+  return prepareDocImage(await getCurrentEmployee(), id, file);
 }
 
 export async function assignTrainingAction(input: z.input<typeof assignInput>) {
