@@ -1603,8 +1603,10 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   greyed out, for the 48h window Version 2.115 already built. Verified by
   lint/typecheck/format/326 unit tests/column-grants/20 e2e tests, and a
   rolled-back trial of migration 7800 against production (clean — no
-  errors); migration not yet pushed to production, needs the owner's
-  explicit go-ahead. Owner, 2026-12-04, from two screenshots taken minutes
+  errors). Owner approved pushing it ("Yes, push it"); pushed and confirmed
+  live via direct SQL — both the pre-existing "See members of own
+  conversations" policy and the new "See my own membership row" policy exist
+  on `conversation_members`, exactly as expected. Owner, 2026-12-04, from two screenshots taken minutes
   after Version 2.115 shipped: "if any one is remove from that group then
   this msg is showing never show this msg and check the second photo also
   in that group 12 member are there why 0 people."
