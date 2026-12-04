@@ -21,8 +21,7 @@ export default async function TrainingTrackerPage() {
   const t = await getTranslations("trainingTracker");
   const tc = await getTranslations("common");
   const { teams, people } = await loadDirectory();
-  const teamName = (id: string | null) =>
-    id === null ? "—" : (teams.find((x) => x.id === id)?.name ?? "—");
+  const teamName = (id: string) => teams.find((x) => x.id === id)?.name ?? "—";
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
 
   return (
@@ -42,7 +41,9 @@ export default async function TrainingTrackerPage() {
               <Card className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <p className="font-semibold [overflow-wrap:anywhere]">{r.title}</p>
-                  <p className="shrink-0 text-sm text-muted">{teamName(r.teamId)}</p>
+                  <p className="shrink-0 text-sm text-muted">
+                    {r.teamIds.length ? r.teamIds.map(teamName).join(", ") : "—"}
+                  </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden>

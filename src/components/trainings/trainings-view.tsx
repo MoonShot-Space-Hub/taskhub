@@ -41,7 +41,7 @@ import { DocumentModal } from "@/components/editor/document-modal";
 import { RichDocBody } from "@/components/editor/rich-doc-body";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
 import { Button } from "@/components/ui/button";
-import { ErrorText, Field, Input, Select } from "@/components/ui/field";
+import { ErrorText, Field, Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { istDate } from "@/lib/dates";
 import { findTempImageIds, resolveDocImages, trainingSectionsToHtml } from "@/lib/rich-doc";
@@ -118,11 +118,12 @@ export function TrainingsView({
     );
   const visible = pool.filter(
     (x) =>
-      (dept === "all" || (dept === EVERYONE ? x.teamId === null : x.teamId === dept)) && matches(x),
+      (dept === "all" || (dept === EVERYONE ? x.teamIds.length === 0 : x.teamIds.includes(dept))) &&
+      matches(x),
   );
   const groupIds = [
-    ...(pool.some((x) => x.teamId === null) ? [null] : []),
-    ...teams.filter((x) => pool.some((tr) => tr.teamId === x.id)).map((x) => x.id),
+    ...(pool.some((x) => x.teamIds.length === 0) ? [null] : []),
+    ...teams.filter((x) => pool.some((tr) => tr.teamIds.includes(x.id))).map((x) => x.id),
   ];
   const archivedCount = trainings.filter((x) => x.archived).length;
 
@@ -220,14 +221,18 @@ export function TrainingsView({
         </p>
       ) : (
         groupIds
-          .filter((id) => visible.some((x) => x.teamId === id))
+          .filter((id) =>
+            visible.some((x) => (id === null ? x.teamIds.length === 0 : x.teamIds.includes(id))),
+          )
           .map((id) => (
             <section key={id ?? EVERYONE} className="flex flex-col gap-2">
               <h2 className="border-b border-line pb-1 text-lg font-bold text-ink">
                 {teamName(id)}
               </h2>
               <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:items-start">
-                {visible.filter((x) => x.teamId === id).map(card)}
+                {visible
+                  .filter((x) => (id === null ? x.teamIds.length === 0 : x.teamIds.includes(id)))
+                  .map(card)}
               </ul>
             </section>
           ))
@@ -701,7 +706,7 @@ function TrainingForm({
   const t = useTranslations("trainings");
   const te = useTranslations("richEditor");
   const router = useRouter();
-  const [teamId, setTeamId] = useState<string>(training?.teamId ?? EVERYONE);
+  const [teamIds, setTeamIds] = useState<string[]>(training?.teamIds ?? []);
   const [title, setTitle] = useState(training?.title ?? "");
   const [docHtml, setDocHtml] = useState<string>(() =>
     training
@@ -744,7 +749,7 @@ function TrainingForm({
     }
     const saved = await saveTrainingAction({
       id: null,
-      teamId: teamId === EVERYONE ? null : teamId,
+      teamIds,
       title,
       steps: [],
       docHtml,
@@ -777,7 +782,7 @@ function TrainingForm({
     startTransition(async () => {
       const saved = await saveTrainingAction({
         id: draftId,
-        teamId: teamId === EVERYONE ? null : teamId,
+        teamIds,
         title,
         steps: [],
         docHtml,
@@ -799,7 +804,7 @@ function TrainingForm({
         if (!resolved.ok) return setError(t(`errors.${resolved.error}`));
         const resaved = await saveTrainingAction({
           id,
-          teamId: teamId === EVERYONE ? null : teamId,
+          teamIds,
           title,
           steps: [],
           docHtml: resolved.html,
@@ -849,7 +854,9 @@ function TrainingForm({
           <h2 className="text-2xl font-bold [overflow-wrap:anywhere] text-[#0f172a] dark:text-[#f1f5f9]">
             {title || t("trainingTitle")}
           </h2>
-          <p className="text-sm text-muted">{teamName(teamId === EVERYONE ? null : teamId)}</p>
+          <p className="text-sm text-muted">
+            {teamIds.length ? teamIds.map((id) => teamName(id)).join(", ") : teamName(null)}
+          </p>
           <RichDocBody html={docHtml} />
           {hasPdf && (
             <p className="text-sm font-semibold text-muted">
@@ -896,22 +903,33 @@ function TrainingForm({
               placeholder={t("titlePlaceholder")}
             />
           </Field>
-          <Field label={t("forWho")}>
-            <Select
-              value={teamId}
-              onChange={(e) => {
-                setTeamId(e.target.value);
-                dirty.current = true;
-              }}
-            >
-              <option value={EVERYONE}>{teamName(null)}</option>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 font-medium">{t("forWho")}</legend>
+            <p className="mb-1 text-sm text-muted">{t("forWhoHint")}</p>
+            <div className="flex flex-wrap gap-1.5">
               {teams.map((x) => (
-                <option key={x.id} value={x.id}>
+                <button
+                  key={x.id}
+                  type="button"
+                  aria-pressed={teamIds.includes(x.id)}
+                  onClick={() => {
+                    setTeamIds((l) =>
+                      l.includes(x.id) ? l.filter((id) => id !== x.id) : [...l, x.id],
+                    );
+                    dirty.current = true;
+                  }}
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold",
+                    teamIds.includes(x.id)
+                      ? "border-ink bg-ink text-ink-foreground"
+                      : "border-line bg-surface hover:bg-sunken",
+                  )}
+                >
                   {x.name}
-                </option>
+                </button>
               ))}
-            </Select>
-          </Field>
+            </div>
+          </fieldset>
           <Field label={t("content")}>
             <RichTextEditor
               content={docHtml}
@@ -1004,11 +1022,15 @@ function AssignSheet({
   const format = useFormatter();
   const router = useRouter();
   const today = istDate();
-  // A department's training can only go to that department.
-  const teamChoices = training.teamId ? teams.filter((x) => x.id === training.teamId) : teams;
-  const peopleChoices = training.teamId
+  // A department's training can only go to its own department(s).
+  const teamChoices = training.teamIds.length
+    ? teams.filter((x) => training.teamIds.includes(x.id))
+    : teams;
+  const peopleChoices = training.teamIds.length
     ? people.filter(
-        (p) => p.mainTeamId === training.teamId || p.extraTeamIds.includes(training.teamId!),
+        (p) =>
+          training.teamIds.includes(p.mainTeamId) ||
+          p.extraTeamIds.some((t) => training.teamIds.includes(t)),
       )
     : people;
   const [teamIds, setTeamIds] = useState<string[]>([]);
