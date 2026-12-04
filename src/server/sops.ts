@@ -1,6 +1,12 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import {
+  ATTACHMENT_BUCKET,
+  attachmentMaxBytes,
+  isAllowedAttachment,
+  type AttachmentReceipt,
+} from "@/lib/attachments";
 import { CHAT_BUCKET, safeFileName } from "@/lib/chat-files";
 import {
   DOC_HTML_MAX_CHARS,
@@ -33,7 +39,8 @@ export type SopError =
   | "fileTooBig"
   | "fileType"
   | "generic";
-export type SopResult = { ok: true; id?: string } | { ok: false; error: SopError };
+export type SopResult =
+  { ok: true; id?: string; attachments?: AttachmentReceipt[] } | { ok: false; error: SopError };
 
 type Db = ReturnType<typeof createServiceClient>;
 const uuid = z.uuid();
@@ -203,6 +210,177 @@ export async function attachSopPdf(
   return error ? fail("attach SOP PDF", error.message) : { ok: true };
 }
 
+/** Detaches the legacy single PDF (owner, 2026-12-04: the old "Add PDF" slot had no
+ * remove action at all — attachSopPdf only ever replaced it). The stored file itself
+ * is left in place (nothing is ever deleted); only the record stops pointing at it. */
+export async function clearSopPdf(actor: CurrentEmployee, id: string): Promise<SopResult> {
+  const db = createServiceClient(actor.id);
+  const existing = await loadSop(db, id);
+  if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
+  const { error } = await db
+    .from("sops")
+    .update({ pdf_path: null, pdf_name: null, updated_by: actor.id })
+    .eq("id", id);
+  return error ? fail("clear SOP PDF", error.message) : { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// New multi-file / multi-link attachments (migration 7600) — a separate bucket and
+// a join table (sop_attachments), independent of the legacy single pdf_path/link
+// above. Each attachment uploads/attaches on its own, as soon as it's picked — not
+// deferred to the record's own Save — so a batch of several files never blocks on
+// the slowest one and a failed one never loses the others already attached.
+// ---------------------------------------------------------------------------
+
+/** A one-time upload link for one new attachment file. */
+export async function prepareSopAttachment(
+  actor: CurrentEmployee,
+  id: string,
+  file: { name: string; size: number; mime: string },
+): Promise<{ ok: true; path: string; token: string } | { ok: false; error: SopError }> {
+  if (!isAllowedAttachment(file.name, file.mime)) return { ok: false, error: "fileType" };
+  if (!(file.size > 0) || file.size > attachmentMaxBytes(file.mime))
+    return { ok: false, error: "fileTooBig" };
+  const db = createServiceClient(actor.id);
+  const existing = await loadSop(db, id);
+  if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
+  const path = `sops/${id}/files/${randomUUID()}-${safeFileName(file.name)}`;
+  const { data, error } = await db.storage.from(ATTACHMENT_BUCKET).createSignedUploadUrl(path);
+  return error || !data
+    ? fail("prepare SOP attachment", error?.message)
+    : { ok: true, path: data.path, token: data.token };
+}
+
+/** The live attachments of one SOP, freshest copy — handed back on every mutation so
+ * a client can update its own list without a full page reload. */
+async function fetchSopAttachments(db: Db, id: string): Promise<AttachmentReceipt[]> {
+  const { data } = await db
+    .from("sop_attachments")
+    .select(
+      "id, kind, storage_path, name, mime, size, link_url, link_label, position, added_by, archived_at, created_at",
+    )
+    .eq("sop_id", id);
+  return liveAttachments(data as SopAttachmentRow[] | null);
+}
+
+async function nextSopAttachmentPosition(db: Db, id: string): Promise<number> {
+  const { data } = await db
+    .from("sop_attachments")
+    .select("position")
+    .eq("sop_id", id)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ position: number }>();
+  return (data?.position ?? -1) + 1;
+}
+
+/** Records an uploaded file (re-verifies it really landed in this SOP's folder). */
+export async function attachSopFile(
+  actor: CurrentEmployee,
+  id: string,
+  file: { path: string; name: string; mime: string; size: number },
+): Promise<SopResult> {
+  const db = createServiceClient(actor.id);
+  const existing = await loadSop(db, id);
+  if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
+  const prefix = `sops/${id}/files/`;
+  if (!file.path.startsWith(prefix) || file.path.includes(".."))
+    return { ok: false, error: "notAllowed" };
+  const objectName = file.path.slice(prefix.length);
+  const { data: found } = await db.storage
+    .from(ATTACHMENT_BUCKET)
+    .list(prefix.slice(0, -1), { search: objectName, limit: 1 });
+  if (!found?.some((o) => o.name === objectName)) return { ok: false, error: "generic" };
+  const { error } = await db.from("sop_attachments").insert({
+    sop_id: id,
+    kind: "file",
+    storage_path: file.path,
+    name: file.name.slice(0, 200),
+    mime: file.mime,
+    size: file.size,
+    position: await nextSopAttachmentPosition(db, id),
+    added_by: actor.id,
+  });
+  return error
+    ? fail("attach SOP file", error.message)
+    : { ok: true, attachments: await fetchSopAttachments(db, id) };
+}
+
+/** Adds one resource link (Google Drive/Docs/Sheets/Slides, YouTube, or any https URL). */
+export async function addSopLink(
+  actor: CurrentEmployee,
+  id: string,
+  link: { label: string; url: string },
+): Promise<SopResult> {
+  const label = link.label.trim().slice(0, 200) || link.url.trim().slice(0, 200);
+  const url = link.url.trim();
+  if (!/^https?:\/\/\S+$/i.test(url)) return { ok: false, error: "linkInvalid" };
+  const db = createServiceClient(actor.id);
+  const existing = await loadSop(db, id);
+  if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
+  const { error } = await db.from("sop_attachments").insert({
+    sop_id: id,
+    kind: "link",
+    link_url: url.slice(0, 1000),
+    link_label: label,
+    position: await nextSopAttachmentPosition(db, id),
+    added_by: actor.id,
+  });
+  return error
+    ? fail("add SOP link", error.message)
+    : { ok: true, attachments: await fetchSopAttachments(db, id) };
+}
+
+/** Removes one attachment (file or link) — archived, never deleted. */
+export async function removeSopAttachment(
+  actor: CurrentEmployee,
+  id: string,
+  attachmentId: string,
+): Promise<SopResult> {
+  const db = createServiceClient(actor.id);
+  const existing = await loadSop(db, id);
+  if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
+  const { data, error } = await db
+    .from("sop_attachments")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", attachmentId)
+    .eq("sop_id", id)
+    .is("archived_at", null)
+    .select("id");
+  if (error) return fail("remove SOP attachment", error.message);
+  return data?.length
+    ? { ok: true, attachments: await fetchSopAttachments(db, id) }
+    : { ok: false, error: "notFound" };
+}
+
+/** Saves a new display order for this SOP's attachments (drag/up-down reordering). */
+export async function reorderSopAttachments(
+  actor: CurrentEmployee,
+  id: string,
+  orderedIds: string[],
+): Promise<SopResult> {
+  const ids = z.array(z.uuid()).max(500).safeParse(orderedIds);
+  if (!ids.success) return { ok: false, error: "generic" };
+  const db = createServiceClient(actor.id);
+  const existing = await loadSop(db, id);
+  if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
+  if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
+  for (const [position, attachmentId] of ids.data.entries()) {
+    const { error } = await db
+      .from("sop_attachments")
+      .update({ position })
+      .eq("id", attachmentId)
+      .eq("sop_id", id);
+    if (error) return fail("reorder SOP attachments", error.message);
+  }
+  return { ok: true, attachments: await fetchSopAttachments(db, id) };
+}
+
 /** A one-time upload link for a picture inserted anywhere in the document editor
  * (SOPs never had pictures before — the image's final address is just embedded in
  * `docHtml` itself once the upload finishes, same as Trainings). */
@@ -261,14 +439,50 @@ export type Sop = {
   updatedBy: string | null;
   updatedAt: string;
   visibilityFloor: SopVisibilityFloor | null;
+  /** New (migration 7600) multi-file/multi-link attachments, in display order —
+   * alongside, never replacing, the legacy `pdfName`/`hasPdf`/`link` above. */
+  attachments: AttachmentReceipt[];
 };
+
+type SopAttachmentRow = {
+  id: string;
+  kind: "file" | "link";
+  storage_path: string | null;
+  name: string | null;
+  mime: string | null;
+  size: number | null;
+  link_url: string | null;
+  link_label: string | null;
+  position: number;
+  added_by: string;
+  archived_at: string | null;
+  created_at: string;
+};
+
+function liveAttachments(rows: SopAttachmentRow[] | null): AttachmentReceipt[] {
+  return (rows ?? [])
+    .filter((a) => !a.archived_at)
+    .sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))
+    .map((a) => ({
+      id: a.id,
+      kind: a.kind,
+      name: a.name,
+      mime: a.mime,
+      size: a.size,
+      linkUrl: a.link_url,
+      linkLabel: a.link_label,
+      position: a.position,
+      addedBy: a.added_by,
+      createdAt: a.created_at,
+    }));
+}
 
 export async function loadSops(): Promise<Sop[]> {
   const supabase = await createSessionClient();
   const { data } = await supabase
     .from("sops")
     .select(
-      "id, team_id, title, sections, doc_html, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at, visibility_floor",
+      "id, team_id, title, sections, doc_html, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at, visibility_floor, sop_attachments(id, kind, storage_path, name, mime, size, link_url, link_label, position, added_by, archived_at, created_at)",
     )
     .order("title")
     .limit(2000);
@@ -286,5 +500,6 @@ export async function loadSops(): Promise<Sop[]> {
     updatedBy: s.updated_by as string | null,
     updatedAt: s.updated_at as string,
     visibilityFloor: (s.visibility_floor as SopVisibilityFloor | null) ?? null,
+    attachments: liveAttachments(s.sop_attachments as SopAttachmentRow[] | null),
   }));
 }

@@ -2,6 +2,26 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.114 — any number of files and links on a Training or SOP (2026-12-04)
+
+- Trainings and SOPs now take as many attached files as you need, not just one
+  PDF — Word, Excel, PowerPoint, text, pictures, audio, video and zip files are
+  all allowed, up to a size limit that depends on the type (documents 25 MB,
+  pictures 10 MB, audio 50 MB, video 100 MB, zip files 50 MB).
+- You can also add as many resource links as you need (Google Drive, Docs,
+  Sheets, Slides, YouTube, or any other web link), not just one.
+- Each file uploads the moment you pick it, with its own progress and a "Try
+  again" button if one fails — one slow or failed file never holds up the
+  others.
+- Files and links can be reordered, removed, and added to at any time, even
+  after the first save.
+- Anyone reading a Training or SOP sees a new "Attachments & resources"
+  section listing everything attached, with Open and Download buttons.
+- Nothing already saved was touched — an SOP or Training with the old single
+  PDF or link keeps showing it exactly as before, alongside the new section.
+- The AI & Automation team's "Delete forever" on an archived SOP or Training
+  now also removes its new attached files from storage, not just the record.
+
 ## Version 2.113 — delivered and read ticks, like WhatsApp (2026-12-04)
 
 - Your own messages now show a new tick in between "sent" and "read": a second

@@ -1991,7 +1991,33 @@
     "removeLink": "Remove link",
     "preview": "Preview",
     "backToEdit": "Back to edit",
-    "confirmDiscard": "Discard unsaved changes?"
+    "confirmDiscard": "Discard unsaved changes?",
+    "attachmentsTitle": "Attachments & resources",
+    "addFiles": "Add files",
+    "dropFilesHint": "Drag files here, or tap to choose",
+    "linkLabelPlaceholder": "Link name (optional)",
+    "uploading": "Uploading…",
+    "attachmentsBusy": "Saving attachments…",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "download": "Download",
+    "retry": "Try again",
+    "pdf": "PDF",
+    "openPdf": "Open PDF",
+    "removeAttachment": "Remove {name}",
+    "attachmentTypeNotAllowed": "{name}: this file type isn't supported",
+    "attachmentTooBig": "{name}: too big for this file type",
+    "attachmentDuplicate": "{name} is already attached",
+    "errors": {
+      "notAllowed": "You can't change attachments here",
+      "notFound": "That attachment isn't there any more",
+      "titleRequired": "Write a title first",
+      "linkInvalid": "The link must start with https:// or http://",
+      "sectionEmpty": "Write something in every box that has a heading",
+      "fileTooBig": "That file is too big for its type",
+      "fileType": "That file type isn't supported",
+      "generic": "Something went wrong. Please try again."
+    }
   },
   "sops": {
     "title": "SOPs",
@@ -2619,7 +2645,7 @@
           "Formatting: ## heading, **bold**, - list, 1. numbered, - [ ] checklist. Tap Preview to see it.",
           "Every save is a new version. “Versions” shows older ones and can bring one back.",
           "Comments sit under each page.",
-          "SOPs: Home → SOPs. Pick a department, open an SOP, read the steps, open its link or PDF.",
+          "SOPs: Home → SOPs. Pick a department, open an SOP, read the steps, open its attached files and resource links.",
           "Whoever can change an SOP can also set “Visible to” on a sensitive one (HOD, Manager or Admin and up), so it's narrower than its department."
         ]
       },
