@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ContactInfo } from "@/components/messages/contact-info";
 import { GroupInfo, type GroupMember } from "@/components/messages/group-info";
@@ -8,6 +8,7 @@ import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { loadChatMedia } from "@/server/chat-extras";
 import { loadDirectory } from "@/server/directory";
+import { wasEverMember } from "@/server/message-queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("groups"))("info") };
@@ -50,7 +51,12 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
         .maybeSingle<{ value: unknown }>(),
     ]);
   const aiTeamId = typeof aiTeamSetting?.value === "string" ? aiTeamSetting.value : null;
-  if (!conversation) notFound(); // RLS: only members get here
+  if (!conversation) {
+    // Same reasoning as the chat page itself: a past member (removed/left/team
+    // changed) goes back to the chat list, not a bare 404.
+    if (await wasEverMember(id)) redirect("/messages");
+    notFound(); // RLS: only members get here
+  }
   const media = await loadChatMedia(conversation.id);
 
   if (conversation.kind === "dm") {
