@@ -3,21 +3,16 @@
 import {
   Archive,
   ArchiveRestore,
-  ArrowDown,
-  ArrowUp,
   CheckCircle2,
   ChevronDown,
   Download,
   ExternalLink,
   FileText,
   GraduationCap,
-  ImagePlus,
   Pencil,
   Plus,
   Save,
   Search,
-  Trash2,
-  Upload,
   UserPlus,
   Users,
   X,
@@ -28,26 +23,26 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   assignTrainingAction,
-  attachStepImagesAction,
   attachTrainingPdfAction,
   completeTrainingAction,
-  prepareStepImageAction,
+  prepareDocImageAction,
   prepareTrainingPdfAction,
   removeTrainingAssignmentAction,
   saveTrainingAction,
   setTrainingArchivedAction,
 } from "@/app/(app)/trainings/actions";
 import { DeleteForever } from "@/components/delete-forever";
+import { AttachmentsControl } from "@/components/editor/attachments-control";
+import { DocumentModal } from "@/components/editor/document-modal";
+import { RichDocBody } from "@/components/editor/rich-doc-body";
+import { RichTextEditor } from "@/components/editor/rich-text-editor";
 import { Button } from "@/components/ui/button";
-import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { ErrorText, Field, Input, Select } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { istDate } from "@/lib/dates";
-import { shrinkImage } from "@/lib/shrink-image";
+import { findTempImageIds, resolveDocImages, trainingSectionsToHtml } from "@/lib/rich-doc";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import {
-  TRAINING_IMAGE_MAX_BYTES,
-  TRAINING_MAX_SECTIONS,
-  TRAINING_MAX_STEPS,
   TRAINING_PDF_MAX_BYTES,
   myTrainingState,
   type Assignment,
@@ -348,6 +343,7 @@ function TrainingCard({
   const sections = training.steps;
   const totalBoxes = sections.reduce((n, g) => n + g.length, 0);
   const firstBoxText = sections[0]?.[0]?.text;
+  const hasDoc = Boolean(training.docHtml);
 
   const toggle = (next = !open) => {
     if (next) setTicks(readTicks(training));
@@ -390,14 +386,14 @@ function TrainingCard({
           <span className="block leading-snug font-bold [overflow-wrap:anywhere]">
             {training.title}
           </span>
-          {firstBoxText && !open && (
+          {!hasDoc && firstBoxText && !open && (
             <span className="mt-0.5 line-clamp-2 block text-sm [overflow-wrap:anywhere] text-muted">
               {firstBoxText}
             </span>
           )}
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
             {myState && <StateChip state={myState} dueDate={dueDate} />}
-            {totalBoxes > 0 && <span>{t("stepCount", { count: totalBoxes })}</span>}
+            {!hasDoc && totalBoxes > 0 && <span>{t("stepCount", { count: totalBoxes })}</span>}
             {training.hasPdf && <span>· {t("hasPdf")}</span>}
             {progress && total > 0 && <span>· {t("doneCount", { done, total })}</span>}
           </span>
@@ -414,8 +410,12 @@ function TrainingCard({
       {open && (
         <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
           <div>
-            <h3 className="mb-2 text-sm font-bold text-ink">{t("steps")}</h3>
-            {totalBoxes === 0 ? (
+            {hasDoc ? (
+              <RichDocBody html={training.docHtml} />
+            ) : (
+              <h3 className="mb-2 text-sm font-bold text-ink">{t("steps")}</h3>
+            )}
+            {hasDoc ? null : totalBoxes === 0 ? (
               <p className="text-sm text-muted">
                 {training.hasPdf ? t("stepsInPdf") : t("noText")}
               </p>
@@ -493,7 +493,7 @@ function TrainingCard({
                 );
               })()
             )}
-            {totalBoxes > 0 && (
+            {!hasDoc && totalBoxes > 0 && (
               <p className="mt-1 text-xs text-muted">
                 {t("ticked", { done: ticks.length, total: totalBoxes })}
               </p>
@@ -677,15 +677,6 @@ function Progress({
 // Write / edit (AI Automation team)
 // ---------------------------------------------------------------------------
 
-type DraftStep = {
-  key: number;
-  heading: string;
-  text: string;
-  image: string | null;
-  file: File | null;
-};
-type DraftSection = { key: number; boxes: DraftStep[] };
-
 function TrainingForm({
   training,
   teams,
@@ -698,82 +689,31 @@ function TrainingForm({
   onClose: () => void;
 }) {
   const t = useTranslations("trainings");
+  const te = useTranslations("richEditor");
   const router = useRouter();
-  const keySeq = useRef(0);
-  const nextKey = () => ++keySeq.current;
   const [teamId, setTeamId] = useState<string>(training?.teamId ?? EVERYONE);
   const [title, setTitle] = useState(training?.title ?? "");
-  const [sections, setSections] = useState<DraftSection[]>(() => {
-    const start = training?.steps.length
-      ? training.steps
-      : [[{ heading: "", text: "", image: null }]];
-    let key = 1000;
-    return start.map((group) => ({
-      key: key++,
-      boxes: group.map((s) => ({
-        key: key++,
-        heading: s.heading,
-        text: s.text,
-        image: s.image,
-        file: null,
-      })),
-    }));
-  });
+  const [docHtml, setDocHtml] = useState<string>(() =>
+    training
+      ? training.docHtml ||
+        trainingSectionsToHtml(
+          training.steps,
+          (si, bi) => `/api/trainings/${training.id}/steps/${si}/${bi}?v=${training.version}`,
+        )
+      : "",
+  );
   const [link, setLink] = useState(training?.link ?? "");
   const [pdf, setPdf] = useState<File | null>(null);
+  const [preview, setPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const pendingImages = useRef(new Map<string, File>()).current;
+  const dirty = useRef(false);
 
-  const changeBox = (sectionKey: number, boxKey: number, patch: Partial<DraftStep>) =>
-    setSections((list) =>
-      list.map((sec) =>
-        sec.key !== sectionKey
-          ? sec
-          : { ...sec, boxes: sec.boxes.map((b) => (b.key === boxKey ? { ...b, ...patch } : b)) },
-      ),
-    );
-  const moveBox = (sectionKey: number, index: number, by: -1 | 1) =>
-    setSections((list) =>
-      list.map((sec) => {
-        if (sec.key !== sectionKey) return sec;
-        const next = [...sec.boxes];
-        const [item] = next.splice(index, 1);
-        next.splice(index + by, 0, item!);
-        return { ...sec, boxes: next };
-      }),
-    );
-  const addBox = (sectionKey: number) =>
-    setSections((list) =>
-      list.map((sec) =>
-        sec.key !== sectionKey
-          ? sec
-          : {
-              ...sec,
-              boxes: [
-                ...sec.boxes,
-                { key: nextKey(), heading: "", text: "", image: null, file: null },
-              ],
-            },
-      ),
-    );
-  const removeBox = (sectionKey: number, boxKey: number) =>
-    setSections((list) =>
-      list.map((sec) =>
-        sec.key !== sectionKey ? sec : { ...sec, boxes: sec.boxes.filter((b) => b.key !== boxKey) },
-      ),
-    );
-  const moveSection = (index: number, by: -1 | 1) =>
-    setSections((list) => {
-      const next = [...list];
-      const [item] = next.splice(index, 1);
-      next.splice(index + by, 0, item!);
-      return next;
-    });
-
-  async function upload(path: string, token: string, blob: Blob, type: string) {
+  async function upload(path: string, token: string, file: File) {
     const { error: e } = await createBrowserSupabase()
       .storage.from("chat-files")
-      .uploadToSignedUrl(path, token, blob, { contentType: type });
+      .uploadToSignedUrl(path, token, file, { contentType: file.type });
     return !e;
   }
 
@@ -781,51 +721,37 @@ function TrainingForm({
     e.preventDefault();
     setError(null);
     if (pdf && pdf.size > TRAINING_PDF_MAX_BYTES) return setError(t("errors.fileTooBig"));
-    // Empty cards are left out; a picture needs words with it.
-    const kept = sections
-      .map((sec) => sec.boxes.filter((s) => s.text.trim() || s.file || s.image))
-      .filter((boxes) => boxes.length > 0);
-    if (kept.some((boxes) => boxes.some((s) => !s.text.trim())))
-      return setError(t("errors.stepEmpty"));
     startTransition(async () => {
       const saved = await saveTrainingAction({
         id: training?.id ?? null,
         teamId: teamId === EVERYONE ? null : teamId,
         title,
-        steps: kept.map((boxes) =>
-          boxes.map((s) => ({
-            heading: s.heading,
-            text: s.text,
-            image: s.file ? null : s.image,
-          })),
-        ),
+        steps: [],
+        docHtml,
         link,
       });
       if (!saved.ok || !saved.id)
         return setError(t(`errors.${saved.ok ? "generic" : saved.error}`));
       const id = saved.id;
 
-      const images: { sectionIndex: number; index: number; path: string }[] = [];
-      for (const [sectionIndex, boxes] of kept.entries()) {
-        for (const [index, s] of boxes.entries()) {
-          if (!s.file) continue;
-          const small = await shrinkImage(s.file);
-          const type = small.blob.type || s.file.type;
-          if (small.blob.size > TRAINING_IMAGE_MAX_BYTES) return setError(t("errors.imageTooBig"));
-          const prepared = await prepareStepImageAction(id, {
-            name: small.name,
-            size: small.blob.size,
-            mime: type,
-          });
-          if (!prepared.ok) return setError(t(`errors.${prepared.error}`));
-          if (!(await upload(prepared.path, prepared.token, small.blob, type)))
-            return setError(t("errors.generic"));
-          images.push({ sectionIndex, index, path: prepared.path });
-        }
-      }
-      if (images.length) {
-        const attached = await attachStepImagesAction(id, images);
-        if (!attached.ok) return setError(t(`errors.${attached.error}`));
+      if (findTempImageIds(docHtml).length > 0) {
+        const resolved = await resolveDocImages(
+          docHtml,
+          pendingImages,
+          (file) => prepareDocImageAction(id, file),
+          upload,
+          (name) => `/api/trainings/${id}/doc-images/${name}`,
+        );
+        if (!resolved.ok) return setError(t(`errors.${resolved.error}`));
+        const resaved = await saveTrainingAction({
+          id,
+          teamId: teamId === EVERYONE ? null : teamId,
+          title,
+          steps: [],
+          docHtml: resolved.html,
+          link,
+        });
+        if (!resaved.ok) return setError(t(`errors.${resaved.ok ? "generic" : resaved.error}`));
       }
 
       if (pdf) {
@@ -835,7 +761,7 @@ function TrainingForm({
           mime: pdf.type || "application/pdf",
         });
         if (!prepared.ok) return setError(t(`errors.${prepared.error}`));
-        if (!(await upload(prepared.path, prepared.token, pdf, "application/pdf")))
+        if (!(await upload(prepared.path, prepared.token, pdf)))
           return setError(t("errors.generic"));
         const attached = await attachTrainingPdfAction(id, { path: prepared.path, name: pdf.name });
         if (!attached.ok) return setError(t(`errors.${attached.error}`));
@@ -847,206 +773,130 @@ function TrainingForm({
   }
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={training ? t("editTitle") : t("add")}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field label={t("trainingTitle")}>
-          <Input
-            required
-            autoFocus
-            maxLength={200}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t("titlePlaceholder")}
-          />
-        </Field>
-        <Field label={t("forWho")}>
-          <Select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-            <option value={EVERYONE}>{teamName(null)}</option>
-            {teams.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 font-medium">{t("steps")}</legend>
-          <p className="text-sm text-muted">{t("stepsHint")}</p>
-          {sections.map((sec, si) => (
-            <div key={sec.key} className="flex flex-col gap-2 rounded-xl border-2 border-line p-3">
-              <div className="flex items-center gap-1">
-                <span className="mr-auto text-sm font-bold text-ink">
-                  {t("stepN", { n: si + 1 })}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={si === 0}
-                  onClick={() => moveSection(si, -1)}
-                  aria-label={t("moveUp")}
-                >
-                  <ArrowUp />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={si === sections.length - 1}
-                  onClick={() => moveSection(si, 1)}
-                  aria-label={t("moveDown")}
-                >
-                  <ArrowDown />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={sections.length === 1}
-                  onClick={() => setSections((list) => list.filter((x) => x.key !== sec.key))}
-                  aria-label={t("removeStep")}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-              {sec.boxes.map((s, bi) => (
-                <div key={s.key} className="flex flex-col gap-2 rounded-lg border border-line p-2">
-                  <div className="flex items-center gap-1">
-                    <span className="mr-auto text-xs font-semibold text-muted">
-                      {t("boxN", { n: bi + 1 })}
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={bi === 0}
-                      onClick={() => moveBox(sec.key, bi, -1)}
-                      aria-label={t("moveUp")}
-                    >
-                      <ArrowUp />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={bi === sec.boxes.length - 1}
-                      onClick={() => moveBox(sec.key, bi, 1)}
-                      aria-label={t("moveDown")}
-                    >
-                      <ArrowDown />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={sec.boxes.length === 1}
-                      onClick={() => removeBox(sec.key, s.key)}
-                      aria-label={t("removeBox")}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </div>
-                  <Input
-                    maxLength={200}
-                    value={s.heading}
-                    onChange={(e) => changeBox(sec.key, s.key, { heading: e.target.value })}
-                    placeholder={t("stepHeadingPlaceholder")}
-                    aria-label={t("stepHeading")}
-                  />
-                  <Textarea
-                    rows={2}
-                    maxLength={1000}
-                    value={s.text}
-                    onChange={(e) => changeBox(sec.key, s.key, { text: e.target.value })}
-                    placeholder={t("stepPlaceholder")}
-                    aria-label={t("boxN", { n: bi + 1 })}
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold focus-within:ring-2 focus-within:ring-ink hover:bg-sunken">
-                      <ImagePlus className="size-4" aria-hidden />
-                      {s.file ? s.file.name : s.image ? t("changePicture") : t("addPicture")}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="sr-only"
-                        onChange={(e) =>
-                          changeBox(sec.key, s.key, { file: e.target.files?.[0] ?? null })
-                        }
-                      />
-                    </label>
-                    {(s.file || s.image) && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => changeBox(sec.key, s.key, { file: null, image: null })}
-                      >
-                        <X /> {t("removePicture")}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {sec.boxes.length < TRAINING_MAX_STEPS && (
-                <Button type="button" size="sm" variant="secondary" onClick={() => addBox(sec.key)}>
-                  <Plus /> {t("addBox")}
-                </Button>
-              )}
-            </div>
-          ))}
-          {sections.length < TRAINING_MAX_SECTIONS && (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() =>
-                setSections((list) => [
-                  ...list,
-                  {
-                    key: nextKey(),
-                    boxes: [{ key: nextKey(), heading: "", text: "", image: null, file: null }],
-                  },
-                ])
-              }
-            >
-              <Plus /> {t("addStep")}
+    <DocumentModal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      onAttemptClose={() => !dirty.current || window.confirm(te("confirmDiscard"))}
+      title={training ? t("editTitle") : t("add")}
+      footer={
+        preview ? (
+          <div className="flex justify-end">
+            <Button type="button" variant="secondary" onClick={() => setPreview(false)}>
+              {te("backToEdit")}
             </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setPreview(true)}>
+              {te("preview")}
+            </Button>
+            <Button
+              type="submit"
+              form="training-doc-form"
+              size="lg"
+              disabled={pending || !title.trim()}
+            >
+              <Save /> {pending ? t("saving") : t("save")}
+            </Button>
+          </div>
+        )
+      }
+    >
+      {preview ? (
+        <div className="mx-auto flex max-w-[720px] flex-col gap-3">
+          <h2 className="text-2xl font-bold [overflow-wrap:anywhere] text-[#0f172a] dark:text-[#f1f5f9]">
+            {title || t("trainingTitle")}
+          </h2>
+          <p className="text-sm text-muted">{teamName(teamId === EVERYONE ? null : teamId)}</p>
+          <RichDocBody html={docHtml} />
+          {(pdf || training?.hasPdf) && (
+            <p className="text-sm font-semibold text-muted">
+              <FileText className="mr-1 inline size-4 align-text-bottom" aria-hidden />
+              {pdf ? pdf.name : t("hasPdf")}
+            </p>
           )}
-        </fieldset>
-
-        <label className="flex flex-col gap-1.5 font-medium">
-          {t("pdf")}
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line px-4 font-semibold focus-within:ring-2 focus-within:ring-ink hover:bg-sunken">
-              <Upload className="size-5" aria-hidden /> {pdf ? pdf.name : t("choosePdf")}
-              <input
-                type="file"
-                accept="application/pdf"
-                className="sr-only"
-                onChange={(e) => setPdf(e.target.files?.[0] ?? null)}
-              />
-            </span>
-            {training?.hasPdf && !pdf && <span className="text-sm text-muted">{t("pdfKept")}</span>}
-          </span>
-        </label>
-        <Field label={t("link")}>
-          <Input
-            inputMode="url"
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-            placeholder="https://docs.google.com/…"
+          {link && (
+            <a
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-focus text-sm font-semibold underline"
+            >
+              {link}
+            </a>
+          )}
+        </div>
+      ) : (
+        <form
+          id="training-doc-form"
+          onSubmit={submit}
+          className="mx-auto flex max-w-[720px] flex-col gap-4"
+        >
+          <Field label={t("trainingTitle")}>
+            <Input
+              required
+              autoFocus
+              maxLength={200}
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                dirty.current = true;
+              }}
+              placeholder={t("titlePlaceholder")}
+            />
+          </Field>
+          <Field label={t("forWho")}>
+            <Select
+              value={teamId}
+              onChange={(e) => {
+                setTeamId(e.target.value);
+                dirty.current = true;
+              }}
+            >
+              <option value={EVERYONE}>{teamName(null)}</option>
+              {teams.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t("content")}>
+            <RichTextEditor
+              content={docHtml}
+              onChange={(html) => {
+                setDocHtml(html);
+                dirty.current = true;
+              }}
+              onImageAdded={(id, file) => {
+                pendingImages.set(id, file);
+                dirty.current = true;
+              }}
+              placeholder={t("contentPlaceholder")}
+            />
+          </Field>
+          <AttachmentsControl
+            pdf={pdf}
+            onPdfChange={(f) => {
+              setPdf(f);
+              dirty.current = true;
+            }}
+            hasExistingPdf={Boolean(training?.hasPdf)}
+            link={link}
+            onLinkChange={(v) => {
+              setLink(v);
+              dirty.current = true;
+            }}
           />
-        </Field>
-        {training && (
-          <p className="text-sm text-muted">
-            {t("versionHint", { version: training.version + 1 })}
-          </p>
-        )}
-        {error && <ErrorText>{error}</ErrorText>}
-        <Button type="submit" size="lg" block disabled={pending || !title.trim()}>
-          <Save /> {pending ? t("saving") : t("save")}
-        </Button>
-      </form>
-    </Sheet>
+          {training && (
+            <p className="text-sm text-muted">
+              {t("versionHint", { version: training.version + 1 })}
+            </p>
+          )}
+          {error && <ErrorText>{error}</ErrorText>}
+        </form>
+      )}
+    </DocumentModal>
   );
 }
 

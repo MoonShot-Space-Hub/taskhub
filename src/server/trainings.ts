@@ -5,6 +5,13 @@ import { CHAT_BUCKET, safeFileName } from "@/lib/chat-files";
 import { istDate } from "@/lib/dates";
 import type { Alert } from "@/lib/notifications";
 import { isSuperAdmin } from "@/lib/permissions";
+import {
+  DOC_HTML_MAX_CHARS,
+  DOC_IMAGE_MAX_BYTES,
+  DOC_IMAGE_TYPES,
+  docImageName,
+  sanitizeDocHtml,
+} from "@/lib/rich-doc";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -85,6 +92,19 @@ async function loadTraining(db: Db, id: string): Promise<TrainingRow | null> {
   return data;
 }
 
+/** Readable by this signed-in person (RLS) — enough to trust a doc-image request. */
+async function readableTraining(id: string): Promise<boolean> {
+  if (!uuid.safeParse(id).success) return false;
+  const { data } = await (
+    await createSessionClient()
+  )
+    .from("trainings")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle<{ id: string }>();
+  return Boolean(data);
+}
+
 /** Active people with their main and extra teams (who a department assignment means). */
 async function loadMembers(db: Db): Promise<TeamMember[]> {
   const [employees, extras] = await Promise.all([
@@ -156,8 +176,17 @@ export const trainingInput = z.object({
   teamId: uuid.nullable().default(null),
   title: z.string().trim().min(1, "titleRequired").max(200),
   /** Sections, each a free list of boxes (heading, text, picture). Pictures can only
-   * be kept here; new ones come via attachStepImages. No fixed template any more. */
+   * be kept here; new ones come via attachStepImages. No fixed template any more.
+   * Kept only for records nothing has re-saved as a document yet — the editor and
+   * every new record write `docHtml` below instead. */
   steps: trainingSectionsSchema.default([]),
+  /** The free document editor's content (2026-12-04), sanitized again on the way in
+   * regardless of what the client sent. Empty string keeps a legacy record's `steps`
+   * as its only content — saving never clears one without the other. */
+  docHtml: z
+    .string()
+    .max(DOC_HTML_MAX_CHARS * 2)
+    .default(""),
   link: z
     .string()
     .trim()
@@ -201,6 +230,7 @@ export async function saveTraining(
     team_id: input.teamId,
     title: input.title,
     steps,
+    doc_html: sanitizeDocHtml(input.docHtml),
     link: input.link,
     // The old fixed fields (problem/needs/mistakes/done_when) and the even older
     // one-text steps ("body") are kept as they were, for history — the cards above
@@ -376,6 +406,38 @@ export async function attachStepImages(
   }
   const { error } = await db.from("trainings").update({ steps: sections }).eq("id", id);
   return error ? fail("attach step pictures", error.message) : { ok: true };
+}
+
+/** A one-time upload link for a picture inserted anywhere in the document editor
+ * (not tied to a section/box — the image's final address is just embedded in
+ * `docHtml` itself once the upload finishes). */
+export async function prepareDocImage(
+  actor: CurrentEmployee,
+  id: string,
+  file: { name: string; size: number; mime: string },
+) {
+  if (!(DOC_IMAGE_TYPES as readonly string[]).includes(file.mime))
+    return { ok: false as const, error: "fileType" as const };
+  if (!(file.size > 0) || file.size > DOC_IMAGE_MAX_BYTES)
+    return { ok: false as const, error: "fileTooBig" as const };
+  const db = createServiceClient(actor.id);
+  const existing = await loadTraining(db, id);
+  if (!existing || existing.archived_at) return { ok: false as const, error: "notFound" as const };
+  if (!canEditTraining(actor, await aiTeamId(db)))
+    return { ok: false as const, error: "notAllowed" as const };
+  const path = `trainings/${id}/doc/${docImageName(file.name)}`;
+  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) return fail("prepare training doc image", error?.message);
+  return { ok: true as const, path: data.path, token: data.token, name: path.split("/").pop()! };
+}
+
+const docImageFileName = /^[0-9a-f-]{10,80}\.(jpg|jpeg|png|webp)$/;
+
+/** Serves one doc image to anyone who may read this training (session RLS). */
+export async function docImagePath(id: string, name: string): Promise<string | null> {
+  if (!uuid.safeParse(id).success || !docImageFileName.test(name)) return null;
+  if (!(await readableTraining(id))) return null;
+  return `trainings/${id}/doc/${name}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -648,8 +710,12 @@ export type Training = {
   id: string;
   teamId: string | null;
   title: string;
-  /** A free list of headed cards — the AI & Automation team's own structure. */
+  /** A free list of headed cards — the AI & Automation team's own structure. Read
+   * only when `docHtml` is empty (a record never opened in the new editor). */
   steps: TrainingSection[];
+  /** The continuous document editor's content — sanitized HTML, or "" for a record
+   * still on the old section/box shape above. */
+  docHtml: string;
   link: string;
   pdfName: string | null;
   hasPdf: boolean;
@@ -683,7 +749,7 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
       supabase
         .from("trainings")
         .select(
-          "id, team_id, title, steps, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at",
+          "id, team_id, title, steps, doc_html, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at",
         )
         .order("title")
         .order("id")
@@ -713,6 +779,7 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
     teamId: s.team_id as string | null,
     title: s.title as string,
     steps: readTrainingSections(s.steps),
+    docHtml: (s.doc_html as string | null) ?? "",
     link: s.link as string,
     pdfName: s.pdf_name as string | null,
     hasPdf: Boolean(s.pdf_path),
