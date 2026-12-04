@@ -28,6 +28,12 @@ export type ConversationSummary = {
   othersDeliveredAt: string | null;
   /** A company channel (a named group, Version 2.13). */
   isChannel: boolean;
+  /** I'm no longer a member (left, was removed, or my team changed) — shown read-only
+   *  for 48 hours after, then drops off the list on its own. */
+  removed: boolean;
+  /** `removed` was someone else's doing (an explicit "Remove"), not my own "Leave"
+   *  or a silent team-sync change. */
+  removedBySomeone: boolean;
 };
 
 export async function loadMyConversations(): Promise<ConversationSummary[]> {
@@ -66,6 +72,8 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
     othersReadAt: r.others_read_at as string | null,
     othersDeliveredAt: r.others_delivered_at as string | null,
     isChannel: channelIds.has(r.id as string),
+    removed: Boolean(r.removed),
+    removedBySomeone: Boolean(r.removed_by_someone),
   }));
 }
 

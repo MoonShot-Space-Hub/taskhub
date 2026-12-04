@@ -264,6 +264,8 @@
     "archive": "Archive",
     "unarchive": "Unarchive",
     "companyArchived": "Archived group — only you (and other leaders) see it here",
+    "removedFromGroup": "You were removed from this group",
+    "noLongerMember": "You're no longer in this group",
     "deleteChat": "Delete chat",
     "deleteChatConfirm": "Delete the chat with {name}? It leaves your list and its messages are hidden for you. Others still see them. New messages bring it back.",
     "delete": "Delete",
@@ -951,6 +953,10 @@
     },
     "added_to_group": {
       "title": "{from} added you to a group",
+      "body": "{group}"
+    },
+    "removed_from_group": {
+      "title": "You have been removed from a group",
       "body": "{group}"
     },
     "new_message": {

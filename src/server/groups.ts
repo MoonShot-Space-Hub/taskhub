@@ -164,7 +164,7 @@ export async function removeGroupMember(
 
   const { data, error } = await db
     .from("conversation_members")
-    .update({ left_at: new Date().toISOString(), role: "member" })
+    .update({ left_at: new Date().toISOString(), role: "member", removed_by: actor.id })
     .eq("conversation_id", conversationId)
     .eq("employee_id", employeeId)
     .is("left_at", null)
@@ -176,6 +176,14 @@ export async function removeGroupMember(
     by: actor.id,
     who: employeeId,
   });
+  await notify(db, actor.id, [
+    {
+      to: employeeId,
+      kind: "removed_from_group" as const,
+      link: "/messages",
+      params: { group: group.conversation.title },
+    },
+  ]);
   return { ok: true };
 }
 
