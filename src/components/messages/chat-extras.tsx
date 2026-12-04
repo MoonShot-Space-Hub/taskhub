@@ -29,8 +29,10 @@ import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
+import { partitionReceipts } from "@/lib/chat-merge";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/server/message-queries";
+import { ConversationAvatar } from "./conversation-avatar";
 import { conversationTitle } from "./conversation-list";
 
 // 13px/16px/36px/180-200px/10px-radius isn't on this app's usual Tailwind scale, so
@@ -306,16 +308,24 @@ export function ChatPickerSheet({
   );
 }
 
-/** "Message info": who has read my message and when. */
+/**
+ * "Message info": who has received and read my message, and when — personal and
+ * group chats alike (a personal chat's "others" is just the one recipient). Every
+ * timestamp shown here comes straight from `readAt`/`deliveredAt` (conversation_
+ * members.last_read_at / delivered_up_to_at), the same genuine, server-recorded
+ * values the tick icons themselves are built from — never invented here.
+ */
 export function MessageInfoSheet({
   message,
   readAt,
+  deliveredAt,
   meId,
   nameOf,
   onClose,
 }: {
   message: ChatMessage;
   readAt: Record<string, string | null>;
+  deliveredAt: Record<string, string | null>;
   meId: string;
   nameOf: (id: string) => string;
   onClose: () => void;
@@ -323,8 +333,11 @@ export function MessageInfoSheet({
   const t = useTranslations("messages");
   const format = useFormatter();
   const others = Object.keys(readAt).filter((id) => id !== meId);
-  const read = others.filter((id) => (readAt[id] ?? "") >= message.createdAt);
-  const notYet = others.filter((id) => !read.includes(id));
+  const {
+    read,
+    delivered: deliveredNotRead,
+    awaiting,
+  } = partitionReceipts(message.createdAt, others, readAt, deliveredAt);
   const when = (iso: string) =>
     format.dateTime(new Date(iso), {
       day: "numeric",
@@ -339,25 +352,49 @@ export function MessageInfoSheet({
         <p className="rounded-xl bg-bubble-mine px-3 py-2 text-bubble-text">
           {message.body || "📎"}
         </p>
+        <p className="text-xs text-muted">
+          {t("sent")} · {when(message.createdAt)}
+        </p>
         <section>
           <h3 className="mb-1 font-semibold text-tick-read">
             ✓✓ {t("readBy", { count: read.length })}
           </h3>
           <ul className="flex flex-col gap-1">
             {read.map((id) => (
-              <li key={id} className="flex justify-between gap-3 text-sm">
-                <span>{nameOf(id)}</span>
+              <li key={id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="flex items-center gap-2">
+                  <ConversationAvatar kind="dm" photoUrl={null} size={24} />
+                  {nameOf(id)}
+                </span>
                 <span className="text-muted">{when(readAt[id]!)}</span>
               </li>
             ))}
           </ul>
         </section>
-        {notYet.length > 0 && (
+        {deliveredNotRead.length > 0 && (
+          <section>
+            <h3 className="mb-1 font-semibold">
+              ✓✓ {t("deliveredTo", { count: deliveredNotRead.length })}
+            </h3>
+            <ul className="flex flex-col gap-1">
+              {deliveredNotRead.map((id) => (
+                <li key={id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="flex items-center gap-2">
+                    <ConversationAvatar kind="dm" photoUrl={null} size={24} />
+                    {nameOf(id)}
+                  </span>
+                  <span className="text-muted">{when(deliveredAt[id]!)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {awaiting.length > 0 && (
           <section>
             <h3 className="mb-1 font-semibold text-muted">
-              ✓ {t("notReadYet", { count: notYet.length })}
+              ✓ {t("awaitingDelivery", { count: awaiting.length })}
             </h3>
-            <p className="text-sm text-muted">{notYet.map(nameOf).join(", ")}</p>
+            <p className="text-sm text-muted">{awaiting.map(nameOf).join(", ")}</p>
           </section>
         )}
         <Button variant="secondary" onClick={onClose}>

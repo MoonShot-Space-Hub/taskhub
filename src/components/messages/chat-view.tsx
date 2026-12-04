@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertCircle,
   ArrowLeft,
   Ban,
   BarChart3,
@@ -32,6 +33,7 @@ import {
   editMessageAction,
   deleteForEveryoneAction,
   hideForMeAction,
+  markDeliveredAction,
   markReadAction,
   prepareUploadAction,
   sendMessageAction,
@@ -63,6 +65,7 @@ import {
   hasGap,
   hasNewFromOthers,
   mergeMessages,
+  messageTickState,
   sortMessages,
 } from "@/lib/chat-merge";
 import { relativeDay } from "@/lib/dates";
@@ -94,6 +97,8 @@ type Props = {
   loadFailed?: boolean;
   /** When each member last read the chat (for ✓✓). */
   initialReadAt: Record<string, string | null>;
+  /** When each member's own client last received the chat, live (for the grey ✓✓). */
+  initialDeliveredAt: Record<string, string | null>;
   members: { id: string; name: string }[];
   canPost: boolean;
   /** Group photo (a chat file), if any. */
@@ -291,6 +296,7 @@ export function ChatView({
   initialHasOlder = false,
   loadFailed = false,
   initialReadAt,
+  initialDeliveredAt,
   members,
   canPost,
   photoFileId = null,
@@ -323,6 +329,7 @@ export function ChatView({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [readAt, setReadAt] = useState(initialReadAt);
+  const [deliveredAt, setDeliveredAt] = useState(initialDeliveredAt);
   const [typing, setTyping] = useState<Record<string, number>>({});
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -451,6 +458,10 @@ export function ChatView({
             );
           }
           if (m.sender_id !== meId) {
+            // "Delivered": this open chat's own live connection genuinely just received
+            // it — true regardless of whether the tab is visible right now (that only
+            // ever gates "read", below), and never from presence or a timer.
+            void markDeliveredAction(conversationId);
             if (document.visibilityState === "visible")
               markReadNow(conversationId, lastListRefresh);
             else unreadWhileHidden.current = true;
@@ -489,8 +500,13 @@ export function ChatView({
           filter: `conversation_id=eq.${conversationId}`,
         },
         (payload) => {
-          const r = payload.new as { employee_id: string; last_read_at: string | null };
+          const r = payload.new as {
+            employee_id: string;
+            last_read_at: string | null;
+            delivered_up_to_at: string | null;
+          };
           setReadAt((map) => ({ ...map, [r.employee_id]: r.last_read_at }));
+          setDeliveredAt((map) => ({ ...map, [r.employee_id]: r.delivered_up_to_at }));
         },
       )
       .on(
@@ -748,8 +764,7 @@ export function ChatView({
   const allOthers = Object.keys(readAt).filter((id) => id !== meId);
   const counted = allOthers.filter((id) => !tickObserverIds.includes(id));
   const others = counted.length > 0 ? counted : allOthers;
-  const readByAll = (m: ChatMessage) =>
-    others.length > 0 && others.every((id) => (readAt[id] ?? "") >= m.createdAt);
+  const tickState = (m: ChatMessage) => messageTickState(m.createdAt, others, readAt, deliveredAt);
 
   // --- @mentions ----------------------------------------------------------------
   const suggestions =
@@ -1673,7 +1688,7 @@ export function ChatView({
                   const showName = !mine && kind !== "dm" && firstOfRun;
                   const quoted = m.replyTo ? messages.find((x) => x.id === m.replyTo) : null;
                   const mentionsMe = m.mentions.includes(meId);
-                  const read = mine && readByAll(m);
+                  const tick = mine ? tickState(m) : "none";
                   const linkUrl = !m.deleted && m.kind === "text" ? firstUrl(m.body) : null;
                   return (
                     <li
@@ -1805,23 +1820,23 @@ export function ChatView({
                                       m.mentions,
                                     )
                                   }
-                                  className="font-semibold text-red underline"
+                                  className="flex items-center gap-0.5 font-semibold text-red underline"
                                 >
+                                  <AlertCircle className="size-3.5" aria-hidden />
                                   {t("notSentRetry")}
                                 </button>
                               ) : mine && m.id.startsWith("tmp-") ? (
                                 <Clock3 className="size-3.5" aria-label={t("sending")} />
-                              ) : (
-                                mine &&
-                                (read ? (
-                                  <CheckCheck
-                                    className="size-4 text-tick-read opacity-100"
-                                    aria-label={t("read")}
-                                  />
-                                ) : others.length > 0 ? (
-                                  <Check className="size-4" aria-label={t("sent")} />
-                                ) : null)
-                              )}
+                              ) : tick === "read" ? (
+                                <CheckCheck
+                                  className="size-4 text-tick-read opacity-100"
+                                  aria-label={t("read")}
+                                />
+                              ) : tick === "delivered" ? (
+                                <CheckCheck className="size-4" aria-label={t("delivered")} />
+                              ) : tick === "sent" ? (
+                                <Check className="size-4" aria-label={t("sent")} />
+                              ) : null}
                             </span>
                             {linkUrl && <LinkPreviewCard url={linkUrl} />}
                             {m.kind === "poll" && m.poll && (
@@ -2316,6 +2331,7 @@ export function ChatView({
         <MessageInfoSheet
           message={infoFor}
           readAt={readAt}
+          deliveredAt={deliveredAt}
           meId={meId}
           nameOf={(id) => nameOf(id)}
           onClose={() => setInfoFor(null)}

@@ -24,6 +24,8 @@ export type ConversationSummary = {
   pinned: boolean;
   /** Everyone else has read the chat up to here (✓✓ blue). */
   othersReadAt: string | null;
+  /** Everyone else's own client has received the chat up to here (✓✓ grey). */
+  othersDeliveredAt: string | null;
   /** A company channel (a named group, Version 2.13). */
   isChannel: boolean;
 };
@@ -62,6 +64,7 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
     unread: r.unread as number,
     pinned: Boolean(r.pinned),
     othersReadAt: r.others_read_at as string | null,
+    othersDeliveredAt: r.others_delivered_at as string | null,
     isChannel: channelIds.has(r.id as string),
   }));
 }
@@ -318,7 +321,9 @@ export async function loadConversation(conversationId: string) {
       }>(),
     supabase
       .from("conversation_members")
-      .select("employee_id, last_read_at, employee:employees!inner(access_level)")
+      .select(
+        "employee_id, last_read_at, delivered_up_to_at, employee:employees!inner(access_level)",
+      )
       .eq("conversation_id", conversationId)
       .is("left_at", null),
     loadMessagesPage(conversationId),
@@ -348,6 +353,13 @@ export async function loadConversation(conversationId: string) {
       (members.data ?? []).map((m) => [
         m.employee_id as string,
         (m.last_read_at as string | null) ?? null,
+      ]),
+    ),
+    /** When each member's own client last received this chat, live (for the grey ✓✓). */
+    deliveredAt: Object.fromEntries(
+      (members.data ?? []).map((m) => [
+        m.employee_id as string,
+        (m.delivered_up_to_at as string | null) ?? null,
       ]),
     ),
     messages: page.messages,

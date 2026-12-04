@@ -235,6 +235,11 @@ export function ConversationList({ conversations }: { conversations: Conversatio
           const mineLast = c.lastSenderId === meId;
           const read =
             mineLast && c.othersReadAt && c.lastMessageAt && c.othersReadAt >= c.lastMessageAt;
+          const delivered =
+            mineLast &&
+            c.othersDeliveredAt &&
+            c.lastMessageAt &&
+            c.othersDeliveredAt >= c.lastMessageAt;
           const filePart = c.lastFileMime
             ? fileKind(c.lastFileMime) === "image"
               ? `📷 ${t("photo")}`
@@ -295,6 +300,8 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                             className="size-4 shrink-0 text-tick-read"
                             aria-label={t("read")}
                           />
+                        ) : delivered ? (
+                          <CheckCheck className="size-4 shrink-0" aria-label={t("delivered")} />
                         ) : (
                           <Check className="size-4 shrink-0" aria-label={t("sent")} />
                         ))}

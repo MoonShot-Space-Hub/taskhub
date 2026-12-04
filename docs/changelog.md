@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.113 — delivered and read ticks, like WhatsApp (2026-12-04)
+
+- Your own messages now show a new tick in between "sent" and "read": a second
+  grey tick once it's actually reached the other person's (or everyone's, in a
+  group) phone or computer — not just once it's saved, and not just because
+  they're online.
+- "Message info" on your own message now also shows who's received it but not
+  read it yet, and who hasn't received it at all, alongside who's read it.
+- The chat list shows the same grey-then-blue double tick next to your last
+  message, not just a single tick until it's read.
+
 ## Version 2.112 — tap a photo to see it big, right there (2026-12-03)
 
 - Chat photos and photos in a group's Media tab no longer try to open in a new

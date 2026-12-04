@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { markDeliveredAction } from "@/app/(app)/messages/actions";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -95,6 +96,24 @@ export function AlertsProvider({
           filter: `employee_id=eq.${meId}`,
         },
         () => void recount(),
+      )
+      .on(
+        "postgres_changes",
+        // No conversation_id filter here on purpose: Row Level Security already scopes
+        // this broadcast to only the conversations this employee belongs to (same
+        // policy the open chat's own messages subscription relies on), so this one
+        // mounted-once channel is what acknowledges "delivered" (src/server/messages.ts
+        // markDelivered) for a chat that isn't the one currently open — a genuine signal
+        // that this employee's own live connection just received the message, never
+        // presence or a timer. The open chat itself acks the same way, directly, in
+        // chat-view.tsx; both call the same forward-only-guarded server action, so
+        // either firing (or both) is harmless.
+        { event: "INSERT", schema: "public", table: "messages" },
+        (payload) => {
+          const m = payload.new as { conversation_id?: string; sender_id?: string | null };
+          if (m.conversation_id && m.sender_id !== meId)
+            void markDeliveredAction(m.conversation_id);
+        },
       )
       .subscribe();
     return () => {
