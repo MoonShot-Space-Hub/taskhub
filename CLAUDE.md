@@ -1473,6 +1473,56 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   temporary visual check of all five tick states (light + dark + mobile) on
   `/dev/ui`, reverted before committing; could not click-test the real realtime
   flow live (no sign-in credentials for a real account in this session).
+- **Version 2.114** (branch `sop-training-multi-attachments`, migration 7600):
+  any number of file attachments and resource links on a Training or SOP,
+  replacing the old single "Add PDF" / "Add link" slots — owner spec,
+  2026-12-04. New bucket `training-sop-files` (own 100 MB hard cap; real limits
+  are per-category in app code: documents 25 MB, images 10 MB, audio 50 MB,
+  video 100 MB, archives 50 MB — `src/lib/attachments.ts`, shared by both
+  modules so the one allowlist/size table can't drift apart) keeps this
+  entirely separate from the shared `chat-files` bucket, so nothing about
+  chat/task/note uploads changed. Two new join tables, `sop_attachments` /
+  `training_attachments` (`kind: 'file' | 'link'`, soft-archived not deleted,
+  `position` for ordering) — their one RLS SELECT policy is a plain `exists
+(select 1 from sops/trainings …)` subquery, so they inherit the parent's
+  own department/visibility-floor read rule automatically, no duplicated
+  logic. `src/server/sops.ts` / `trainings.ts` gained
+  `prepareSopAttachment`/`attachSopFile`/`addSopLink`/`removeSopAttachment`/
+  `reorderSopAttachments` (+ training mirrors) and `clearSopPdf`/
+  `clearTrainingPdf` (the old single-PDF slot never had a remove action
+  before this). Each mutation hands back the record's fresh attachment list,
+  so the editor updates itself without a full reload. New routes
+  `/api/sops/[id]/files/[fileId]` and `/api/trainings/[id]/files/[fileId]`
+  (mirroring the existing `/api/sops/[id]/pdf` pattern, `?resolve=1` for
+  `openFileInNewTab`'s Android fix). `AttachmentsControl`
+  (`src/components/editor/attachments-control.tsx`) replaces the old
+  single-PDF/link UI entirely for new uploads — drag-and-drop or "Add files"
+  (multiple), each uploading immediately with its own progress and a retry
+  button, plus "Add link" for any number of resource links, reordering, and
+  remove; `AttachmentsReadList` is the matching published view ("Attachments
+  & resources" section). A brand new, not-yet-saved record quietly saves a
+  draft the moment the first file/link is picked (same title requirement as
+  the real Save) to get an id — same idea the old single-PDF flow already
+  used at submit time, just moved earlier. Nothing existing was touched:
+  `pdf_path`/`pdf_name`/`link` stay exactly as they are and still show
+  (`legacyPdfName`/`hasLegacyPdf`/`legacyLink` props) alongside the new
+  attachments; only a "Remove" action was added for the legacy PDF, no
+  upload path. `purge_sop`/`purge_training` (service-role only) now also
+  archive-check and remove `sop_attachments`/`training_attachments`,
+  returning their storage paths for "Delete forever" to clean up too —
+  `src/server/purge.ts`'s bucket-removal step now splits returned paths by
+  the `^(sops|trainings)/[^/]+/files/` pattern so a new-style attachment's
+  path (the new bucket) is never sent to the shared `chat-files` bucket's
+  `.remove()` call. Verified by lint/typecheck/format/326 unit tests (13
+  new: `attachments.test.ts` + `purge.test.ts`)/column-grants/20 e2e
+  tests/a clean production build, and a rolled-back trial of the migration
+  against production; migration not yet pushed to production (needs the
+  owner's go-ahead, same as always) and could not click-test the real
+  upload/drag-drop flow live (no sign-in credentials for a real account in
+  this session). Left out of this PR, by the owner's own "Download all"
+  constraint ("no paid services", and a zip-everything button would need a
+  new dependency): a single "Download all" button — every file still
+  downloads individually.
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate

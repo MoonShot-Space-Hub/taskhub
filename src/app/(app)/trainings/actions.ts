@@ -4,14 +4,20 @@ import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { getCurrentEmployee } from "@/lib/session";
 import {
+  addTrainingLink,
   assignTraining,
   attachStepImages,
+  attachTrainingFile,
   attachTrainingPdf,
+  clearTrainingPdf,
   completeTraining,
   prepareDocImage,
   prepareStepImage,
+  prepareTrainingAttachment,
   prepareTrainingPdf,
   removeTrainingAssignment,
+  removeTrainingAttachment,
+  reorderTrainingAttachments,
   saveTraining,
   setTrainingArchived,
   type assignInput,
@@ -40,6 +46,36 @@ export async function prepareTrainingPdfAction(
 
 export async function attachTrainingPdfAction(id: string, file: { path: string; name: string }) {
   return refresh(await attachTrainingPdf(await getCurrentEmployee(), id, file));
+}
+
+export async function clearTrainingPdfAction(id: string) {
+  return refresh(await clearTrainingPdf(await getCurrentEmployee(), id));
+}
+
+export async function prepareTrainingAttachmentAction(
+  id: string,
+  file: { name: string; size: number; mime: string },
+) {
+  return prepareTrainingAttachment(await getCurrentEmployee(), id, file);
+}
+
+export async function attachTrainingFileAction(
+  id: string,
+  file: { path: string; name: string; mime: string; size: number },
+) {
+  return refresh(await attachTrainingFile(await getCurrentEmployee(), id, file));
+}
+
+export async function addTrainingLinkAction(id: string, link: { label: string; url: string }) {
+  return refresh(await addTrainingLink(await getCurrentEmployee(), id, link));
+}
+
+export async function removeTrainingAttachmentAction(id: string, attachmentId: string) {
+  return refresh(await removeTrainingAttachment(await getCurrentEmployee(), id, attachmentId));
+}
+
+export async function reorderTrainingAttachmentsAction(id: string, orderedIds: string[]) {
+  return refresh(await reorderTrainingAttachments(await getCurrentEmployee(), id, orderedIds));
 }
 
 export async function prepareStepImageAction(

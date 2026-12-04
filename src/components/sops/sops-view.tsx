@@ -18,21 +18,25 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
-  attachSopPdfAction,
+  addSopLinkAction,
+  attachSopFileAction,
+  clearSopPdfAction,
+  prepareSopAttachmentAction,
   prepareSopDocImageAction,
-  prepareSopPdfAction,
+  removeSopAttachmentAction,
+  reorderSopAttachmentsAction,
   saveSopAction,
   setSopArchivedAction,
 } from "@/app/(app)/sops/actions";
 import { DeleteForever } from "@/components/delete-forever";
-import { AttachmentsControl } from "@/components/editor/attachments-control";
+import { AttachmentsControl, AttachmentsReadList } from "@/components/editor/attachments-control";
 import { DocumentModal } from "@/components/editor/document-modal";
 import { RichDocBody } from "@/components/editor/rich-doc-body";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select } from "@/components/ui/field";
 import { findTempImageIds, resolveDocImages, sopGroupsToHtml } from "@/lib/rich-doc";
-import { SOP_PDF_MAX_BYTES, SOP_VISIBILITY_FLOORS, type SopVisibilityFloor } from "@/lib/sops";
+import { SOP_VISIBILITY_FLOORS, type SopVisibilityFloor } from "@/lib/sops";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Sop } from "@/server/sops";
@@ -267,6 +271,12 @@ function SopCard({
               </div>
             ))
           )}
+          <AttachmentsReadList
+            attachments={sop.attachments}
+            fileUrl={(attachmentId, download) =>
+              `/api/sops/${sop.id}/files/${attachmentId}${download ? "?download=1" : ""}`
+            }
+          />
           <div className="flex flex-wrap gap-2">
             {sop.link && (
               <Button size="sm" variant="secondary" asChild>
@@ -348,13 +358,22 @@ function SopForm({
   const [visibilityFloor, setVisibilityFloor] = useState<SopVisibilityFloor | "">(
     sop?.visibilityFloor ?? "",
   );
-  const [pdf, setPdf] = useState<File | null>(null);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const pendingImages = useRef(new Map<string, File>()).current;
   const dirty = useRef(false);
   const choices = editableTeamIds.map((id) => ({ id: id ?? COMPANY, name: teamName(id) }));
+
+  // The new multi-file/multi-link attachments (migration 7600) can upload the
+  // moment they're picked — even before this SOP is saved the first time, which
+  // quietly saves a draft here (same title requirement as the real Save) to get
+  // an id, exactly like the old single-PDF flow already did at submit time.
+  const [draftId, setDraftId] = useState<string | null>(sop?.id ?? null);
+  const [attachments, setAttachments] = useState(sop?.attachments ?? []);
+  const [attachBusy, setAttachBusy] = useState(false);
+  const [hasPdf, setHasPdf] = useState(Boolean(sop?.hasPdf));
+  const [pdfName, setPdfName] = useState(sop?.pdfName ?? null);
 
   async function upload(path: string, token: string, file: File) {
     const { error: e } = await createBrowserSupabase()
@@ -363,13 +382,48 @@ function SopForm({
     return !e;
   }
 
+  async function ensureId(): Promise<string | null> {
+    if (draftId) return draftId;
+    if (!title.trim()) {
+      setError(t("errors.titleRequired"));
+      return null;
+    }
+    const saved = await saveSopAction({
+      id: null,
+      teamId: teamId === COMPANY ? null : teamId,
+      title,
+      sections: [],
+      docHtml,
+      link,
+      visibilityFloor: visibilityFloor || null,
+    });
+    if (!saved.ok || !saved.id) {
+      setError(t(`errors.${saved.ok ? "generic" : saved.error}`));
+      return null;
+    }
+    setDraftId(saved.id);
+    return saved.id;
+  }
+
+  async function clearPdf() {
+    const id = await ensureId();
+    if (!id) return;
+    const result = await clearSopPdfAction(id);
+    if (result.ok) {
+      setHasPdf(false);
+      setPdfName(null);
+      dirty.current = true;
+    } else {
+      setError(t(`errors.${result.error}`));
+    }
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (pdf && pdf.size > SOP_PDF_MAX_BYTES) return setError(t("errors.fileTooBig"));
     startTransition(async () => {
       const saved = await saveSopAction({
-        id: sop?.id ?? null,
+        id: draftId,
         teamId: teamId === COMPANY ? null : teamId,
         title,
         sections: [],
@@ -380,6 +434,7 @@ function SopForm({
       if (!saved.ok || !saved.id)
         return setError(t(`errors.${saved.ok ? "generic" : saved.error}`));
       const id = saved.id;
+      setDraftId(id);
 
       if (findTempImageIds(docHtml).length > 0) {
         const resolved = await resolveDocImages(
@@ -402,18 +457,6 @@ function SopForm({
         if (!resaved.ok) return setError(t(`errors.${resaved.ok ? "generic" : resaved.error}`));
       }
 
-      if (pdf) {
-        const prepared = await prepareSopPdfAction(id, {
-          name: pdf.name,
-          size: pdf.size,
-          mime: pdf.type || "application/pdf",
-        });
-        if (!prepared.ok) return setError(t(`errors.${prepared.error}`));
-        if (!(await upload(prepared.path, prepared.token, pdf)))
-          return setError(t("errors.generic"));
-        const attached = await attachSopPdfAction(id, { path: prepared.path, name: pdf.name });
-        if (!attached.ok) return setError(t(`errors.${attached.error}`));
-      }
       toast.success(t("saved"));
       router.refresh();
       onClose();
@@ -438,7 +481,12 @@ function SopForm({
             <Button type="button" variant="secondary" onClick={() => setPreview(true)}>
               {te("preview")}
             </Button>
-            <Button type="submit" form="sop-doc-form" size="lg" disabled={pending || !title.trim()}>
+            <Button
+              type="submit"
+              form="sop-doc-form"
+              size="lg"
+              disabled={pending || attachBusy || !title.trim()}
+            >
               <Save /> {t("save")}
             </Button>
           </div>
@@ -452,10 +500,10 @@ function SopForm({
           </h2>
           <p className="text-sm text-muted">{teamName(teamId === COMPANY ? null : teamId)}</p>
           <RichDocBody html={docHtml} />
-          {(pdf || sop?.hasPdf) && (
+          {hasPdf && (
             <p className="text-sm font-semibold text-muted">
               <FileText className="mr-1 inline size-4 align-text-bottom" aria-hidden />
-              {pdf ? pdf.name : t("pdf")}
+              {pdfName ?? t("pdf")}
             </p>
           )}
           {link && (
@@ -467,6 +515,15 @@ function SopForm({
             >
               {link}
             </a>
+          )}
+          {attachments.length > 0 && (
+            <ul className="flex flex-col gap-1">
+              {attachments.map((a) => (
+                <li key={a.id} className="text-sm font-semibold text-muted">
+                  {a.kind === "file" ? a.name : a.linkLabel}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       ) : (
@@ -540,14 +597,42 @@ function SopForm({
             />
           </Field>
           <AttachmentsControl
-            pdf={pdf}
-            onPdfChange={(f) => {
-              setPdf(f);
+            attachments={attachments}
+            ensureId={ensureId}
+            prepareUpload={(id, file) => prepareSopAttachmentAction(id, file)}
+            attachFile={async (id, file) => {
+              const r = await attachSopFileAction(id, file);
+              if (r.ok && r.attachments) setAttachments(r.attachments);
+              return r;
+            }}
+            addLink={async (id, l) => {
+              const r = await addSopLinkAction(id, l);
+              if (r.ok && r.attachments) setAttachments(r.attachments);
+              return r;
+            }}
+            removeAttachment={async (id, attachmentId) => {
+              const r = await removeSopAttachmentAction(id, attachmentId);
+              if (r.ok && r.attachments) setAttachments(r.attachments);
+              return r;
+            }}
+            reorder={async (id, orderedIds) => {
+              const r = await reorderSopAttachmentsAction(id, orderedIds);
+              if (r.ok && r.attachments) setAttachments(r.attachments);
+              return r;
+            }}
+            fileUrl={(attachmentId, download) =>
+              `/api/sops/${draftId ?? ""}/files/${attachmentId}${download ? "?download=1" : ""}`
+            }
+            onBusyChange={setAttachBusy}
+            onChanged={() => {
               dirty.current = true;
             }}
-            hasExistingPdf={Boolean(sop?.hasPdf)}
-            link={link}
-            onLinkChange={(v) => {
+            legacyPdfName={pdfName}
+            hasLegacyPdf={hasPdf}
+            onClearLegacyPdf={clearPdf}
+            legacyPdfUrl={`/api/sops/${draftId ?? ""}/pdf`}
+            legacyLink={link}
+            onLegacyLinkChange={(v) => {
               setLink(v);
               dirty.current = true;
             }}

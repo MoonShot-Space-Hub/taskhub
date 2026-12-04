@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { ATTACHMENT_BUCKET } from "@/lib/attachments";
 import { CHAT_BUCKET } from "@/lib/chat-files";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
@@ -64,9 +65,20 @@ export async function purge(
     const paths = ((data ?? []) as (string | { [k: string]: string })[])
       .map((r) => (typeof r === "string" ? r : Object.values(r)[0]))
       .filter((p): p is string => Boolean(p));
-    if (paths.length) {
-      const { error: storageError } = await db.storage.from(CHAT_BUCKET).remove(paths);
+    // Most purged files live in the shared chat-files bucket (legacy PDFs, step
+    // pictures, chat/note files); only a new-style SOP/Training attachment
+    // (migration 7600) lives in its own dedicated bucket.
+    const attachmentPaths = paths.filter((p) => /^(sops|trainings)\/[^/]+\/files\//.test(p));
+    const chatPaths = paths.filter((p) => !attachmentPaths.includes(p));
+    if (chatPaths.length) {
+      const { error: storageError } = await db.storage.from(CHAT_BUCKET).remove(chatPaths);
       if (storageError) console.error("Could not remove stored files:", storageError.message);
+    }
+    if (attachmentPaths.length) {
+      const { error: storageError } = await db.storage
+        .from(ATTACHMENT_BUCKET)
+        .remove(attachmentPaths);
+      if (storageError) console.error("Could not remove stored attachments:", storageError.message);
     }
   }
   return { ok: true };
