@@ -4,6 +4,9 @@ import {
   hasGap,
   hasNewFromOthers,
   mergeMessages,
+  messageTickState,
+  partitionReceipts,
+  receiptStatusOf,
   sortMessages,
 } from "./chat-merge";
 
@@ -60,6 +63,71 @@ describe("dropEchoedTemps", () => {
     const screen = [msg("r0", "ok"), msg("tmp-1", "ok")];
     expect(dropEchoedTemps(screen, [msg("r0", "ok")], "me")).toBe(screen);
     expect(dropEchoedTemps(screen, [msg("x", "ok", "p2")], "me")).toBe(screen);
+  });
+});
+
+describe("receiptStatusOf", () => {
+  const sentAt = "2026-12-04T10:00:00Z";
+  it("is read once the recipient's last_read_at reaches the message", () => {
+    expect(receiptStatusOf(sentAt, "2026-12-04T10:01:00Z", "2026-12-04T10:00:30Z")).toBe("read");
+  });
+  it("is delivered when only delivered_up_to_at reaches the message", () => {
+    expect(receiptStatusOf(sentAt, null, "2026-12-04T10:00:30Z")).toBe("delivered");
+    expect(receiptStatusOf(sentAt, "2026-12-04T09:00:00Z", "2026-12-04T10:00:30Z")).toBe(
+      "delivered",
+    );
+  });
+  it("is none when neither has caught up to the message yet", () => {
+    expect(receiptStatusOf(sentAt, null, null)).toBe("none");
+    expect(receiptStatusOf(sentAt, "2026-12-04T09:00:00Z", "2026-12-04T09:00:00Z")).toBe("none");
+  });
+});
+
+describe("messageTickState (the one tick shown for a whole message)", () => {
+  const sentAt = "2026-12-04T10:00:00Z";
+  const read = { a: "2026-12-04T10:05:00Z" };
+  const delivered = { a: "2026-12-04T10:01:00Z" };
+
+  it("is 'none' for a message nobody else is tracked for yet (just sent, no recipients loaded)", () => {
+    expect(messageTickState(sentAt, [], {}, {})).toBe("none");
+  });
+  it("is 'sent' (single grey) until every recipient has at least received it", () => {
+    expect(messageTickState(sentAt, ["a"], {}, {})).toBe("sent");
+    expect(messageTickState(sentAt, ["a"], {}, { a: "2026-12-03T00:00:00Z" })).toBe("sent");
+  });
+  it("is 'delivered' (double grey) once every recipient has received it, but not all read it", () => {
+    expect(messageTickState(sentAt, ["a"], {}, delivered)).toBe("delivered");
+    expect(messageTickState(sentAt, ["a", "b"], read, { a: delivered.a, b: delivered.a })).toBe(
+      "delivered",
+    );
+  });
+  it("is 'read' (double blue) only once every recipient has read it — one straggler holds it back", () => {
+    expect(messageTickState(sentAt, ["a"], read, delivered)).toBe("read");
+    expect(messageTickState(sentAt, ["a", "b"], read, { a: delivered.a, b: delivered.a })).toBe(
+      "delivered",
+    );
+  });
+  it("excludes the sender from its own 'others' list by construction (caller passes only others)", () => {
+    // messageTickState itself trusts whatever "others" it's given — the exclusion of
+    // the sender and of tick-observers (Super Admins) happens at the call site.
+    expect(messageTickState(sentAt, ["a"], read, delivered)).toBe("read");
+  });
+});
+
+describe("partitionReceipts (per-recipient detail for Message info)", () => {
+  const sentAt = "2026-12-04T10:00:00Z";
+  it("splits every other member into read / delivered-not-read / awaiting", () => {
+    const readAt = { alice: "2026-12-04T10:05:00Z" };
+    const deliveredAt = { alice: "2026-12-04T10:01:00Z", bob: "2026-12-04T10:01:00Z" };
+    const result = partitionReceipts(sentAt, ["alice", "bob", "carol"], readAt, deliveredAt);
+    expect(result).toEqual({ read: ["alice"], delivered: ["bob"], awaiting: ["carol"] });
+  });
+  it("is empty everywhere for a chat with no other tracked members", () => {
+    expect(partitionReceipts(sentAt, [], {}, {})).toEqual({
+      read: [],
+      delivered: [],
+      awaiting: [],
+    });
   });
 });
 

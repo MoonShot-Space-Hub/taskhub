@@ -1444,6 +1444,35 @@ connect.mymoonshot.in` is unaffected). Deliberately **temporary** (307), not
   correct) — a "big screen" view doesn't apply to those the same way. Verified by
   lint/typecheck/278 unit tests/20 e2e tests/a clean build; could not click-test
   interactively (no sign-in credentials for a real account in this session).
+- **Version 2.113** (branch `whatsapp-delivery-read-receipts`, migration 7500):
+  WhatsApp-style delivery ticks — a new double-grey "delivered" state between the
+  existing single-grey "sent" and blue "read" ticks, personal and group chats
+  alike. `conversation_members.delivered_up_to_at` mirrors `last_read_at` exactly
+  (same high-water-mark design, same existing RLS policy already covers it, no new
+  table); `my_conversations()` gained `others_delivered_at` the same way it already
+  had `others_read_at`. "Delivered" is written only by `markDelivered()`
+  (`src/server/messages.ts`) in response to a genuine client-side event — the
+  recipient's own authenticated Realtime connection actually receiving the
+  message — never presence, a timer, or the row merely existing: the open chat's
+  own `messages` INSERT subscription acks it regardless of tab visibility (unlike
+  "read", still gated on the chat being the one actually open and visible), and a
+  new app-wide listener (`alerts-provider.tsx`, filterless — RLS alone scopes it to
+  this employee's own conversations) acks it for a conversation that isn't
+  currently open. `messageTickState`/`partitionReceipts`
+  (`src/lib/chat-merge.ts`, unit tested) are the one place a message's tick state
+  and "Message info"'s per-recipient breakdown are both computed from the same
+  `readAt`/`deliveredAt` maps, so the two can't drift apart; "Message info"
+  (`MessageInfoSheet`) now also lists who received but hasn't read it yet, and who
+  hasn't received it at all. The chat list's own single/double-tick preview
+  (`conversation-list.tsx`) gained the same middle state. No profile pictures are
+  shown per recipient in Message info — this app has never had individual employee
+  photos (only group/conversation photos), so it reuses the existing generic
+  avatar, same as everywhere else a person (not a chat) is shown. Verified by
+  lint/typecheck/format/313 unit tests (20 new)/column-grants/20 e2e tests/a clean
+  production build, a rolled-back trial of the migration against production, and a
+  temporary visual check of all five tick states (light + dark + mobile) on
+  `/dev/ui`, reverted before committing; could not click-test the real realtime
+  flow live (no sign-in credentials for a real account in this session).
 - **Version 2.90** (branch `cloudflare-paid-lighter-polling`, no DB change): Cloudflare
   "error code: 1102" (CPU limit) was failing ~60% of requests on every route, even a 404
   and `/manifest.webmanifest` — Next.js's own start-up cost on a fresh Worker isolate

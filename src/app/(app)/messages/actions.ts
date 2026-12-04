@@ -8,6 +8,7 @@ import {
   askAnotherTeam,
   createGroup,
   declineRequest,
+  markDelivered,
   markRead,
   sendMessage,
   setPinned,
@@ -79,6 +80,16 @@ export async function toggleReactionAction(messageId: string, emoji: string) {
 export async function markReadAction(conversationId: string, refreshList = true) {
   await markRead(await getCurrentEmployee(), conversationId);
   if (refreshList) revalidatePath("/messages", "layout");
+}
+
+/**
+ * "Delivered": my own client genuinely received this message, live. Called very
+ * often (every incoming message, everywhere), so — unlike markReadAction — this
+ * never revalidates the chat list itself; it picks up a delivered tick on its own
+ * next poll, the same latency it already accepts for everything else it shows.
+ */
+export async function markDeliveredAction(conversationId: string) {
+  await markDelivered(await getCurrentEmployee(), conversationId);
 }
 
 export async function createGroupAction(title: string, memberIds: string[]) {

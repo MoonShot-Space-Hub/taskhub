@@ -44,6 +44,7 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
       otherId={conversation.kind === "dm" ? (other ?? null) : null}
       otherLastSeen={people.find((p) => p.id === other)?.lastSeenAt ?? null}
       initialReadAt={conversation.readAt}
+      initialDeliveredAt={conversation.deliveredAt}
       tickObserverIds={conversation.tickObserverIds}
       photoFileId={conversation.photoFileId}
       title={title}

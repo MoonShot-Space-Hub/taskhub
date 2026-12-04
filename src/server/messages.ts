@@ -346,9 +346,14 @@ export async function markRead(actor: CurrentEmployee, conversationId: string) {
     .limit(1)
     .maybeSingle<{ created_at: string }>();
   if (newest) {
+    // Reading something always means it was delivered, so both move together here —
+    // the only other writer of delivered_up_to_at (markDelivered, below) only ever
+    // moves it forward on its own, so this keeps the natural invariant that it's
+    // never behind last_read_at.
+    const now = new Date().toISOString();
     await db
       .from("conversation_members")
-      .update({ last_read_at: new Date().toISOString() })
+      .update({ last_read_at: now, delivered_up_to_at: now })
       .eq("conversation_id", conversationId)
       .eq("employee_id", actor.id)
       .or(`last_read_at.is.null,last_read_at.lt."${newest.created_at}"`);
@@ -360,6 +365,34 @@ export async function markRead(actor: CurrentEmployee, conversationId: string) {
     .eq("employee_id", actor.id)
     .is("read_at", null)
     .like("link", `/messages/${conversationId}%`);
+}
+
+/**
+ * "Delivered": this employee's own authenticated client genuinely received the
+ * message, over a live Realtime connection — called from the open chat's own
+ * message subscription (regardless of tab visibility) and from the app-wide
+ * listener for a conversation that isn't currently open (src/components/
+ * notifications/alerts-provider.tsx). Never called from presence, a timer, or
+ * just because a row exists in the database — this is the one and only place
+ * `delivered_up_to_at` moves on its own, forward-only, same guard shape as
+ * `last_read_at` above.
+ */
+export async function markDelivered(actor: CurrentEmployee, conversationId: string) {
+  const db = createServiceClient(actor.id);
+  const { data: newest } = await db
+    .from("messages")
+    .select("created_at")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ created_at: string }>();
+  if (!newest) return;
+  await db
+    .from("conversation_members")
+    .update({ delivered_up_to_at: new Date().toISOString() })
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", actor.id)
+    .or(`delivered_up_to_at.is.null,delivered_up_to_at.lt."${newest.created_at}"`);
 }
 
 // ---------------------------------------------------------------------------

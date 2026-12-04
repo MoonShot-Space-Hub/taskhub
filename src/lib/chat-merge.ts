@@ -82,3 +82,63 @@ export function dropEchoedTemps<T extends Echoable>(
   }
   return dropped.size ? current.filter((m) => !dropped.has(m.id)) : current;
 }
+
+// ---------------------------------------------------------------------------
+// Delivery / read receipts (WhatsApp-style ticks, 2026-12-04). One recipient's
+// state against a message is read off two high-water-mark maps — conversation_
+// members.last_read_at / delivered_up_to_at — the exact same server-recorded
+// values the single/double/blue tick icon and the "Message info" sheet both
+// show; this is the one place that turns those maps into a status, so the two
+// can never drift apart.
+// ---------------------------------------------------------------------------
+
+export type ReceiptStatus = "read" | "delivered" | "none";
+
+/** One recipient's state against one of my messages. */
+export function receiptStatusOf(
+  createdAt: string,
+  readAt: string | null,
+  deliveredAt: string | null,
+): ReceiptStatus {
+  if (readAt && readAt >= createdAt) return "read";
+  if (deliveredAt && deliveredAt >= createdAt) return "delivered";
+  return "none";
+}
+
+/**
+ * The one tick to show for a whole message: blue double-tick only once every
+ * other (non-observer) member has read it, grey double-tick once every one of
+ * them has at least received it, single grey otherwise — WhatsApp's own rule,
+ * for a personal chat's one recipient or a group's many alike.
+ */
+export function messageTickState(
+  createdAt: string,
+  others: string[],
+  readAt: Record<string, string | null>,
+  deliveredAt: Record<string, string | null>,
+): "read" | "delivered" | "sent" | "none" {
+  if (others.length === 0) return "none";
+  const statuses = others.map((id) =>
+    receiptStatusOf(createdAt, readAt[id] ?? null, deliveredAt[id] ?? null),
+  );
+  if (statuses.every((s) => s === "read")) return "read";
+  if (statuses.every((s) => s !== "none")) return "delivered";
+  return "sent";
+}
+
+/** The same per-recipient states, split into three lists — for "Message info". */
+export function partitionReceipts(
+  createdAt: string,
+  others: string[],
+  readAt: Record<string, string | null>,
+  deliveredAt: Record<string, string | null>,
+): { read: string[]; delivered: string[]; awaiting: string[] } {
+  const read: string[] = [];
+  const delivered: string[] = [];
+  const awaiting: string[] = [];
+  for (const id of others) {
+    const status = receiptStatusOf(createdAt, readAt[id] ?? null, deliveredAt[id] ?? null);
+    (status === "read" ? read : status === "delivered" ? delivered : awaiting).push(id);
+  }
+  return { read, delivered, awaiting };
+}
