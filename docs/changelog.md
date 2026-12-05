@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.118 — Manager can reach Trainings again (2026-12-05)
+
+- The Manager's side menu now has a "Trainings" link again, next to SOPs.
+  Nothing about who can see what changed — they already had access, there was
+  just no link to get there.
+
 ## Version 2.117 — a training can now be given to several departments (2026-12-04)
 
 - A training can belong to more than one department now, not just one — pick
