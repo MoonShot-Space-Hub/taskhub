@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { CHAT_BUCKET } from "@/lib/chat-files";
 import { getCurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
+import { fileLink } from "@/server/storage";
 
 /**
  * Opens a file from My Notes. Row Level Security lets only the owner see the row;
@@ -23,12 +23,13 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/n
   if (!file) return new NextResponse(null, { status: 404 });
 
   const download = request.nextUrl.searchParams.get("download") === "1";
-  const { data, error } = await createServiceClient(me.id)
-    .storage.from(CHAT_BUCKET)
-    .createSignedUrl(file.storage_path, 300, download ? { download: file.name } : undefined);
-  if (error || !data) return new NextResponse(null, { status: 404 });
+  const link = await fileLink(createServiceClient(me.id), file.storage_path, {
+    name: file.name,
+    download,
+  });
+  if (!link) return new NextResponse(null, { status: 404 });
 
-  return NextResponse.redirect(data.signedUrl, {
+  return NextResponse.redirect(new URL(link, request.url), {
     status: 302,
     headers: { "Cache-Control": "private, max-age=240" },
   });

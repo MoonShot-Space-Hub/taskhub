@@ -11,9 +11,9 @@ import {
 } from "@/app/(app)/tasks/actions";
 import { AudioPlayer } from "@/components/audio-player";
 import { Button } from "@/components/ui/button";
-import { CHAT_BUCKET, MAX_FILE_BYTES, baseMime, fileKind, isAllowedMime } from "@/lib/chat-files";
+import { MAX_FILE_BYTES, baseMime, fileKind, isAllowedMime } from "@/lib/chat-files";
 import { openFileInNewTab } from "@/lib/open-file";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { uploadPrepared } from "@/lib/upload";
 
 type TaskFile = { id: string; name: string; mime: string; size: number; addedBy: string };
 
@@ -59,9 +59,7 @@ export function TaskFiles({
         );
         return;
       }
-      const { error } = await createBrowserSupabase()
-        .storage.from(CHAT_BUCKET)
-        .uploadToSignedUrl(prepared.path, prepared.token, file, { contentType: mime });
+      const { error } = await uploadPrepared(prepared, file, mime);
       if (error) throw error;
       const result = await attachTaskFileAction(taskId, {
         path: prepared.path,

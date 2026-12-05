@@ -98,6 +98,7 @@ import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
+import { uploadPrepared } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 import type { ChatFile, ChatMessage, QuotedMessage, Reaction } from "@/server/message-queries";
 import { useOnline } from "./presence-provider";
@@ -1231,10 +1232,7 @@ export function ChatView({
         );
         return false;
       }
-      const supabase = createBrowserSupabase();
-      const { error: uploadError } = await supabase.storage
-        .from("chat-files")
-        .uploadToSignedUrl(prepared.path, prepared.token, blob, { contentType: mime });
+      const { error: uploadError } = await uploadPrepared(prepared, blob, mime);
       if (uploadError) throw uploadError;
       const result = await sendMessageAction(conversationId, caption, {
         replyTo: reply?.id ?? null,

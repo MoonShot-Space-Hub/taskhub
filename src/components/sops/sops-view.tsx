@@ -54,7 +54,8 @@ import {
   sopGroupsToHtml,
 } from "@/lib/rich-doc";
 import { SOP_VISIBILITY_FLOORS, type SopVisibilityFloor } from "@/lib/sops";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { uploadPrepared, type PreparedUpload } from "@/lib/upload";
+import { cn } from "@/lib/utils";
 import type { Sop } from "@/server/sops";
 
 type Team = { id: string; name: string };
@@ -464,10 +465,8 @@ function SopForm({
   const [hasPdf, setHasPdf] = useState(Boolean(sop?.hasPdf));
   const [pdfName, setPdfName] = useState(sop?.pdfName ?? null);
 
-  async function upload(path: string, token: string, file: File) {
-    const { error: e } = await createBrowserSupabase()
-      .storage.from("chat-files")
-      .uploadToSignedUrl(path, token, file, { contentType: file.type });
+  async function upload(prepared: PreparedUpload, file: File) {
+    const { error: e } = await uploadPrepared(prepared, file, file.type);
     return !e;
   }
 

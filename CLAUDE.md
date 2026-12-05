@@ -1679,7 +1679,8 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   `tool_access` (until taken back); every showing → `tool_reveals.account_id`.
 - **Timer:** Supabase pg_cron `taskhub-tick` every 5 min → `public.call_app_tick()` →
   `POST /api/cron/tick` (Bearer secret from Vault `cron_secret`; `npm run set-cron-secret`).
-- **Chat files:** private bucket `chat-files`, opened via `/api/files/<id>` (5-minute links).
+- **Chat files:** new ones in R2 `mv-connect-files`, older ones in Supabase `chat-files`
+  (Version 2.137), opened via `/api/files/<id>` (5-minute links).
 - **Groups:** rules in `groupPowers()` (permissions.ts); group changes are `kind = 'system'` messages
   with JSON bodies (`src/lib/system-event.ts`); "All HODs" = `conversations.system_key = 'hods'`.
 - **Then:** department trackers — the owner is collecting each team's choices with a form
@@ -2185,6 +2186,22 @@ news/batch, news/<external_id>}` — exactly the paths its own `mv_connect_contr
   unchanged on purpose. Connector side (not in this repo): `SYNC_PLAIN_NEWS=true` sends news
   that has no AI analysis yet (`ai_generated: false`; the AI key is not set there) for the last
   `PLAIN_NEWS_MAX_AGE_DAYS` (30); `digest` endpoint set to null (no digests in MV Connect).
+- **Version 2.137** (same branch `knowledge-news`, no DB change): **Cloudflare R2 storage
+  brought onto `main`.** It was built 2026-12-05 on branch `r2-storage-on-main` (commit
+  cc1315e) and deployed, but never merged, so the 2026-12-14 deploys from `main` dropped it —
+  11 chat/task files uploaded to R2 in between could not be opened until this. Owner,
+  2026-12-05: "leave what already had in supabase all the new images files voice notes even
+  some videos will come to r2 only" — files from before stay in Supabase (`chat-files`,
+  `training-sop-files`) for good, never copied. Private bucket `mv-connect-files`, binding
+  `FILES` (`wrangler.jsonc`). `src/server/storage.ts`: `prepareUpload` / `fileExists` /
+  `fileLink` / `removeFiles` (pass `{ bucket: ATTACHMENT_BUCKET }` for Training/SOP
+  attachments; R2 when the binding exists, else Supabase — Vercel and plain `next dev`
+  unchanged). Opening looks in R2 first, then Supabase. R2 files go through `/api/blob?t=`
+  with short signed tokens (`src/server/file-token.ts`, HMAC key derived from
+  `SUPABASE_SECRET_KEY`); download links are on `FILES_ORIGIN` (the Worker's workers.dev
+  address). Browser side: `uploadPrepared` (`src/lib/upload.ts`). **Any new upload or file
+  link must go through these helpers, not `supabase.storage` directly** — and a deploy from a
+  branch without them strands every R2 file again.
 
 ## How to work in this repo
 

@@ -146,7 +146,7 @@ export type PrepareDocImage = (file: {
   size: number;
   mime: string;
 }) => Promise<
-  | { ok: true; path: string; token: string; name: string }
+  | { ok: true; path: string; token: string; via?: "r2" | "supabase"; name: string }
   | { ok: false; error: "fileType" | "fileTooBig" | "notFound" | "notAllowed" | "generic" }
 >;
 
@@ -162,7 +162,10 @@ export async function resolveDocImages(
   html: string,
   pendingImages: Map<string, File>,
   prepare: PrepareDocImage,
-  upload: (path: string, token: string, file: File) => Promise<boolean>,
+  upload: (
+    prepared: { path: string; token: string; via?: "r2" | "supabase" },
+    file: File,
+  ) => Promise<boolean>,
   servingUrl: (name: string) => string,
 ): Promise<{ ok: true; html: string } | { ok: false; error: string }> {
   let next = html;
@@ -175,8 +178,7 @@ export async function resolveDocImages(
       return { ok: false, error: "fileTooBig" };
     const prepared = await prepare({ name: file.name, size: file.size, mime: file.type });
     if (!prepared.ok) return { ok: false, error: prepared.error };
-    if (!(await upload(prepared.path, prepared.token, file)))
-      return { ok: false, error: "generic" };
+    if (!(await upload(prepared, file))) return { ok: false, error: "generic" };
     const url = servingUrl(prepared.name);
     next = next.replace(new RegExp(`<img\\b[^>]*data-temp-id="${tempId}"[^>]*>`, "i"), (tag) =>
       tag.replace(/\ssrc="[^"]*"/i, ` src="${url}"`),

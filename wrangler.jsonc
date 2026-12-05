@@ -15,6 +15,20 @@
   "limits": {
     "cpu_ms": 30000,
   },
+  // Files (chat, notes, tasks, trainings, SOPs) — owner, 2026-12-04: move from Supabase
+  // Storage to R2. Private bucket (no public URL); the app checks permission, then
+  // serves a short-lived link through /api/blob. Same object names as Supabase.
+  // Where R2 file links are served from (src/server/storage.ts fileLink): the Worker's
+  // own workers.dev address, outside the installed app's scope.
+  "vars": {
+    "FILES_ORIGIN": "https://taskhub.ai-a67.workers.dev",
+  },
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "mv-connect-files",
+    },
+  ],
   // Request logs in the Cloudflare dashboard (Workers → taskhub → Logs), so CPU errors
   // and slow pages can be seen without running `wrangler tail`. 10% of requests is
   // plenty for 45 people and keeps well inside the included log allowance.

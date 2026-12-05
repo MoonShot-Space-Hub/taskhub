@@ -4,6 +4,7 @@ import { ATTACHMENT_BUCKET } from "@/lib/attachments";
 import { getCurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
+import { fileLink } from "@/server/storage";
 
 /**
  * Opens one new-style attachment of a training someone may read — Row Level Security
@@ -38,22 +39,18 @@ export async function GET(
   }
 
   const download = request.nextUrl.searchParams.get("download") === "1";
-  const { data, error } = await createServiceClient(me.id)
-    .storage.from(ATTACHMENT_BUCKET)
-    .createSignedUrl(
-      file.storage_path,
-      300,
-      download ? { download: file.name ?? undefined } : undefined,
-    );
-  if (error || !data) return new NextResponse(null, { status: 404 });
+  const link = await fileLink(createServiceClient(me.id), file.storage_path, {
+    name: file.name,
+    download,
+    bucket: ATTACHMENT_BUCKET,
+  });
+  if (!link) return new NextResponse(null, { status: 404 });
+  const url = new URL(link, request.url).toString();
 
   if (request.nextUrl.searchParams.get("resolve") === "1") {
-    return NextResponse.json(
-      { url: data.signedUrl },
-      { headers: { "Cache-Control": "private, max-age=240" } },
-    );
+    return NextResponse.json({ url }, { headers: { "Cache-Control": "private, max-age=240" } });
   }
-  return NextResponse.redirect(data.signedUrl, {
+  return NextResponse.redirect(url, {
     status: 302,
     headers: { "Cache-Control": "private, max-age=240" },
   });

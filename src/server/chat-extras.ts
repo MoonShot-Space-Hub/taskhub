@@ -1,11 +1,11 @@
 import "server-only";
 import { mayPostAnnouncement } from "./announcements";
 import { z } from "zod";
-import { CHAT_BUCKET } from "@/lib/chat-files";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 import { canPostInChat, recordChatFile } from "./chat-files";
+import { removeFiles } from "./storage";
 import { loadGroup } from "./groups";
 import { sendMessage, type ChatResult } from "./messages";
 
@@ -179,8 +179,8 @@ export async function deleteForEveryone(
     .map((r) => (typeof r === "string" ? r : Object.values(r)[0]))
     .filter((p): p is string => Boolean(p));
   if (paths.length) {
-    const { error: storageError } = await db.storage.from(CHAT_BUCKET).remove(paths);
-    if (storageError) console.error("Could not remove stored files:", storageError.message);
+    const { error: storageError } = await removeFiles(db, paths);
+    if (storageError) console.error("Could not remove stored files:", storageError);
   }
   return { ok: true };
 }

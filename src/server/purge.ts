@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { ATTACHMENT_BUCKET } from "@/lib/attachments";
-import { CHAT_BUCKET } from "@/lib/chat-files";
+import { removeFiles } from "./storage";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 
@@ -82,14 +82,14 @@ export async function purge(
     const attachmentPaths = paths.filter((p) => /^(sops|trainings)\/[^/]+\/files\//.test(p));
     const chatPaths = paths.filter((p) => !attachmentPaths.includes(p));
     if (chatPaths.length) {
-      const { error: storageError } = await db.storage.from(CHAT_BUCKET).remove(chatPaths);
-      if (storageError) console.error("Could not remove stored files:", storageError.message);
+      const { error: storageError } = await removeFiles(db, chatPaths);
+      if (storageError) console.error("Could not remove stored files:", storageError);
     }
     if (attachmentPaths.length) {
-      const { error: storageError } = await db.storage
-        .from(ATTACHMENT_BUCKET)
-        .remove(attachmentPaths);
-      if (storageError) console.error("Could not remove stored attachments:", storageError.message);
+      const { error: storageError } = await removeFiles(db, attachmentPaths, {
+        bucket: ATTACHMENT_BUCKET,
+      });
+      if (storageError) console.error("Could not remove stored attachments:", storageError);
     }
   }
   return { ok: true };
