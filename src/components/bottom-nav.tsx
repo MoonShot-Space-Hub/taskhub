@@ -134,11 +134,14 @@ export function BottomNav({
  * that page (no tracker they may use; no team they may set rules for) — owner, 2026-11-24.
  * Analytics, Assistant and AI reports are also left out for an Employee or HOD unless
  * they were personally granted AI access (owner, 2026-11-25). The Manager's side menu
- * is trimmed further still, to just Home · Messages · SOPs · Me, with no group headers
- * at all — one open list (owner, 2026-11-26: "dont keep category like talk my work
- * knowledge and you all in one keep it open only"). Trainings and Guide are gone from
- * this list too (owner, 2026-11-27: "remove traning manger level ascces... remove
- * guide") — Guide stays reachable from the Me screen's own link either way.
+ * is trimmed further still, with no group headers at all — one open list (owner,
+ * 2026-11-26: "dont keep category like talk my work knowledge and you all in one keep
+ * it open only"). Guide is gone from this list (owner, 2026-11-27: "remove guide") —
+ * it stays reachable from the Me screen's own link either way. Trainings was dropped
+ * the same day ("remove traning manger level ascces") but came back (owner, 2026-12-05:
+ * "let the manger level people to see the training session") — the Manager already had
+ * full read access to every training via can_read_training_for()'s leader bypass, this
+ * was only ever the missing menu link.
  */
 function sideGroups(
   show: {
@@ -166,6 +169,7 @@ function sideGroups(
           { href: "/", key: "home", Icon: House },
           { href: "/messages", key: "messages", Icon: MessageCircle },
           { href: "/sops", key: "sops", Icon: BookOpen },
+          { href: "/trainings", key: "trainings", Icon: GraduationCap },
           { href: "/me", key: "me", Icon: UserRound },
         ],
       },

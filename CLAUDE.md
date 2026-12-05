@@ -1715,6 +1715,15 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   a training itself should be able to belong to more than one department (rather than
   this already working today for company-wide trainings via the existing multi-select
   assign picker), confirmed: "Yes — let it belong to several departments."
+- **Version 2.118** (branch `manager-trainings-menu-link`, no DB change): the Manager's
+  flat side menu (`sideGroups()`'s `flat` branch, `src/components/bottom-nav.tsx`) gets
+  Trainings back, between SOPs and Me — Home · Messages · SOPs · Trainings · Me. Version
+  2.65 had dropped it (and Guide) in the same pass; this only restores Trainings, Guide
+  stays reachable from the Me screen's own link as before. No permission change was
+  needed: `can_read_training_for()` (Version 2.117) already grants MANAGER full read
+  access to every training via its leader-access-level bypass, and `/trainings` itself
+  has no role gate — this was purely a missing menu link. Owner, 2026-12-05: "let the
+  manger level people to see the training session."
 
 ## How to work in this repo
 
