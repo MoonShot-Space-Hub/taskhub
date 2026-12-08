@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox, ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import {
+  LEVEL_DISPLAY_ORDER,
   SWITCHABLE_LEVELS,
   canBeGrantedRoles,
   effectiveLevel,
@@ -21,16 +22,6 @@ import type { DirectoryPerson, Team } from "@/server/directory";
 import { renameTeamAction, savePersonAction } from "./actions";
 
 type Person = DirectoryPerson & { notes: string; editable: boolean };
-
-/** The owner's own order: Employee → HOD → Manager → HR Admin → Admin → Super Admin. */
-const LEVEL_FILTERS: EffectiveLevel[] = [
-  "MEMBER",
-  "LEAD",
-  "MANAGER",
-  "ADMIN",
-  "FOUNDER",
-  "SUPER_ADMIN",
-];
 
 export function PeopleManager({
   meId,
@@ -123,7 +114,7 @@ export function PeopleManager({
       </label>
 
       <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t("filterByLevel")}>
-        {LEVEL_FILTERS.map((level) => (
+        {LEVEL_DISPLAY_ORDER.map((level) => (
           <button
             key={level}
             type="button"

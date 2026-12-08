@@ -44,6 +44,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { istDate } from "@/lib/dates";
+import { LEVEL_DISPLAY_ORDER, type EffectiveLevel } from "@/lib/permissions";
 import { findTempImageIds, resolveDocImages, trainingSectionsToHtml } from "@/lib/rich-doc";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import {
@@ -57,8 +58,22 @@ import { cn } from "@/lib/utils";
 import type { Training, TrainingsPage } from "@/server/trainings";
 
 type Team = { id: string; name: string };
-type PersonChoice = { id: string; name: string; mainTeamId: string; extraTeamIds: string[] };
+type PersonChoice = {
+  id: string;
+  name: string;
+  mainTeamId: string;
+  extraTeamIds: string[];
+  level: EffectiveLevel;
+};
 const EVERYONE = "everyone";
+
+/** `people`, grouped by role in the owner's own order, dropping empty groups. */
+function groupByLevel(people: PersonChoice[]): { level: EffectiveLevel; people: PersonChoice[] }[] {
+  return LEVEL_DISPLAY_ORDER.map((level) => ({
+    level,
+    people: people.filter((p) => p.level === level),
+  })).filter((g) => g.people.length > 0);
+}
 
 /**
  * Trainings (owner, 2026-11-23; free sections from 2026-11-28): documents, not
@@ -708,6 +723,7 @@ function TrainingForm({
   onClose: () => void;
 }) {
   const t = useTranslations("trainings");
+  const tl = useTranslations("levels");
   const te = useTranslations("richEditor");
   const router = useRouter();
   const [teamIds, setTeamIds] = useState<string[]>(training?.teamIds ?? []);
@@ -944,28 +960,40 @@ function TrainingForm({
                   {x.name}
                 </button>
               ))}
-              {peopleIds.map((id) => {
-                const person = people.find((p) => p.id === id);
-                return (
-                  <span
-                    key={id}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink bg-ink pr-2 pl-3 text-sm font-semibold text-ink-foreground"
-                  >
-                    {person?.name ?? "—"}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPeopleIds((l) => l.filter((x) => x !== id));
-                        dirty.current = true;
-                      }}
-                      aria-label={t("removePerson", { name: person?.name ?? "—" })}
-                      className="flex size-6 items-center justify-center rounded-full hover:bg-ink-foreground/20"
-                    >
-                      <X className="size-3.5" aria-hidden />
-                    </button>
-                  </span>
-                );
-              })}
+            </div>
+            {peopleIds.length > 0 && (
+              <div className="mt-1.5 flex flex-col gap-1.5">
+                {groupByLevel(peopleIds.flatMap((id) => people.filter((p) => p.id === id))).map(
+                  (group) => (
+                    <div key={group.level} className="flex flex-wrap items-center gap-1.5">
+                      <span className="min-h-11 content-center text-xs font-semibold text-muted">
+                        {tl(group.level)}
+                      </span>
+                      {group.people.map((person) => (
+                        <span
+                          key={person.id}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink bg-ink pr-2 pl-3 text-sm font-semibold text-ink-foreground"
+                        >
+                          {person.name}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPeopleIds((l) => l.filter((x) => x !== person.id));
+                              dirty.current = true;
+                            }}
+                            aria-label={t("removePerson", { name: person.name })}
+                            className="flex size-6 items-center justify-center rounded-full hover:bg-ink-foreground/20"
+                          >
+                            <X className="size-3.5" aria-hidden />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
+            <div className="mt-1.5">
               <button
                 type="button"
                 aria-expanded={personPickerOpen}
@@ -985,33 +1013,42 @@ function TrainingForm({
                   aria-label={t("findPerson")}
                 />
                 <ul className="max-h-48 overflow-y-auto rounded-lg border border-line">
-                  {people
-                    .filter(
+                  {groupByLevel(
+                    people.filter(
                       (p) =>
                         !personFind.trim() ||
                         p.name.toLowerCase().includes(personFind.trim().toLowerCase()),
-                    )
-                    .map((p) => (
-                      <li key={p.id}>
-                        <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 hover:bg-sunken">
-                          <input
-                            type="checkbox"
-                            className="size-5"
-                            checked={peopleIds.includes(p.id)}
-                            onChange={() => {
-                              setPeopleIds((l) =>
-                                l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id],
-                              );
-                              dirty.current = true;
-                            }}
-                          />
-                          <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                          <span className="shrink-0 text-xs text-muted">
-                            {teamName(p.mainTeamId)}
-                          </span>
-                        </label>
-                      </li>
-                    ))}
+                    ),
+                  ).map((group) => (
+                    <li key={group.level}>
+                      <p className="sticky top-0 bg-surface px-3 py-1 text-xs font-semibold text-muted">
+                        {tl(group.level)}
+                      </p>
+                      <ul>
+                        {group.people.map((p) => (
+                          <li key={p.id}>
+                            <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 hover:bg-sunken">
+                              <input
+                                type="checkbox"
+                                className="size-5"
+                                checked={peopleIds.includes(p.id)}
+                                onChange={() => {
+                                  setPeopleIds((l) =>
+                                    l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id],
+                                  );
+                                  dirty.current = true;
+                                }}
+                              />
+                              <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                              <span className="shrink-0 text-xs text-muted">
+                                {teamName(p.mainTeamId)}
+                              </span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}

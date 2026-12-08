@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { TrainingsView } from "@/components/trainings/trainings-view";
+import { effectiveLevel } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
 import { canPurge } from "@/server/purge";
@@ -34,6 +35,7 @@ export default async function TrainingsPage({ searchParams }: PageProps<"/traini
       name: p.name,
       mainTeamId: p.mainTeamId,
       extraTeamIds: p.extraTeamIds,
+      level: effectiveLevel(p),
     }));
 
   return (
