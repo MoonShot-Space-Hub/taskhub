@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.119 — add any one person to a training, and a read-access fix (2026-12-08)
+
+- When you add or edit a training, a new "+" button next to the department
+  chips under "For who?" lets you add any individual person — any role, any
+  department — to that training's own audience, alongside its departments.
+- Fixed a real gap: a Manager, Admin, HR Admin or Super Admin could previously
+  open any training at all, even one meant only for a specific department —
+  now only the AI & Automation team (who manage every training) and the Super
+  Admin always see everything; everyone else only sees a training that's for
+  everyone, for their own department, or that they were personally added to.
+
 ## Version 2.118 — Manager can reach Trainings again (2026-12-05)
 
 - The Manager's side menu now has a "Trainings" link again, next to SOPs.

@@ -1724,6 +1724,35 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   access to every training via its leader-access-level bypass, and `/trainings` itself
   has no role gate — this was purely a missing menu link. Owner, 2026-12-05: "let the
   manger level people to see the training session."
+- **Version 2.119** (branch `training-specific-people`, migration 8000): a training
+  editor can now add any individual employee (any role — Employee, HOD, Manager, Admin,
+  anyone) to a training's audience directly, with a "+" button right next to the
+  existing department chips in `TrainingForm`'s "For who?" section — no group concept,
+  no "HODs only" chip; both were floated earlier in the same conversation and
+  explicitly set aside in favour of this simpler shape. Owner, 2026-12-08
+  (paraphrased): "add plus button there so i can select any employ hod manger any one
+  like that i want mass customize field." New table `training_people` (training_id,
+  employee_id; soft-removed, never a real DELETE — same shape as `training_teams`) is
+  a second, independent way into a training's audience alongside `training_teams`; a
+  training is company-wide only when it has neither department rows nor
+  specific-people rows. `inTrainingAudience()` (`src/lib/trainings.ts`) is the one
+  place that checks both; `saveTraining()`'s narrowing guard (can't quietly cut
+  someone off who already has it) and `assignTraining()`'s "outsideTeam" eligibility
+  both now go through it, alongside a new `syncTrainingPeople()` mirroring
+  `syncTrainingTeams()` exactly. **Also fixes a real read-access leak**, found and
+  confirmed against live production data while building this: `can_read_training_for()`
+  (Version 2.117/migration 7900) had a blanket `access_level in ('SUPER_ADMIN',
+'FOUNDER','MANAGER','ADMIN')` bypass, so every Manager, Admin (Founder), HR Admin and
+  Super Admin could read ANY training regardless of its own department scoping — a
+  Sales-only training was readable by 7 leadership-role people outside Sales. The
+  bypass is now exactly "Super Admin, or a member/HOD of the AI & Automation team"
+  (mirroring `can_edit_sop_for()`'s own precedent exactly) — the people who actually
+  manage trainings, not every senior access level. Confirmed against production,
+  rolled back: the same Sales training now has 0 leadership-role readers outside
+  Sales. **This narrows Version 2.118's own premise** — the Manager's Trainings menu
+  link still works (company-wide trainings, the Manager's own department(s), and any
+  training they're individually added to all still show), but a Manager no longer
+  sees every department's training by default the way 2.118's text assumed.
 
 ## How to work in this repo
 

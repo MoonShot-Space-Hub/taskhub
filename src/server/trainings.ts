@@ -29,6 +29,7 @@ import {
   assigneesOf,
   canAssignTraining,
   canEditTraining,
+  inTrainingAudience,
   progressByTeam,
   readTrainingSections,
   trainingProgressScope,
@@ -142,6 +143,47 @@ async function syncTrainingTeams(
   return {};
 }
 
+/** Live individually-added people (migration 8000) — a second, independent way
+ * into a training's audience, alongside `training_teams`. */
+async function loadTrainingPeopleIds(db: Db, trainingId: string): Promise<string[]> {
+  const { data } = await db
+    .from("training_people")
+    .select("employee_id")
+    .eq("training_id", trainingId)
+    .is("removed_at", null);
+  return (data as { employee_id: string }[] | null)?.map((r) => r.employee_id) ?? [];
+}
+
+/** Same diff-against-live-rows save as syncTrainingTeams, for individually-added people. */
+async function syncTrainingPeople(
+  db: Db,
+  actor: CurrentEmployee,
+  trainingId: string,
+  peopleIds: string[],
+): Promise<{ error?: string }> {
+  const current = await loadTrainingPeopleIds(db, trainingId);
+  const toAdd = peopleIds.filter((p) => !current.includes(p));
+  const toRemove = current.filter((p) => !peopleIds.includes(p));
+  if (toAdd.length) {
+    const { error } = await db
+      .from("training_people")
+      .insert(
+        toAdd.map((employee_id) => ({ training_id: trainingId, employee_id, added_by: actor.id })),
+      );
+    if (error) return { error: error.message };
+  }
+  if (toRemove.length) {
+    const { error } = await db
+      .from("training_people")
+      .update({ removed_at: new Date().toISOString(), removed_by: actor.id })
+      .eq("training_id", trainingId)
+      .in("employee_id", toRemove)
+      .is("removed_at", null);
+    if (error) return { error: error.message };
+  }
+  return {};
+}
+
 /** Readable by this signed-in person (RLS) — enough to trust a doc-image request. */
 async function readableTraining(id: string): Promise<boolean> {
   if (!uuid.safeParse(id).success) return false;
@@ -226,6 +268,10 @@ export const trainingInput = z.object({
   /** Department(s) this training belongs to — empty = company-wide (owner,
    * 2026-12-04: "let it belong to several departments"). */
   teamIds: z.array(uuid).max(30).default([]),
+  /** Individually added people (owner, 2026-12-08: "+ button... any employ hod
+   * manger any one"), alongside the departments above — a second, independent
+   * way into the audience. */
+  peopleIds: z.array(uuid).max(200).default([]),
   title: z.string().trim().min(1, "titleRequired").max(200),
   /** Sections, each a free list of boxes (heading, text, picture). Pictures can only
    * be kept here; new ones come via attachStepImages. No fixed template any more.
@@ -289,20 +335,15 @@ export async function saveTraining(
     // the cards above are now the only thing the app reads or writes.
   };
   const teamIds = [...new Set(input.teamIds)];
+  const peopleIds = [...new Set(input.peopleIds)];
 
   if (existing) {
-    const oldTeamIds = await loadTrainingTeamIds(db, existing.id);
-    const sameTeams =
-      teamIds.length === oldTeamIds.length && teamIds.every((t) => oldTeamIds.includes(t));
-    if (teamIds.length > 0 && !sameTeams) {
-      // People outside the new department(s) could no longer open it: take it back first.
+    if (teamIds.length > 0 || peopleIds.length > 0) {
+      // Anyone outside the new audience (departments or named people) could no
+      // longer open it: take it back first.
       const members = await loadMembers(db);
       const given = assigneesOf(await liveAssignments(db, [existing.id]), members);
-      const inTeams = (id: string) => {
-        const p = members.find((m) => m.id === id);
-        return Boolean(p && teamIds.some((t) => p.mainTeamId === t || p.extraTeamIds.includes(t)));
-      };
-      if ([...given.keys()].some((id) => !inTeams(id)))
+      if ([...given.keys()].some((id) => !inTrainingAudience(id, members, teamIds, peopleIds)))
         return { ok: false, error: "givenToOthers" };
     }
     const { error } = await db
@@ -310,8 +351,10 @@ export async function saveTraining(
       .update({ ...row, version: existing.version + 1, updated_by: actor.id })
       .eq("id", existing.id);
     if (error) return fail("save training", error.message);
-    const synced = await syncTrainingTeams(db, actor, existing.id, teamIds);
-    if (synced.error) return fail("save training", synced.error);
+    const syncedTeams = await syncTrainingTeams(db, actor, existing.id, teamIds);
+    if (syncedTeams.error) return fail("save training", syncedTeams.error);
+    const syncedPeople = await syncTrainingPeople(db, actor, existing.id, peopleIds);
+    if (syncedPeople.error) return fail("save training", syncedPeople.error);
     await tellAssignees(db, actor, existing.id, input.title, "training_updated");
     return { ok: true, id: existing.id };
   }
@@ -321,8 +364,10 @@ export async function saveTraining(
     .select("id")
     .single<{ id: string }>();
   if (error || !data) return fail("add training", error?.message);
-  const synced = await syncTrainingTeams(db, actor, data.id, teamIds);
-  if (synced.error) return fail("add training", synced.error);
+  const syncedTeams = await syncTrainingTeams(db, actor, data.id, teamIds);
+  if (syncedTeams.error) return fail("add training", syncedTeams.error);
+  const syncedPeople = await syncTrainingPeople(db, actor, data.id, peopleIds);
+  if (syncedPeople.error) return fail("add training", syncedPeople.error);
   return { ok: true, id: data.id };
 }
 
@@ -708,15 +753,16 @@ export async function assignTraining(
 
   const members = await loadMembers(db);
   const trainingTeamIds = await loadTrainingTeamIds(db, training.id);
-  // A department's training can only go to its own department(s) (others could not open it).
-  if (trainingTeamIds.length > 0) {
-    const inTeam = (id: string) => {
-      const p = members.find((m) => m.id === id);
-      return Boolean(
-        p && trainingTeamIds.some((t) => p.mainTeamId === t || p.extraTeamIds.includes(t)),
-      );
-    };
-    if (input.teamIds.some((t) => !trainingTeamIds.includes(t)) || !input.employeeIds.every(inTeam))
+  const trainingPeopleIds = await loadTrainingPeopleIds(db, training.id);
+  // A department's training can only go to its own audience (departments, or
+  // individually added people) — others could not open it to begin with.
+  if (trainingTeamIds.length > 0 || trainingPeopleIds.length > 0) {
+    if (
+      input.teamIds.some((t) => !trainingTeamIds.includes(t)) ||
+      !input.employeeIds.every((id) =>
+        inTrainingAudience(id, members, trainingTeamIds, trainingPeopleIds),
+      )
+    )
       return { ok: false, error: "outsideTeam" };
   }
   if (!input.employeeIds.every((id) => members.some((m) => m.id === id && m.active)))
@@ -961,6 +1007,8 @@ export type Training = {
   id: string;
   /** Department(s) this training belongs to (migration 7900) — empty = company-wide. */
   teamIds: string[];
+  /** Individually added people (migration 8000), alongside the departments above. */
+  peopleIds: string[];
   title: string;
   /** A free list of headed cards — the AI & Automation team's own structure. Read
    * only when `docHtml` is empty (a record never opened in the new editor). */
@@ -1037,7 +1085,7 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
       supabase
         .from("trainings")
         .select(
-          "id, title, steps, doc_html, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at, training_attachments(id, kind, storage_path, name, mime, size, link_url, link_label, position, added_by, archived_at, created_at), training_teams(team_id, removed_at)",
+          "id, title, steps, doc_html, link, pdf_path, pdf_name, version, archived_at, updated_by, updated_at, training_attachments(id, kind, storage_path, name, mime, size, link_url, link_label, position, added_by, archived_at, created_at), training_teams(team_id, removed_at), training_people(employee_id, removed_at)",
         )
         .order("title")
         .order("id")
@@ -1068,6 +1116,10 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
       (s.training_teams as { team_id: string; removed_at: string | null }[] | null)
         ?.filter((r) => !r.removed_at)
         .map((r) => r.team_id) ?? [],
+    peopleIds:
+      (s.training_people as { employee_id: string; removed_at: string | null }[] | null)
+        ?.filter((r) => !r.removed_at)
+        .map((r) => r.employee_id) ?? [],
     title: s.title as string,
     steps: readTrainingSections(s.steps),
     docHtml: (s.doc_html as string | null) ?? "",

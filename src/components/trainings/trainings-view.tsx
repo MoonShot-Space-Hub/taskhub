@@ -47,6 +47,7 @@ import { istDate } from "@/lib/dates";
 import { findTempImageIds, resolveDocImages, trainingSectionsToHtml } from "@/lib/rich-doc";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import {
+  inTrainingAudience,
   myTrainingState,
   type Assignment,
   type MyTrainingState,
@@ -242,6 +243,7 @@ export function TrainingsView({
         <TrainingForm
           training={form.training}
           teams={teams}
+          people={people}
           teamName={teamName}
           onClose={() => setForm(null)}
         />
@@ -695,11 +697,13 @@ function Progress({
 function TrainingForm({
   training,
   teams,
+  people,
   teamName,
   onClose,
 }: {
   training?: Training;
   teams: Team[];
+  people: PersonChoice[];
   teamName: (id: string | null) => string;
   onClose: () => void;
 }) {
@@ -707,6 +711,9 @@ function TrainingForm({
   const te = useTranslations("richEditor");
   const router = useRouter();
   const [teamIds, setTeamIds] = useState<string[]>(training?.teamIds ?? []);
+  const [peopleIds, setPeopleIds] = useState<string[]>(training?.peopleIds ?? []);
+  const [personPickerOpen, setPersonPickerOpen] = useState(false);
+  const [personFind, setPersonFind] = useState("");
   const [title, setTitle] = useState(training?.title ?? "");
   const [docHtml, setDocHtml] = useState<string>(() =>
     training
@@ -750,6 +757,7 @@ function TrainingForm({
     const saved = await saveTrainingAction({
       id: null,
       teamIds,
+      peopleIds,
       title,
       steps: [],
       docHtml,
@@ -783,6 +791,7 @@ function TrainingForm({
       const saved = await saveTrainingAction({
         id: draftId,
         teamIds,
+        peopleIds,
         title,
         steps: [],
         docHtml,
@@ -805,6 +814,7 @@ function TrainingForm({
         const resaved = await saveTrainingAction({
           id,
           teamIds,
+          peopleIds,
           title,
           steps: [],
           docHtml: resolved.html,
@@ -855,7 +865,13 @@ function TrainingForm({
             {title || t("trainingTitle")}
           </h2>
           <p className="text-sm text-muted">
-            {teamIds.length ? teamIds.map((id) => teamName(id)).join(", ") : teamName(null)}
+            {(() => {
+              const parts = [
+                ...teamIds.map((id) => teamName(id)),
+                ...peopleIds.map((id) => people.find((p) => p.id === id)?.name ?? "—"),
+              ];
+              return parts.length ? parts.join(", ") : teamName(null);
+            })()}
           </p>
           <RichDocBody html={docHtml} />
           {hasPdf && (
@@ -928,7 +944,77 @@ function TrainingForm({
                   {x.name}
                 </button>
               ))}
+              {peopleIds.map((id) => {
+                const person = people.find((p) => p.id === id);
+                return (
+                  <span
+                    key={id}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink bg-ink pr-2 pl-3 text-sm font-semibold text-ink-foreground"
+                  >
+                    {person?.name ?? "—"}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPeopleIds((l) => l.filter((x) => x !== id));
+                        dirty.current = true;
+                      }}
+                      aria-label={t("removePerson", { name: person?.name ?? "—" })}
+                      className="flex size-6 items-center justify-center rounded-full hover:bg-ink-foreground/20"
+                    >
+                      <X className="size-3.5" aria-hidden />
+                    </button>
+                  </span>
+                );
+              })}
+              <button
+                type="button"
+                aria-expanded={personPickerOpen}
+                onClick={() => setPersonPickerOpen((v) => !v)}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-line px-3 text-sm font-semibold hover:bg-sunken"
+              >
+                <Plus className="size-4" aria-hidden /> {t("addPerson")}
+              </button>
             </div>
+            {personPickerOpen && (
+              <div className="mt-1 flex flex-col gap-2 rounded-xl border border-line p-2">
+                <Input
+                  type="search"
+                  value={personFind}
+                  onChange={(e) => setPersonFind(e.target.value)}
+                  placeholder={t("findPerson")}
+                  aria-label={t("findPerson")}
+                />
+                <ul className="max-h-48 overflow-y-auto rounded-lg border border-line">
+                  {people
+                    .filter(
+                      (p) =>
+                        !personFind.trim() ||
+                        p.name.toLowerCase().includes(personFind.trim().toLowerCase()),
+                    )
+                    .map((p) => (
+                      <li key={p.id}>
+                        <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 hover:bg-sunken">
+                          <input
+                            type="checkbox"
+                            className="size-5"
+                            checked={peopleIds.includes(p.id)}
+                            onChange={() => {
+                              setPeopleIds((l) =>
+                                l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id],
+                              );
+                              dirty.current = true;
+                            }}
+                          />
+                          <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                          <span className="shrink-0 text-xs text-muted">
+                            {teamName(p.mainTeamId)}
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
           </fieldset>
           <Field label={t("content")}>
             <RichTextEditor
@@ -1026,13 +1112,18 @@ function AssignSheet({
   const teamChoices = training.teamIds.length
     ? teams.filter((x) => training.teamIds.includes(x.id))
     : teams;
-  const peopleChoices = training.teamIds.length
-    ? people.filter(
-        (p) =>
-          training.teamIds.includes(p.mainTeamId) ||
-          p.extraTeamIds.some((t) => training.teamIds.includes(t)),
-      )
-    : people;
+  // Anyone in the training's own audience — a department, or added by name.
+  const peopleChoices =
+    training.teamIds.length || training.peopleIds.length
+      ? people.filter((p) =>
+          inTrainingAudience(
+            p.id,
+            people.map((x) => ({ ...x, active: true, isHidden: false })),
+            training.teamIds,
+            training.peopleIds,
+          ),
+        )
+      : people;
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [personIds, setPersonIds] = useState<string[]>([]);
   const [find, setFind] = useState("");
