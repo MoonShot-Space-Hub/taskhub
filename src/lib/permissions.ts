@@ -96,6 +96,16 @@ export function canBeSwitchedTo(
  * Super Admin itself, so there is always exactly one real Super Admin. */
 export const SWITCHABLE_LEVELS: AccessLevel[] = ["FOUNDER", "MANAGER", "ADMIN", "MEMBER"];
 
+/** The owner's own order: Employee → HOD → Manager → HR Admin → Admin → Super Admin. */
+export const LEVEL_DISPLAY_ORDER: EffectiveLevel[] = [
+  "MEMBER",
+  "LEAD",
+  "MANAGER",
+  "ADMIN",
+  "FOUNDER",
+  "SUPER_ADMIN",
+];
+
 /** Only the Super Admin gives out extra, switchable access levels. */
 export function canGrantRoles(actor: Pick<Person, "accessLevel" | "active">): boolean {
   return isSuperAdmin(actor);
