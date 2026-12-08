@@ -1,0 +1,14 @@
+-- =============================================================================
+-- MV Connect · 8000 (2026-12-05) · History placeholder, no new schema
+--
+-- Applied directly to production (not through a committed migration file) by a
+-- parallel session working the same day: a re-run of the already-committed
+-- 20261202007000_link_previews.sql + 20261202007100_chat_polls.sql content,
+-- after another branch's migrations reused those same version numbers for
+-- unrelated work ("training_sop_files" / "editors_read_all_trainings_sops").
+-- Confirmed against live production (2026-12-08): link_previews/polls/
+-- poll_options/poll_votes already match this repo's 7000/7100 files exactly —
+-- nothing new to add here. This file exists only so the local migration
+-- history has an entry for this already-applied production version; it makes
+-- no schema change of its own.
+-- =============================================================================
