@@ -23,16 +23,20 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   addTrainingLinkAction,
+  archivePeopleGroupAction,
   assignTrainingAction,
   attachTrainingFileAction,
   clearTrainingPdfAction,
   completeTrainingAction,
+  createPeopleGroupAction,
   prepareDocImageAction,
   prepareTrainingAttachmentAction,
   removeTrainingAssignmentAction,
   removeTrainingAttachmentAction,
+  renamePeopleGroupAction,
   reorderTrainingAttachmentsAction,
   saveTrainingAction,
+  setPeopleGroupMembersAction,
   setTrainingArchivedAction,
 } from "@/app/(app)/trainings/actions";
 import { DeleteForever } from "@/components/delete-forever";
@@ -55,6 +59,7 @@ import {
   type TeamProgress,
 } from "@/lib/trainings";
 import { cn } from "@/lib/utils";
+import type { PeopleGroup } from "@/server/people-groups";
 import type { Training, TrainingsPage } from "@/server/trainings";
 
 type Team = { id: string; name: string };
@@ -259,6 +264,7 @@ export function TrainingsView({
           training={form.training}
           teams={teams}
           people={people}
+          peopleGroups={page.peopleGroups}
           teamName={teamName}
           onClose={() => setForm(null)}
         />
@@ -706,6 +712,214 @@ function Progress({
 }
 
 // ---------------------------------------------------------------------------
+// Saved people-groups: pick one to fill "For who?" at once, or save the
+// current pick as a new one — same checkbox list the "+ Add person" picker
+// uses, grouped by role.
+// ---------------------------------------------------------------------------
+
+function PeopleGroupsPicker({
+  people,
+  initialGroups,
+  onUse,
+}: {
+  people: PersonChoice[];
+  initialGroups: PeopleGroup[];
+  onUse: (memberIds: string[]) => void;
+}) {
+  const t = useTranslations("trainings");
+  const tl = useTranslations("levels");
+  const [open, setOpen] = useState(false);
+  const [groups, setGroups] = useState(initialGroups);
+  const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [draftName, setDraftName] = useState("");
+  const [draftMemberIds, setDraftMemberIds] = useState<string[]>([]);
+  const [find, setFind] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  function startNew() {
+    setEditing("new");
+    setDraftName("");
+    setDraftMemberIds([]);
+    setFind("");
+  }
+  function startEdit(g: PeopleGroup) {
+    setEditing(g.id);
+    setDraftName(g.name);
+    setDraftMemberIds(g.memberIds);
+    setFind("");
+  }
+
+  async function saveDraft() {
+    if (!draftName.trim() || draftMemberIds.length === 0) return;
+    setSaving(true);
+    const result =
+      editing === "new"
+        ? await createPeopleGroupAction(draftName, draftMemberIds)
+        : await renamePeopleGroupAction(editing as string, draftName).then((r) =>
+            r.ok ? setPeopleGroupMembersAction(editing as string, draftMemberIds) : r,
+          );
+    setSaving(false);
+    if (!result.ok) {
+      toast.error(
+        result.error === "nameTaken"
+          ? t("errors.nameTaken")
+          : result.error === "pickSomeone"
+            ? t("errors.pickGroupMembers")
+            : t("errors.generic"),
+      );
+      return;
+    }
+    if (editing === "new") onUse(draftMemberIds);
+    const wasNew = editing === "new";
+    setGroups((l) =>
+      wasNew && result.id
+        ? [...l, { id: result.id, name: draftName.trim(), memberIds: draftMemberIds }]
+        : l.map((g) =>
+            g.id === editing ? { ...g, name: draftName.trim(), memberIds: draftMemberIds } : g,
+          ),
+    );
+    setEditing(null);
+  }
+
+  async function archive(g: PeopleGroup) {
+    const result = await archivePeopleGroupAction(g.id);
+    if (!result.ok) {
+      toast.error(t("errors.generic"));
+      return;
+    }
+    setGroups((l) => l.filter((x) => x.id !== g.id));
+    if (editing === g.id) setEditing(null);
+  }
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-line px-3 text-sm font-semibold hover:bg-sunken"
+      >
+        <Users className="size-4" aria-hidden /> {t("groups")}
+      </button>
+      {open && (
+        <div className="absolute z-10 mt-1 flex w-80 max-w-[90vw] flex-col gap-2 rounded-xl border border-line bg-surface p-2 shadow-lg">
+          {editing === null ? (
+            <>
+              {groups.length === 0 ? (
+                <p className="px-1 py-1 text-sm text-muted">{t("noGroupsYet")}</p>
+              ) : (
+                <ul className="flex max-h-48 flex-col gap-0.5 overflow-y-auto">
+                  {groups.map((g) => (
+                    <li key={g.id} className="flex items-center gap-1 rounded-lg hover:bg-sunken">
+                      <button
+                        type="button"
+                        onClick={() => onUse(g.memberIds)}
+                        className="flex min-h-11 flex-1 items-center gap-2 px-2 text-left"
+                      >
+                        <span className="min-w-0 flex-1 truncate font-semibold">{g.name}</span>
+                        <span className="shrink-0 text-xs text-muted">
+                          {t("groupMemberCount", { count: g.memberIds.length })}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startEdit(g)}
+                        aria-label={t("editGroup", { name: g.name })}
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-ink/10"
+                      >
+                        <Pencil className="size-4" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button
+                type="button"
+                onClick={startNew}
+                className="inline-flex min-h-11 items-center gap-1 self-start rounded-full border border-dashed border-line px-3 text-sm font-semibold hover:bg-sunken"
+              >
+                <Plus className="size-4" aria-hidden /> {t("newGroup")}
+              </button>
+            </>
+          ) : (
+            <>
+              <Input
+                autoFocus
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder={t("groupNamePlaceholder")}
+                maxLength={100}
+              />
+              <Input
+                type="search"
+                value={find}
+                onChange={(e) => setFind(e.target.value)}
+                placeholder={t("findPerson")}
+                aria-label={t("findPerson")}
+              />
+              <ul className="max-h-48 overflow-y-auto rounded-lg border border-line">
+                {groupByLevel(
+                  people.filter(
+                    (p) => !find.trim() || p.name.toLowerCase().includes(find.trim().toLowerCase()),
+                  ),
+                ).map((group) => (
+                  <li key={group.level}>
+                    <p className="sticky top-0 bg-surface px-3 py-1 text-xs font-semibold text-muted">
+                      {tl(group.level)}
+                    </p>
+                    <ul>
+                      {group.people.map((p) => (
+                        <li key={p.id}>
+                          <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 hover:bg-sunken">
+                            <input
+                              type="checkbox"
+                              className="size-5"
+                              checked={draftMemberIds.includes(p.id)}
+                              onChange={() =>
+                                setDraftMemberIds((l) =>
+                                  l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id],
+                                )
+                              }
+                            />
+                            <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  onClick={saveDraft}
+                  disabled={saving || !draftName.trim() || draftMemberIds.length === 0}
+                >
+                  {t("saveGroup")}
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
+                  {t("cancel")}
+                </Button>
+                {editing !== "new" && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => archive(groups.find((g) => g.id === editing) as PeopleGroup)}
+                    className="ml-auto text-red"
+                  >
+                    {t("archiveGroup")}
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Write / edit (AI Automation team)
 // ---------------------------------------------------------------------------
 
@@ -713,12 +927,14 @@ function TrainingForm({
   training,
   teams,
   people,
+  peopleGroups,
   teamName,
   onClose,
 }: {
   training?: Training;
   teams: Team[];
   people: PersonChoice[];
+  peopleGroups: PeopleGroup[];
   teamName: (id: string | null) => string;
   onClose: () => void;
 }) {
@@ -993,7 +1209,7 @@ function TrainingForm({
                 )}
               </div>
             )}
-            <div className="mt-1.5">
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
               <button
                 type="button"
                 aria-expanded={personPickerOpen}
@@ -1002,6 +1218,14 @@ function TrainingForm({
               >
                 <Plus className="size-4" aria-hidden /> {t("addPerson")}
               </button>
+              <PeopleGroupsPicker
+                people={people}
+                initialGroups={peopleGroups}
+                onUse={(memberIds) => {
+                  setPeopleIds((l) => [...new Set([...l, ...memberIds])]);
+                  dirty.current = true;
+                }}
+              />
             </div>
             {personPickerOpen && (
               <div className="mt-1 flex flex-col gap-2 rounded-xl border border-line p-2">

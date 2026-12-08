@@ -4,6 +4,13 @@ import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { getCurrentEmployee } from "@/lib/session";
 import {
+  archivePeopleGroup,
+  createPeopleGroup,
+  loadPeopleGroups,
+  renamePeopleGroup,
+  setPeopleGroupMembers,
+} from "@/server/people-groups";
+import {
   addTrainingLink,
   assignTraining,
   attachStepImages,
@@ -110,4 +117,24 @@ export async function removeTrainingAssignmentAction(assignmentId: string) {
 
 export async function completeTrainingAction(trainingId: string) {
   return refresh(await completeTraining(await getCurrentEmployee(), trainingId));
+}
+
+export async function loadPeopleGroupsAction() {
+  return loadPeopleGroups(await getCurrentEmployee());
+}
+
+export async function createPeopleGroupAction(name: string, memberIds: string[]) {
+  return refresh(await createPeopleGroup(await getCurrentEmployee(), name, memberIds));
+}
+
+export async function renamePeopleGroupAction(groupId: string, name: string) {
+  return refresh(await renamePeopleGroup(await getCurrentEmployee(), groupId, name));
+}
+
+export async function setPeopleGroupMembersAction(groupId: string, memberIds: string[]) {
+  return refresh(await setPeopleGroupMembers(await getCurrentEmployee(), groupId, memberIds));
+}
+
+export async function archivePeopleGroupAction(groupId: string) {
+  return refresh(await archivePeopleGroup(await getCurrentEmployee(), groupId));
 }

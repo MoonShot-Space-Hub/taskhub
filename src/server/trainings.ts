@@ -40,6 +40,7 @@ import {
   type TrainingSection,
 } from "@/lib/trainings";
 import { notify } from "./notify";
+import { loadPeopleGroups, type PeopleGroup } from "./people-groups";
 
 /**
  * Trainings (Version 2.20 → 2.21, free sections from 2026-11-28): documents, not
@@ -1075,12 +1076,14 @@ export type TrainingsPage = {
   completed: Record<string, string>;
   /** Progress per training (only for trainers, leaders and HODs). */
   progress: Record<string, TeamProgress[]> | null;
+  /** Saved people-groups this editor may reuse (empty for anyone who can't edit). */
+  peopleGroups: PeopleGroup[];
 };
 
 export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsPage> {
   const supabase = await createSessionClient();
   const db = createServiceClient(me.id);
-  const [trainingRows, assignmentRows, myDone, aiTeam, members] = await Promise.all([
+  const [trainingRows, assignmentRows, myDone, aiTeam, members, peopleGroups] = await Promise.all([
     fetchAll((from, to) =>
       supabase
         .from("trainings")
@@ -1108,6 +1111,7 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
     ),
     aiTeamId(db),
     loadMembers(db),
+    loadPeopleGroups(me),
   ]);
 
   const trainings: Training[] = (trainingRows as Record<string, unknown>[]).map((s) => ({
@@ -1189,5 +1193,6 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
     mine,
     completed,
     progress,
+    peopleGroups,
   };
 }
