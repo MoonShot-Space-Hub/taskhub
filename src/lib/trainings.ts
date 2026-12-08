@@ -124,6 +124,26 @@ export type TeamMember = {
 };
 
 /**
+ * Whether a training's audience (its own departments, plus any individually added
+ * people — owner, 2026-12-08: "add + button... i can select any employ hod manger
+ * any one") reaches this person. No departments and no named people at all means
+ * company-wide, same meaning `team_id is null` always had.
+ */
+export function inTrainingAudience(
+  employeeId: string,
+  members: TeamMember[],
+  teamIds: readonly string[],
+  peopleIds: readonly string[],
+): boolean {
+  if (teamIds.length === 0 && peopleIds.length === 0) return true;
+  if (peopleIds.includes(employeeId)) return true;
+  const person = members.find((p) => p.id === employeeId);
+  return Boolean(
+    person && teamIds.some((t) => person.mainTeamId === t || person.extraTeamIds.includes(t)),
+  );
+}
+
+/**
  * Everyone a training is assigned to (a department means its active people, main or
  * extra team), with the earliest "finish by" date that applies to them.
  */

@@ -4,6 +4,7 @@ import {
   assigneesOf,
   canAssignTraining,
   canEditTraining,
+  inTrainingAudience,
   myTrainingState,
   progressByTeam,
   readTrainingSections,
@@ -107,6 +108,21 @@ const people: TeamMember[] = [
   { id: "c", active: false, isHidden: false, mainTeamId: "sales", extraTeamIds: [] },
   { id: "d", active: true, isHidden: false, mainTeamId: "ads", extraTeamIds: [] },
 ];
+
+describe("training audience (owner, 2026-12-08: a + button to add any one person)", () => {
+  it("no department and no named person means company-wide", () => {
+    expect(inTrainingAudience("z", people, [], [])).toBe(true);
+  });
+  it("a department member is in, an outsider is not", () => {
+    expect(inTrainingAudience("a", people, ["sales"], [])).toBe(true);
+    expect(inTrainingAudience("b", people, ["sales"], [])).toBe(true); // extra team
+    expect(inTrainingAudience("d", people, ["sales"], [])).toBe(false);
+  });
+  it("a named person is in even outside every department, or with none set", () => {
+    expect(inTrainingAudience("d", people, ["sales"], ["d"])).toBe(true);
+    expect(inTrainingAudience("z", people, [], ["z"])).toBe(true);
+  });
+});
 
 describe("assignees", () => {
   it("a department means its active people (main or extra team), plus named people", () => {
