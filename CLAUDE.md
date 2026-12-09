@@ -1850,6 +1850,27 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   column-grants/20 e2e tests (no migration in this PR, so no production DB trial
   needed). Could not click-test the live Home card (no sign-in credentials for a real
   account in this session). **Next:** PR 4 (HOD Home "Team Stats" + export).
+- **MV Stats — Part 4** (branch `mv-stats-team-view`, no DB change): the HOD's own
+  Home "Team Stats" — the whole team's numbers (Consolidated) or one row per team
+  member (Individual), same Today/This week/This month filter as "My Stats", plus an
+  Excel download. `loadTeamStats()` (`src/server/stats.ts`) is gated by the existing
+  `canSeeTeamStats()` (HOD of the team, or a company-wide role — never a plain team
+  member, who still only ever gets their own rows via `loadMyStats`); it takes the
+  team's active roster as an argument (the caller's already-loaded directory) so
+  `employees` always has one row per real team member, including someone who hasn't
+  submitted at all in range — not just the ones who have. Both the consolidated and
+  per-employee totals reuse `aggregateMyStats()` from part 3 as-is (it only ever
+  groups by campaign, never cares whose rows they are), so no new aggregation logic
+  was needed. `TeamStatsCard` (`src/components/stats/team-stats-card.tsx`) mirrors
+  `TeamTable`'s own table styling (`src/components/dashboard/parts.tsx`) for the
+  Individual view; `GET /api/stats/team/export` (mirrors `/api/projects/export`'s own
+  shape, `buildXlsx()`, no new dependency) gives the same numbers as a two-sheet
+  Excel file. Scoped to the HOD's own team(s) only — company-wide, department-wise
+  rollups for Management/Analytics are a separate PR 5, reusing `groupRows()`.
+  Verified: lint/typecheck/format/346 unit tests/column-grants/20 e2e tests (no
+  migration in this PR). Could not click-test the live card or the download (no
+  sign-in credentials for a real account in this session). **Next:** PR 5
+  (Management/Analytics department-wise rollups).
 
 ## How to work in this repo
 
