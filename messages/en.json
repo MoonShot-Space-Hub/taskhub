@@ -331,6 +331,8 @@
     "toolsHint": "All company tools, accounts and logins",
     "trackers": "Team trackers",
     "trackersHint": "Content, sales leads, student support",
+    "statsTemplate": "Stats template",
+    "statsTemplateHint": "What a daily stats report has for your team",
     "analytics": "Analytics",
     "analyticsHint": "How work is going: done, on time, late",
     "searchMembers": "Search name, email or department",
@@ -2239,6 +2241,58 @@
       "valueInvalid": "Please check the boxes.",
       "valueInvalidBox": "Please check \"{box}\".",
       "setupInvalid": "Please check the names: every column and box needs a name, and lists need choices.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "stats": {
+    "templateTitle": "Stats template",
+    "intro": "What a daily stats report has for this team: which fields, which are required, campaign options, and how each one rolls up.",
+    "team": "Team",
+    "fields": "Reporting fields",
+    "fieldName": "Field name",
+    "fieldType": "Field type",
+    "types": {
+      "number": "Number",
+      "duration": "Duration (minutes)",
+      "money": "Money (₹)",
+      "text": "Text",
+      "choice": "Pick from a list"
+    },
+    "required": "Required",
+    "aggregation": "Rolls up by",
+    "aggregations": {
+      "sum": "Total",
+      "avg": "Average",
+      "min": "Lowest",
+      "max": "Highest",
+      "last": "Most recent"
+    },
+    "showOnHome": "Show on Home",
+    "showOnChatSummary": "Show in chat summary",
+    "choices": "Choices",
+    "choicesHint": "One choice per line",
+    "removeField": "Remove field: {name}",
+    "newField": "New field",
+    "addField": "Add field",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "campaigns": "Campaigns",
+    "campaignsHint": "One per line. Leave empty if this team doesn't report by campaign.",
+    "frequency": "Reporting frequency",
+    "frequencies": {
+      "daily": "Daily",
+      "weekly": "Weekly"
+    },
+    "deadline": "Submission deadline (optional)",
+    "save": "Save",
+    "saved": "Saved — this is a new version; past submissions keep the version active when they were made.",
+    "history": "Past versions",
+    "historyEntry": "Version {version} — {date}",
+    "noHistory": "No past versions yet.",
+    "errors": {
+      "notAllowed": "You can't change this team's stats template.",
+      "notFound": "Team not found.",
+      "setupInvalid": "Please check the fields: every field needs a name, and lists need choices.",
       "generic": "Something went wrong. Please try again."
     }
   },

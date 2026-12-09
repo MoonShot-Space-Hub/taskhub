@@ -1753,6 +1753,48 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   link still works (company-wide trainings, the Manager's own department(s), and any
   training they're individually added to all still show), but a Manager no longer
   sees every department's training by default the way 2.118's text assumed.
+- **MV Stats (new, multi-PR feature) — Part 1** (branch `mv-stats-templates`, migration
+  8200): the pasted "Home Dashboard Stats Integration" spec (owner, 2026-12-09) assumed
+  an "approved MV Stats" system already existed to integrate into — a repo-wide search
+  found nothing of the kind (no schema, code or doc), confirmed with the owner via
+  `AskUserQuestion`: build from scratch, split into a sequence of PRs. This PR is the
+  foundation only — a team's HOD-configurable reporting template, nothing to submit
+  against it yet. `stats_templates` (one row per team, pointing at its current
+  version) + `stats_template_versions` (append-only — every save is a brand-new
+  version, so a past submission will always stay interpretable against the template
+  version active when it was made, once submissions exist) mirror the Trackers
+  feature's own table/RLS/revoke-grant shape almost exactly (`can_see_stats_template_for`
+  ~ `can_use_tracker_for`), deliberately **not** sharing Trackers' actual tables — audited
+  and rejected as a base, since Trackers has no versioning and its stage-moving
+  pipeline-item model doesn't fit a date-keyed daily-facts shape. `src/lib/stats.ts`:
+  `statsFieldSchema` (key/label/type/required/options/aggregation/showOnHome/
+  showOnChatSummary), `canSeeStatsTemplate`/`canSubmitStats`/`canManageStatsTemplate`/
+  `canSeeTeamStats` (`teamId: string | null`, where `null` asks "any team at all" — the
+  same nullable-team convention `canReceiveRule`/`canManageAutomation` already use, for
+  deciding whether to show a menu link at all), and `connectionRate()` — deliberately
+  never its own stored field, always Connected ÷ Calls Done computed from whichever
+  totals are passed in, so every screen that shows it agrees. `src/server/stats.ts`:
+  `loadStatsTemplate`/`loadStatsTemplateHistory` (session client, RLS) and
+  `saveStatsTemplate` (service client; always inserts a new version, only advances
+  `current_version` after it lands). UI: `/stats/template` (guarded by a
+  `stats/layout.tsx` that 404s unless `canManageStatsTemplate(me, null)`), a team picker
+  when the actor manages more than one team, `StatsTemplateBuilder` (mirrors
+  `trackers/setup-sheet.tsx`'s field-editor pattern). Reachable from Me → "Stats
+  template" — HOD, Admins and Super Admin only; left out of the Manager's own
+  intentionally-trimmed Me screen (same reasoning as `showTools`/`showAnalytics`
+  there), a judgement call flagged here rather than confirmed with the owner. Verified:
+  lint/typecheck/format/337 unit tests/column-grants/20 e2e tests, and a rolled-back
+  trial of the migration against production (table/trigger/function/RLS creation plus
+  an insert + `can_see_stats_template_for()` call, all clean). Could not click-test
+  the live UI (no sign-in credentials for a real account in this session).
+  **Next parts, per the owner's "split into PRs" decision:** PR 2 (Messages → Submit
+  Stats: a new `messages.kind = 'stats'`, mirroring the Poll feature's own
+  message-kind-plus-child-table shape, with an idempotent
+  `(employee_id, template_id, reporting_date, campaign)` upsert as the anti-duplicate/
+  anti-double-counting mechanism), PR 3 (Employee Home "My Stats"), PR 4 (HOD Home
+  "Team Stats" + export), PR 5 (Management/Analytics department-wise rollups, reusing
+  `groupRows()`). Historical manually-typed chat stats are explicitly untouched and out
+  of scope for this whole feature, per the spec's own instruction.
 
 ## How to work in this repo
 
