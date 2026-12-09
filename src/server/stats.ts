@@ -1,8 +1,9 @@
 import "server-only";
 import { z } from "zod";
-import { istDate } from "@/lib/dates";
+import { istDate, startOfWeek } from "@/lib/dates";
 import type { CurrentEmployee } from "@/lib/session";
 import {
+  aggregateMyStats,
   canManageStatsTemplate,
   canSubmitStats as canSubmitStatsFor,
   cardFieldsFor,
@@ -12,6 +13,8 @@ import {
   statsFieldsSchema,
   statsSubmissionInputSchema,
   statsTemplateSetupSchema,
+  type MyStatsCampaignSummary,
+  type StatsField,
   type StatsTemplate,
   type StatsTemplateVersionSummary,
 } from "@/lib/stats";
@@ -119,6 +122,85 @@ export async function loadStatsTemplateHistory(
  * or every team for a company-wide role). */
 export function statsTemplateTeamsFor(actor: CurrentEmployee, allTeamIds: string[]): string[] {
   return allTeamIds.filter((id) => canManageStatsTemplate(actor, id));
+}
+
+export type MyStatsRange = "today" | "week" | "month";
+
+export type MyStatsTeam = {
+  teamId: string;
+  /** Only this template's `showOnHome` fields, in template order. */
+  fields: StatsField[];
+  submittedToday: boolean;
+  campaigns: MyStatsCampaignSummary[];
+};
+
+/**
+ * This person's own Home "My Stats": one entry per team they submit stats for (their
+ * main team, any extra team, or a team they're HOD of — usually just one), reading
+ * only their own `stats_submissions` rows (RLS already limits this to `employee_id =
+ * me` unless they're also the HOD or a company-wide role, which this still only reads
+ * their own rows for — a teammate's numbers are a later PR's "Team Stats", not this).
+ */
+export async function loadMyStats(
+  actor: CurrentEmployee,
+  range: MyStatsRange,
+): Promise<MyStatsTeam[]> {
+  const teamIds = [...new Set([...actor.teamIds, ...actor.leadTeamIds])].filter((id) =>
+    canSubmitStatsFor(actor, id),
+  );
+  if (teamIds.length === 0) return [];
+
+  const supabase = await createSessionClient();
+  const { data: templates } = await supabase
+    .from("stats_templates")
+    .select("id, team_id, current_version")
+    .in("team_id", teamIds);
+  if (!templates || templates.length === 0) return [];
+
+  const today = istDate();
+  const from =
+    range === "today" ? today : range === "week" ? startOfWeek(today) : `${today.slice(0, 7)}-01`;
+
+  const results: MyStatsTeam[] = [];
+  for (const template of templates as TemplateRow[]) {
+    const { data: versionRow } = await supabase
+      .from("stats_template_versions")
+      .select("fields")
+      .eq("template_id", template.id)
+      .eq("version", template.current_version)
+      .maybeSingle<{ fields: unknown }>();
+    const fields = statsFieldsSchema.safeParse(versionRow?.fields);
+    if (!fields.success) continue;
+    const homeFields = fields.data.filter((f) => f.showOnHome);
+
+    const { data: subs } = await supabase
+      .from("stats_submissions")
+      .select("reporting_date, campaign, values")
+      .eq("employee_id", actor.id)
+      .eq("template_id", template.id)
+      .gte("reporting_date", from)
+      .lte("reporting_date", today);
+    const rows = (subs ?? []) as {
+      reporting_date: string;
+      campaign: string;
+      values: Record<string, string | number>;
+    }[];
+
+    results.push({
+      teamId: template.team_id,
+      fields: homeFields,
+      submittedToday: rows.some((r) => r.reporting_date === today),
+      campaigns: aggregateMyStats(
+        homeFields,
+        rows.map((r) => ({
+          reportingDate: r.reporting_date,
+          campaign: r.campaign,
+          values: r.values,
+        })),
+      ),
+    });
+  }
+  return results;
 }
 
 /**
