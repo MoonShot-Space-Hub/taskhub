@@ -37,7 +37,42 @@ export const statsFieldsSchema = z.array(statsFieldSchema).min(1).max(40);
 
 export const statsCampaignsSchema = z.array(z.string().trim().min(1).max(60)).max(50);
 
+/** Up to this many `showOnChatSummary` fields show collapsed on a stats chat card —
+ * everything else (including every calculated field) only shows after "Show more". */
+export const MAX_PRIMARY_FIELDS = 3;
+
+/** A cross-field check the HOD configures against their own template, enforced on both
+ * the submit form and the server — e.g. "Connected cannot exceed Calls Done" (`max`), or
+ * "Connected + Not Connected must equal Calls Done" (`sumEquals`, opt-in: never assumed
+ * unless the HOD adds it). A rule is skipped wherever one of its own fields has no value
+ * — the missing-vs-zero distinction stays, and a field left blank doesn't fail a rule
+ * about it. */
+export const STATS_VALIDATION_KINDS = ["max", "sumEquals"] as const;
+export type StatsValidationKind = (typeof STATS_VALIDATION_KINDS)[number];
+export const statsValidationRuleSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("max"), field: key, mustNotExceed: key }),
+  z.object({ kind: z.literal("sumEquals"), fields: z.array(key).min(2).max(10), total: key }),
+]);
+export type StatsValidationRule = z.infer<typeof statsValidationRuleSchema>;
+export const statsValidationRulesSchema = z.array(statsValidationRuleSchema).max(20);
+
+/** A HOD-configured calculated percentage (numerator ÷ denominator × 100) — generalizes
+ * the one built-in Connection Rate to any pair of fields. Never a form input: always
+ * computed from the submitted numbers and shown read-only, in the form, the preview and
+ * the chat card. */
+export const statsCalculatedFieldSchema = z.object({
+  key,
+  label: z.string().trim().min(1).max(60),
+  numerator: key,
+  denominator: key,
+});
+export type StatsCalculatedField = z.infer<typeof statsCalculatedFieldSchema>;
+export const statsCalculatedFieldsSchema = z.array(statsCalculatedFieldSchema).max(10);
+
 export const statsTemplateSetupSchema = z.object({
+  /** The template's own name ("Daily Calling Stats") — shown as the Submit Stats
+   * modal's subtitle and on every chat card, distinct from the team's own name. */
+  name: z.string().trim().min(1).max(60).default("Daily Stats"),
   fields: statsFieldsSchema,
   campaigns: statsCampaignsSchema,
   frequency: z.enum(STATS_FREQUENCIES).default("daily"),
@@ -47,6 +82,8 @@ export const statsTemplateSetupSchema = z.object({
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
     .nullable()
     .default(null),
+  validationRules: statsValidationRulesSchema.default([]),
+  calculatedFields: statsCalculatedFieldsSchema.default([]),
 });
 export type StatsTemplateSetup = z.infer<typeof statsTemplateSetupSchema>;
 
@@ -152,7 +189,9 @@ export const DEFAULT_STATS_FIELDS: StatsField[] = [
     required: false,
     aggregation: "sum",
     showOnHome: true,
-    showOnChatSummary: true,
+    // Not primary — calls_done/connected/paid are already the 3 the card shows
+    // collapsed (MAX_PRIMARY_FIELDS); this still shows under "Show more".
+    showOnChatSummary: false,
   },
   {
     key: "paid",
@@ -174,6 +213,14 @@ export const DEFAULT_STATS_FIELDS: StatsField[] = [
   },
 ];
 
+/** A new team's first template also starts with these two sensible checks — Connected
+ * and Not Connected can never add up to more than Calls Done. The HOD may remove or
+ * add to these; neither is assumed for a team that changes its own fields. */
+export const DEFAULT_STATS_VALIDATION_RULES: StatsValidationRule[] = [
+  { kind: "max", field: "connected", mustNotExceed: "calls_done" },
+  { kind: "max", field: "not_connected", mustNotExceed: "calls_done" },
+];
+
 /**
  * Connection rate is never its own field — it's always Connected ÷ Calls Done from
  * whichever totals are passed in, so every screen shows the same number the same way.
@@ -187,8 +234,14 @@ export function connectionRate(totals: Record<string, number>): number | null {
 }
 
 /** One field, frozen with its label at submit time — a chat card stays readable even
- * if the template's labels or fields change later. */
-export type StatsCardField = { key: string; label: string; value: string | number };
+ * if the template's labels or fields change later. `primary` is absent on a card built
+ * before this existed (treat that as "show it collapsed, nothing more to expand"). */
+export type StatsCardField = {
+  key: string;
+  label: string;
+  value: string | number;
+  primary?: boolean;
+};
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -256,6 +309,101 @@ export function cardFieldsFor(
   return fields
     .filter((f) => f.showOnChatSummary && values[f.key] !== undefined)
     .map((f) => ({ key: f.key, label: f.label, value: values[f.key]! }));
+}
+
+/**
+ * The first rule a set of submitted values breaks, or `null` when every configured
+ * rule is satisfied. A rule involving a field with no value is skipped outright — the
+ * missing-vs-zero distinction stays, and leaving a field blank never fails a rule about
+ * it. Run on both the submit form (inline error) and the server (reject the save).
+ */
+export function validateStatsRules(
+  rules: StatsValidationRule[],
+  values: Record<string, string | number>,
+): { field: string; otherField: string } | null {
+  for (const rule of rules) {
+    if (rule.kind === "max") {
+      const a = values[rule.field];
+      const b = values[rule.mustNotExceed];
+      if (typeof a === "number" && typeof b === "number" && a > b) {
+        return { field: rule.field, otherField: rule.mustNotExceed };
+      }
+    } else {
+      const parts = rule.fields.map((k) => values[k]);
+      const total = values[rule.total];
+      if (typeof total === "number" && parts.every((v) => typeof v === "number")) {
+        const sum = (parts as number[]).reduce((a, b) => a + b, 0);
+        if (sum !== total) return { field: rule.total, otherField: rule.fields.join(" + ") };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Every HOD-configured calculated field's value (numerator ÷ denominator × 100), keyed
+ * by its own key — `null` when it can't be computed (denominator missing or zero).
+ * Never a form input: always derived from the submitted numbers.
+ */
+export function calculatedFieldValues(
+  calculatedFields: StatsCalculatedField[],
+  values: Record<string, string | number>,
+): Record<string, number | null> {
+  const result: Record<string, number | null> = {};
+  for (const f of calculatedFields) {
+    const num = values[f.numerator];
+    const den = values[f.denominator];
+    result[f.key] =
+      typeof num === "number" && typeof den === "number" && den !== 0 ? num / den : null;
+  }
+  return result;
+}
+
+/**
+ * The chat card's full snapshot, frozen at submit time: up to `MAX_PRIMARY_FIELDS`
+ * `showOnChatSummary` fields (in template order) tagged `primary: true` for the
+ * collapsed card, every other field with a value tagged `primary: false` for "Show
+ * more", and every calculated field (the built-in Connection Rate plus any
+ * HOD-configured ones) appended at the end, always non-primary. A card built from a
+ * template saved before this existed has no `primary` tag on any of its fields — read
+ * that as "show them all collapsed, nothing more to expand" (see `StatsMessage`).
+ */
+export function statsCardSnapshotFor(
+  fields: StatsField[],
+  calculatedFields: StatsCalculatedField[],
+  values: Record<string, string | number>,
+): StatsCardField[] {
+  const withValue = fields.filter((f) => values[f.key] !== undefined);
+  const primaryKeys = new Set(
+    withValue
+      .filter((f) => f.showOnChatSummary)
+      .slice(0, MAX_PRIMARY_FIELDS)
+      .map((f) => f.key),
+  );
+  const result: StatsCardField[] = withValue.map((f) => ({
+    key: f.key,
+    label: f.label,
+    value: values[f.key]!,
+    primary: primaryKeys.has(f.key),
+  }));
+
+  const numericValues: Record<string, number> = {};
+  for (const [k, v] of Object.entries(values)) if (typeof v === "number") numericValues[k] = v;
+  const builtInRate = connectionRate(numericValues);
+  if (builtInRate !== null) {
+    result.push({
+      key: "connection_rate",
+      label: "Connection Rate",
+      value: `${Math.round(builtInRate * 100)}%`,
+      primary: false,
+    });
+  }
+  for (const [key, rate] of Object.entries(calculatedFieldValues(calculatedFields, values))) {
+    if (rate === null) continue;
+    const field = calculatedFields.find((f) => f.key === key)!;
+    result.push({ key, label: field.label, value: `${Math.round(rate * 100)}%`, primary: false });
+  }
+  return result;
 }
 
 export type MyStatsRow = {

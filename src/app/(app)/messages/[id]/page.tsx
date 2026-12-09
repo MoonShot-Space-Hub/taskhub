@@ -49,6 +49,8 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
     statsTeamId !== null && canSubmitStats(me, statsTeamId)
       ? await loadStatsTemplate(statsTeamId)
       : null;
+  const statsTeamName =
+    statsTeamId !== null ? (teams.find((x) => x.id === statsTeamId)?.name ?? "") : "";
   const title =
     conversation.kind === "dm"
       ? nameOf(other ?? "")
@@ -85,6 +87,7 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
       canPost={conversation.kind !== "announcement" || (await canIPostAnnouncement(me))}
       canSubmitStats={iCanSubmitStats}
       statsTemplate={statsTemplate}
+      statsTeamName={statsTeamName}
       statsTeamChoices={statsTeamChoices}
     />
   );

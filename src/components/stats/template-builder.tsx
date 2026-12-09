@@ -6,21 +6,30 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { saveStatsTemplateAction } from "@/app/(app)/stats/actions";
+import { StatsMessage } from "@/components/messages/stats-message";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Checkbox, ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import {
   DEFAULT_STATS_FIELDS,
+  DEFAULT_STATS_VALIDATION_RULES,
+  MAX_PRIMARY_FIELDS,
   STATS_AGGREGATIONS,
   STATS_FIELD_TYPES,
   STATS_FREQUENCIES,
+  STATS_VALIDATION_KINDS,
+  statsCardSnapshotFor,
   statsKeyFromLabel,
   type StatsAggregation,
+  type StatsCalculatedField,
   type StatsFieldType,
   type StatsFrequency,
   type StatsTemplate,
   type StatsTemplateVersionSummary,
+  type StatsValidationKind,
+  type StatsValidationRule,
 } from "@/lib/stats";
+import type { StatsCardData } from "@/server/message-queries";
 
 type FieldDraft = {
   key: string;
@@ -35,6 +44,16 @@ type FieldDraft = {
 
 function toDraft(f: (typeof DEFAULT_STATS_FIELDS)[number]): FieldDraft {
   return { ...f, options: (f.options ?? []).join("\n") };
+}
+
+/** A validation rule drafted in the builder — `fields` is edited as one comma-
+ * separated text box rather than a multi-select, to keep this screen simple. */
+type RuleDraft =
+  | { kind: "max"; field: string; mustNotExceed: string }
+  | { kind: "sumEquals"; fields: string; total: string };
+
+function toRuleDraft(r: StatsValidationRule): RuleDraft {
+  return r.kind === "max" ? r : { kind: "sumEquals", fields: r.fields.join(", "), total: r.total };
 }
 
 /**
@@ -59,14 +78,61 @@ export function StatsTemplateBuilder({
 }) {
   const t = useTranslations("stats");
   const router = useRouter();
+  const [name, setName] = useState(template?.name ?? "Daily Stats");
   const [fields, setFields] = useState<FieldDraft[]>(
     (template?.fields ?? DEFAULT_STATS_FIELDS).map(toDraft),
   );
   const [campaigns, setCampaigns] = useState((template?.campaigns ?? []).join("\n"));
   const [frequency, setFrequency] = useState<StatsFrequency>(template?.frequency ?? "daily");
   const [deadlineTime, setDeadlineTime] = useState(template?.deadlineTime ?? "");
+  const [rules, setRules] = useState<RuleDraft[]>(
+    (template?.validationRules ?? DEFAULT_STATS_VALIDATION_RULES).map(toRuleDraft),
+  );
+  const [calculatedFields, setCalculatedFields] = useState<StatsCalculatedField[]>(
+    template?.calculatedFields ?? [],
+  );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const primaryCount = fields.filter((f) => f.showOnChatSummary).length;
+
+  // A representative, made-up-but-labelled preview of the chat card this template would
+  // produce — never real data, just illustrating the shape so the HOD can see collapsed
+  // vs. expanded (via StatsMessage's own "Show more") before saving.
+  const draftFields = fields.map((f) => ({
+    key: f.key,
+    label: f.label,
+    type: f.type,
+    required: f.required,
+    options:
+      f.type === "choice"
+        ? f.options
+            .split(/\n|,/)
+            .map((o) => o.trim())
+            .filter(Boolean)
+        : undefined,
+    aggregation: f.aggregation,
+    showOnHome: f.showOnHome,
+    showOnChatSummary: f.showOnChatSummary,
+  }));
+  const sampleValues: Record<string, string | number> = {};
+  for (const f of draftFields) {
+    if (f.type === "choice") sampleValues[f.key] = f.options?.[0] ?? "";
+    else if (f.type === "text") sampleValues[f.key] = "Sample note";
+    else sampleValues[f.key] = 10;
+  }
+  const previewCard: StatsCardData = {
+    reportingDate: new Date().toISOString().slice(0, 10),
+    campaign:
+      campaigns
+        .split("\n")
+        .map((c) => c.trim())
+        .filter(Boolean)[0] ?? "",
+    isCorrection: false,
+    teamName: teamChoices.find((x) => x.id === teamId)?.name ?? "",
+    templateName: name,
+    values: statsCardSnapshotFor(draftFields, calculatedFields, sampleValues),
+  };
 
   const moveField = (i: number, by: number) =>
     setFields((list) => {
@@ -78,8 +144,10 @@ export function StatsTemplateBuilder({
 
   function save() {
     setError(null);
+    if (primaryCount > MAX_PRIMARY_FIELDS) return setError(t("tooManyPrimary"));
     startTransition(async () => {
       const result = await saveStatsTemplateAction(teamId, {
+        name,
         fields: fields.map((f) => ({
           key: f.key,
           label: f.label,
@@ -103,6 +171,19 @@ export function StatsTemplateBuilder({
           .filter(Boolean),
         frequency,
         deadlineTime: deadlineTime || null,
+        validationRules: rules.map((r): StatsValidationRule =>
+          r.kind === "max"
+            ? r
+            : {
+                kind: "sumEquals",
+                fields: r.fields
+                  .split(",")
+                  .map((k) => k.trim())
+                  .filter(Boolean),
+                total: r.total,
+              },
+        ),
+        calculatedFields,
       });
       if (!result.ok) return setError(t(`errors.${result.error}`));
       toast.success(t("saved"));
@@ -133,8 +214,13 @@ export function StatsTemplateBuilder({
       )}
 
       <Card className="flex flex-col gap-4">
+        <Field label={t("name")} hint={t("nameHint")} className="max-w-sm">
+          <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+        </Field>
+
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-semibold">{t("fields")}</legend>
+          <p className="-mt-1 text-sm text-muted">{t("showOnChatSummaryHint")}</p>
           {fields.map((f, i) => (
             <div key={f.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -251,13 +337,17 @@ export function StatsTemplateBuilder({
                 <Checkbox
                   label={t("showOnChatSummary")}
                   checked={f.showOnChatSummary}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    if (e.target.checked && primaryCount >= MAX_PRIMARY_FIELDS) {
+                      toast.error(t("tooManyPrimary"));
+                      return;
+                    }
                     setFields((list) =>
                       list.map((x, j) =>
                         j === i ? { ...x, showOnChatSummary: e.target.checked } : x,
                       ),
-                    )
-                  }
+                    );
+                  }}
                 />
               </div>
             </div>
@@ -287,6 +377,241 @@ export function StatsTemplateBuilder({
               }
             >
               <Plus /> {t("addField")}
+            </Button>
+          </div>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 font-semibold">{t("validationRules")}</legend>
+          <p className="-mt-1 text-sm text-muted">{t("validationRulesHint")}</p>
+          {rules.map((r, i) => (
+            <div key={i} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  value={r.kind}
+                  aria-label={t("ruleField")}
+                  className="w-auto"
+                  onChange={(e) => {
+                    const kind = e.target.value as StatsValidationKind;
+                    setRules((list) =>
+                      list.map((x, j) =>
+                        j === i
+                          ? kind === "max"
+                            ? {
+                                kind: "max" as const,
+                                field: fields[0]?.key ?? "",
+                                mustNotExceed: fields[1]?.key ?? fields[0]?.key ?? "",
+                              }
+                            : {
+                                kind: "sumEquals" as const,
+                                fields: "",
+                                total: fields[0]?.key ?? "",
+                              }
+                          : x,
+                      ),
+                    );
+                  }}
+                >
+                  {STATS_VALIDATION_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`ruleKinds.${k}`)}
+                    </option>
+                  ))}
+                </Select>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="text-red"
+                  onClick={() => setRules((list) => list.filter((_, j) => j !== i))}
+                  aria-label={t("removeRule")}
+                >
+                  <X />
+                </Button>
+              </div>
+              {r.kind === "max" ? (
+                <div className="flex flex-wrap gap-2">
+                  <Field label={t("ruleField")} className="w-auto min-w-40">
+                    <Select
+                      value={r.field}
+                      onChange={(e) =>
+                        setRules((list) =>
+                          list.map((x, j) =>
+                            j === i && x.kind === "max" ? { ...x, field: e.target.value } : x,
+                          ),
+                        )
+                      }
+                    >
+                      {fields.map((f) => (
+                        <option key={f.key} value={f.key}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label={t("ruleMustNotExceed")} className="w-auto min-w-40">
+                    <Select
+                      value={r.mustNotExceed}
+                      onChange={(e) =>
+                        setRules((list) =>
+                          list.map((x, j) =>
+                            j === i && x.kind === "max"
+                              ? { ...x, mustNotExceed: e.target.value }
+                              : x,
+                          ),
+                        )
+                      }
+                    >
+                      {fields.map((f) => (
+                        <option key={f.key} value={f.key}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Field label={t("ruleFields")} className="min-w-52 flex-1">
+                    <Input
+                      value={r.fields}
+                      placeholder="connected, not_connected"
+                      onChange={(e) =>
+                        setRules((list) =>
+                          list.map((x, j) =>
+                            j === i && x.kind === "sumEquals"
+                              ? { ...x, fields: e.target.value }
+                              : x,
+                          ),
+                        )
+                      }
+                    />
+                  </Field>
+                  <Field label={t("ruleTotal")} className="w-auto min-w-40">
+                    <Select
+                      value={r.total}
+                      onChange={(e) =>
+                        setRules((list) =>
+                          list.map((x, j) =>
+                            j === i && x.kind === "sumEquals" ? { ...x, total: e.target.value } : x,
+                          ),
+                        )
+                      }
+                    >
+                      {fields.map((f) => (
+                        <option key={f.key} value={f.key}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+              )}
+            </div>
+          ))}
+          <div>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={rules.length >= 20}
+              onClick={() =>
+                setRules((list) => [
+                  ...list,
+                  {
+                    kind: "max",
+                    field: fields[0]?.key ?? "",
+                    mustNotExceed: fields[1]?.key ?? fields[0]?.key ?? "",
+                  },
+                ])
+              }
+            >
+              <Plus /> {t("addRule")}
+            </Button>
+          </div>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 font-semibold">{t("calculatedFields")}</legend>
+          <p className="-mt-1 text-sm text-muted">{t("calculatedFieldsHint")}</p>
+          {calculatedFields.map((c, i) => (
+            <div
+              key={i}
+              className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3"
+            >
+              <Input
+                value={c.label}
+                aria-label={t("calcLabel")}
+                className="min-w-32 flex-1"
+                onChange={(e) =>
+                  setCalculatedFields((list) =>
+                    list.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                  )
+                }
+              />
+              <Select
+                value={c.numerator}
+                aria-label={t("calcNumerator")}
+                className="w-auto"
+                onChange={(e) =>
+                  setCalculatedFields((list) =>
+                    list.map((x, j) => (j === i ? { ...x, numerator: e.target.value } : x)),
+                  )
+                }
+              >
+                {fields.map((f) => (
+                  <option key={f.key} value={f.key}>
+                    {f.label}
+                  </option>
+                ))}
+              </Select>
+              <span aria-hidden>÷</span>
+              <Select
+                value={c.denominator}
+                aria-label={t("calcDenominator")}
+                className="w-auto"
+                onChange={(e) =>
+                  setCalculatedFields((list) =>
+                    list.map((x, j) => (j === i ? { ...x, denominator: e.target.value } : x)),
+                  )
+                }
+              >
+                {fields.map((f) => (
+                  <option key={f.key} value={f.key}>
+                    {f.label}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="text-red"
+                onClick={() => setCalculatedFields((list) => list.filter((_, j) => j !== i))}
+                aria-label={t("removeCalculated")}
+              >
+                <X />
+              </Button>
+            </div>
+          ))}
+          <div>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={calculatedFields.length >= 10}
+              onClick={() =>
+                setCalculatedFields((list) => [
+                  ...list,
+                  {
+                    key: statsKeyFromLabel("rate", [
+                      ...list.map((x) => x.key),
+                      ...fields.map((f) => f.key),
+                    ]),
+                    label: t("calcLabel"),
+                    numerator: fields[0]?.key ?? "",
+                    denominator: fields[0]?.key ?? "",
+                  },
+                ])
+              }
+            >
+              <Plus /> {t("addCalculated")}
             </Button>
           </div>
         </fieldset>
@@ -321,6 +646,11 @@ export function StatsTemplateBuilder({
         <Button size="lg" block disabled={pending} onClick={save}>
           <Save /> {t("save")}
         </Button>
+      </Card>
+
+      <Card className="flex flex-col gap-2">
+        <CardTitle>{t("cardPreview")}</CardTitle>
+        <StatsMessage stats={previewCard} />
       </Card>
 
       <Card className="flex flex-col gap-2">

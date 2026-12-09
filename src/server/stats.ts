@@ -7,13 +7,16 @@ import {
   canManageStatsTemplate,
   canSeeTeamStats,
   canSubmitStats as canSubmitStatsFor,
-  cardFieldsFor,
   cleanStatsValues,
   missingRequiredField,
+  statsCalculatedFieldsSchema,
   statsCampaignsSchema,
+  statsCardSnapshotFor,
   statsFieldsSchema,
   statsSubmissionInputSchema,
   statsTemplateSetupSchema,
+  statsValidationRulesSchema,
+  validateStatsRules,
   type MyStatsCampaignSummary,
   type StatsField,
   type StatsTemplate,
@@ -39,6 +42,7 @@ export type StatsError =
   | "dateInvalid"
   | "valueInvalid"
   | "requiredMissing"
+  | "ruleViolation"
   | "generic";
 export type StatsResult =
   { ok: true; id?: string } | { ok: false; error: StatsError; field?: string };
@@ -48,20 +52,26 @@ const uuid = z.uuid();
 type TemplateRow = { id: string; team_id: string; current_version: number };
 type VersionRow = {
   version: number;
+  name: string;
   fields: unknown;
   campaigns: unknown;
   frequency: string;
   deadline_time: string | null;
+  validation_rules: unknown;
+  calculated_fields: unknown;
   created_by: string | null;
   created_at: string;
 };
 
 function toTemplate(template: TemplateRow, v: VersionRow): StatsTemplate | null {
   const parsed = statsTemplateSetupSchema.safeParse({
+    name: v.name,
     fields: v.fields,
     campaigns: v.campaigns,
     frequency: v.frequency,
     deadlineTime: v.deadline_time,
+    validationRules: v.validation_rules,
+    calculatedFields: v.calculated_fields,
   });
   if (!parsed.success) return null;
   return {
@@ -87,7 +97,9 @@ export async function loadStatsTemplate(teamId: string): Promise<StatsTemplate |
   if (!template) return null;
   const { data: version } = await supabase
     .from("stats_template_versions")
-    .select("version, fields, campaigns, frequency, deadline_time, created_by, created_at")
+    .select(
+      "version, name, fields, campaigns, frequency, deadline_time, validation_rules, calculated_fields, created_by, created_at",
+    )
     .eq("template_id", template.id)
     .eq("version", template.current_version)
     .maybeSingle<VersionRow>();
@@ -323,6 +335,19 @@ export async function saveStatsTemplate(
   if (input.fields.some((f) => f.type === "choice" && !(f.options ?? []).length)) {
     return { ok: false, error: "setupInvalid" };
   }
+  if (input.fields.filter((f) => f.showOnChatSummary).length > 3) {
+    return { ok: false, error: "setupInvalid" };
+  }
+  const knownKey = (k: string) => keys.includes(k);
+  const rulesOk = input.validationRules.every((r) =>
+    r.kind === "max"
+      ? knownKey(r.field) && knownKey(r.mustNotExceed)
+      : r.fields.every(knownKey) && knownKey(r.total),
+  );
+  if (!rulesOk) return { ok: false, error: "setupInvalid" };
+  if (!input.calculatedFields.every((c) => knownKey(c.numerator) && knownKey(c.denominator))) {
+    return { ok: false, error: "setupInvalid" };
+  }
 
   const db = createServiceClient(actor.id);
   const { data: existing } = await db
@@ -351,10 +376,13 @@ export async function saveStatsTemplate(
   const { error: versionError } = await db.from("stats_template_versions").insert({
     template_id: templateId,
     version: nextVersion,
+    name: input.name,
     fields: input.fields,
     campaigns: input.campaigns,
     frequency: input.frequency,
     deadline_time: input.deadlineTime,
+    validation_rules: input.validationRules,
+    calculated_fields: input.calculatedFields,
     created_by: actor.id,
   });
   if (versionError) {
@@ -434,13 +462,28 @@ export async function submitStats(
   if (!templateRow) return { ok: false, error: "templateMissing" };
   const { data: versionRow } = await db
     .from("stats_template_versions")
-    .select("version, fields, campaigns")
+    .select("version, name, fields, campaigns, validation_rules, calculated_fields")
     .eq("template_id", templateRow.id)
     .eq("version", templateRow.current_version)
-    .maybeSingle<{ version: number; fields: unknown; campaigns: unknown }>();
+    .maybeSingle<{
+      version: number;
+      name: string;
+      fields: unknown;
+      campaigns: unknown;
+      validation_rules: unknown;
+      calculated_fields: unknown;
+    }>();
   const fields = statsFieldsSchema.safeParse(versionRow?.fields);
   const campaigns = statsCampaignsSchema.safeParse(versionRow?.campaigns);
-  if (!versionRow || !fields.success || !campaigns.success) {
+  const validationRules = statsValidationRulesSchema.safeParse(versionRow?.validation_rules);
+  const calculatedFields = statsCalculatedFieldsSchema.safeParse(versionRow?.calculated_fields);
+  if (
+    !versionRow ||
+    !fields.success ||
+    !campaigns.success ||
+    !validationRules.success ||
+    !calculatedFields.success
+  ) {
     return { ok: false, error: "templateMissing" };
   }
 
@@ -453,6 +496,8 @@ export async function submitStats(
   if (!cleaned.ok) return { ok: false, error: "valueInvalid", field: cleaned.field };
   const missing = missingRequiredField(fields.data, cleaned.values);
   if (missing) return { ok: false, error: "requiredMissing", field: missing };
+  const broken = validateStatsRules(validationRules.data, cleaned.values);
+  if (broken) return { ok: false, error: "ruleViolation", field: broken.field };
 
   const { data: existing } = await db
     .from("stats_submissions")
@@ -486,12 +531,16 @@ export async function submitStats(
     return { ok: false, error: "generic" };
   }
 
+  // The chat bubble's own visible text comes entirely from the StatsMessage card
+  // below it (chat-view.tsx skips rendering `body` for kind: "stats"); this text
+  // only backs the chat list's preview line, search and notifications — kept short,
+  // not shown twice.
   const { data: message, error: messageError } = await db
     .from("messages")
     .insert({
       conversation_id: conversationId,
       sender_id: actor.id,
-      body: `📊 ${isCorrection ? "Corrected" : "Submitted"} stats for ${input.reportingDate}${campaign ? ` · ${campaign}` : ""}`,
+      body: `📊 ${versionRow.name}${campaign ? ` · ${campaign}` : ""} · ${input.reportingDate}`,
       kind: "stats",
     })
     .select("id")
@@ -506,10 +555,11 @@ export async function submitStats(
     submission_id: submission.id,
     conversation_id: conversationId,
     team_id: teamId,
+    template_name: versionRow.name,
     reporting_date: input.reportingDate,
     campaign,
     is_correction: isCorrection,
-    values: cardFieldsFor(fields.data, cleaned.values),
+    values: statsCardSnapshotFor(fields.data, calculatedFields.data, cleaned.values),
     created_by: actor.id,
   });
   if (cardError) {
