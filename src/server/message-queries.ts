@@ -107,6 +107,8 @@ export type StatsCardData = {
   campaign: string;
   isCorrection: boolean;
   values: StatsCardField[];
+  /** "" on a card posted before the template had its own name. */
+  templateName: string;
   teamName: string;
 };
 
@@ -219,7 +221,9 @@ async function loadStatsCards(
 ): Promise<Map<string, StatsCardData>> {
   const { data } = await db
     .from("stats_submission_cards")
-    .select("message_id, reporting_date, campaign, is_correction, values, team:teams(name)")
+    .select(
+      "message_id, reporting_date, campaign, is_correction, values, template_name, team:teams(name)",
+    )
     .in("message_id", messageIds);
   const result = new Map<string, StatsCardData>();
   for (const row of (data ?? []) as {
@@ -228,6 +232,7 @@ async function loadStatsCards(
     campaign: string;
     is_correction: boolean;
     values: StatsCardField[];
+    template_name: string | null;
     team: { name: string }[] | { name: string } | null;
   }[]) {
     const team = Array.isArray(row.team) ? row.team[0] : row.team;
@@ -236,6 +241,7 @@ async function loadStatsCards(
       campaign: row.campaign,
       isCorrection: row.is_correction,
       values: row.values ?? [],
+      templateName: row.template_name ?? "",
       teamName: team?.name ?? "",
     });
   }

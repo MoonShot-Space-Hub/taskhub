@@ -53,7 +53,7 @@ import {
 } from "./chat-extras";
 import { LinkPreviewCard } from "./link-preview-card";
 import { PollMessage } from "./poll-message";
-import { StatsMessage } from "./stats-message";
+import { formatStatsAsText, StatsMessage } from "./stats-message";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/field";
@@ -119,6 +119,9 @@ type Props = {
   /** The chat's own fixed team's current reporting template (a team chat), or `null`
    * when its HOD hasn't set one up, or when this chat isn't tied to one team. */
   statsTemplate?: StatsTemplate | null;
+  /** The chat's own fixed team's name, for the submit form's read-only department line
+   * — "" when this chat isn't tied to one team (see statsTeamChoices instead). */
+  statsTeamName?: string;
   /** Teams I may submit stats for, when this chat isn't tied to one (a custom group,
    * "All HODs") — empty for a team's own chat, which always uses its own team. */
   statsTeamChoices?: { id: string; name: string }[];
@@ -320,6 +323,7 @@ export function ChatView({
   tickObserverIds = [],
   canSubmitStats = false,
   statsTemplate = null,
+  statsTeamName = "",
   statsTeamChoices = [],
 }: Props) {
   const t = useTranslations("messages");
@@ -1813,7 +1817,11 @@ export function ChatView({
                               </span>
                             )}
                             {m.file && renderFile(m.file)}
-                            {m.body && (
+                            {/* The stats card below already shows everything this
+                              message is about — its own `body` only backs the chat
+                              list's preview line, search and notifications, never
+                              shown twice here. */}
+                            {m.body && m.kind !== "stats" && (
                               <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
                                 {renderBody(m)}
                                 {/* space so the time never covers the last word */}
@@ -1823,7 +1831,7 @@ export function ChatView({
                             <span
                               className={cn(
                                 "float-right -mb-0.5 ml-2 flex items-center gap-0.5 text-[11px] opacity-70",
-                                !m.body && "mt-0.5",
+                                (!m.body || m.kind === "stats") && "mt-0.5",
                               )}
                             >
                               {m.starred && (
@@ -1987,7 +1995,13 @@ export function ChatView({
                                     !!m.body &&
                                     now - new Date(m.createdAt).getTime() < 15 * 60_000
                                   }
-                                  onCopy={() => copyText(m.body)}
+                                  onCopy={() =>
+                                    copyText(
+                                      m.kind === "stats" && m.stats
+                                        ? formatStatsAsText(m.stats)
+                                        : m.body,
+                                    )
+                                  }
                                   onForward={() => setForwarding([m.id])}
                                   onSelect={() => startSelecting(m.id)}
                                   onStar={() => {
@@ -2358,7 +2372,9 @@ export function ChatView({
         <SubmitStatsSheet
           conversationId={conversationId}
           template={statsTemplate}
+          teamName={statsTeamName}
           teamChoices={statsTeamChoices}
+          employeeName={nameOf(meId)}
           onClose={() => setCreatingStats(false)}
         />
       )}

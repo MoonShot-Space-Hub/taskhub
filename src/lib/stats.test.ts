@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Person } from "./permissions";
 import {
   aggregateMyStats,
+  calculatedFieldValues,
   canManageStatsTemplate,
   canSeeStatsTemplate,
   canSeeTeamStats,
@@ -10,10 +11,16 @@ import {
   cleanStatsValues,
   connectionRate,
   missingRequiredField,
+  statsCalculatedFieldsSchema,
+  statsCardSnapshotFor,
   statsFieldsSchema,
   statsKeyFromLabel,
+  statsValidationRulesSchema,
   submittableTeamIds,
+  validateStatsRules,
+  type StatsCalculatedField,
   type StatsField,
+  type StatsValidationRule,
 } from "./stats";
 
 const person = (
@@ -269,5 +276,190 @@ describe("aggregateMyStats", () => {
 
   it("is empty with no rows in range", () => {
     expect(aggregateMyStats(fields, [])).toEqual([]);
+  });
+});
+
+describe("validateStatsRules", () => {
+  const maxRule: StatsValidationRule = {
+    kind: "max",
+    field: "connected",
+    mustNotExceed: "calls_done",
+  };
+  const sumRule: StatsValidationRule = {
+    kind: "sumEquals",
+    fields: ["connected", "not_connected"],
+    total: "calls_done",
+  };
+
+  it("catches the real bug: Connected (5) exceeding Calls Done (3)", () => {
+    expect(validateStatsRules([maxRule], { calls_done: 3, connected: 5 })).toEqual({
+      field: "connected",
+      otherField: "calls_done",
+    });
+  });
+
+  it("passes when the field is within bounds, including equal", () => {
+    expect(validateStatsRules([maxRule], { calls_done: 10, connected: 10 })).toBeNull();
+    expect(validateStatsRules([maxRule], { calls_done: 0, connected: 0 })).toBeNull();
+  });
+
+  it("skips a rule when one of its own fields has no value (missing, not zero)", () => {
+    expect(validateStatsRules([maxRule], { calls_done: 3 })).toBeNull();
+    expect(validateStatsRules([maxRule], { connected: 3 })).toBeNull();
+  });
+
+  it("sumEquals is opt-in and checks the total exactly", () => {
+    expect(
+      validateStatsRules([sumRule], { calls_done: 10, connected: 6, not_connected: 4 }),
+    ).toBeNull();
+    expect(
+      validateStatsRules([sumRule], { calls_done: 10, connected: 6, not_connected: 5 }),
+    ).toEqual({ field: "calls_done", otherField: "connected + not_connected" });
+  });
+
+  it("a legitimate zero-call report passes every rule", () => {
+    expect(
+      validateStatsRules([maxRule, sumRule], {
+        calls_done: 0,
+        connected: 0,
+        not_connected: 0,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("calculatedFieldValues", () => {
+  const rate: StatsCalculatedField = {
+    key: "connect_rate",
+    label: "Connect Rate",
+    numerator: "connected",
+    denominator: "calls_done",
+  };
+
+  it("computes numerator ÷ denominator", () => {
+    expect(calculatedFieldValues([rate], { calls_done: 40, connected: 10 })).toEqual({
+      connect_rate: 0.25,
+    });
+  });
+
+  it("is null when it can't be computed (missing or zero denominator)", () => {
+    expect(calculatedFieldValues([rate], { connected: 10 })).toEqual({ connect_rate: null });
+    expect(calculatedFieldValues([rate], { calls_done: 0, connected: 0 })).toEqual({
+      connect_rate: null,
+    });
+  });
+});
+
+describe("statsCardSnapshotFor", () => {
+  const fields: StatsField[] = [
+    {
+      key: "calls_done",
+      label: "Calls Done",
+      type: "number",
+      required: true,
+      aggregation: "sum",
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "connected",
+      label: "Connected",
+      type: "number",
+      required: true,
+      aggregation: "sum",
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "paid",
+      label: "Paid",
+      type: "number",
+      required: false,
+      aggregation: "sum",
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "interested",
+      label: "Interested",
+      type: "number",
+      required: false,
+      aggregation: "sum",
+      showOnHome: true,
+      showOnChatSummary: false,
+    },
+  ];
+
+  it("tags only the first MAX_PRIMARY_FIELDS showOnChatSummary fields as primary", () => {
+    const snapshot = statsCardSnapshotFor(fields, [], {
+      calls_done: 40,
+      connected: 28,
+      paid: 2,
+      interested: 5,
+    });
+    expect(snapshot.filter((f) => f.primary).map((f) => f.key)).toEqual([
+      "calls_done",
+      "connected",
+      "paid",
+    ]);
+    expect(snapshot.find((f) => f.key === "interested")).toMatchObject({ primary: false });
+  });
+
+  it("appends the built-in Connection Rate and any custom calculated fields, always non-primary", () => {
+    const customRate: StatsCalculatedField = {
+      key: "paid_rate",
+      label: "Paid Rate",
+      numerator: "paid",
+      denominator: "calls_done",
+    };
+    const snapshot = statsCardSnapshotFor(fields, [customRate], {
+      calls_done: 40,
+      connected: 20,
+      paid: 4,
+    });
+    expect(snapshot.find((f) => f.key === "connection_rate")).toEqual({
+      key: "connection_rate",
+      label: "Connection Rate",
+      value: "50%",
+      primary: false,
+    });
+    expect(snapshot.find((f) => f.key === "paid_rate")).toEqual({
+      key: "paid_rate",
+      label: "Paid Rate",
+      value: "10%",
+      primary: false,
+    });
+  });
+
+  it("never allows a calculated field to be manually edited — it's never in `fields`", () => {
+    const snapshot = statsCardSnapshotFor(fields, [], { calls_done: 1 });
+    expect(
+      snapshot.every(
+        (f) => fields.some((field) => field.key === f.key) || f.key === "connection_rate",
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("validation rule and calculated field schemas", () => {
+  it("accepts a max and a sumEquals rule, rejects an unknown kind", () => {
+    expect(
+      statsValidationRulesSchema.safeParse([
+        { kind: "max", field: "connected", mustNotExceed: "calls_done" },
+        { kind: "sumEquals", fields: ["connected", "not_connected"], total: "calls_done" },
+      ]).success,
+    ).toBe(true);
+    expect(statsValidationRulesSchema.safeParse([{ kind: "unknown" }]).success).toBe(false);
+  });
+
+  it("a calculated field needs a numerator and denominator", () => {
+    expect(
+      statsCalculatedFieldsSchema.safeParse([
+        { key: "rate", label: "Rate", numerator: "a", denominator: "b" },
+      ]).success,
+    ).toBe(true);
+    expect(statsCalculatedFieldsSchema.safeParse([{ key: "rate", label: "Rate" }]).success).toBe(
+      false,
+    );
   });
 });
