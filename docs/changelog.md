@@ -2,6 +2,18 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.122 — MV Stats, part 3: "My Stats" on your Home (2026-12-09)
+
+- A new "My Stats" card on Home, for anyone who submits stats for their team — shows
+  whether you've reported today, and your own numbers for Today / This week / This
+  month (pick one from the small dropdown at the top of the card).
+- If your team reports more than one campaign, each one gets its own small group of
+  numbers, so you can see them side by side.
+- Nothing to fill in here — this is read-only. Submitting or correcting a day's report
+  still happens from your team's chat ("Submit Stats"), exactly as before.
+- If your team hasn't been set up with a stats template yet, this card simply doesn't
+  show — same as the rest of Home.
+
 ## Version 2.121 — MV Stats, part 2: Submit Stats from a team chat (2026-12-09)
 
 - A new "Submit Stats" option in a team chat's "+" menu (next to "Create poll"), for

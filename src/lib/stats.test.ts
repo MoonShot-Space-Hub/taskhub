@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Person } from "./permissions";
 import {
+  aggregateMyStats,
   canManageStatsTemplate,
   canSeeStatsTemplate,
   canSeeTeamStats,
@@ -163,5 +164,89 @@ describe("cleanStatsValues", () => {
       { key: "calls_done", label: "Calls Done", value: 5 },
       { key: "source", label: "Source", value: "Ads" },
     ]);
+  });
+});
+
+describe("aggregateMyStats", () => {
+  const fields: StatsField[] = [
+    {
+      key: "calls_done",
+      label: "Calls Done",
+      type: "number",
+      required: true,
+      aggregation: "sum",
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "connected",
+      label: "Connected",
+      type: "number",
+      required: true,
+      aggregation: "sum",
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "last_outcome",
+      label: "Last Outcome",
+      type: "text",
+      required: false,
+      aggregation: "sum",
+      showOnHome: true,
+      showOnChatSummary: false,
+    },
+  ];
+
+  it("sums a numeric field across days, one summary per campaign", () => {
+    const summaries = aggregateMyStats(fields, [
+      { reportingDate: "2026-12-01", campaign: "Diwali", values: { calls_done: 10, connected: 4 } },
+      { reportingDate: "2026-12-02", campaign: "Diwali", values: { calls_done: 20, connected: 6 } },
+      {
+        reportingDate: "2026-12-01",
+        campaign: "New Year",
+        values: { calls_done: 5, connected: 1 },
+      },
+    ]);
+    expect(summaries).toEqual([
+      {
+        campaign: "Diwali",
+        totals: { calls_done: 30, connected: 10 },
+        connectionRate: 10 / 30,
+      },
+      {
+        campaign: "New Year",
+        totals: { calls_done: 5, connected: 1 },
+        connectionRate: 1 / 5,
+      },
+    ]);
+  });
+
+  it("a text field always takes the most recent day's value, never a sum", () => {
+    const summaries = aggregateMyStats(fields, [
+      {
+        reportingDate: "2026-12-01",
+        campaign: "",
+        values: { calls_done: 1, connected: 1, last_outcome: "Busy" },
+      },
+      {
+        reportingDate: "2026-12-02",
+        campaign: "",
+        values: { calls_done: 1, connected: 1, last_outcome: "Interested" },
+      },
+    ]);
+    expect(summaries[0]?.totals.last_outcome).toBe("Interested");
+  });
+
+  it("leaves a field out of totals entirely when no row in range has it (missing, not zero)", () => {
+    const summaries = aggregateMyStats(fields, [
+      { reportingDate: "2026-12-01", campaign: "", values: { calls_done: 1 } },
+    ]);
+    expect(summaries[0]?.totals.connected).toBeUndefined();
+    expect(summaries[0]?.connectionRate).toBeNull();
+  });
+
+  it("is empty with no rows in range", () => {
+    expect(aggregateMyStats(fields, [])).toEqual([]);
   });
 });
