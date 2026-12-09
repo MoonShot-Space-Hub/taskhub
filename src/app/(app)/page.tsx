@@ -10,6 +10,7 @@ import { NotesCard } from "@/components/notes/notes-list";
 import { ProjectsCard } from "@/components/projects/projects-card";
 import { RoutineCard } from "@/components/planner/routine-card";
 import { TodayCard } from "@/components/planner/today-card";
+import { MyStatsCard } from "@/components/stats/my-stats-card";
 import { SwitchViewButton } from "@/components/admin/switch-view-button";
 import { RoleSwitchButton } from "@/components/me/role-switch-button";
 import { DashboardSummarySection } from "@/components/dashboard/dashboard-summary";
@@ -35,6 +36,7 @@ import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoleGrants } from "@/server/role-grants";
 import { loadMyRoutine } from "@/server/routine-queries";
+import { loadMyStats, type MyStatsRange } from "@/server/stats";
 import {
   loadPendingApprovals,
   loadPendingTeamRequests,
@@ -46,7 +48,8 @@ import {
  * manager and the owners get extra sections. All numbers are counted from task rows
  * the database returned for this person (Row Level Security applies).
  */
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const params = await searchParams;
   const me = await getCurrentEmployee();
   const t = await getTranslations("home");
   const d = await getTranslations("dash");
@@ -74,10 +77,13 @@ export default async function HomePage() {
   // sees these, so skip fetching them at all for those roles.
   const showRoutineOrNotes = !isManager && !simpleHome && !isSuperAdmin;
   const showToday = !isManager && effectiveLevel(me) !== "LEAD" && !isHrAdmin && !isSuperAdmin;
+  const statsRangeParam = Array.isArray(params.stats) ? params.stats[0] : params.stats;
+  const statsRange: MyStatsRange =
+    statsRangeParam === "week" || statsRangeParam === "month" ? statsRangeParam : "today";
 
   const [
     tasks,
-    { people },
+    { teams, people },
     approvals,
     requests,
     approver,
@@ -90,6 +96,7 @@ export default async function HomePage() {
     links,
     projectsData,
     myRoleGrants,
+    myStats,
   ] = await Promise.all([
     // The "my tasks" tiles never show for noOwnTasks roles (Super Admin, Manager,
     // Founder) and `tasks` isn't used for anything else on this page.
@@ -109,6 +116,9 @@ export default async function HomePage() {
     // Projects card: the person's own team's projects (Version 1.4).
     projectTeamChoices(me).then((c) => loadProjects(me, c.defaultTeamId)),
     loadRoleGrants(me.id),
+    // My Stats (Home): only Employee/HOD submit their own stats — nobody else's Home
+    // ever renders it.
+    isEmployeeOrHod ? loadMyStats(me, statsRange) : Promise.resolve([]),
   ]);
   const approverId = (approver.data as string | null) ?? null;
 
@@ -134,6 +144,11 @@ export default async function HomePage() {
     month: "long",
     timeZone: IST_TIME_ZONE,
   }).format(new Date());
+
+  const myStatsTeams = myStats.map((s) => ({
+    ...s,
+    teamName: teams.find((tm) => tm.id === s.teamId)?.name ?? "—",
+  }));
 
   // Login requests waiting for me (AI Automation team, Manager, Admins, Super Admin).
   const toolsTeamId = typeof toolsTeam.data?.value === "string" ? toolsTeam.data.value : null;
@@ -281,6 +296,7 @@ export default async function HomePage() {
         {projectsData.canSee && projectsData.projects.length > 0 && (
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
+        {isEmployeeOrHod && <MyStatsCard teams={myStatsTeams} range={statsRange} />}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">

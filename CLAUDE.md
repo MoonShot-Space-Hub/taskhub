@@ -1831,6 +1831,25 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   (no sign-in credentials for a real account in this session). **Next:** PR 3
   (Employee Home "My Stats"), reading from `stats_submissions` the same way this PR
   writes to it.
+- **MV Stats — Part 3** (branch `mv-stats-home`, no DB change): "My Stats" on Home, for
+  whoever submits stats for their team (Employee or HOD — the same reach as
+  `canSubmitStats`). Read-only: submitting still only happens from the team chat
+  (part 2); this just shows what's already there. `loadMyStats()`
+  (`src/server/stats.ts`) reads only the viewer's own `stats_submissions` rows (session
+  client, RLS — never a service-role read of someone else's numbers) for Today / This
+  week / This month (`?stats=` on Home, a plain query param like the Board's own range
+  filter), and a new pure `aggregateMyStats()` (`src/lib/stats.ts`) rolls the days in
+  range into one summary per campaign using each field's own aggregation rule
+  (sum/avg/min/max/last) — a text/choice field always takes the most recent day's value
+  instead, since summing text makes no sense. Only a template's `showOnHome` fields
+  ever show here, in template order, plus the connection rate when both `calls_done`
+  and `connected` are present. `MyStatsCard` (`src/components/stats/my-stats-card.tsx`)
+  is skipped by the Home page entirely (query not even run) for every role that could
+  never submit stats, same Cloudflare-CPU-budget discipline as the rest of Home's own
+  role-gated queries. Verified: lint/typecheck/format/346 unit tests (4 new)/
+  column-grants/20 e2e tests (no migration in this PR, so no production DB trial
+  needed). Could not click-test the live Home card (no sign-in credentials for a real
+  account in this session). **Next:** PR 4 (HOD Home "Team Stats" + export).
 
 ## How to work in this repo
 
