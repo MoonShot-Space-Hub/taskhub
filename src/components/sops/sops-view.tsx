@@ -4,14 +4,13 @@ import {
   Archive,
   ArchiveRestore,
   BookOpen,
-  ChevronDown,
   Download,
   ExternalLink,
+  Eye,
   FileText,
   Pencil,
   Plus,
   Save,
-  Search,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -33,21 +32,49 @@ import { AttachmentsControl, AttachmentsReadList } from "@/components/editor/att
 import { DocumentModal } from "@/components/editor/document-modal";
 import { RichDocBody } from "@/components/editor/rich-doc-body";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
+import {
+  createLibraryViewPreference,
+  DeptBadge,
+  LibraryDetail,
+  LibraryGrid,
+  LibraryHeader,
+  LibraryItem,
+  LibraryMenu,
+  LibraryToolbar,
+  type LibraryMenuItem,
+  type LibrarySort,
+} from "@/components/library/library-ui";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select } from "@/components/ui/field";
-import { findTempImageIds, resolveDocImages, sopGroupsToHtml } from "@/lib/rich-doc";
+import {
+  findTempImageIds,
+  htmlToPlainText,
+  resolveDocImages,
+  sopGroupsToHtml,
+} from "@/lib/rich-doc";
 import { SOP_VISIBILITY_FLOORS, type SopVisibilityFloor } from "@/lib/sops";
 import { createBrowserSupabase } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 import type { Sop } from "@/server/sops";
 
 type Team = { id: string; name: string };
 const COMPANY = "company";
 
+const useSopsLibraryView = createLibraryViewPreference("sops-library-view");
+
+/** A short, two-line description for the card — the document's own first words, or
+ * (for a record still on the old boxes shape) the first box with text. */
+function shortDescription(s: Sop): string | null {
+  const fromDoc = s.docHtml ? htmlToPlainText(s.docHtml) : "";
+  if (fromDoc) return fromDoc.slice(0, 220);
+  const firstText = s.sections.flat().find((box) => box.text.trim())?.text;
+  return firstText ? firstText.slice(0, 220) : null;
+}
+
 /**
- * SOP library: search, department filter, tap an SOP to read it. Each SOP is a free
- * list of headed sections the AI & Automation team defines itself — no fixed template,
- * since the structure changes often (owner, 2026-11-28).
+ * SOP library (premium library redesign, 2026-12-09): search, department filter,
+ * sort, Grid/List view, tap an SOP to open its dedicated document view. Each SOP is a
+ * free list of headed sections the AI & Automation team defines itself — no fixed
+ * template, since the structure changes often (owner, 2026-11-28).
  */
 export function SopsView({
   sops,
@@ -68,37 +95,113 @@ export function SopsView({
   names: Record<string, string>;
 }) {
   const t = useTranslations("sops");
+  const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [dept, setDept] = useState("all");
+  const [sort, setSort] = useState<LibrarySort>("default");
+  const [view, setView] = useSopsLibraryView();
   const [showArchived, setShowArchived] = useState(false);
   const [form, setForm] = useState<null | { sop?: Sop }>(null);
+  const [reading, setReading] = useState<Sop | null>(null);
+  const scrollY = useRef(0);
   const canAdd = editableTeamIds.length > 0;
   const teamName = (id: string | null) =>
     id === null ? t("companyWide") : (teams.find((x) => x.id === id)?.name ?? "—");
 
+  const [, startArchiveTransition] = useTransition();
+  function openDetail(s: Sop) {
+    scrollY.current = window.scrollY;
+    setReading(s);
+  }
+  function closeDetail() {
+    setReading(null);
+    requestAnimationFrame(() => window.scrollTo(0, scrollY.current));
+  }
+  function toggleArchive(s: Sop) {
+    startArchiveTransition(async () => {
+      const r = await setSopArchivedAction(s.id, !s.archived);
+      if (r.ok) {
+        toast.success(s.archived ? t("restored") : t("archivedToast"));
+        router.refresh();
+      } else toast.error(t("errors.generic"));
+    });
+  }
+
   const q = query.trim().toLowerCase();
   const pool = sops.filter((s) => s.archived === showArchived);
+  const matches = (s: Sop) =>
+    !q ||
+    s.title.toLowerCase().includes(q) ||
+    htmlToPlainText(s.docHtml).toLowerCase().includes(q) ||
+    s.sections
+      .flat()
+      .some((box) => box.heading.toLowerCase().includes(q) || box.text.toLowerCase().includes(q));
   const visible = pool.filter(
     (s) =>
-      (dept === "all" || (dept === COMPANY ? s.teamId === null : s.teamId === dept)) &&
-      (!q ||
-        s.title.toLowerCase().includes(q) ||
-        s.sections
-          .flat()
-          .some(
-            (box) => box.heading.toLowerCase().includes(q) || box.text.toLowerCase().includes(q),
-          )),
+      (dept === "all" || (dept === COMPANY ? s.teamId === null : s.teamId === dept)) && matches(s),
   );
-  // Company-wide first, then departments A–Z.
-  const groupIds = [
-    ...(pool.some((s) => s.teamId === null) ? [null] : []),
-    ...teams.filter((x) => pool.some((s) => s.teamId === x.id)).map((x) => x.id),
-  ];
+  const sorted = [...visible].sort((a, b) =>
+    sort === "za"
+      ? b.title.localeCompare(a.title)
+      : sort === "az"
+        ? a.title.localeCompare(b.title)
+        : 0,
+  );
   const archivedCount = sops.filter((s) => s.archived).length;
+  const deptOptions = [
+    { value: "all", label: t("all") },
+    { value: COMPANY, label: t("companyWide") },
+    ...teams.map((x) => ({ value: x.id, label: x.name })),
+  ];
+
+  function menuFor(s: Sop): LibraryMenuItem[] {
+    const canEdit = editableTeamIds.includes(s.teamId);
+    return [
+      { key: "open", label: t("openSop"), icon: Eye, onSelect: () => openDetail(s) },
+      ...(canEdit && !s.archived
+        ? [{ key: "edit", label: t("edit"), icon: Pencil, onSelect: () => setForm({ sop: s }) }]
+        : []),
+      ...(canEdit
+        ? [
+            {
+              key: "archive",
+              label: s.archived ? t("restore") : t("archive"),
+              icon: s.archived ? ArchiveRestore : Archive,
+              onSelect: () => toggleArchive(s),
+            },
+          ]
+        : []),
+    ];
+  }
+
+  if (reading) {
+    return (
+      <>
+        <SopDetail
+          sop={reading}
+          canEdit={editableTeamIds.includes(reading.teamId)}
+          canPurge={canPurge}
+          updatedBy={reading.updatedBy ? (names[reading.updatedBy] ?? "—") : "—"}
+          teamName={teamName}
+          onBack={closeDetail}
+          onEdit={() => setForm({ sop: reading })}
+          onPurged={closeDetail}
+        />
+        {form && (
+          <SopForm
+            sop={form.sop}
+            editableTeamIds={editableTeamIds}
+            teamName={teamName}
+            onClose={() => setForm(null)}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex flex-col gap-5">
+      <LibraryHeader title={t("title")} subtitle={t("subtitle")}>
         {canAdd && (
           <Button onClick={() => setForm({})}>
             <Plus /> {t("add")}
@@ -109,75 +212,52 @@ export function SopsView({
             <Archive /> {showArchived ? t("backToSops") : t("archived", { count: archivedCount })}
           </Button>
         )}
-      </div>
+      </LibraryHeader>
 
-      <label className="relative block">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("search")}
-          aria-label={t("search")}
-          className="pl-9"
-        />
-      </label>
+      <LibraryToolbar
+        query={query}
+        onQuery={setQuery}
+        searchLabel={t("search")}
+        dept={dept}
+        onDept={setDept}
+        deptOptions={deptOptions}
+        deptLabel={t("department")}
+        sort={sort}
+        onSort={setSort}
+        sortLabels={{ default: t("sortDefault"), az: t("sortAz"), za: t("sortZa") }}
+        view={view}
+        onView={setView}
+        gridLabel={t("viewGrid")}
+        listLabel={t("viewList")}
+        resultLabel={t("resultCount", { count: sorted.length })}
+      />
 
-      {groupIds.length > 1 && (
-        <nav className="flex flex-wrap gap-1.5" aria-label={t("department")}>
-          {[
-            { id: "all", name: t("all") },
-            ...groupIds.map((id) => ({ id: id ?? COMPANY, name: teamName(id) })),
-          ].map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              aria-pressed={dept === x.id}
-              onClick={() => setDept(x.id)}
-              className={cn(
-                "inline-flex min-h-9 items-center rounded-full border px-3 text-sm font-semibold",
-                dept === x.id
-                  ? "border-ink bg-ink text-ink-foreground"
-                  : "border-line bg-surface hover:bg-sunken",
-              )}
-            >
-              {x.name}
-            </button>
-          ))}
-        </nav>
-      )}
-
-      {visible.length === 0 ? (
+      {sorted.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-muted">
           {sops.length === 0 ? t("empty") : t("noMatch")}
         </p>
       ) : (
-        groupIds
-          .filter((id) => visible.some((s) => s.teamId === id))
-          .map((id) => (
-            <section key={id ?? COMPANY} className="flex flex-col gap-2">
-              <h2 className="border-b border-line pb-1 text-lg font-bold text-ink">
-                {teamName(id)}
-              </h2>
-              <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:items-start">
-                {visible
-                  .filter((s) => s.teamId === id)
-                  .map((s) => (
-                    <SopCard
-                      key={s.id}
-                      sop={s}
-                      canEdit={editableTeamIds.includes(s.teamId)}
-                      canPurge={canPurge}
-                      updatedBy={s.updatedBy ? (names[s.updatedBy] ?? "—") : "—"}
-                      onEdit={() => setForm({ sop: s })}
-                    />
-                  ))}
-              </ul>
-            </section>
-          ))
+        <LibraryGrid mode={view}>
+          {sorted.map((s) => (
+            <LibraryItem
+              key={s.id}
+              mode={view}
+              icon={BookOpen}
+              title={s.title}
+              description={shortDescription(s)}
+              dim={s.archived}
+              badges={
+                s.teamId === null ? (
+                  <DeptBadge muted>{t("companyWide")}</DeptBadge>
+                ) : (
+                  <DeptBadge>{teamName(s.teamId)}</DeptBadge>
+                )
+              }
+              menu={<LibraryMenu items={menuFor(s)} label={t("cardActions")} />}
+              onOpen={() => openDetail(s)}
+            />
+          ))}
+        </LibraryGrid>
       )}
 
       {form && (
@@ -192,144 +272,154 @@ export function SopsView({
   );
 }
 
-function SopCard({
+function SopDetail({
   sop,
   canEdit,
   canPurge,
   updatedBy,
+  teamName,
+  onBack,
   onEdit,
+  onPurged,
 }: {
   sop: Sop;
   canEdit: boolean;
   canPurge: boolean;
   updatedBy: string;
+  teamName: (id: string | null) => string;
+  onBack: () => void;
   onEdit: () => void;
+  onPurged: () => void;
 }) {
   const t = useTranslations("sops");
   const te = useTranslations("errors");
   const format = useFormatter();
-  const [open, setOpen] = useState(false);
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const updated = format.dateTime(new Date(sop.updatedAt), {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
+
   return (
-    <li className="glass overflow-hidden rounded-2xl border border-line">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex w-full items-start gap-3 p-4 text-left hover:bg-sunken/60"
-      >
-        <BookOpen className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className="block leading-snug font-bold [overflow-wrap:anywhere]">{sop.title}</span>
-          <span className="mt-0.5 block text-xs text-muted">
-            {t("versionLine", { version: sop.version, date: updated, name: updatedBy })}
-          </span>
+    <LibraryDetail
+      icon={BookOpen}
+      title={sop.title}
+      meta={
+        <p className="mt-0.5 text-sm text-muted">
+          {t("versionLine", { version: sop.version, date: updated, name: updatedBy })}
+        </p>
+      }
+      badges={
+        <>
+          <DeptBadge muted={sop.teamId === null}>{teamName(sop.teamId)}</DeptBadge>
           {canEdit && sop.visibilityFloor && (
-            <span className="mt-1 inline-block rounded-full bg-haldi/15 px-2 py-0.5 text-xs font-semibold text-haldi">
+            <span className="inline-flex rounded-full bg-haldi/15 px-2 py-0.5 text-xs font-semibold text-haldi">
               {t(`visibleTo${sop.visibilityFloor}`)}
             </span>
           )}
-        </span>
-        <ChevronDown
-          className={cn(
-            "mt-0.5 size-5 shrink-0 text-muted transition-transform",
-            open && "rotate-180",
-          )}
-          aria-hidden
-        />
-      </button>
-      {open && (
-        <div className="flex flex-col gap-3 border-t border-line px-4 py-3">
-          {sop.docHtml ? (
-            <RichDocBody html={sop.docHtml} />
-          ) : sop.sections.length === 0 ? (
-            <p className="text-sm text-muted">{t("noText")}</p>
-          ) : (
-            sop.sections.map((group, gi) => (
-              <div
-                key={gi}
-                className={cn(
-                  "flex flex-col gap-3",
-                  gi > 0 && "border-t border-dashed border-line pt-3",
-                )}
-              >
-                {group.map((box, bi) => (
-                  <div key={bi}>
-                    {box.heading && (
-                      <h3 className="mb-1 text-sm font-bold text-ink">{box.heading}</h3>
-                    )}
-                    <p className="text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
-                      {box.text}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ))
-          )}
-          <AttachmentsReadList
-            attachments={sop.attachments}
-            fileUrl={(attachmentId, download) =>
-              `/api/sops/${sop.id}/files/${attachmentId}${download ? "?download=1" : ""}`
-            }
-          />
-          <div className="flex flex-wrap gap-2">
-            {sop.link && (
-              <Button size="sm" variant="secondary" asChild>
-                <a href={sop.link} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> {t("openLink")}
-                </a>
+        </>
+      }
+      backLabel={t("back")}
+      onBack={onBack}
+      actions={
+        canEdit && (
+          <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-line bg-surface p-4">
+            {!sop.archived && (
+              <Button size="sm" variant="ghost" onClick={onEdit}>
+                <Pencil /> {t("edit")}
               </Button>
             )}
-            {sop.hasPdf && (
-              <>
-                <Button size="sm" variant="secondary" asChild>
-                  <a href={`/api/sops/${sop.id}/pdf`} target="_blank" rel="noopener noreferrer">
-                    <FileText /> {t("openPdf")}
-                  </a>
-                </Button>
-                <Button size="sm" variant="ghost" asChild>
-                  <a href={`/api/sops/${sop.id}/pdf?download=1`}>
-                    <Download /> {t("download")}
-                  </a>
-                </Button>
-              </>
-            )}
-            {canEdit && (
-              <span className="ml-auto flex flex-wrap gap-1">
-                {!sop.archived && (
-                  <Button size="sm" variant="ghost" onClick={onEdit}>
-                    <Pencil /> {t("edit")}
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={pending}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const r = await setSopArchivedAction(sop.id, !sop.archived);
-                      if (r.ok) toast.success(sop.archived ? t("restored") : t("archivedToast"));
-                      else toast.error(te("generic"));
-                    })
-                  }
-                >
-                  {sop.archived ? <ArchiveRestore /> : <Archive />}
-                  {sop.archived ? t("restore") : t("archive")}
-                </Button>
-                {sop.archived && canPurge && (
-                  <DeleteForever kind="sop" id={sop.id} name={sop.title} />
-                )}
-              </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const r = await setSopArchivedAction(sop.id, !sop.archived);
+                  if (r.ok) {
+                    toast.success(sop.archived ? t("restored") : t("archivedToast"));
+                    router.refresh();
+                  } else toast.error(te("generic"));
+                })
+              }
+            >
+              {sop.archived ? <ArchiveRestore /> : <Archive />}
+              {sop.archived ? t("restore") : t("archive")}
+            </Button>
+            {sop.archived && canPurge && (
+              <DeleteForever
+                kind="sop"
+                id={sop.id}
+                name={sop.title}
+                onDone={() => {
+                  router.refresh();
+                  onPurged();
+                }}
+              />
             )}
           </div>
-        </div>
+        )
+      }
+    >
+      {sop.docHtml ? (
+        <RichDocBody html={sop.docHtml} />
+      ) : sop.sections.length === 0 ? (
+        <p className="text-sm text-muted">{t("noText")}</p>
+      ) : (
+        sop.sections.map((group, gi) => (
+          <div
+            key={gi}
+            className={
+              gi > 0
+                ? "flex flex-col gap-3 border-t border-dashed border-line pt-3"
+                : "flex flex-col gap-3"
+            }
+          >
+            {group.map((box, bi) => (
+              <div key={bi}>
+                {box.heading && <h3 className="mb-1 text-sm font-bold text-ink">{box.heading}</h3>}
+                <p className="text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
+                  {box.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        ))
       )}
-    </li>
+
+      <AttachmentsReadList
+        attachments={sop.attachments}
+        fileUrl={(attachmentId, download) =>
+          `/api/sops/${sop.id}/files/${attachmentId}${download ? "?download=1" : ""}`
+        }
+      />
+
+      <div className="flex flex-wrap gap-2">
+        {sop.link && (
+          <Button size="sm" variant="secondary" asChild>
+            <a href={sop.link} target="_blank" rel="noopener noreferrer">
+              <ExternalLink /> {t("openLink")}
+            </a>
+          </Button>
+        )}
+        {sop.hasPdf && (
+          <>
+            <Button size="sm" variant="secondary" asChild>
+              <a href={`/api/sops/${sop.id}/pdf`} target="_blank" rel="noopener noreferrer">
+                <FileText /> {t("openPdf")}
+              </a>
+            </Button>
+            <Button size="sm" variant="ghost" asChild>
+              <a href={`/api/sops/${sop.id}/pdf?download=1`}>
+                <Download /> {t("download")}
+              </a>
+            </Button>
+          </>
+        )}
+      </div>
+    </LibraryDetail>
   );
 }
 

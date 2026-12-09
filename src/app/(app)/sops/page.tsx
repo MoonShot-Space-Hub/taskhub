@@ -16,7 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SopsPage({ searchParams }: PageProps<"/sops">) {
   const { q } = await searchParams;
   const me = await getCurrentEmployee();
-  const t = await getTranslations("sops");
   const [sops, { teams, people }, aiTeamId] = await Promise.all([
     loadSops(),
     loadDirectory(),
@@ -31,17 +30,13 @@ export default async function SopsPage({ searchParams }: PageProps<"/sops">) {
   const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
 
   return (
-    <>
-      <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-      <p className="mb-4 text-muted">{t("intro")}</p>
-      <SopsView
-        initialQuery={typeof q === "string" ? q.slice(0, 80) : ""}
-        sops={sops}
-        teams={visibleTeams}
-        editableTeamIds={editable}
-        canPurge={canPurge(me, "sop", aiTeamId)}
-        names={names}
-      />
-    </>
+    <SopsView
+      initialQuery={typeof q === "string" ? q.slice(0, 80) : ""}
+      sops={sops}
+      teams={visibleTeams}
+      editableTeamIds={editable}
+      canPurge={canPurge(me, "sop", aiTeamId)}
+      names={names}
+    />
   );
 }
