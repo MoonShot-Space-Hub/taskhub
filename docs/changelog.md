@@ -2,6 +2,20 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.120 — MV Stats, part 1: a team's reporting template (2026-12-09)
+
+- The first part of MV Stats: an HOD (or the Manager / an Admin) can now set
+  up what their team's daily stats report has — Me → "Stats template" — its
+  fields (Calls Done, Connected, Paid, and so on), which are required, how
+  each one rolls up (total, average, highest…), which show on Home versus in
+  a chat summary, campaign options, reporting frequency and a submission
+  deadline.
+- Every save keeps the one before it, so a past report always stays readable
+  against the setup that was live when it was made — nothing is ever
+  overwritten.
+- Nothing to submit yet — submitting a stats report through Messages, and
+  seeing it on your own or your team's Home, come in the next parts.
+
 ## Version 2.119 — add any one person to a training, and a read-access fix (2026-12-08)
 
 - When you add or edit a training, a new "+" button next to the department

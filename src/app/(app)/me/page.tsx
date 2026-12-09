@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ChartNoAxesColumn,
   ChevronRight,
+  ClipboardList,
   HelpCircle,
   KanbanSquare,
   KeyRound,
@@ -30,6 +31,7 @@ import {
   hasCompanyView,
 } from "@/lib/permissions";
 import { vapidPublicKey } from "@/lib/push";
+import { canManageStatsTemplate } from "@/lib/stats";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
@@ -71,6 +73,9 @@ export default async function MePage() {
   // Admin included (owner, 2026-11-26 audit): see the matching note in layout.tsx.
   const showTrackers = false;
   const showAutomations = canManageAutomation(me, null);
+  // HOD, Admins and Super Admin only — the Manager's own Me screen stays trimmed to
+  // its small fixed list (same reasoning as showTools/showAnalytics above).
+  const showStatsTemplate = canManageStatsTemplate(me, null) && !isManager;
   // Super Admin's People directory and Tools & Credentials move into the Admin
   // portal instead — that account is a pure admin portal now, with one place
   // for everything rather than scattered Me-screen links (owner, 2026-11-26:
@@ -208,6 +213,14 @@ export default async function MePage() {
                 icon={<KanbanSquare />}
                 title={t("trackers")}
                 hint={t("trackersHint")}
+              />
+            )}
+            {showStatsTemplate && (
+              <MenuLink
+                href="/stats/template"
+                icon={<ClipboardList />}
+                title={t("statsTemplate")}
+                hint={t("statsTemplateHint")}
               />
             )}
             {showAnalytics && (
