@@ -11,6 +11,7 @@ import { ProjectsCard } from "@/components/projects/projects-card";
 import { RoutineCard } from "@/components/planner/routine-card";
 import { TodayCard } from "@/components/planner/today-card";
 import { MyStatsCard } from "@/components/stats/my-stats-card";
+import { TeamStatsCard } from "@/components/stats/team-stats-card";
 import { SwitchViewButton } from "@/components/admin/switch-view-button";
 import { RoleSwitchButton } from "@/components/me/role-switch-button";
 import { DashboardSummarySection } from "@/components/dashboard/dashboard-summary";
@@ -36,7 +37,7 @@ import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoleGrants } from "@/server/role-grants";
 import { loadMyRoutine } from "@/server/routine-queries";
-import { loadMyStats, type MyStatsRange } from "@/server/stats";
+import { loadMyStats, loadTeamStats, type MyStatsRange } from "@/server/stats";
 import {
   loadPendingApprovals,
   loadPendingTeamRequests,
@@ -80,6 +81,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const statsRangeParam = Array.isArray(params.stats) ? params.stats[0] : params.stats;
   const statsRange: MyStatsRange =
     statsRangeParam === "week" || statsRangeParam === "month" ? statsRangeParam : "today";
+  const isHod = me.leadTeamIds.length > 0;
+  const teamRangeParam = Array.isArray(params.teamRange) ? params.teamRange[0] : params.teamRange;
+  const teamStatsRange: MyStatsRange =
+    teamRangeParam === "week" || teamRangeParam === "month" ? teamRangeParam : "today";
+  const teamParam = Array.isArray(params.team) ? params.team[0] : params.team;
+  const teamStatsTeamId =
+    teamParam && me.leadTeamIds.includes(teamParam) ? teamParam : (me.leadTeamIds[0] ?? null);
 
   const [
     tasks,
@@ -148,6 +156,39 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const myStatsTeams = myStats.map((s) => ({
     ...s,
     teamName: teams.find((tm) => tm.id === s.teamId)?.name ?? "—",
+  }));
+
+  // Team Stats (HOD Home): a second, separate read after the page's main batch above
+  // (same "heaviest sections load after the page" pattern as DashboardSummarySection)
+  // — it needs this team's active roster, which only the directory call just above
+  // has, and it's only ever for an HOD, a small slice of Home's visitors.
+  const teamStatsTeamIds = me.leadTeamIds;
+  const rosterIds = teamStatsTeamId
+    ? people
+        .filter(
+          (p) =>
+            p.active &&
+            !p.isHidden &&
+            (p.mainTeamId === teamStatsTeamId || p.extraTeamIds.includes(teamStatsTeamId)),
+        )
+        .map((p) => p.id)
+    : [];
+  const teamStatsRaw =
+    isHod && teamStatsTeamId
+      ? await loadTeamStats(me, teamStatsTeamId, teamStatsRange, rosterIds)
+      : null;
+  const teamStatsData = teamStatsRaw
+    ? {
+        ...teamStatsRaw,
+        employees: teamStatsRaw.employees.map((e) => ({
+          ...e,
+          name: people.find((p) => p.id === e.employeeId)?.name ?? "—",
+        })),
+      }
+    : null;
+  const teamStatsChoices = teamStatsTeamIds.map((id) => ({
+    id,
+    name: teams.find((tm) => tm.id === id)?.name ?? "—",
   }));
 
   // Login requests waiting for me (AI Automation team, Manager, Admins, Super Admin).
@@ -297,6 +338,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
         {isEmployeeOrHod && <MyStatsCard teams={myStatsTeams} range={statsRange} />}
+        {isHod && (
+          <TeamStatsCard
+            data={teamStatsData}
+            range={teamStatsRange}
+            teamChoices={teamStatsChoices}
+          />
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">

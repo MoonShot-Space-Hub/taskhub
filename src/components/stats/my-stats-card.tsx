@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Section } from "@/components/dashboard/parts";
 import { Select } from "@/components/ui/field";
@@ -27,8 +27,15 @@ function round(value: number | string): string {
 export function MyStatsCard({ teams, range }: { teams: MyStatsCardTeam[]; range: MyStatsRange }) {
   const t = useTranslations("stats");
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   if (teams.length === 0) return null;
+
+  function goTo(nextRange: MyStatsRange) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("stats", nextRange);
+    router.push(`/?${params.toString()}`);
+  }
 
   return (
     <Section
@@ -37,7 +44,7 @@ export function MyStatsCard({ teams, range }: { teams: MyStatsCardTeam[]; range:
         <Select
           aria-label={t("range")}
           value={range}
-          onChange={(e) => router.push(`/?stats=${e.target.value}`)}
+          onChange={(e) => goTo(e.target.value as MyStatsRange)}
           className="min-h-9 w-auto text-sm"
         >
           {RANGES.map((r) => (
