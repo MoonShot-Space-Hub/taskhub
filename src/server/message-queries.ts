@@ -1,5 +1,6 @@
 import "server-only";
 import { getCurrentEmployee } from "@/lib/session";
+import type { StatsCardField } from "@/lib/stats";
 import { createSessionClient } from "@/lib/supabase/server";
 
 /** Chat reads go through the signed-in person's session (Row Level Security). */
@@ -101,6 +102,13 @@ export type PollData = {
   totalVoters: number;
 };
 
+export type StatsCardData = {
+  reportingDate: string;
+  campaign: string;
+  isCorrection: boolean;
+  values: StatsCardField[];
+};
+
 export type ChatMessage = {
   file: ChatFile | null;
   id: string;
@@ -118,6 +126,9 @@ export type ChatMessage = {
   deleted?: boolean;
   /** Only on a poll message (kind === "poll"); the question is the message's own body. */
   poll?: PollData | null;
+  /** Only on a stats message (kind === "stats"): a frozen snapshot of what was
+   * submitted or corrected, for MV Stats (Messages → Submit Stats). */
+  stats?: StatsCardData | null;
 };
 
 /** Groups live reactions per emoji, in a fixed order. */
@@ -200,6 +211,33 @@ async function loadPolls(
   return result;
 }
 
+/** Stats cards for a page's stats messages: the frozen values shown at submit time. */
+async function loadStatsCards(
+  db: SessionDb,
+  messageIds: string[],
+): Promise<Map<string, StatsCardData>> {
+  const { data } = await db
+    .from("stats_submission_cards")
+    .select("message_id, reporting_date, campaign, is_correction, values")
+    .in("message_id", messageIds);
+  const result = new Map<string, StatsCardData>();
+  for (const row of (data ?? []) as {
+    message_id: string;
+    reporting_date: string;
+    campaign: string;
+    is_correction: boolean;
+    values: StatsCardField[];
+  }[]) {
+    result.set(row.message_id, {
+      reportingDate: row.reporting_date,
+      campaign: row.campaign,
+      isCorrection: row.is_correction,
+      values: row.values ?? [],
+    });
+  }
+  return result;
+}
+
 /**
  * One page of a chat, newest first in the database, returned oldest first.
  * `before` = only messages older than this time. `failed` = the read itself failed
@@ -252,6 +290,7 @@ export async function loadMessagesPage(
 
   const ids = page.map((m) => m.id);
   const pollMessageIds = page.filter((m) => m.kind === "poll").map((m) => m.id);
+  const statsMessageIds = page.filter((m) => m.kind === "stats").map((m) => m.id);
   const none = { data: [] as Record<string, unknown>[] };
   const [{ data: reactionRows }, { data: edits }, { data: stars }, { data: hidden }] = ids.length
     ? await Promise.all([
@@ -287,6 +326,9 @@ export async function loadMessagesPage(
   const pollsByMessage = pollMessageIds.length
     ? await loadPolls(supabase, pollMessageIds, myEmployeeId)
     : new Map<string, PollData>();
+  const statsByMessage = statsMessageIds.length
+    ? await loadStatsCards(supabase, statsMessageIds)
+    : new Map<string, StatsCardData>();
 
   return {
     hasOlder,
@@ -309,6 +351,7 @@ export async function loadMessagesPage(
         mentions: m.mentions ?? [],
         reactions: reactionsOf(m.id),
         poll: m.kind === "poll" ? (pollsByMessage.get(m.id) ?? null) : undefined,
+        stats: m.kind === "stats" ? (statsByMessage.get(m.id) ?? null) : undefined,
       })) satisfies ChatMessage[],
   };
 }

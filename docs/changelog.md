@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.121 — MV Stats, part 2: Submit Stats from a team chat (2026-12-09)
+
+- A new "Submit Stats" option in a team chat's "+" menu (next to "Create poll"), for
+  anyone on that team (or its HOD) once the team has a stats template set up.
+- Pick the reporting date (today by default), a campaign if your team uses them, and
+  fill in the fields your HOD set up — then it posts right there in the team chat, with
+  a small card showing the numbers that matter.
+- Submitting again for a day (or day + campaign) you already reported corrects it in
+  place — it doesn't add to what was there before, and posts its own new "Corrected"
+  card so the chat still shows what happened and when.
+- Nothing from before this is touched — your team's past, hand-typed stats messages in
+  chat stay exactly as they are.
+
 ## Version 2.120 — MV Stats, part 1: a team's reporting template (2026-12-09)
 
 - The first part of MV Stats: an HOD (or the Manager / an Admin) can now set

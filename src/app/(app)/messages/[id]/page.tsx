@@ -4,9 +4,11 @@ import { getTranslations } from "next-intl/server";
 import { ChatView } from "@/components/messages/chat-view";
 import { canIPostAnnouncement } from "@/server/announcements";
 import { getCurrentEmployee } from "@/lib/session";
+import { canSubmitStats } from "@/lib/stats";
 import { loadDirectory } from "@/server/directory";
 import { markRead } from "@/server/messages";
 import { loadConversation, wasEverMember } from "@/server/message-queries";
+import { loadStatsTemplate } from "@/server/stats";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("messages"))("title") };
@@ -29,6 +31,11 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
   const { teams, people } = await loadDirectory();
   const nameOf = (pid: string) => people.find((p) => p.id === pid)?.name ?? "—";
   const other = conversation.memberIds.find((m) => m !== me.id);
+  const statsTeamId =
+    conversation.kind === "team" && conversation.teamId !== null ? conversation.teamId : null;
+  const iCanSubmitStats = statsTeamId !== null && canSubmitStats(me, statsTeamId);
+  const statsTemplate =
+    statsTeamId !== null && iCanSubmitStats ? await loadStatsTemplate(statsTeamId) : null;
   const title =
     conversation.kind === "dm"
       ? nameOf(other ?? "")
@@ -63,6 +70,8 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
         .map((m) => ({ id: m, name: nameOf(m) }))
         .filter((m) => m.name !== "—")}
       canPost={conversation.kind !== "announcement" || (await canIPostAnnouncement(me))}
+      canSubmitStats={iCanSubmitStats}
+      statsTemplate={statsTemplate}
     />
   );
 }
