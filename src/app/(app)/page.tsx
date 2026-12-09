@@ -10,6 +10,8 @@ import { NotesCard } from "@/components/notes/notes-list";
 import { ProjectsCard } from "@/components/projects/projects-card";
 import { RoutineCard } from "@/components/planner/routine-card";
 import { TodayCard } from "@/components/planner/today-card";
+import { MyStatsCard } from "@/components/stats/my-stats-card";
+import { TeamStatsCard } from "@/components/stats/team-stats-card";
 import { SwitchViewButton } from "@/components/admin/switch-view-button";
 import { RoleSwitchButton } from "@/components/me/role-switch-button";
 import { DashboardSummarySection } from "@/components/dashboard/dashboard-summary";
@@ -35,6 +37,7 @@ import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoleGrants } from "@/server/role-grants";
 import { loadMyRoutine } from "@/server/routine-queries";
+import { loadMyStats, loadTeamStats, type MyStatsRange } from "@/server/stats";
 import {
   loadPendingApprovals,
   loadPendingTeamRequests,
@@ -46,7 +49,8 @@ import {
  * manager and the owners get extra sections. All numbers are counted from task rows
  * the database returned for this person (Row Level Security applies).
  */
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const params = await searchParams;
   const me = await getCurrentEmployee();
   const t = await getTranslations("home");
   const d = await getTranslations("dash");
@@ -74,10 +78,20 @@ export default async function HomePage() {
   // sees these, so skip fetching them at all for those roles.
   const showRoutineOrNotes = !isManager && !simpleHome && !isSuperAdmin;
   const showToday = !isManager && effectiveLevel(me) !== "LEAD" && !isHrAdmin && !isSuperAdmin;
+  const statsRangeParam = Array.isArray(params.stats) ? params.stats[0] : params.stats;
+  const statsRange: MyStatsRange =
+    statsRangeParam === "week" || statsRangeParam === "month" ? statsRangeParam : "today";
+  const isHod = me.leadTeamIds.length > 0;
+  const teamRangeParam = Array.isArray(params.teamRange) ? params.teamRange[0] : params.teamRange;
+  const teamStatsRange: MyStatsRange =
+    teamRangeParam === "week" || teamRangeParam === "month" ? teamRangeParam : "today";
+  const teamParam = Array.isArray(params.team) ? params.team[0] : params.team;
+  const teamStatsTeamId =
+    teamParam && me.leadTeamIds.includes(teamParam) ? teamParam : (me.leadTeamIds[0] ?? null);
 
   const [
     tasks,
-    { people },
+    { teams, people },
     approvals,
     requests,
     approver,
@@ -90,6 +104,7 @@ export default async function HomePage() {
     links,
     projectsData,
     myRoleGrants,
+    myStats,
   ] = await Promise.all([
     // The "my tasks" tiles never show for noOwnTasks roles (Super Admin, Manager,
     // Founder) and `tasks` isn't used for anything else on this page.
@@ -109,6 +124,9 @@ export default async function HomePage() {
     // Projects card: the person's own team's projects (Version 1.4).
     projectTeamChoices(me).then((c) => loadProjects(me, c.defaultTeamId)),
     loadRoleGrants(me.id),
+    // My Stats (Home): only Employee/HOD submit their own stats — nobody else's Home
+    // ever renders it.
+    isEmployeeOrHod ? loadMyStats(me, statsRange) : Promise.resolve([]),
   ]);
   const approverId = (approver.data as string | null) ?? null;
 
@@ -134,6 +152,44 @@ export default async function HomePage() {
     month: "long",
     timeZone: IST_TIME_ZONE,
   }).format(new Date());
+
+  const myStatsTeams = myStats.map((s) => ({
+    ...s,
+    teamName: teams.find((tm) => tm.id === s.teamId)?.name ?? "—",
+  }));
+
+  // Team Stats (HOD Home): a second, separate read after the page's main batch above
+  // (same "heaviest sections load after the page" pattern as DashboardSummarySection)
+  // — it needs this team's active roster, which only the directory call just above
+  // has, and it's only ever for an HOD, a small slice of Home's visitors.
+  const teamStatsTeamIds = me.leadTeamIds;
+  const rosterIds = teamStatsTeamId
+    ? people
+        .filter(
+          (p) =>
+            p.active &&
+            !p.isHidden &&
+            (p.mainTeamId === teamStatsTeamId || p.extraTeamIds.includes(teamStatsTeamId)),
+        )
+        .map((p) => p.id)
+    : [];
+  const teamStatsRaw =
+    isHod && teamStatsTeamId
+      ? await loadTeamStats(me, teamStatsTeamId, teamStatsRange, rosterIds)
+      : null;
+  const teamStatsData = teamStatsRaw
+    ? {
+        ...teamStatsRaw,
+        employees: teamStatsRaw.employees.map((e) => ({
+          ...e,
+          name: people.find((p) => p.id === e.employeeId)?.name ?? "—",
+        })),
+      }
+    : null;
+  const teamStatsChoices = teamStatsTeamIds.map((id) => ({
+    id,
+    name: teams.find((tm) => tm.id === id)?.name ?? "—",
+  }));
 
   // Login requests waiting for me (AI Automation team, Manager, Admins, Super Admin).
   const toolsTeamId = typeof toolsTeam.data?.value === "string" ? toolsTeam.data.value : null;
@@ -280,6 +336,14 @@ export default async function HomePage() {
         {showRoutineOrNotes && <NotesCard notes={notes} links={links} />}
         {projectsData.canSee && projectsData.projects.length > 0 && (
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
+        )}
+        {isEmployeeOrHod && <MyStatsCard teams={myStatsTeams} range={statsRange} />}
+        {isHod && (
+          <TeamStatsCard
+            data={teamStatsData}
+            range={teamStatsRange}
+            teamChoices={teamStatsChoices}
+          />
         )}
       </div>
 

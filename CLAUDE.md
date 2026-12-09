@@ -1795,6 +1795,82 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   "Team Stats" + export), PR 5 (Management/Analytics department-wise rollups, reusing
   `groupRows()`). Historical manually-typed chat stats are explicitly untouched and out
   of scope for this whole feature, per the spec's own instruction.
+- **MV Stats — Part 2** (branch `mv-stats-submissions`, migration 8300): Submit Stats,
+  from a team chat. `messages.kind` gains `'stats'` (same drop/re-add
+  `messages_kind_check` pattern the Poll feature used); `stats_submissions` is the one
+  living row per employee + template + reporting date + campaign — a unique constraint
+  plus `upsert` is the entire anti-duplicate/anti-double-counting/multi-campaign
+  mechanism from the owner's spec (section 6), no separate idempotency-key column
+  needed. The chat itself never edits a past message: every submit or correction posts
+  its own new, immutable `stats_submission_cards` row (snapshotting only the
+  `showOnChatSummary` fields, each frozen with its own label via a new
+  `cardFieldsFor()` so an old card stays readable even after the template's labels or
+  fields change) linked to a brand-new `messages` row — mirrors the Poll feature's own
+  message-plus-child-table shape (`createPoll()` in `src/server/polls.ts`) almost
+  exactly. `submitStats()` (`src/server/stats.ts`): resolves the conversation's own
+  team (refuses anything that isn't a `kind = 'team'` chat — Submit Stats doesn't apply
+  to DMs/custom groups), `canSubmitStats`, reporting date can't be in the future
+  (`istDate()`), campaign must be one of the template's own (or `''` when it has none),
+  `cleanStatsValues()`/`missingRequiredField()` (new in `src/lib/stats.ts`, the same
+  "typing 0 keeps it, leaving it blank drops it" convention Trackers' `cleanValues`
+  already used — satisfies the spec's "distinguish missing data from actual zero"
+  requirement for free). `can_see_team_stats_for()` (new RLS function, HOD-of-team or
+  company view) plus an "own row" OR-clause is `stats_submissions`' read policy — a
+  plain team member reads only their own rows, never a teammate's, until PR 4 adds the
+  HOD's own aggregate view. `stats_submission_history` (append-only, a trigger mirrors
+  `tracker_item_history`'s diff-the-jsonb-keys pattern) records every correction, who
+  and what changed. UI: a new `StatsMessage` chat-card component
+  (`src/components/messages/stats-message.tsx`, mirrors `poll-message.tsx`) and
+  `SubmitStatsSheet` (`chat-extras.tsx`, mirrors `CreatePollSheet`) behind a new
+  "Submit Stats" entry in the "+" attach menu, shown only when the open chat is a team
+  chat and `canSubmitStats` — with a plain "ask your HOD" message instead of a form
+  when the team has no template yet. Verified: lint/typecheck/format/342 unit tests (5
+  new)/column-grants/20 e2e tests, and a rolled-back trial of both migrations together
+  against production — including an explicit assertion that submitting twice for the
+  same day collapses to one row, not two. Could not click-test the live submit flow
+  (no sign-in credentials for a real account in this session). **Next:** PR 3
+  (Employee Home "My Stats"), reading from `stats_submissions` the same way this PR
+  writes to it.
+- **MV Stats — Part 3** (branch `mv-stats-home`, no DB change): "My Stats" on Home, for
+  whoever submits stats for their team (Employee or HOD — the same reach as
+  `canSubmitStats`). Read-only: submitting still only happens from the team chat
+  (part 2); this just shows what's already there. `loadMyStats()`
+  (`src/server/stats.ts`) reads only the viewer's own `stats_submissions` rows (session
+  client, RLS — never a service-role read of someone else's numbers) for Today / This
+  week / This month (`?stats=` on Home, a plain query param like the Board's own range
+  filter), and a new pure `aggregateMyStats()` (`src/lib/stats.ts`) rolls the days in
+  range into one summary per campaign using each field's own aggregation rule
+  (sum/avg/min/max/last) — a text/choice field always takes the most recent day's value
+  instead, since summing text makes no sense. Only a template's `showOnHome` fields
+  ever show here, in template order, plus the connection rate when both `calls_done`
+  and `connected` are present. `MyStatsCard` (`src/components/stats/my-stats-card.tsx`)
+  is skipped by the Home page entirely (query not even run) for every role that could
+  never submit stats, same Cloudflare-CPU-budget discipline as the rest of Home's own
+  role-gated queries. Verified: lint/typecheck/format/346 unit tests (4 new)/
+  column-grants/20 e2e tests (no migration in this PR, so no production DB trial
+  needed). Could not click-test the live Home card (no sign-in credentials for a real
+  account in this session). **Next:** PR 4 (HOD Home "Team Stats" + export).
+- **MV Stats — Part 4** (branch `mv-stats-team-view`, no DB change): the HOD's own
+  Home "Team Stats" — the whole team's numbers (Consolidated) or one row per team
+  member (Individual), same Today/This week/This month filter as "My Stats", plus an
+  Excel download. `loadTeamStats()` (`src/server/stats.ts`) is gated by the existing
+  `canSeeTeamStats()` (HOD of the team, or a company-wide role — never a plain team
+  member, who still only ever gets their own rows via `loadMyStats`); it takes the
+  team's active roster as an argument (the caller's already-loaded directory) so
+  `employees` always has one row per real team member, including someone who hasn't
+  submitted at all in range — not just the ones who have. Both the consolidated and
+  per-employee totals reuse `aggregateMyStats()` from part 3 as-is (it only ever
+  groups by campaign, never cares whose rows they are), so no new aggregation logic
+  was needed. `TeamStatsCard` (`src/components/stats/team-stats-card.tsx`) mirrors
+  `TeamTable`'s own table styling (`src/components/dashboard/parts.tsx`) for the
+  Individual view; `GET /api/stats/team/export` (mirrors `/api/projects/export`'s own
+  shape, `buildXlsx()`, no new dependency) gives the same numbers as a two-sheet
+  Excel file. Scoped to the HOD's own team(s) only — company-wide, department-wise
+  rollups for Management/Analytics are a separate PR 5, reusing `groupRows()`.
+  Verified: lint/typecheck/format/346 unit tests/column-grants/20 e2e tests (no
+  migration in this PR). Could not click-test the live card or the download (no
+  sign-in credentials for a real account in this session). **Next:** PR 5
+  (Management/Analytics department-wise rollups).
 
 ## How to work in this repo
 

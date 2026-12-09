@@ -176,6 +176,147 @@ export function connectionRate(totals: Record<string, number>): number | null {
   return connected / calls;
 }
 
+/** One field, frozen with its label at submit time — a chat card stays readable even
+ * if the template's labels or fields change later. */
+export type StatsCardField = { key: string; label: string; value: string | number };
+
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+
+export const statsSubmissionInputSchema = z.object({
+  reportingDate: z.string().regex(isoDate),
+  campaign: z.string().trim().max(60).default(""),
+  values: z.record(z.string(), z.unknown()).default({}),
+});
+export type StatsSubmissionInput = z.infer<typeof statsSubmissionInputSchema>;
+
+/**
+ * Cleans the values typed in the submit form against the team's current template:
+ * unknown keys are dropped, a blank field is left out entirely (missing, not zero —
+ * typing "0" keeps it), numbers/duration/money become numbers, a choice must be one
+ * of its options. Returns the first problem's field key when something is wrong.
+ */
+export function cleanStatsValues(
+  fields: StatsField[],
+  raw: Record<string, unknown>,
+): { ok: true; values: Record<string, string | number> } | { ok: false; field: string } {
+  const values: Record<string, string | number> = {};
+  for (const field of fields) {
+    const given = raw[field.key];
+    if (given === undefined || given === null) continue;
+    const text = String(given).trim();
+    if (!text) continue;
+    switch (field.type) {
+      case "number":
+      case "duration":
+      case "money": {
+        const n = Number(text.replace(/[,₹\s]/g, ""));
+        if (!Number.isFinite(n) || n < 0 || n > 1e9) return { ok: false, field: field.key };
+        values[field.key] = n;
+        break;
+      }
+      case "choice":
+        if (!(field.options ?? []).includes(text)) return { ok: false, field: field.key };
+        values[field.key] = text;
+        break;
+      default:
+        values[field.key] = text.slice(0, 2000);
+    }
+  }
+  return { ok: true, values };
+}
+
+/** The first required field with no value, or `null` when every required field is
+ * filled in. */
+export function missingRequiredField(
+  fields: StatsField[],
+  values: Record<string, string | number>,
+): string | null {
+  return fields.find((f) => f.required && values[f.key] === undefined)?.key ?? null;
+}
+
+/** The chat card's own frozen fields: only the ones the template marks
+ * `showOnChatSummary`, with their current label, in template order. */
+export function cardFieldsFor(
+  fields: StatsField[],
+  values: Record<string, string | number>,
+): StatsCardField[] {
+  return fields
+    .filter((f) => f.showOnChatSummary && values[f.key] !== undefined)
+    .map((f) => ({ key: f.key, label: f.label, value: values[f.key]! }));
+}
+
+export type MyStatsRow = {
+  reportingDate: string;
+  campaign: string;
+  values: Record<string, string | number>;
+};
+
+export type MyStatsCampaignSummary = {
+  campaign: string;
+  totals: Record<string, number | string>;
+  connectionRate: number | null;
+};
+
+/**
+ * Rolls up a person's own submissions in a date range into one summary per campaign
+ * (`""` for a team with no campaigns), using each field's own aggregation rule
+ * (sum/avg/min/max/last) across the days in range. Text and choice fields always use
+ * "last" regardless of their own setting — summing or averaging text makes no sense.
+ * A field missing from every row in range is left out of `totals` entirely (the same
+ * missing-vs-zero distinction `cleanStatsValues` already keeps).
+ */
+export function aggregateMyStats(
+  fields: StatsField[],
+  rows: MyStatsRow[],
+): MyStatsCampaignSummary[] {
+  const byCampaign = new Map<string, MyStatsRow[]>();
+  for (const row of rows) {
+    const list = byCampaign.get(row.campaign) ?? [];
+    list.push(row);
+    byCampaign.set(row.campaign, list);
+  }
+
+  const summaries: MyStatsCampaignSummary[] = [];
+  for (const [campaign, campaignRows] of byCampaign) {
+    const sorted = [...campaignRows].sort((a, b) => a.reportingDate.localeCompare(b.reportingDate));
+    const totals: Record<string, number | string> = {};
+    for (const field of fields) {
+      const numeric =
+        field.type === "number" || field.type === "duration" || field.type === "money";
+      const values = sorted
+        .map((r) => r.values[field.key])
+        .filter((v): v is string | number => v !== undefined);
+      if (values.length === 0) continue;
+      if (!numeric) {
+        totals[field.key] = values[values.length - 1]!;
+        continue;
+      }
+      const nums = values.map(Number);
+      switch (field.aggregation) {
+        case "sum":
+          totals[field.key] = nums.reduce((a, b) => a + b, 0);
+          break;
+        case "avg":
+          totals[field.key] = nums.reduce((a, b) => a + b, 0) / nums.length;
+          break;
+        case "min":
+          totals[field.key] = Math.min(...nums);
+          break;
+        case "max":
+          totals[field.key] = Math.max(...nums);
+          break;
+        case "last":
+          totals[field.key] = nums[nums.length - 1]!;
+          break;
+      }
+    }
+    const numericTotals: Record<string, number> = {};
+    for (const [k, v] of Object.entries(totals)) if (typeof v === "number") numericTotals[k] = v;
+    summaries.push({ campaign, totals, connectionRate: connectionRate(numericTotals) });
+  }
+  return summaries.sort((a, b) => a.campaign.localeCompare(b.campaign));
+}
+
 /** A short key from a label ("Not Connected" → "not_connected"), unique among `taken`. */
 export function statsKeyFromLabel(label: string, taken: string[]): string {
   const base =

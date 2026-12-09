@@ -1,23 +1,47 @@
 import "server-only";
 import { z } from "zod";
+import { istDate, startOfWeek } from "@/lib/dates";
 import type { CurrentEmployee } from "@/lib/session";
 import {
+  aggregateMyStats,
   canManageStatsTemplate,
+  canSeeTeamStats,
+  canSubmitStats as canSubmitStatsFor,
+  cardFieldsFor,
+  cleanStatsValues,
+  missingRequiredField,
+  statsCampaignsSchema,
+  statsFieldsSchema,
+  statsSubmissionInputSchema,
   statsTemplateSetupSchema,
+  type MyStatsCampaignSummary,
+  type StatsField,
   type StatsTemplate,
   type StatsTemplateVersionSummary,
 } from "@/lib/stats";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
+import { alertChat, markRead } from "./messages";
 
 /**
- * MV Stats reporting templates (Part 1). Reads go through the person's session (RLS);
- * writes go through here: zod → canManageStatsTemplate → service-role client. Nothing
- * is overwritten: every save is a new, append-only template_version row.
+ * MV Stats reporting templates (Part 1) and Submit Stats (Part 2). Reads go through
+ * the person's session (RLS); writes go through here: zod → permissions → service-role
+ * client. Nothing is overwritten: every template save is a new version, and every
+ * submission or correction posts its own new, immutable chat message/card.
  */
 
-export type StatsError = "notAllowed" | "notFound" | "setupInvalid" | "generic";
-export type StatsResult = { ok: true } | { ok: false; error: StatsError; field?: string };
+export type StatsError =
+  | "notAllowed"
+  | "notFound"
+  | "setupInvalid"
+  | "templateMissing"
+  | "campaignInvalid"
+  | "dateInvalid"
+  | "valueInvalid"
+  | "requiredMissing"
+  | "generic";
+export type StatsResult =
+  { ok: true; id?: string } | { ok: false; error: StatsError; field?: string };
 
 const uuid = z.uuid();
 
@@ -101,6 +125,183 @@ export function statsTemplateTeamsFor(actor: CurrentEmployee, allTeamIds: string
   return allTeamIds.filter((id) => canManageStatsTemplate(actor, id));
 }
 
+export type MyStatsRange = "today" | "week" | "month";
+
+/** The first day of a Today / This week / This month range ending on `today`. */
+function rangeFrom(range: MyStatsRange, today: string): string {
+  if (range === "today") return today;
+  if (range === "week") return startOfWeek(today);
+  return `${today.slice(0, 7)}-01`;
+}
+
+type SessionDb = Awaited<ReturnType<typeof createSessionClient>>;
+
+/** A team's current `showOnHome` reporting fields, or `null` when it has no template
+ * (or its current version doesn't parse). */
+async function loadHomeFields(db: SessionDb, template: TemplateRow): Promise<StatsField[] | null> {
+  const { data: versionRow } = await db
+    .from("stats_template_versions")
+    .select("fields")
+    .eq("template_id", template.id)
+    .eq("version", template.current_version)
+    .maybeSingle<{ fields: unknown }>();
+  const fields = statsFieldsSchema.safeParse(versionRow?.fields);
+  return fields.success ? fields.data.filter((f) => f.showOnHome) : null;
+}
+
+type SubmissionValuesRow = {
+  reporting_date: string;
+  campaign: string;
+  values: Record<string, string | number>;
+};
+
+export type MyStatsTeam = {
+  teamId: string;
+  /** Only this template's `showOnHome` fields, in template order. */
+  fields: StatsField[];
+  submittedToday: boolean;
+  campaigns: MyStatsCampaignSummary[];
+};
+
+/**
+ * This person's own Home "My Stats": one entry per team they submit stats for (their
+ * main team, any extra team, or a team they're HOD of — usually just one), reading
+ * only their own `stats_submissions` rows (RLS already limits this to `employee_id =
+ * me` unless they're also the HOD or a company-wide role, which this still only reads
+ * their own rows for — a teammate's numbers are the HOD's own "Team Stats", not this).
+ */
+export async function loadMyStats(
+  actor: CurrentEmployee,
+  range: MyStatsRange,
+): Promise<MyStatsTeam[]> {
+  const teamIds = [...new Set([...actor.teamIds, ...actor.leadTeamIds])].filter((id) =>
+    canSubmitStatsFor(actor, id),
+  );
+  if (teamIds.length === 0) return [];
+
+  const supabase = await createSessionClient();
+  const { data: templates } = await supabase
+    .from("stats_templates")
+    .select("id, team_id, current_version")
+    .in("team_id", teamIds);
+  if (!templates || templates.length === 0) return [];
+
+  const today = istDate();
+  const from = rangeFrom(range, today);
+
+  const results: MyStatsTeam[] = [];
+  for (const template of templates as TemplateRow[]) {
+    const homeFields = await loadHomeFields(supabase, template);
+    if (!homeFields) continue;
+
+    const { data: subs } = await supabase
+      .from("stats_submissions")
+      .select("reporting_date, campaign, values")
+      .eq("employee_id", actor.id)
+      .eq("template_id", template.id)
+      .gte("reporting_date", from)
+      .lte("reporting_date", today);
+    const rows = (subs ?? []) as SubmissionValuesRow[];
+
+    results.push({
+      teamId: template.team_id,
+      fields: homeFields,
+      submittedToday: rows.some((r) => r.reporting_date === today),
+      campaigns: aggregateMyStats(
+        homeFields,
+        rows.map((r) => ({
+          reportingDate: r.reporting_date,
+          campaign: r.campaign,
+          values: r.values,
+        })),
+      ),
+    });
+  }
+  return results;
+}
+
+export type TeamStatsEmployee = {
+  employeeId: string;
+  submittedToday: boolean;
+  campaigns: MyStatsCampaignSummary[];
+};
+
+export type TeamStats = {
+  teamId: string;
+  /** Only this template's `showOnHome` fields, in template order. */
+  fields: StatsField[];
+  /** Every campaign seen in range (`""` stands for "no campaign"), for a filter. */
+  campaigns: string[];
+  /** The whole team's numbers, rolled up the same way as one person's. */
+  consolidated: MyStatsCampaignSummary[];
+  /** One row per team member in `rosterIds`, even one who hasn't submitted at all. */
+  employees: TeamStatsEmployee[];
+};
+
+/**
+ * The HOD's (or company-wide viewer's) own Home "Team Stats": the whole team's numbers
+ * and an employee-wise breakdown, for everyone `canSeeTeamStats` already allows — never
+ * a plain team member, who only ever sees their own rows (`loadMyStats`). `rosterIds`
+ * is the team's active, non-hidden members (the caller already has this from the
+ * directory it loaded for Home) — every one of them gets a row, so a team member who
+ * hasn't submitted at all still shows up, not just the ones who have.
+ */
+export async function loadTeamStats(
+  actor: CurrentEmployee,
+  teamId: string,
+  range: MyStatsRange,
+  rosterIds: string[],
+): Promise<TeamStats | null> {
+  if (!uuid.safeParse(teamId).success) return null;
+  if (!canSeeTeamStats(actor, teamId)) return null;
+
+  const supabase = await createSessionClient();
+  const { data: template } = await supabase
+    .from("stats_templates")
+    .select("id, team_id, current_version")
+    .eq("team_id", teamId)
+    .maybeSingle<TemplateRow>();
+  if (!template) return null;
+  const homeFields = await loadHomeFields(supabase, template);
+  if (!homeFields) return null;
+
+  const today = istDate();
+  const from = rangeFrom(range, today);
+  const { data: subs } = await supabase
+    .from("stats_submissions")
+    .select("employee_id, reporting_date, campaign, values")
+    .eq("team_id", teamId)
+    .eq("template_id", template.id)
+    .gte("reporting_date", from)
+    .lte("reporting_date", today);
+  const rows = (subs ?? []) as (SubmissionValuesRow & { employee_id: string })[];
+
+  const asRange = (list: SubmissionValuesRow[]) =>
+    list.map((r) => ({ reportingDate: r.reporting_date, campaign: r.campaign, values: r.values }));
+
+  const byEmployee = new Map<string, SubmissionValuesRow[]>();
+  for (const row of rows) {
+    const list = byEmployee.get(row.employee_id) ?? [];
+    list.push(row);
+    byEmployee.set(row.employee_id, list);
+  }
+
+  return {
+    teamId,
+    fields: homeFields,
+    campaigns: [...new Set(rows.map((r) => r.campaign))].sort(),
+    consolidated: aggregateMyStats(homeFields, asRange(rows)),
+    employees: rosterIds.map((employeeId) => {
+      const empRows = byEmployee.get(employeeId) ?? [];
+      return {
+        employeeId,
+        submittedToday: empRows.some((r) => r.reporting_date === today),
+        campaigns: aggregateMyStats(homeFields, asRange(empRows)),
+      };
+    }),
+  };
+}
+
 /**
  * Saves a team's reporting fields, campaigns, frequency and deadline as a brand-new
  * template version (the HOD, the Manager, or an Admin). The team's first save also
@@ -172,4 +373,155 @@ export async function saveStatsTemplate(
     }
   }
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Submit Stats (Part 2)
+// ---------------------------------------------------------------------------
+
+type Db = ReturnType<typeof createServiceClient>;
+
+async function isMember(db: Db, conversationId: string, employeeId: string) {
+  const { data } = await db
+    .from("conversation_members")
+    .select("employee_id")
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", employeeId)
+    .is("left_at", null)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+/**
+ * Submits (or corrects) one day's stats report for a team chat, against that team's
+ * current template. One row per employee + template + reporting date + campaign is
+ * the living source of truth (an upsert, so a correction can never double-count); the
+ * chat itself always gets a brand-new message/card, never an edit of an old one — a
+ * plain, immutable record of "submitted" or "corrected", like a poll's own message.
+ */
+export async function submitStats(
+  actor: CurrentEmployee,
+  conversationId: string,
+  raw: unknown,
+): Promise<StatsResult> {
+  if (!uuid.safeParse(conversationId).success) return { ok: false, error: "notFound" };
+  const parsed = statsSubmissionInputSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "generic" };
+  const input = parsed.data;
+  if (input.reportingDate > istDate()) return { ok: false, error: "dateInvalid" };
+
+  const db = createServiceClient(actor.id);
+  const { data: conversation } = await db
+    .from("conversations")
+    .select("id, kind, team_id")
+    .eq("id", conversationId)
+    .maybeSingle<{ id: string; kind: string; team_id: string | null }>();
+  if (!conversation || conversation.kind !== "team" || !conversation.team_id) {
+    return { ok: false, error: "notFound" };
+  }
+  if (!(await isMember(db, conversationId, actor.id))) return { ok: false, error: "notFound" };
+  const teamId = conversation.team_id;
+  if (!canSubmitStatsFor(actor, teamId)) return { ok: false, error: "notAllowed" };
+
+  const { data: templateRow } = await db
+    .from("stats_templates")
+    .select("id, current_version")
+    .eq("team_id", teamId)
+    .maybeSingle<{ id: string; current_version: number }>();
+  if (!templateRow) return { ok: false, error: "templateMissing" };
+  const { data: versionRow } = await db
+    .from("stats_template_versions")
+    .select("version, fields, campaigns")
+    .eq("template_id", templateRow.id)
+    .eq("version", templateRow.current_version)
+    .maybeSingle<{ version: number; fields: unknown; campaigns: unknown }>();
+  const fields = statsFieldsSchema.safeParse(versionRow?.fields);
+  const campaigns = statsCampaignsSchema.safeParse(versionRow?.campaigns);
+  if (!versionRow || !fields.success || !campaigns.success) {
+    return { ok: false, error: "templateMissing" };
+  }
+
+  const campaign = campaigns.data.length > 0 ? input.campaign : "";
+  if (campaigns.data.length > 0 && !campaigns.data.includes(campaign)) {
+    return { ok: false, error: "campaignInvalid" };
+  }
+
+  const cleaned = cleanStatsValues(fields.data, input.values);
+  if (!cleaned.ok) return { ok: false, error: "valueInvalid", field: cleaned.field };
+  const missing = missingRequiredField(fields.data, cleaned.values);
+  if (missing) return { ok: false, error: "requiredMissing", field: missing };
+
+  const { data: existing } = await db
+    .from("stats_submissions")
+    .select("id")
+    .eq("employee_id", actor.id)
+    .eq("template_id", templateRow.id)
+    .eq("reporting_date", input.reportingDate)
+    .eq("campaign", campaign)
+    .maybeSingle<{ id: string }>();
+  const isCorrection = Boolean(existing);
+
+  const { data: submission, error: submissionError } = await db
+    .from("stats_submissions")
+    .upsert(
+      {
+        team_id: teamId,
+        template_id: templateRow.id,
+        template_version: versionRow.version,
+        employee_id: actor.id,
+        reporting_date: input.reportingDate,
+        campaign,
+        values: cleaned.values,
+        created_by: actor.id,
+      },
+      { onConflict: "employee_id, template_id, reporting_date, campaign" },
+    )
+    .select("id")
+    .single<{ id: string }>();
+  if (submissionError || !submission) {
+    console.error("Could not save stats submission:", submissionError?.message);
+    return { ok: false, error: "generic" };
+  }
+
+  const { data: message, error: messageError } = await db
+    .from("messages")
+    .insert({
+      conversation_id: conversationId,
+      sender_id: actor.id,
+      body: `📊 ${isCorrection ? "Corrected" : "Submitted"} stats for ${input.reportingDate}${campaign ? ` · ${campaign}` : ""}`,
+      kind: "stats",
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (messageError || !message) {
+    console.error("Could not post stats message:", messageError?.message);
+    return { ok: false, error: "generic" };
+  }
+
+  const { error: cardError } = await db.from("stats_submission_cards").insert({
+    message_id: message.id,
+    submission_id: submission.id,
+    conversation_id: conversationId,
+    team_id: teamId,
+    reporting_date: input.reportingDate,
+    campaign,
+    is_correction: isCorrection,
+    values: cardFieldsFor(fields.data, cleaned.values),
+    created_by: actor.id,
+  });
+  if (cardError) {
+    console.error("Could not save stats card:", cardError.message);
+    return { ok: false, error: "generic" };
+  }
+
+  await markRead(actor, conversationId);
+  const { data: memberRows } = await db
+    .from("conversation_members")
+    .select("employee_id")
+    .eq("conversation_id", conversationId)
+    .is("left_at", null);
+  const memberIds = (memberRows ?? []).map((m) => m.employee_id as string);
+  await alertChat(actor, conversation.kind, conversationId, "stats", memberIds, [], null);
+
+  return { ok: true, id: message.id };
 }
