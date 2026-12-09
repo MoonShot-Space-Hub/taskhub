@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.123 — MV Stats, part 4: HOD "Team Stats" + Excel download (2026-12-09)
+
+- A new "Team Stats" card on Home for HODs — your whole team's numbers
+  ("Consolidated") or one row per person ("Individual"), with the same Today / This
+  week / This month filter as "My Stats", and a team picker if you lead more than one
+  team.
+- The Individual view shows every active person on the team, even someone who hasn't
+  submitted anything yet — so it's easy to see who's behind, not just who's ahead.
+- A "Download Excel" button on the card gives the same numbers as a spreadsheet, with
+  a sheet for the team total and a sheet for each person.
+- Read-only, same as "My Stats" — submitting or correcting a report still only happens
+  from the team chat.
+
 ## Version 2.122 — MV Stats, part 3: "My Stats" on your Home (2026-12-09)
 
 - A new "My Stats" card on Home, for anyone who submits stats for their team — shows

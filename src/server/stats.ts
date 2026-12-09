@@ -5,6 +5,7 @@ import type { CurrentEmployee } from "@/lib/session";
 import {
   aggregateMyStats,
   canManageStatsTemplate,
+  canSeeTeamStats,
   canSubmitStats as canSubmitStatsFor,
   cardFieldsFor,
   cleanStatsValues,
@@ -126,6 +127,34 @@ export function statsTemplateTeamsFor(actor: CurrentEmployee, allTeamIds: string
 
 export type MyStatsRange = "today" | "week" | "month";
 
+/** The first day of a Today / This week / This month range ending on `today`. */
+function rangeFrom(range: MyStatsRange, today: string): string {
+  if (range === "today") return today;
+  if (range === "week") return startOfWeek(today);
+  return `${today.slice(0, 7)}-01`;
+}
+
+type SessionDb = Awaited<ReturnType<typeof createSessionClient>>;
+
+/** A team's current `showOnHome` reporting fields, or `null` when it has no template
+ * (or its current version doesn't parse). */
+async function loadHomeFields(db: SessionDb, template: TemplateRow): Promise<StatsField[] | null> {
+  const { data: versionRow } = await db
+    .from("stats_template_versions")
+    .select("fields")
+    .eq("template_id", template.id)
+    .eq("version", template.current_version)
+    .maybeSingle<{ fields: unknown }>();
+  const fields = statsFieldsSchema.safeParse(versionRow?.fields);
+  return fields.success ? fields.data.filter((f) => f.showOnHome) : null;
+}
+
+type SubmissionValuesRow = {
+  reporting_date: string;
+  campaign: string;
+  values: Record<string, string | number>;
+};
+
 export type MyStatsTeam = {
   teamId: string;
   /** Only this template's `showOnHome` fields, in template order. */
@@ -139,7 +168,7 @@ export type MyStatsTeam = {
  * main team, any extra team, or a team they're HOD of — usually just one), reading
  * only their own `stats_submissions` rows (RLS already limits this to `employee_id =
  * me` unless they're also the HOD or a company-wide role, which this still only reads
- * their own rows for — a teammate's numbers are a later PR's "Team Stats", not this).
+ * their own rows for — a teammate's numbers are the HOD's own "Team Stats", not this).
  */
 export async function loadMyStats(
   actor: CurrentEmployee,
@@ -158,20 +187,12 @@ export async function loadMyStats(
   if (!templates || templates.length === 0) return [];
 
   const today = istDate();
-  const from =
-    range === "today" ? today : range === "week" ? startOfWeek(today) : `${today.slice(0, 7)}-01`;
+  const from = rangeFrom(range, today);
 
   const results: MyStatsTeam[] = [];
   for (const template of templates as TemplateRow[]) {
-    const { data: versionRow } = await supabase
-      .from("stats_template_versions")
-      .select("fields")
-      .eq("template_id", template.id)
-      .eq("version", template.current_version)
-      .maybeSingle<{ fields: unknown }>();
-    const fields = statsFieldsSchema.safeParse(versionRow?.fields);
-    if (!fields.success) continue;
-    const homeFields = fields.data.filter((f) => f.showOnHome);
+    const homeFields = await loadHomeFields(supabase, template);
+    if (!homeFields) continue;
 
     const { data: subs } = await supabase
       .from("stats_submissions")
@@ -180,11 +201,7 @@ export async function loadMyStats(
       .eq("template_id", template.id)
       .gte("reporting_date", from)
       .lte("reporting_date", today);
-    const rows = (subs ?? []) as {
-      reporting_date: string;
-      campaign: string;
-      values: Record<string, string | number>;
-    }[];
+    const rows = (subs ?? []) as SubmissionValuesRow[];
 
     results.push({
       teamId: template.team_id,
@@ -201,6 +218,88 @@ export async function loadMyStats(
     });
   }
   return results;
+}
+
+export type TeamStatsEmployee = {
+  employeeId: string;
+  submittedToday: boolean;
+  campaigns: MyStatsCampaignSummary[];
+};
+
+export type TeamStats = {
+  teamId: string;
+  /** Only this template's `showOnHome` fields, in template order. */
+  fields: StatsField[];
+  /** Every campaign seen in range (`""` stands for "no campaign"), for a filter. */
+  campaigns: string[];
+  /** The whole team's numbers, rolled up the same way as one person's. */
+  consolidated: MyStatsCampaignSummary[];
+  /** One row per team member in `rosterIds`, even one who hasn't submitted at all. */
+  employees: TeamStatsEmployee[];
+};
+
+/**
+ * The HOD's (or company-wide viewer's) own Home "Team Stats": the whole team's numbers
+ * and an employee-wise breakdown, for everyone `canSeeTeamStats` already allows — never
+ * a plain team member, who only ever sees their own rows (`loadMyStats`). `rosterIds`
+ * is the team's active, non-hidden members (the caller already has this from the
+ * directory it loaded for Home) — every one of them gets a row, so a team member who
+ * hasn't submitted at all still shows up, not just the ones who have.
+ */
+export async function loadTeamStats(
+  actor: CurrentEmployee,
+  teamId: string,
+  range: MyStatsRange,
+  rosterIds: string[],
+): Promise<TeamStats | null> {
+  if (!uuid.safeParse(teamId).success) return null;
+  if (!canSeeTeamStats(actor, teamId)) return null;
+
+  const supabase = await createSessionClient();
+  const { data: template } = await supabase
+    .from("stats_templates")
+    .select("id, team_id, current_version")
+    .eq("team_id", teamId)
+    .maybeSingle<TemplateRow>();
+  if (!template) return null;
+  const homeFields = await loadHomeFields(supabase, template);
+  if (!homeFields) return null;
+
+  const today = istDate();
+  const from = rangeFrom(range, today);
+  const { data: subs } = await supabase
+    .from("stats_submissions")
+    .select("employee_id, reporting_date, campaign, values")
+    .eq("team_id", teamId)
+    .eq("template_id", template.id)
+    .gte("reporting_date", from)
+    .lte("reporting_date", today);
+  const rows = (subs ?? []) as (SubmissionValuesRow & { employee_id: string })[];
+
+  const asRange = (list: SubmissionValuesRow[]) =>
+    list.map((r) => ({ reportingDate: r.reporting_date, campaign: r.campaign, values: r.values }));
+
+  const byEmployee = new Map<string, SubmissionValuesRow[]>();
+  for (const row of rows) {
+    const list = byEmployee.get(row.employee_id) ?? [];
+    list.push(row);
+    byEmployee.set(row.employee_id, list);
+  }
+
+  return {
+    teamId,
+    fields: homeFields,
+    campaigns: [...new Set(rows.map((r) => r.campaign))].sort(),
+    consolidated: aggregateMyStats(homeFields, asRange(rows)),
+    employees: rosterIds.map((employeeId) => {
+      const empRows = byEmployee.get(employeeId) ?? [];
+      return {
+        employeeId,
+        submittedToday: empRows.some((r) => r.reporting_date === today),
+        campaigns: aggregateMyStats(homeFields, asRange(empRows)),
+      };
+    }),
+  };
 }
 
 /**

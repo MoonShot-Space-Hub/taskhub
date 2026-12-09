@@ -2306,6 +2306,12 @@
     "notSubmittedToday": "Not submitted today — submit it from your team chat",
     "noneInRange": "No stats submitted in this range yet.",
     "connectionRate": "Connection Rate",
+    "teamStats": "Team Stats",
+    "downloadExcel": "Download Excel",
+    "consolidated": "Consolidated",
+    "individual": "Individual",
+    "employee": "Employee",
+    "todayStatus": "Today",
     "errors": {
       "notAllowed": "You can't change this team's stats template.",
       "notFound": "Team not found.",
