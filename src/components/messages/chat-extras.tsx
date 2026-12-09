@@ -24,12 +24,15 @@ import {
   createPollAction,
   forwardMessageAction,
   myChatsAction,
+  submitStatsAction,
 } from "@/app/(app)/messages/actions";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { partitionReceipts } from "@/lib/chat-merge";
+import { istDate } from "@/lib/dates";
+import { cleanStatsValues, missingRequiredField, type StatsTemplate } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/server/message-queries";
 import { ConversationAvatar } from "./conversation-avatar";
@@ -485,6 +488,124 @@ export function CreatePollSheet({
         </label>
         <Button size="lg" block disabled={!canSend || pending} onClick={send}>
           <Send /> {t("createPoll")}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** "Submit Stats" in a team chat: against that team's current reporting template. A
+ * missing template (the HOD hasn't set one up yet) shows a plain message instead of a
+ * form. */
+export function SubmitStatsSheet({
+  conversationId,
+  template,
+  onClose,
+}: {
+  conversationId: string;
+  template: StatsTemplate | null;
+  onClose: () => void;
+}) {
+  const t = useTranslations("stats");
+  const [reportingDate, setReportingDate] = useState(istDate());
+  const [campaign, setCampaign] = useState(template?.campaigns[0] ?? "");
+  const [raw, setRaw] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const cleaned = template ? cleanStatsValues(template.fields, raw) : null;
+  const missing =
+    template && cleaned?.ok ? missingRequiredField(template.fields, cleaned.values) : null;
+  const canSend = Boolean(template) && cleaned?.ok && !missing;
+
+  function send() {
+    if (!template) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await submitStatsAction(conversationId, {
+        reportingDate,
+        campaign,
+        values: raw,
+      });
+      if (result.ok) {
+        onClose();
+        return;
+      }
+      setError(
+        result.error === "valueInvalid" || result.error === "requiredMissing"
+          ? t(`errors.${result.error}Field`, { field: result.field ?? "" })
+          : t(`errors.${result.error}`),
+      );
+    });
+  }
+
+  if (!template) {
+    return (
+      <Sheet open onOpenChange={(o) => !o && onClose()} title={t("submitStats")}>
+        <p className="text-muted">{t("noneForTeam")}</p>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("submitStats")}>
+      <div className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1.5">
+          <span className="font-medium">{t("reportingDate")}</span>
+          <Input
+            type="date"
+            value={reportingDate}
+            max={istDate()}
+            onChange={(e) => setReportingDate(e.target.value)}
+          />
+        </label>
+        {template.campaigns.length > 0 && (
+          <label className="flex flex-col gap-1.5">
+            <span className="font-medium">{t("campaign")}</span>
+            <Select value={campaign} onChange={(e) => setCampaign(e.target.value)}>
+              {template.campaigns.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
+        {template.fields.map((f) => (
+          <label key={f.key} className="flex flex-col gap-1.5">
+            <span className="font-medium">
+              {f.label}
+              {f.required && " *"}
+            </span>
+            {f.type === "choice" ? (
+              <Select
+                value={raw[f.key] ?? ""}
+                onChange={(e) => setRaw((r) => ({ ...r, [f.key]: e.target.value }))}
+              >
+                <option value=""></option>
+                {(f.options ?? []).map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Input
+                type={f.type === "text" ? "text" : "number"}
+                inputMode={f.type === "text" ? undefined : "decimal"}
+                value={raw[f.key] ?? ""}
+                onChange={(e) => setRaw((r) => ({ ...r, [f.key]: e.target.value }))}
+              />
+            )}
+          </label>
+        ))}
+        {error && (
+          <p role="alert" className="rounded-xl border border-red/40 bg-red/10 px-3 py-2 text-red">
+            {error}
+          </p>
+        )}
+        <Button size="lg" block disabled={!canSend || pending} onClick={send}>
+          <Send /> {t("submitStats")}
         </Button>
       </div>
     </Sheet>

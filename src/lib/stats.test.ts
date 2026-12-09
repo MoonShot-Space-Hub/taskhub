@@ -5,9 +5,13 @@ import {
   canSeeStatsTemplate,
   canSeeTeamStats,
   canSubmitStats,
+  cardFieldsFor,
+  cleanStatsValues,
   connectionRate,
+  missingRequiredField,
   statsFieldsSchema,
   statsKeyFromLabel,
+  type StatsField,
 } from "./stats";
 
 const person = (
@@ -90,5 +94,74 @@ describe("statsKeyFromLabel", () => {
     expect(statsKeyFromLabel("Not Connected", [])).toBe("not_connected");
     expect(statsKeyFromLabel("Calls", ["calls"])).toBe("calls_2");
     expect(statsKeyFromLabel("₹", [])).toBe("field");
+  });
+});
+
+describe("cleanStatsValues", () => {
+  const fields: StatsField[] = [
+    {
+      key: "calls_done",
+      label: "Calls Done",
+      type: "number",
+      required: true,
+      aggregation: "sum",
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "source",
+      label: "Source",
+      type: "choice",
+      required: false,
+      options: ["Ads", "Website"],
+      aggregation: "sum",
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "notes",
+      label: "Notes",
+      type: "text",
+      required: false,
+      aggregation: "last",
+      showOnHome: false,
+      showOnChatSummary: false,
+    },
+  ];
+
+  it("keeps an explicit zero, but drops a blank field entirely (missing, not zero)", () => {
+    expect(cleanStatsValues(fields, { calls_done: "0", source: "Ads", notes: "" })).toEqual({
+      ok: true,
+      values: { calls_done: 0, source: "Ads" },
+    });
+  });
+  it("drops unknown keys and trims text", () => {
+    expect(cleanStatsValues(fields, { calls_done: "5", hack: "x", notes: " call back " })).toEqual({
+      ok: true,
+      values: { calls_done: 5, notes: "call back" },
+    });
+  });
+  it("refuses a choice outside its options and a non-numeric number", () => {
+    expect(cleanStatsValues(fields, { source: "TV" })).toEqual({ ok: false, field: "source" });
+    expect(cleanStatsValues(fields, { calls_done: "abc" })).toEqual({
+      ok: false,
+      field: "calls_done",
+    });
+    expect(cleanStatsValues(fields, { calls_done: "-5" })).toEqual({
+      ok: false,
+      field: "calls_done",
+    });
+  });
+
+  it("missingRequiredField finds the first required field with no value", () => {
+    expect(missingRequiredField(fields, { source: "Ads" })).toBe("calls_done");
+    expect(missingRequiredField(fields, { calls_done: 0 })).toBeNull();
+  });
+
+  it("cardFieldsFor keeps only showOnChatSummary fields that have a value, with their label", () => {
+    expect(cardFieldsFor(fields, { calls_done: 5, source: "Ads", notes: "x" })).toEqual([
+      { key: "calls_done", label: "Calls Done", value: 5 },
+      { key: "source", label: "Source", value: "Ads" },
+    ]);
   });
 });
