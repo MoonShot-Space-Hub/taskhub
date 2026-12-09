@@ -74,9 +74,12 @@ export function canSeeStatsTemplate(actor: Person, teamId: string | null): boole
 }
 
 /** Submits daily stats for a team: its members and HOD — the people actually doing the
- * calling, not every company-wide viewer. */
+ * calling — plus the Super Admin, who may submit for any team (so the one account that
+ * sets templates up can also enter or correct data without switching view). Not every
+ * company-wide viewer: a Manager or Admin (Founder) still can't, same as before. */
 export function canSubmitStats(actor: Person, teamId: string): boolean {
   if (!actor.active) return false;
+  if (actor.accessLevel === "SUPER_ADMIN") return true;
   return actor.teamIds.includes(teamId) || actor.leadTeamIds.includes(teamId);
 }
 

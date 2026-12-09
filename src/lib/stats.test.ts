@@ -48,6 +48,11 @@ describe("stats template access", () => {
     expect(canSubmitStats(person("FOUNDER", []), "sales")).toBe(false);
   });
 
+  it("the Super Admin submits for any team, even one they're not on", () => {
+    expect(canSubmitStats(person("SUPER_ADMIN", []), "sales")).toBe(true);
+    expect(canSubmitStats({ ...person("SUPER_ADMIN", []), active: false }, "sales")).toBe(false);
+  });
+
   it("only the HOD, Manager and Admins manage the template", () => {
     expect(canManageStatsTemplate(person("MEMBER", ["sales"], ["sales"]), "sales")).toBe(true);
     expect(canManageStatsTemplate(person("MANAGER", ["management"]), "sales")).toBe(true);
