@@ -13,6 +13,7 @@ export function StatsMessage({ stats }: { stats: StatsCardData }) {
     <div className="clear-both mt-1.5 flex w-56 flex-col gap-1.5 sm:w-64">
       <p className="text-[11px] font-semibold opacity-70">
         {stats.isCorrection ? t("statsCorrectedTag") : t("statsSubmittedTag")}
+        {stats.teamName ? ` · ${stats.teamName}` : ""}
         {stats.campaign ? ` · ${stats.campaign}` : ""}
       </p>
       <div className="grid grid-cols-2 gap-1.5">

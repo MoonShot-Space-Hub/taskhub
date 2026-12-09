@@ -1881,6 +1881,25 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   needed — writes to `stats_submissions` already go through this one TypeScript
   check in the service-role `submitStats()` server action, not a client-side RLS
   policy. Owner, live: "let the super admin has the access to... the submit stats."
+- **MV Stats — Submit Stats in any group chat, not just a team's own** (branch
+  `stats-submit-any-group`, no DB change): owner, by design choice (asked and
+  confirmed): "Submit Stats" now shows in every group chat — a team's own chat, any
+  custom group, and "All HODs" — not only a team's own chat as before; a DM and
+  "MV announcements" still don't get it. Since a non-team chat has no `team_id` of its
+  own, the sheet gets a "Team" picker in that case (`submittableTeamIds()` in
+  `src/lib/stats.ts`: every team the submitter may submit for — any team at all for
+  the Super Admin, same reach as `canSubmitStats`), and a new
+  `loadStatsTemplateForTeamAction()` loads the picked team's template on demand (gated
+  by `canSubmitStats` again, server-side) rather than preloading every candidate
+  team's template up front. `submitStats()` (`src/server/stats.ts`) now accepts
+  `group` conversations too and resolves the team from
+  `conversation.team_id ?? input.teamId` — a team's own chat still always wins on its
+  own team regardless of what a client sends, so this adds no way to submit under the
+  wrong team there. Since a custom group or "All HODs" can now carry more than one
+  team's reports, every stats chat card shows which team it's for
+  (`stats_submission_cards.team_id`, joined to `teams.name`, in `loadStatsCards()` /
+  `StatsMessage`) — previously implicit from the team chat's own header, now spelled
+  out always, in every chat.
 
 ## How to work in this repo
 

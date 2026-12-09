@@ -83,6 +83,13 @@ export function canSubmitStats(actor: Person, teamId: string): boolean {
   return actor.teamIds.includes(teamId) || actor.leadTeamIds.includes(teamId);
 }
 
+/** Which of these teams the actor may submit stats for — used in a chat that isn't
+ * itself tied to one team (a custom group, "All HODs"), where Submit Stats needs a
+ * team picker instead of one fixed team. */
+export function submittableTeamIds(actor: Person, teamIds: string[]): string[] {
+  return teamIds.filter((id) => canSubmitStats(actor, id));
+}
+
 /** Changes a team's reporting fields, campaigns and schedule: its HOD, the Manager and
  * the Admins — same reach as setting up a team tracker. `teamId: null` asks "manages
  * at least one team's template" (for deciding whether to show a menu link). */
@@ -189,6 +196,9 @@ export const statsSubmissionInputSchema = z.object({
   reportingDate: z.string().regex(isoDate),
   campaign: z.string().trim().max(60).default(""),
   values: z.record(z.string(), z.unknown()).default({}),
+  /** Which team this is for, when the chat itself isn't tied to one (a custom group,
+   * "All HODs"). Ignored for a team's own chat — that one always uses its own team. */
+  teamId: z.uuid().nullable().default(null),
 });
 export type StatsSubmissionInput = z.infer<typeof statsSubmissionInputSchema>;
 

@@ -30,7 +30,8 @@ import {
 import { loadLinkPreview } from "@/server/link-preview";
 import { loadMessagesPage, loadMyConversations } from "@/server/message-queries";
 import { createPoll, votePoll } from "@/server/polls";
-import { submitStats } from "@/server/stats";
+import { canSubmitStats } from "@/lib/stats";
+import { loadStatsTemplate, submitStats } from "@/server/stats";
 import {
   addGroupMembers,
   leaveGroup,
@@ -279,11 +280,20 @@ export async function votePollAction(pollId: string, optionId: string) {
   return votePoll(await getCurrentEmployee(), pollId, optionId);
 }
 
-/** "Submit Stats" in a team chat: against that team's current reporting template. */
+/** "Submit Stats": against a team's current reporting template — the chat's own team,
+ * or (in a chat that isn't tied to one) whichever team the submitter picked. */
 export async function submitStatsAction(conversationId: string, raw: unknown) {
   const result = await submitStats(await getCurrentEmployee(), conversationId, raw);
   if (result.ok) revalidatePath("/messages", "layout");
   return result;
+}
+
+/** A team's template, for the "Team" picker in a chat that isn't tied to one team
+ * (a custom group, "All HODs") — only for a team the caller may actually submit for. */
+export async function loadStatsTemplateForTeamAction(teamId: string) {
+  const me = await getCurrentEmployee();
+  if (!canSubmitStats(me, teamId)) return null;
+  return loadStatsTemplate(teamId);
 }
 
 /** A pasted link's title / description / image, cached a week (link_previews). */
