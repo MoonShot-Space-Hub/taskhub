@@ -113,10 +113,15 @@ type Props = {
   photoFileId?: string | null;
   /** Members the blue ✓✓ doesn't wait for (Super Admins in every group). */
   tickObserverIds?: string[];
-  /** This team chat's own "Submit Stats" entry (its team, and I may submit for it). */
+  /** This chat's own "Submit Stats" entry (a team I may submit for, or a choice of
+   * several, below). */
   canSubmitStats?: boolean;
-  /** The team's current reporting template, or `null` when its HOD hasn't set one up. */
+  /** The chat's own fixed team's current reporting template (a team chat), or `null`
+   * when its HOD hasn't set one up, or when this chat isn't tied to one team. */
   statsTemplate?: StatsTemplate | null;
+  /** Teams I may submit stats for, when this chat isn't tied to one (a custom group,
+   * "All HODs") — empty for a team's own chat, which always uses its own team. */
+  statsTeamChoices?: { id: string; name: string }[];
 };
 
 type DbMessage = {
@@ -315,6 +320,7 @@ export function ChatView({
   tickObserverIds = [],
   canSubmitStats = false,
   statsTemplate = null,
+  statsTeamChoices = [],
 }: Props) {
   const t = useTranslations("messages");
   const tg = useTranslations("groups");
@@ -2352,6 +2358,7 @@ export function ChatView({
         <SubmitStatsSheet
           conversationId={conversationId}
           template={statsTemplate}
+          teamChoices={statsTeamChoices}
           onClose={() => setCreatingStats(false)}
         />
       )}

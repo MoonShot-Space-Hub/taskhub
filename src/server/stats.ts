@@ -416,11 +416,14 @@ export async function submitStats(
     .select("id, kind, team_id")
     .eq("id", conversationId)
     .maybeSingle<{ id: string; kind: string; team_id: string | null }>();
-  if (!conversation || conversation.kind !== "team" || !conversation.team_id) {
+  if (!conversation || (conversation.kind !== "team" && conversation.kind !== "group")) {
     return { ok: false, error: "notFound" };
   }
   if (!(await isMember(db, conversationId, actor.id))) return { ok: false, error: "notFound" };
-  const teamId = conversation.team_id;
+  // A team's own chat always submits for that team; any other group (a custom group,
+  // "All HODs") isn't tied to one, so the submitter said which team in the form.
+  const teamId = conversation.team_id ?? input.teamId;
+  if (!teamId) return { ok: false, error: "notFound" };
   if (!canSubmitStatsFor(actor, teamId)) return { ok: false, error: "notAllowed" };
 
   const { data: templateRow } = await db

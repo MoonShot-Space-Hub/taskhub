@@ -107,6 +107,7 @@ export type StatsCardData = {
   campaign: string;
   isCorrection: boolean;
   values: StatsCardField[];
+  teamName: string;
 };
 
 export type ChatMessage = {
@@ -218,7 +219,7 @@ async function loadStatsCards(
 ): Promise<Map<string, StatsCardData>> {
   const { data } = await db
     .from("stats_submission_cards")
-    .select("message_id, reporting_date, campaign, is_correction, values")
+    .select("message_id, reporting_date, campaign, is_correction, values, team:teams(name)")
     .in("message_id", messageIds);
   const result = new Map<string, StatsCardData>();
   for (const row of (data ?? []) as {
@@ -227,12 +228,15 @@ async function loadStatsCards(
     campaign: string;
     is_correction: boolean;
     values: StatsCardField[];
+    team: { name: string }[] | { name: string } | null;
   }[]) {
+    const team = Array.isArray(row.team) ? row.team[0] : row.team;
     result.set(row.message_id, {
       reportingDate: row.reporting_date,
       campaign: row.campaign,
       isCorrection: row.is_correction,
       values: row.values ?? [],
+      teamName: team?.name ?? "",
     });
   }
   return result;

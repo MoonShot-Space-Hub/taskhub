@@ -12,6 +12,7 @@ import {
   missingRequiredField,
   statsFieldsSchema,
   statsKeyFromLabel,
+  submittableTeamIds,
   type StatsField,
 } from "./stats";
 
@@ -51,6 +52,21 @@ describe("stats template access", () => {
   it("the Super Admin submits for any team, even one they're not on", () => {
     expect(canSubmitStats(person("SUPER_ADMIN", []), "sales")).toBe(true);
     expect(canSubmitStats({ ...person("SUPER_ADMIN", []), active: false }, "sales")).toBe(false);
+  });
+
+  it("filters a team list to the ones I may submit for — a team picker in a chat not tied to one", () => {
+    expect(submittableTeamIds(person("MEMBER", ["sales"]), ["sales", "content", "ads"])).toEqual([
+      "sales",
+    ]);
+    expect(
+      submittableTeamIds(person("MEMBER", ["sales"], ["ads"]), ["sales", "content", "ads"]),
+    ).toEqual(["sales", "ads"]);
+    expect(submittableTeamIds(person("SUPER_ADMIN", []), ["sales", "content", "ads"])).toEqual([
+      "sales",
+      "content",
+      "ads",
+    ]);
+    expect(submittableTeamIds(person("FOUNDER", []), ["sales", "content"])).toEqual([]);
   });
 
   it("only the HOD, Manager and Admins manage the template", () => {

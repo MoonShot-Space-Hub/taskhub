@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ChatView } from "@/components/messages/chat-view";
 import { canIPostAnnouncement } from "@/server/announcements";
 import { getCurrentEmployee } from "@/lib/session";
-import { canSubmitStats } from "@/lib/stats";
+import { canSubmitStats, submittableTeamIds } from "@/lib/stats";
 import { loadDirectory } from "@/server/directory";
 import { markRead } from "@/server/messages";
 import { loadConversation, wasEverMember } from "@/server/message-queries";
@@ -31,11 +31,24 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
   const { teams, people } = await loadDirectory();
   const nameOf = (pid: string) => people.find((p) => p.id === pid)?.name ?? "—";
   const other = conversation.memberIds.find((m) => m !== me.id);
+  // A team's own chat has one fixed team; any other group chat (a custom group,
+  // "All HODs") isn't tied to one, so Submit Stats there needs a team picker instead —
+  // DMs and "MV announcements" never get it.
   const statsTeamId =
     conversation.kind === "team" && conversation.teamId !== null ? conversation.teamId : null;
-  const iCanSubmitStats = statsTeamId !== null && canSubmitStats(me, statsTeamId);
+  const statsTeamChoices =
+    statsTeamId === null && conversation.kind === "group"
+      ? submittableTeamIds(
+          me,
+          teams.map((x) => x.id),
+        ).map((tid) => ({ id: tid, name: teams.find((x) => x.id === tid)?.name ?? "" }))
+      : [];
+  const iCanSubmitStats =
+    (statsTeamId !== null && canSubmitStats(me, statsTeamId)) || statsTeamChoices.length > 0;
   const statsTemplate =
-    statsTeamId !== null && iCanSubmitStats ? await loadStatsTemplate(statsTeamId) : null;
+    statsTeamId !== null && canSubmitStats(me, statsTeamId)
+      ? await loadStatsTemplate(statsTeamId)
+      : null;
   const title =
     conversation.kind === "dm"
       ? nameOf(other ?? "")
@@ -72,6 +85,7 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
       canPost={conversation.kind !== "announcement" || (await canIPostAnnouncement(me))}
       canSubmitStats={iCanSubmitStats}
       statsTemplate={statsTemplate}
+      statsTeamChoices={statsTeamChoices}
     />
   );
 }

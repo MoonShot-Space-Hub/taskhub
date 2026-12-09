@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.125 — MV Stats: Submit Stats in any group chat (2026-12-09)
+
+- "Submit Stats" now shows in every group chat you're in — your team's own chat, any
+  custom group, and "All HODs" — not only a team's own chat as before. A DM and
+  "MV announcements" still don't get it.
+- In a chat that isn't tied to one team, the form now starts with a "Team" picker —
+  it lists the teams you may submit for, and loads that team's own fields once you
+  pick one.
+- Since a chat like this can now carry more than one team's reports, every stats card
+  posted in chat shows which team it's for, so it's never ambiguous.
+
 ## Version 2.124 — MV Stats: Super Admin can submit stats too (2026-12-09)
 
 - The Super Admin can now use "Submit Stats" in any team's chat, not only set up its

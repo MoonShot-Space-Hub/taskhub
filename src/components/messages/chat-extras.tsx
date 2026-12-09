@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import {
   createPollAction,
   forwardMessageAction,
+  loadStatsTemplateForTeamAction,
   myChatsAction,
   submitStatsAction,
 } from "@/app/(app)/messages/actions";
@@ -494,24 +495,53 @@ export function CreatePollSheet({
   );
 }
 
-/** "Submit Stats" in a team chat: against that team's current reporting template. A
- * missing template (the HOD hasn't set one up yet) shows a plain message instead of a
- * form. */
+/** "Submit Stats": against a team's current reporting template. In a team's own chat
+ * there's one fixed team (`teamChoices` empty) — a missing template (the HOD hasn't set
+ * one up yet) shows a plain message instead of a form. In any other chat (a custom
+ * group, "All HODs"), `teamChoices` lists the teams I may submit for and a "Team"
+ * picker chooses which one's template to load. */
 export function SubmitStatsSheet({
   conversationId,
-  template,
+  template: fixedTemplate,
+  teamChoices = [],
   onClose,
 }: {
   conversationId: string;
   template: StatsTemplate | null;
+  teamChoices?: { id: string; name: string }[];
   onClose: () => void;
 }) {
   const t = useTranslations("stats");
+  const [teamId, setTeamId] = useState(teamChoices[0]?.id ?? "");
+  // What we've loaded a template for so far, and what it was — `loaded.teamId !==
+  // teamId` is "still loading" for the currently-picked team, with no extra setState
+  // of its own needed at the top of the effect below.
+  const [loaded, setLoaded] = useState<{ teamId: string; template: StatsTemplate | null } | null>(
+    null,
+  );
+  const loadingTemplate = teamChoices.length > 0 && loaded?.teamId !== teamId;
+  const template =
+    teamChoices.length > 0 ? (loadingTemplate ? null : (loaded?.template ?? null)) : fixedTemplate;
   const [reportingDate, setReportingDate] = useState(istDate());
-  const [campaign, setCampaign] = useState(template?.campaigns[0] ?? "");
+  const [campaign, setCampaign] = useState("");
   const [raw, setRaw] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (teamChoices.length === 0 || !teamId) return;
+    let cancelled = false;
+    loadStatsTemplateForTeamAction(teamId).then((t) => {
+      if (cancelled) return;
+      setLoaded({ teamId, template: t });
+      setCampaign(t?.campaigns[0] ?? "");
+      setRaw({});
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamId]);
 
   const cleaned = template ? cleanStatsValues(template.fields, raw) : null;
   const missing =
@@ -526,6 +556,7 @@ export function SubmitStatsSheet({
         reportingDate,
         campaign,
         values: raw,
+        teamId: teamChoices.length > 0 ? teamId : null,
       });
       if (result.ok) {
         onClose();
@@ -539,74 +570,87 @@ export function SubmitStatsSheet({
     });
   }
 
-  if (!template) {
-    return (
-      <Sheet open onOpenChange={(o) => !o && onClose()} title={t("submitStats")}>
-        <p className="text-muted">{t("noneForTeam")}</p>
-      </Sheet>
-    );
-  }
-
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title={t("submitStats")}>
       <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1.5">
-          <span className="font-medium">{t("reportingDate")}</span>
-          <Input
-            type="date"
-            value={reportingDate}
-            max={istDate()}
-            onChange={(e) => setReportingDate(e.target.value)}
-          />
-        </label>
-        {template.campaigns.length > 0 && (
+        {teamChoices.length > 0 && (
           <label className="flex flex-col gap-1.5">
-            <span className="font-medium">{t("campaign")}</span>
-            <Select value={campaign} onChange={(e) => setCampaign(e.target.value)}>
-              {template.campaigns.map((c) => (
-                <option key={c} value={c}>
-                  {c}
+            <span className="font-medium">{t("team")}</span>
+            <Select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+              {teamChoices.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
                 </option>
               ))}
             </Select>
           </label>
         )}
-        {template.fields.map((f) => (
-          <label key={f.key} className="flex flex-col gap-1.5">
-            <span className="font-medium">
-              {f.label}
-              {f.required && " *"}
-            </span>
-            {f.type === "choice" ? (
-              <Select
-                value={raw[f.key] ?? ""}
-                onChange={(e) => setRaw((r) => ({ ...r, [f.key]: e.target.value }))}
-              >
-                <option value=""></option>
-                {(f.options ?? []).map((o) => (
-                  <option key={o} value={o}>
-                    {o}
-                  </option>
-                ))}
-              </Select>
-            ) : (
+        {loadingTemplate ? null : !template ? (
+          <p className="text-muted">{t("noneForTeam")}</p>
+        ) : (
+          <>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-medium">{t("reportingDate")}</span>
               <Input
-                type={f.type === "text" ? "text" : "number"}
-                inputMode={f.type === "text" ? undefined : "decimal"}
-                value={raw[f.key] ?? ""}
-                onChange={(e) => setRaw((r) => ({ ...r, [f.key]: e.target.value }))}
+                type="date"
+                value={reportingDate}
+                max={istDate()}
+                onChange={(e) => setReportingDate(e.target.value)}
               />
+            </label>
+            {template.campaigns.length > 0 && (
+              <label className="flex flex-col gap-1.5">
+                <span className="font-medium">{t("campaign")}</span>
+                <Select value={campaign} onChange={(e) => setCampaign(e.target.value)}>
+                  {template.campaigns.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+              </label>
             )}
-          </label>
-        ))}
-        {error && (
-          <p role="alert" className="rounded-xl border border-red/40 bg-red/10 px-3 py-2 text-red">
-            {error}
-          </p>
+            {template.fields.map((f) => (
+              <label key={f.key} className="flex flex-col gap-1.5">
+                <span className="font-medium">
+                  {f.label}
+                  {f.required && " *"}
+                </span>
+                {f.type === "choice" ? (
+                  <Select
+                    value={raw[f.key] ?? ""}
+                    onChange={(e) => setRaw((r) => ({ ...r, [f.key]: e.target.value }))}
+                  >
+                    <option value=""></option>
+                    {(f.options ?? []).map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <Input
+                    type={f.type === "text" ? "text" : "number"}
+                    inputMode={f.type === "text" ? undefined : "decimal"}
+                    value={raw[f.key] ?? ""}
+                    onChange={(e) => setRaw((r) => ({ ...r, [f.key]: e.target.value }))}
+                  />
+                )}
+              </label>
+            ))}
+            {error && (
+              <p
+                role="alert"
+                className="rounded-xl border border-red/40 bg-red/10 px-3 py-2 text-red"
+              >
+                {error}
+              </p>
+            )}
+            <Button size="lg" block disabled={!canSend || pending} onClick={send}>
+              <Send /> {t("submitStats")}
+            </Button>
+          </>
         )}
-        <Button size="lg" block disabled={!canSend || pending} onClick={send}>
-          <Send /> {t("submitStats")}
-        </Button>
       </div>
     </Sheet>
   );
