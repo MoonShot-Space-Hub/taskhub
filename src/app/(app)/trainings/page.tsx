@@ -20,7 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TrainingsPage({ searchParams }: PageProps<"/trainings">) {
   const { open } = await searchParams;
   const me = await getCurrentEmployee();
-  const t = await getTranslations("trainings");
   const [page, { teams, people }, aiTeamId] = await Promise.all([
     loadTrainingsPage(me),
     loadDirectory(),
@@ -39,17 +38,13 @@ export default async function TrainingsPage({ searchParams }: PageProps<"/traini
     }));
 
   return (
-    <>
-      <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-      <p className="mb-4 text-muted">{page.canEdit ? t("introEditor") : t("intro")}</p>
-      <TrainingsView
-        page={page}
-        teams={visibleTeams}
-        people={choices}
-        canPurge={canPurge(me, "training", aiTeamId)}
-        names={names}
-        openId={typeof open === "string" ? open : null}
-      />
-    </>
+    <TrainingsView
+      page={page}
+      teams={visibleTeams}
+      people={choices}
+      canPurge={canPurge(me, "training", aiTeamId)}
+      names={names}
+      openId={typeof open === "string" ? open : null}
+    />
   );
 }

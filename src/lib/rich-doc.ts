@@ -104,6 +104,22 @@ export function sopGroupsToHtml(groups: SopGroup[]): string {
   return parts.join("");
 }
 
+/** Plain text pulled out of a saved document's HTML — for a short card description
+ * or a search haystack, never for display (use `RichDocBody` for that). */
+export function htmlToPlainText(html: string): string {
+  if (!html) return "";
+  return html
+    .replace(/<\/(h1|h2|p|li)>/gi, " ")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** A random, path-safe name for a document image's storage object. */
 export function docImageName(originalName: string): string {
   const dot = originalName.lastIndexOf(".");

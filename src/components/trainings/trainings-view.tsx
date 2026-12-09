@@ -4,22 +4,21 @@ import {
   Archive,
   ArchiveRestore,
   CheckCircle2,
-  ChevronDown,
   Download,
   ExternalLink,
+  Eye,
   FileText,
   GraduationCap,
   Pencil,
   Plus,
   Save,
-  Search,
   UserPlus,
   Users,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   addTrainingLinkAction,
@@ -44,12 +43,29 @@ import { AttachmentsControl, AttachmentsReadList } from "@/components/editor/att
 import { DocumentModal } from "@/components/editor/document-modal";
 import { RichDocBody } from "@/components/editor/rich-doc-body";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
+import {
+  createLibraryViewPreference,
+  DeptBadge,
+  LibraryDetail,
+  LibraryGrid,
+  LibraryHeader,
+  LibraryItem,
+  LibraryMenu,
+  LibraryToolbar,
+  type LibraryMenuItem,
+  type LibrarySort,
+} from "@/components/library/library-ui";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { istDate } from "@/lib/dates";
 import { LEVEL_DISPLAY_ORDER, type EffectiveLevel } from "@/lib/permissions";
-import { findTempImageIds, resolveDocImages, trainingSectionsToHtml } from "@/lib/rich-doc";
+import {
+  findTempImageIds,
+  htmlToPlainText,
+  resolveDocImages,
+  trainingSectionsToHtml,
+} from "@/lib/rich-doc";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import {
   inTrainingAudience,
@@ -72,6 +88,8 @@ type PersonChoice = {
 };
 const EVERYONE = "everyone";
 
+const useTrainingsLibraryView = createLibraryViewPreference("trainings-library-view");
+
 /** `people`, grouped by role in the owner's own order, dropping empty groups. */
 function groupByLevel(people: PersonChoice[]): { level: EffectiveLevel; people: PersonChoice[] }[] {
   return LEVEL_DISPLAY_ORDER.map((level) => ({
@@ -80,12 +98,23 @@ function groupByLevel(people: PersonChoice[]): { level: EffectiveLevel; people: 
   })).filter((g) => g.people.length > 0);
 }
 
+/** A short, two-line description for the card — the document's own first words, or
+ * (for a record still on the old boxes shape) the first box with text. Never changes
+ * the stored title or content, only what a card shows of it. */
+function shortDescription(x: Training): string | null {
+  const fromDoc = x.docHtml ? htmlToPlainText(x.docHtml) : "";
+  if (fromDoc) return fromDoc.slice(0, 220);
+  const firstText = x.steps.flat().find((s) => s.text.trim())?.text;
+  return firstText ? firstText.slice(0, 220) : null;
+}
+
 /**
- * Trainings (owner, 2026-11-23; free sections from 2026-11-28): documents, not
- * meetings. A free list of headed cards (with pictures, tick as you go) the AI &
- * Automation team defines itself — no fixed template — plus a PDF / link. "Given to
- * me" on top with the finish-by date; "I've completed it" when done. The AI Automation
- * team writes, assigns and sees progress; leaders and HODs see progress too.
+ * Trainings (owner, 2026-11-23; free sections from 2026-11-28; premium library
+ * redesign 2026-12-09): documents, not meetings. A free list of headed cards (with
+ * pictures, tick as you go) the AI & Automation team defines itself — no fixed
+ * template — plus a PDF / link. "Given to me" on top with the finish-by date; "I've
+ * completed it" when done. The AI Automation team writes, assigns and sees progress;
+ * leaders and HODs see progress too.
  */
 export function TrainingsView({
   page,
@@ -105,12 +134,20 @@ export function TrainingsView({
   openId: string | null;
 }) {
   const t = useTranslations("trainings");
+  const router = useRouter();
   const { trainings, canEdit, canAssign } = page;
   const [query, setQuery] = useState("");
   const [dept, setDept] = useState("all");
+  const [sort, setSort] = useState<LibrarySort>("default");
+  const [view, setView] = useTrainingsLibraryView();
   const [showArchived, setShowArchived] = useState(false);
   const [form, setForm] = useState<null | { training?: Training }>(null);
   const [assignFor, setAssignFor] = useState<Training | null>(null);
+  // Opened from an alert link (/trainings?open=<id>): start right in its detail view.
+  const [reading, setReading] = useState<Training | null>(() =>
+    openId ? (trainings.find((x) => x.id === openId) ?? null) : null,
+  );
+  const scrollY = useRef(0);
   const today = istDate();
   const teamName = (id: string | null) =>
     id === null ? t("everyone") : (teams.find((x) => x.id === id)?.name ?? "—");
@@ -130,59 +167,153 @@ export function TrainingsView({
     );
   const left = mine.filter((x) => stateOf(x.id) !== "done").length;
 
+  const [, startArchiveTransition] = useTransition();
+  function openDetail(x: Training) {
+    scrollY.current = window.scrollY;
+    setReading(x);
+  }
+  function closeDetail() {
+    setReading(null);
+    requestAnimationFrame(() => window.scrollTo(0, scrollY.current));
+  }
+  function toggleArchive(x: Training) {
+    startArchiveTransition(async () => {
+      const r = await setTrainingArchivedAction(x.id, !x.archived);
+      if (r.ok) {
+        toast.success(x.archived ? t("restored") : t("archivedToast"));
+        router.refresh();
+      } else toast.error(t("errors.generic"));
+    });
+  }
+
   const q = query.trim().toLowerCase();
   const pool = trainings.filter((x) => x.archived === showArchived);
   const matches = (x: Training) =>
     !q ||
-    [x.title, ...x.steps.flat().flatMap((s) => [s.heading, s.text])].some((s) =>
-      s.toLowerCase().includes(q),
-    );
+    [
+      x.title,
+      htmlToPlainText(x.docHtml),
+      ...x.steps.flat().flatMap((s) => [s.heading, s.text]),
+    ].some((s) => s.toLowerCase().includes(q));
   const visible = pool.filter(
     (x) =>
       (dept === "all" || (dept === EVERYONE ? x.teamIds.length === 0 : x.teamIds.includes(dept))) &&
       matches(x),
   );
-  const groupIds = [
-    ...(pool.some((x) => x.teamIds.length === 0) ? [null] : []),
-    ...teams.filter((x) => pool.some((tr) => tr.teamIds.includes(x.id))).map((x) => x.id),
-  ];
+  const sorted = [...visible].sort((a, b) =>
+    sort === "za"
+      ? b.title.localeCompare(a.title)
+      : sort === "az"
+        ? a.title.localeCompare(b.title)
+        : 0,
+  );
   const archivedCount = trainings.filter((x) => x.archived).length;
+  const deptOptions = [
+    { value: "all", label: t("all") },
+    { value: EVERYONE, label: t("everyone") },
+    ...teams.map((x) => ({ value: x.id, label: x.name })),
+  ];
 
-  const card = (x: Training) => (
-    <TrainingCard
+  function menuFor(x: Training): LibraryMenuItem[] {
+    return [
+      { key: "open", label: t("openTraining"), icon: Eye, onSelect: () => openDetail(x) },
+      ...(canAssign && !x.archived
+        ? [{ key: "assign", label: t("assign"), icon: UserPlus, onSelect: () => setAssignFor(x) }]
+        : []),
+      ...(canEdit && !x.archived
+        ? [
+            {
+              key: "edit",
+              label: t("edit"),
+              icon: Pencil,
+              onSelect: () => setForm({ training: x }),
+            },
+          ]
+        : []),
+      ...(canEdit
+        ? [
+            {
+              key: "archive",
+              label: x.archived ? t("restore") : t("archive"),
+              icon: x.archived ? ArchiveRestore : Archive,
+              onSelect: () => toggleArchive(x),
+            },
+          ]
+        : []),
+    ];
+  }
+
+  const item = (x: Training) => (
+    <LibraryItem
       key={x.id}
-      training={x}
-      canEdit={canEdit}
-      canAssign={canAssign}
-      canPurge={canPurge}
-      myState={stateOf(x.id)}
-      dueDate={page.mine[x.id] ?? null}
-      completedAt={page.completed[x.id] ?? null}
-      progress={page.progress?.[x.id] ?? null}
-      assignments={page.assignments.filter((a) => a.trainingId === x.id)}
-      teamName={teamName}
-      names={names}
-      startOpen={openId === x.id}
-      onEdit={() => setForm({ training: x })}
-      onAssign={() => setAssignFor(x)}
+      mode={view}
+      icon={GraduationCap}
+      title={x.title}
+      description={shortDescription(x)}
+      dim={x.archived}
+      extra={
+        stateOf(x.id) && <StateChip state={stateOf(x.id)!} dueDate={page.mine[x.id] ?? null} />
+      }
+      badges={
+        x.teamIds.length === 0 ? (
+          <DeptBadge muted>{t("everyone")}</DeptBadge>
+        ) : (
+          x.teamIds.map((id) => <DeptBadge key={id}>{teamName(id)}</DeptBadge>)
+        )
+      }
+      menu={<LibraryMenu items={menuFor(x)} label={t("cardActions")} />}
+      onOpen={() => openDetail(x)}
     />
   );
 
+  if (reading) {
+    return (
+      <>
+        <TrainingDetail
+          training={reading}
+          canEdit={canEdit}
+          canAssign={canAssign}
+          canPurge={canPurge}
+          myState={stateOf(reading.id)}
+          dueDate={page.mine[reading.id] ?? null}
+          completedAt={page.completed[reading.id] ?? null}
+          progress={page.progress?.[reading.id] ?? null}
+          assignments={page.assignments.filter((a) => a.trainingId === reading.id)}
+          teamName={teamName}
+          names={names}
+          onBack={closeDetail}
+          onEdit={() => setForm({ training: reading })}
+          onAssign={() => setAssignFor(reading)}
+          onPurged={closeDetail}
+        />
+        {form && (
+          <TrainingForm
+            training={form.training}
+            teams={teams}
+            people={people}
+            peopleGroups={page.peopleGroups}
+            teamName={teamName}
+            onClose={() => setForm(null)}
+          />
+        )}
+        {assignFor && (
+          <AssignSheet
+            training={assignFor}
+            assignments={page.assignments.filter((a) => a.trainingId === assignFor.id)}
+            teams={teams}
+            people={people}
+            names={names}
+            teamName={teamName}
+            onClose={() => setAssignFor(null)}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
-      {mine.length > 0 && !showArchived && (
-        <section aria-labelledby="mine" className="flex flex-col gap-2">
-          <h2 id="mine" className="text-lg font-bold text-ink">
-            {t("givenToMe")}{" "}
-            <span className="text-sm font-semibold text-muted">
-              {left > 0 ? t("leftToDo", { count: left }) : t("allDone")}
-            </span>
-          </h2>
-          <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:items-start">{mine.map(card)}</ul>
-        </section>
-      )}
-
-      <div className="flex flex-wrap gap-2">
+      <LibraryHeader title={t("title")} subtitle={t("subtitle")}>
         {canEdit && (
           <Button onClick={() => setForm({})}>
             <Plus /> {t("add")}
@@ -194,69 +325,44 @@ export function TrainingsView({
             {showArchived ? t("backToTrainings") : t("archived", { count: archivedCount })}
           </Button>
         )}
-      </div>
+      </LibraryHeader>
 
-      <label className="relative block">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("search")}
-          aria-label={t("search")}
-          className="pl-9"
-        />
-      </label>
-
-      {groupIds.length > 1 && (
-        <nav className="flex flex-wrap gap-1.5" aria-label={t("department")}>
-          {[
-            { id: "all", name: t("all") },
-            ...groupIds.map((id) => ({ id: id ?? EVERYONE, name: teamName(id) })),
-          ].map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              aria-pressed={dept === x.id}
-              onClick={() => setDept(x.id)}
-              className={cn(
-                "inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold",
-                dept === x.id
-                  ? "border-ink bg-ink text-ink-foreground"
-                  : "border-line bg-surface hover:bg-sunken",
-              )}
-            >
-              {x.name}
-            </button>
-          ))}
-        </nav>
+      {mine.length > 0 && !showArchived && (
+        <section aria-labelledby="mine" className="flex flex-col gap-2">
+          <h2 id="mine" className="text-lg font-bold text-ink">
+            {t("givenToMe")}{" "}
+            <span className="text-sm font-semibold text-muted">
+              {left > 0 ? t("leftToDo", { count: left }) : t("allDone")}
+            </span>
+          </h2>
+          <LibraryGrid mode={view}>{mine.map(item)}</LibraryGrid>
+        </section>
       )}
 
-      {visible.length === 0 ? (
+      <LibraryToolbar
+        query={query}
+        onQuery={setQuery}
+        searchLabel={t("search")}
+        dept={dept}
+        onDept={setDept}
+        deptOptions={deptOptions}
+        deptLabel={t("department")}
+        sort={sort}
+        onSort={setSort}
+        sortLabels={{ default: t("sortDefault"), az: t("sortAz"), za: t("sortZa") }}
+        view={view}
+        onView={setView}
+        gridLabel={t("viewGrid")}
+        listLabel={t("viewList")}
+        resultLabel={t("resultCount", { count: sorted.length })}
+      />
+
+      {sorted.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-muted">
-          {/* "No match" only when a search / department hides trainings that exist. */}
           {pool.length === 0 ? (canEdit ? t("emptyEditor") : t("empty")) : t("noMatch")}
         </p>
       ) : (
-        groupIds
-          .filter((id) =>
-            visible.some((x) => (id === null ? x.teamIds.length === 0 : x.teamIds.includes(id))),
-          )
-          .map((id) => (
-            <section key={id ?? EVERYONE} className="flex flex-col gap-2">
-              <h2 className="border-b border-line pb-1 text-lg font-bold text-ink">
-                {teamName(id)}
-              </h2>
-              <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:items-start">
-                {visible
-                  .filter((x) => (id === null ? x.teamIds.length === 0 : x.teamIds.includes(id)))
-                  .map(card)}
-              </ul>
-            </section>
-          ))
+        <LibraryGrid mode={view}>{sorted.map(item)}</LibraryGrid>
       )}
 
       {form && (
@@ -285,7 +391,7 @@ export function TrainingsView({
 }
 
 // ---------------------------------------------------------------------------
-// One training
+// One training — the dedicated document view
 // ---------------------------------------------------------------------------
 
 const ticksKey = (t: Training) => `training-ticks:${t.id}:${t.version}`;
@@ -320,14 +426,14 @@ function StateChip({ state, dueDate }: { state: MyTrainingState; dueDate: string
           ? [t("state.dueToday"), "bg-haldi/10 text-haldi"]
           : [dueDate ? t("state.by", { date }) : t("state.todo"), "bg-ink/10 text-ink"];
   return (
-    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-bold", tone)}>
+    <span className={cn("inline-flex w-fit rounded-full px-2 py-0.5 text-xs font-bold", tone)}>
       {state === "done" && <CheckCircle2 className="mr-1 size-3.5" aria-hidden />}
       {text}
     </span>
   );
 }
 
-function TrainingCard({
+function TrainingDetail({
   training,
   canEdit,
   canAssign,
@@ -339,9 +445,10 @@ function TrainingCard({
   assignments,
   teamName,
   names,
-  startOpen,
+  onBack,
   onEdit,
   onAssign,
+  onPurged,
 }: {
   training: Training;
   canEdit: boolean;
@@ -354,18 +461,17 @@ function TrainingCard({
   assignments: Assignment[];
   teamName: (id: string | null) => string;
   names: Record<string, string>;
-  startOpen: boolean;
+  onBack: () => void;
   onEdit: () => void;
   onAssign: () => void;
+  onPurged: () => void;
 }) {
   const t = useTranslations("trainings");
   const te = useTranslations("errors");
   const format = useFormatter();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [ticks, setTicks] = useState<number[]>([]);
+  const [ticks, setTicks] = useState<number[]>(() => readTicks(training));
   const [pending, startTransition] = useTransition();
-  const ref = useRef<HTMLLIElement>(null);
   const updated = format.dateTime(new Date(training.updatedAt), {
     day: "numeric",
     month: "short",
@@ -373,289 +479,252 @@ function TrainingCard({
   });
   const sections = training.steps;
   const totalBoxes = sections.reduce((n, g) => n + g.length, 0);
-  const firstBoxText = sections[0]?.[0]?.text;
   const hasDoc = Boolean(training.docHtml);
-
-  const toggle = (next = !open) => {
-    if (next) setTicks(readTicks(training));
-    setOpen(next);
-  };
-  // Opened from an alert: open this one and bring it into view (once).
-  const opened = useRef(false);
-  useEffect(() => {
-    if (!startOpen || opened.current) return;
-    opened.current = true;
-    toggle(true);
-    ref.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startOpen]);
 
   const tick = (i: number) => {
     const next = ticks.includes(i) ? ticks.filter((x) => x !== i) : [...ticks, i];
     setTicks(next);
     saveTicks(training, next);
   };
-  const total = progress?.reduce((n, r) => n + r.total, 0) ?? 0;
-  const done = progress?.reduce((n, r) => n + r.done, 0) ?? 0;
+  const audience =
+    training.teamIds.length === 0 && training.peopleIds.length === 0
+      ? t("everyone")
+      : [
+          ...training.teamIds.map((id) => teamName(id)),
+          ...training.peopleIds.map((id) => names[id] ?? "—"),
+        ].join(", ");
 
   return (
-    <li
-      ref={ref}
-      className={cn(
-        "glass overflow-hidden rounded-2xl border",
-        myState === "late" ? "border-red/40" : "border-line",
-      )}
-    >
-      <button
-        type="button"
-        onClick={() => toggle()}
-        aria-expanded={open}
-        className="flex min-h-11 w-full items-start gap-3 p-4 text-left hover:bg-sunken/60"
-      >
-        <GraduationCap className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className="block leading-snug font-bold [overflow-wrap:anywhere]">
-            {training.title}
-          </span>
-          {!hasDoc && firstBoxText && !open && (
-            <span className="mt-0.5 line-clamp-2 block text-sm [overflow-wrap:anywhere] text-muted">
-              {firstBoxText}
-            </span>
-          )}
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-            {myState && <StateChip state={myState} dueDate={dueDate} />}
-            {!hasDoc && totalBoxes > 0 && <span>{t("stepCount", { count: totalBoxes })}</span>}
-            {training.hasPdf && <span>· {t("hasPdf")}</span>}
-            {progress && total > 0 && <span>· {t("doneCount", { done, total })}</span>}
-          </span>
-        </span>
-        <ChevronDown
-          className={cn(
-            "mt-0.5 size-5 shrink-0 text-muted transition-transform",
-            open && "rotate-180",
-          )}
-          aria-hidden
-        />
-      </button>
-
-      {open && (
-        <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
-          <div>
-            {hasDoc ? (
-              <RichDocBody html={training.docHtml} />
-            ) : (
-              <h3 className="mb-2 text-sm font-bold text-ink">{t("steps")}</h3>
-            )}
-            {hasDoc ? null : totalBoxes === 0 ? (
+    <LibraryDetail
+      icon={GraduationCap}
+      title={training.title}
+      meta={<p className="mt-0.5 text-sm [overflow-wrap:anywhere] text-muted">{audience}</p>}
+      badges={myState && <StateChip state={myState} dueDate={dueDate} />}
+      backLabel={t("back")}
+      onBack={onBack}
+      actions={
+        (canEdit || canAssign) && (
+          <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
+            {assignments.length > 0 && (
               <p className="text-sm text-muted">
-                {training.hasPdf ? t("stepsInPdf") : t("noText")}
-              </p>
-            ) : (
-              (() => {
-                let flat = -1;
-                return (
-                  <ol className="flex flex-col gap-3">
-                    {sections.map((group, si) => (
-                      <li
-                        key={si}
-                        className={cn(
-                          "flex flex-col gap-2",
-                          si > 0 && "border-t border-dashed border-line pt-3",
-                        )}
-                      >
-                        <ol className="flex flex-col gap-2">
-                          {group.map((s, bi) => {
-                            flat += 1;
-                            const i = flat;
-                            const checked = ticks.includes(i);
-                            return (
-                              <li
-                                key={bi}
-                                className={cn(
-                                  "rounded-xl border p-3",
-                                  checked ? "border-green/40 bg-green/5" : "border-line bg-paper",
-                                )}
-                              >
-                                <label className="flex cursor-pointer items-start gap-3">
-                                  <input
-                                    type="checkbox"
-                                    checked={checked}
-                                    onChange={() => tick(i)}
-                                    className="mt-0.5 size-5 shrink-0 accent-[var(--color-green,#047857)]"
-                                    aria-label={t("tickStep", { n: i + 1 })}
-                                  />
-                                  <span className="min-w-0 flex-1">
-                                    <span className="mb-0.5 block text-xs font-bold text-muted uppercase">
-                                      {s.heading || t("boxN", { n: bi + 1 })}
-                                    </span>
-                                    <span
-                                      className={cn(
-                                        "block text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
-                                        checked && "text-muted line-through",
-                                      )}
-                                    >
-                                      {s.text}
-                                    </span>
-                                  </span>
-                                </label>
-                                {s.image && (
-                                  <a
-                                    href={`/api/trainings/${training.id}/steps/${si}/${bi}?v=${training.version}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="mt-2 block"
-                                  >
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                      src={`/api/trainings/${training.id}/steps/${si}/${bi}?v=${training.version}`}
-                                      alt={t("stepPicture", { n: i + 1 })}
-                                      loading="lazy"
-                                      className="max-h-80 w-full rounded-lg border border-line bg-surface object-contain"
-                                    />
-                                  </a>
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ol>
-                      </li>
-                    ))}
-                  </ol>
-                );
-              })()
-            )}
-            {!hasDoc && totalBoxes > 0 && (
-              <p className="mt-1 text-xs text-muted">
-                {t("ticked", { done: ticks.length, total: totalBoxes })}
-              </p>
-            )}
-          </div>
-
-          <AttachmentsReadList
-            attachments={training.attachments}
-            fileUrl={(attachmentId, download) =>
-              `/api/trainings/${training.id}/files/${attachmentId}${download ? "?download=1" : ""}`
-            }
-          />
-
-          <div className="flex flex-wrap gap-2">
-            {training.hasPdf && (
-              <>
-                <Button size="sm" variant="secondary" asChild>
-                  <a
-                    href={`/api/trainings/${training.id}/pdf`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <FileText /> {t("openPdf")}
-                  </a>
-                </Button>
-                <Button size="sm" variant="ghost" asChild>
-                  <a href={`/api/trainings/${training.id}/pdf?download=1`}>
-                    <Download /> {t("download")}
-                  </a>
-                </Button>
-              </>
-            )}
-            {training.link && (
-              <Button size="sm" variant="secondary" asChild>
-                <a href={training.link} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> {t("openLink")}
-                </a>
-              </Button>
-            )}
-          </div>
-
-          {!training.archived &&
-            (completedAt ? (
-              <p className="flex items-center gap-2 rounded-xl bg-green/10 px-3 py-2 font-semibold text-green">
-                <CheckCircle2 className="size-5" aria-hidden />
-                {t("completedOn", {
-                  date: format.dateTime(new Date(completedAt), { day: "numeric", month: "short" }),
+                <Users className="mr-1 inline size-4 align-text-bottom" aria-hidden />
+                {t("givenTo", {
+                  who: assignments
+                    .map((a) => (a.teamId ? teamName(a.teamId) : (names[a.employeeId!] ?? "—")))
+                    .join(", "),
                 })}
               </p>
-            ) : (
-              <Button
-                size="lg"
-                block
-                disabled={pending}
-                onClick={() =>
-                  startTransition(async () => {
-                    const r = await completeTrainingAction(training.id);
-                    if (r.ok) {
-                      toast.success(t("completedToast"));
-                      router.refresh();
-                    } else toast.error(te("generic"));
-                  })
-                }
-              >
-                <CheckCircle2 /> {t("complete")}
-              </Button>
-            ))}
-
-          {progress && progress.length > 0 && (
-            <Progress rows={progress} teamName={teamName} names={names} />
-          )}
-
-          {(canEdit || canAssign) && (
-            <div className="flex flex-col gap-2 border-t border-line pt-3">
-              {assignments.length > 0 && (
-                <p className="text-sm text-muted">
-                  <Users className="mr-1 inline size-4 align-text-bottom" aria-hidden />
-                  {t("givenTo", {
-                    who: assignments
-                      .map((a) => (a.teamId ? teamName(a.teamId) : (names[a.employeeId!] ?? "—")))
-                      .join(", "),
-                  })}
-                </p>
+            )}
+            <div className="flex flex-wrap gap-1">
+              {!training.archived && canAssign && (
+                <Button size="sm" variant="secondary" onClick={onAssign}>
+                  <UserPlus /> {t("assign")}
+                </Button>
               )}
-              <div className="flex flex-wrap gap-1">
-                {!training.archived && canAssign && (
-                  <Button size="sm" variant="secondary" onClick={onAssign}>
-                    <UserPlus /> {t("assign")}
-                  </Button>
-                )}
-                {!training.archived && canEdit && (
-                  <Button size="sm" variant="ghost" onClick={onEdit}>
-                    <Pencil /> {t("edit")}
-                  </Button>
-                )}
-                {canEdit && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={pending}
-                    onClick={() =>
-                      startTransition(async () => {
-                        const r = await setTrainingArchivedAction(training.id, !training.archived);
-                        if (r.ok)
-                          toast.success(training.archived ? t("restored") : t("archivedToast"));
-                        else toast.error(te("generic"));
-                      })
-                    }
-                  >
-                    {training.archived ? <ArchiveRestore /> : <Archive />}
-                    {training.archived ? t("restore") : t("archive")}
-                  </Button>
-                )}
-                {training.archived && canPurge && (
-                  <DeleteForever kind="training" id={training.id} name={training.title} />
-                )}
-              </div>
+              {!training.archived && canEdit && (
+                <Button size="sm" variant="ghost" onClick={onEdit}>
+                  <Pencil /> {t("edit")}
+                </Button>
+              )}
               {canEdit && (
-                <p className="text-xs text-muted">
-                  {t("versionLine", {
-                    version: training.version,
-                    date: updated,
-                    name: training.updatedBy ? (names[training.updatedBy] ?? "—") : "—",
-                  })}
-                </p>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() =>
+                    startTransition(async () => {
+                      const r = await setTrainingArchivedAction(training.id, !training.archived);
+                      if (r.ok) {
+                        toast.success(training.archived ? t("restored") : t("archivedToast"));
+                        router.refresh();
+                      } else toast.error(te("generic"));
+                    })
+                  }
+                >
+                  {training.archived ? <ArchiveRestore /> : <Archive />}
+                  {training.archived ? t("restore") : t("archive")}
+                </Button>
+              )}
+              {training.archived && canPurge && (
+                <DeleteForever
+                  kind="training"
+                  id={training.id}
+                  name={training.title}
+                  onDone={() => {
+                    router.refresh();
+                    onPurged();
+                  }}
+                />
               )}
             </div>
-          )}
-        </div>
+            {canEdit && (
+              <p className="text-xs text-muted">
+                {t("versionLine", {
+                  version: training.version,
+                  date: updated,
+                  name: training.updatedBy ? (names[training.updatedBy] ?? "—") : "—",
+                })}
+              </p>
+            )}
+          </div>
+        )
+      }
+    >
+      <div>
+        {hasDoc ? (
+          <RichDocBody html={training.docHtml} />
+        ) : (
+          <h3 className="mb-2 text-sm font-bold text-ink">{t("steps")}</h3>
+        )}
+        {hasDoc ? null : totalBoxes === 0 ? (
+          <p className="text-sm text-muted">{training.hasPdf ? t("stepsInPdf") : t("noText")}</p>
+        ) : (
+          (() => {
+            let flat = -1;
+            return (
+              <ol className="flex flex-col gap-3">
+                {sections.map((group, si) => (
+                  <li
+                    key={si}
+                    className={cn(
+                      "flex flex-col gap-2",
+                      si > 0 && "border-t border-dashed border-line pt-3",
+                    )}
+                  >
+                    <ol className="flex flex-col gap-2">
+                      {group.map((s, bi) => {
+                        flat += 1;
+                        const i = flat;
+                        const checked = ticks.includes(i);
+                        return (
+                          <li
+                            key={bi}
+                            className={cn(
+                              "rounded-xl border p-3",
+                              checked ? "border-green/40 bg-green/5" : "border-line bg-paper",
+                            )}
+                          >
+                            <label className="flex cursor-pointer items-start gap-3">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => tick(i)}
+                                className="mt-0.5 size-5 shrink-0 accent-[var(--color-green,#047857)]"
+                                aria-label={t("tickStep", { n: i + 1 })}
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="mb-0.5 block text-xs font-bold text-muted uppercase">
+                                  {s.heading || t("boxN", { n: bi + 1 })}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "block text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
+                                    checked && "text-muted line-through",
+                                  )}
+                                >
+                                  {s.text}
+                                </span>
+                              </span>
+                            </label>
+                            {s.image && (
+                              <a
+                                href={`/api/trainings/${training.id}/steps/${si}/${bi}?v=${training.version}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-2 block"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={`/api/trainings/${training.id}/steps/${si}/${bi}?v=${training.version}`}
+                                  alt={t("stepPicture", { n: i + 1 })}
+                                  loading="lazy"
+                                  className="max-h-80 w-full rounded-lg border border-line bg-surface object-contain"
+                                />
+                              </a>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </li>
+                ))}
+              </ol>
+            );
+          })()
+        )}
+        {!hasDoc && totalBoxes > 0 && (
+          <p className="mt-1 text-xs text-muted">
+            {t("ticked", { done: ticks.length, total: totalBoxes })}
+          </p>
+        )}
+      </div>
+
+      <AttachmentsReadList
+        attachments={training.attachments}
+        fileUrl={(attachmentId, download) =>
+          `/api/trainings/${training.id}/files/${attachmentId}${download ? "?download=1" : ""}`
+        }
+      />
+
+      <div className="flex flex-wrap gap-2">
+        {training.hasPdf && (
+          <>
+            <Button size="sm" variant="secondary" asChild>
+              <a
+                href={`/api/trainings/${training.id}/pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FileText /> {t("openPdf")}
+              </a>
+            </Button>
+            <Button size="sm" variant="ghost" asChild>
+              <a href={`/api/trainings/${training.id}/pdf?download=1`}>
+                <Download /> {t("download")}
+              </a>
+            </Button>
+          </>
+        )}
+        {training.link && (
+          <Button size="sm" variant="secondary" asChild>
+            <a href={training.link} target="_blank" rel="noopener noreferrer">
+              <ExternalLink /> {t("openLink")}
+            </a>
+          </Button>
+        )}
+      </div>
+
+      {!training.archived &&
+        (completedAt ? (
+          <p className="flex items-center gap-2 rounded-xl bg-green/10 px-3 py-2 font-semibold text-green">
+            <CheckCircle2 className="size-5" aria-hidden />
+            {t("completedOn", {
+              date: format.dateTime(new Date(completedAt), { day: "numeric", month: "short" }),
+            })}
+          </p>
+        ) : (
+          <Button
+            size="lg"
+            block
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                const r = await completeTrainingAction(training.id);
+                if (r.ok) {
+                  toast.success(t("completedToast"));
+                  router.refresh();
+                } else toast.error(te("generic"));
+              })
+            }
+          >
+            <CheckCircle2 /> {t("complete")}
+          </Button>
+        ))}
+
+      {progress && progress.length > 0 && (
+        <Progress rows={progress} teamName={teamName} names={names} />
       )}
-    </li>
+    </LibraryDetail>
   );
 }
 
