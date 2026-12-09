@@ -44,9 +44,16 @@ import {
 } from "@/app/(app)/messages/actions";
 import { AnnouncementWelcome } from "./announcement-welcome";
 import { ConversationAvatar } from "./conversation-avatar";
-import { CreatePollSheet, ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
+import {
+  CreatePollSheet,
+  ForwardSheet,
+  MessageInfoSheet,
+  MessageMoreMenu,
+  SubmitStatsSheet,
+} from "./chat-extras";
 import { LinkPreviewCard } from "./link-preview-card";
 import { PollMessage } from "./poll-message";
+import { StatsMessage } from "./stats-message";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/field";
@@ -72,6 +79,7 @@ import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { isUserIdle } from "@/lib/user-activity";
 import { openFileInNewTab } from "@/lib/open-file";
+import type { StatsTemplate } from "@/lib/stats";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
@@ -105,6 +113,10 @@ type Props = {
   photoFileId?: string | null;
   /** Members the blue ✓✓ doesn't wait for (Super Admins in every group). */
   tickObserverIds?: string[];
+  /** This team chat's own "Submit Stats" entry (its team, and I may submit for it). */
+  canSubmitStats?: boolean;
+  /** The team's current reporting template, or `null` when its HOD hasn't set one up. */
+  statsTemplate?: StatsTemplate | null;
 };
 
 type DbMessage = {
@@ -301,10 +313,13 @@ export function ChatView({
   canPost,
   photoFileId = null,
   tickObserverIds = [],
+  canSubmitStats = false,
+  statsTemplate = null,
 }: Props) {
   const t = useTranslations("messages");
   const tg = useTranslations("groups");
   const te = useTranslations("errors");
+  const ts = useTranslations("stats");
   const format = useFormatter();
   const { names, meId, openNewTask } = useTaskSheet();
   const online = useOnline();
@@ -346,6 +361,7 @@ export function ChatView({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [creatingPoll, setCreatingPoll] = useState(false);
+  const [creatingStats, setCreatingStats] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
   /** The floating per-message toolbar, shown by a mobile long-press (desktop uses :hover). */
@@ -1845,6 +1861,7 @@ export function ChatView({
                                 onVote={(optionId) => votePollOption(m, optionId)}
                               />
                             )}
+                            {m.kind === "stats" && m.stats && <StatsMessage stats={m.stats} />}
                           </div>
 
                           {m.reactions.length > 0 && (
@@ -2238,6 +2255,19 @@ export function ChatView({
                     >
                       <BarChart3 className="size-4" aria-hidden /> {t("createPoll")}
                     </button>
+                    {canSubmitStats && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAttachMenuOpen(false);
+                          setCreatingStats(true);
+                        }}
+                        className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold whitespace-nowrap hover:bg-sunken"
+                      >
+                        <BarChart3 className="size-4" aria-hidden /> {ts("submitStats")}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -2317,6 +2347,13 @@ export function ChatView({
       )}
       {creatingPoll && (
         <CreatePollSheet conversationId={conversationId} onClose={() => setCreatingPoll(false)} />
+      )}
+      {creatingStats && (
+        <SubmitStatsSheet
+          conversationId={conversationId}
+          template={statsTemplate}
+          onClose={() => setCreatingStats(false)}
+        />
       )}
       {forwarding && (
         <ForwardSheet

@@ -176,6 +176,75 @@ export function connectionRate(totals: Record<string, number>): number | null {
   return connected / calls;
 }
 
+/** One field, frozen with its label at submit time — a chat card stays readable even
+ * if the template's labels or fields change later. */
+export type StatsCardField = { key: string; label: string; value: string | number };
+
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+
+export const statsSubmissionInputSchema = z.object({
+  reportingDate: z.string().regex(isoDate),
+  campaign: z.string().trim().max(60).default(""),
+  values: z.record(z.string(), z.unknown()).default({}),
+});
+export type StatsSubmissionInput = z.infer<typeof statsSubmissionInputSchema>;
+
+/**
+ * Cleans the values typed in the submit form against the team's current template:
+ * unknown keys are dropped, a blank field is left out entirely (missing, not zero —
+ * typing "0" keeps it), numbers/duration/money become numbers, a choice must be one
+ * of its options. Returns the first problem's field key when something is wrong.
+ */
+export function cleanStatsValues(
+  fields: StatsField[],
+  raw: Record<string, unknown>,
+): { ok: true; values: Record<string, string | number> } | { ok: false; field: string } {
+  const values: Record<string, string | number> = {};
+  for (const field of fields) {
+    const given = raw[field.key];
+    if (given === undefined || given === null) continue;
+    const text = String(given).trim();
+    if (!text) continue;
+    switch (field.type) {
+      case "number":
+      case "duration":
+      case "money": {
+        const n = Number(text.replace(/[,₹\s]/g, ""));
+        if (!Number.isFinite(n) || n < 0 || n > 1e9) return { ok: false, field: field.key };
+        values[field.key] = n;
+        break;
+      }
+      case "choice":
+        if (!(field.options ?? []).includes(text)) return { ok: false, field: field.key };
+        values[field.key] = text;
+        break;
+      default:
+        values[field.key] = text.slice(0, 2000);
+    }
+  }
+  return { ok: true, values };
+}
+
+/** The first required field with no value, or `null` when every required field is
+ * filled in. */
+export function missingRequiredField(
+  fields: StatsField[],
+  values: Record<string, string | number>,
+): string | null {
+  return fields.find((f) => f.required && values[f.key] === undefined)?.key ?? null;
+}
+
+/** The chat card's own frozen fields: only the ones the template marks
+ * `showOnChatSummary`, with their current label, in template order. */
+export function cardFieldsFor(
+  fields: StatsField[],
+  values: Record<string, string | number>,
+): StatsCardField[] {
+  return fields
+    .filter((f) => f.showOnChatSummary && values[f.key] !== undefined)
+    .map((f) => ({ key: f.key, label: f.label, value: values[f.key]! }));
+}
+
 /** A short key from a label ("Not Connected" → "not_connected"), unique among `taken`. */
 export function statsKeyFromLabel(label: string, taken: string[]): string {
   const base =
