@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.124 — MV Stats: Super Admin can submit stats too (2026-12-09)
+
+- The Super Admin can now use "Submit Stats" in any team's chat, not only set up its
+  template — before this, the Super Admin had to "Switch view" to someone on the team
+  just to try it. Nothing changes for anyone else: a Manager or Admin (Founder) still
+  can't submit stats, only a team's own members and its HOD can (and now, the Super
+  Admin too).
+
 ## Version 2.123 — MV Stats, part 4: HOD "Team Stats" + Excel download (2026-12-09)
 
 - A new "Team Stats" card on Home for HODs — your whole team's numbers

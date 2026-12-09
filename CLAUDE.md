@@ -1871,6 +1871,16 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   migration in this PR). Could not click-test the live card or the download (no
   sign-in credentials for a real account in this session). **Next:** PR 5
   (Management/Analytics department-wise rollups).
+- **MV Stats — Super Admin can submit, not just set up templates** (branch
+  `stats-super-admin-submit`, no DB change): `canSubmitStats()` (`src/lib/stats.ts`)
+  now also allows the Super Admin, for any team, not only a team's own members/HOD —
+  found testing live: the Super Admin could already set a team's template up
+  (`canManageStatsTemplate`) but had no way to actually try "Submit Stats" without
+  switching view to someone on the team, since they're not on any team's own roster.
+  A Manager or Admin (Founder) still can't submit, unchanged. No RLS/migration change
+  needed — writes to `stats_submissions` already go through this one TypeScript
+  check in the service-role `submitStats()` server action, not a client-side RLS
+  policy. Owner, live: "let the super admin has the access to... the submit stats."
 
 ## How to work in this repo
 
