@@ -324,6 +324,7 @@ export function SideNav({
 
   return (
     <aside
+      data-nav-theme="royal"
       className={cn(
         "glass sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line transition-[width] duration-200 lg:flex",
         collapsed ? "w-[4.5rem]" : "w-64",
@@ -386,7 +387,7 @@ export function SideNav({
                         "relative flex min-h-11 items-center gap-3 rounded-xl text-base font-semibold",
                         collapsed ? "justify-center" : "border-l-4 px-4",
                         active
-                          ? "border-ink bg-ink/10 text-ink"
+                          ? "border-ink bg-ink text-ink-foreground"
                           : "border-transparent text-muted hover:bg-sunken hover:text-text",
                       )}
                     >

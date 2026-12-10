@@ -45,7 +45,7 @@ export function DocsList({
         {canAdd && (
           <Link
             href="/docs/new"
-            className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink px-5 font-semibold text-ink-foreground hover:opacity-90"
+            className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink px-5 font-semibold text-ink-foreground hover:bg-ink-hover"
           >
             <Plus className="size-5" aria-hidden /> {t("newPage")}
           </Link>

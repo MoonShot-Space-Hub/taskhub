@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ProjectCountCell } from "@/components/dashboard/project-count-cell";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -26,9 +26,25 @@ export function Tile({
         : tone === "green"
           ? "text-green"
           : "";
+  // Soft pastel tile background per kind (Royal Navy theme, owner, 2026-12-10) — reuses
+  // the Tasks Board's own Overdue/Done pastels; "haldi" (due today) gets the board's
+  // "in progress" blue, matching the owner's own spec for this tile exactly. Set via
+  // the "glass" utility's own --glass-bg variable (an inline style, not a bg-* class,
+  // since glass sets the full "background" shorthand — a plain utility class of equal
+  // specificity could lose to it depending on stylesheet order; overriding the
+  // variable it already reads can't).
+  const glassBg =
+    tone === "red"
+      ? "var(--status-bg-overdue)"
+      : tone === "haldi"
+        ? "var(--status-bg-progress)"
+        : tone === "green"
+          ? "var(--status-bg-done)"
+          : undefined;
   return (
     <Link
       href={href}
+      style={glassBg ? ({ "--glass-bg": glassBg } as CSSProperties) : undefined}
       className="glass flex min-h-24 flex-col justify-between gap-1 rounded-2xl border border-line p-3 transition hover:-translate-y-0.5 hover:shadow-md lg:p-4"
     >
       <span className="text-sm leading-tight text-muted">{label}</span>
@@ -43,14 +59,16 @@ export function Section({
   action,
   children,
   className,
+  style,
 }: {
   title: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  style?: CSSProperties;
 }) {
   return (
-    <Card className={cn("p-0", className)}>
+    <Card className={cn("p-0", className)} style={style}>
       <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4 py-2">
         <h2 className="text-lg font-semibold">{title}</h2>
         {action}

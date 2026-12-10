@@ -3,7 +3,7 @@
 import { Download } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Section } from "@/components/dashboard/parts";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
@@ -87,6 +87,7 @@ export function TeamStatsCard({
   return (
     <Section
       title={t("teamStats")}
+      style={{ "--glass-bg": "var(--home-teamstats-bg)" } as CSSProperties}
       action={
         <div className="flex flex-wrap items-center gap-2">
           {teamChoices.length > 1 && (
