@@ -13,12 +13,15 @@ export const TASK_STATUSES = [
 ] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
+// Matches the Tasks Board's own per-column pastel accents (Royal Navy theme, owner,
+// 2026-12-10), so a card's status tag always agrees with the column it sits in.
+// "blocked" and "cancelled" have no board column of their own — left as they were.
 const tone: Record<TaskStatus, string> = {
-  not_started: "bg-sunken text-muted",
-  in_progress: "bg-ink/10 text-ink",
+  not_started: "bg-status-bg-todo text-status-accent-todo",
+  in_progress: "bg-status-bg-progress text-status-accent-progress",
   blocked: "bg-red/10 text-red",
-  on_hold: "bg-haldi/10 text-haldi",
-  done: "bg-green/10 text-green",
+  on_hold: "bg-status-bg-hold text-status-accent-hold",
+  done: "bg-status-bg-done text-status-accent-done",
   cancelled: "bg-sunken text-muted line-through",
 };
 

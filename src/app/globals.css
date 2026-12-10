@@ -9,18 +9,28 @@
    due today, late / blocked)
    --------------------------------------------------------------------------- */
 :root {
-  --ink: #213880;
+  /* Royal Navy theme (owner, 2026-12-10): a colour-only refresh — brand accent moves
+     from the Malkansview logo navy/blue pair to one unified blue (#2855E8), used for
+     every primary button, selected/active state and the sidebar's own active item, so
+     one token change (--ink) carries it everywhere those already read from. Only the
+     left sidebar itself (data-nav-theme="royal" below) gets the actual dark navy
+     background — the rest of the app stays this same light, airy surface, just with
+     fresher greys/blues than before. --focus merges into the same accent (it only ever
+     backed the keyboard focus ring, the glass tint and a couple of hyperlink colours —
+     no reason left for a second accent blue). Dark mode is untouched on purpose. */
+  --ink: #2855e8;
+  --ink-hover: #2048cf;
   --ink-foreground: #ffffff;
-  --paper: #f7f8fa;
+  --paper: #f5f7fc;
   --surface: #ffffff;
-  --surface-sunken: #f1f3f5;
-  --text: #111827;
-  --muted: #6b7280;
-  --line: #e5e7eb;
+  --surface-sunken: #eef2f8;
+  --text: #17213a;
+  --muted: #64748b;
+  --line: #e2e8f0;
   --haldi: #b45309;
   --red: #dc2626;
   --green: #047857;
-  --focus: #066dbe;
+  --focus: #2855e8;
   --chat-bg: #eef3f9;
   --bubble-mine: #dceaf8;
   --bubble-other: #ffffff;
@@ -57,6 +67,98 @@
     0 10px 30px -14px color-mix(in srgb, var(--ink) 30%, transparent),
     0 2px 6px -2px color-mix(in srgb, var(--ink) 14%, transparent);
   color-scheme: light;
+}
+
+/* Royal Navy theme, part 2 (owner, 2026-12-10): pastel status colours for the Tasks
+   Board's five columns (To do / In progress / Done / Overdue / On hold) — a background,
+   a slightly deeper header shade, and an accent used by the column's own status chip
+   and the matching task card's status tag. The same three "Due today / Overdue / Done
+   this week" backgrounds are reused on Home's own summary tiles (its In progress/
+   Overdue/Done pastels are the exact same hex the owner gave for those tiles), so one
+   set of tokens covers both; --home-teamstats-bg is Home's one extra, one-off tile
+   background with no board-column equivalent. */
+:root {
+  --status-bg-todo: #f0f2f6;
+  --status-header-todo: #e6eaf1;
+  --status-accent-todo: #64748b;
+  --status-bg-progress: #e7f1ff;
+  --status-header-progress: #d5e6ff;
+  --status-accent-progress: #2563eb;
+  --status-bg-done: #e5f8f0;
+  --status-header-done: #cef2e2;
+  --status-accent-done: #059669;
+  --status-bg-overdue: #fff1e8;
+  --status-header-overdue: #ffe3d1;
+  --status-accent-overdue: #ea580c;
+  --status-bg-hold: #f0ebff;
+  --status-header-hold: #e6dcff;
+  --status-accent-hold: #7c3aed;
+  --home-teamstats-bg: #eef4ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --status-bg-todo: #1c2531;
+    --status-header-todo: #232f3f;
+    --status-accent-todo: #94a3b8;
+    --status-bg-progress: #15223e;
+    --status-header-progress: #1b2c4d;
+    --status-accent-progress: #60a5fa;
+    --status-bg-done: #11261e;
+    --status-header-done: #163428;
+    --status-accent-done: #34d399;
+    --status-bg-overdue: #2e1d12;
+    --status-header-overdue: #3a2617;
+    --status-accent-overdue: #fb923c;
+    --status-bg-hold: #211a38;
+    --status-header-hold: #2a2147;
+    --status-accent-hold: #a78bfa;
+    --home-teamstats-bg: #15223e;
+  }
+}
+:root[data-theme="dark"] {
+  --status-bg-todo: #1c2531;
+  --status-header-todo: #232f3f;
+  --status-accent-todo: #94a3b8;
+  --status-bg-progress: #15223e;
+  --status-header-progress: #1b2c4d;
+  --status-accent-progress: #60a5fa;
+  --status-bg-done: #11261e;
+  --status-header-done: #163428;
+  --status-accent-done: #34d399;
+  --status-bg-overdue: #2e1d12;
+  --status-header-overdue: #3a2617;
+  --status-accent-overdue: #fb923c;
+  --status-bg-hold: #211a38;
+  --status-header-hold: #2a2147;
+  --status-accent-hold: #a78bfa;
+  --home-teamstats-bg: #15223e;
+}
+
+/* Royal Navy theme, part 3 (owner, 2026-12-10): the left sidebar (desktop only — see
+   SideNav in bottom-nav.tsx) stays a fixed dark navy in BOTH light and dark app themes
+   (hence no @media/[data-theme="dark"] variant here — this one look is deliberately
+   theme-independent), by re-pointing the same generic tokens its own markup already
+   reads (--surface for its nested icon buttons' resting background, --surface-sunken
+   for every hover state, --text/--muted for primary/secondary text, --line for its
+   section dividers) to this file's own established "subtree re-theme" pattern (the
+   same one used for [data-chat-theme] above). --glass-bg/--glass-sheen/--glass-edge-*
+   keep the sidebar's existing frosted "liquid glass" look (Version 2.70+), just tinted
+   navy instead of white, so the background-image gradient below shows through it. */
+[data-nav-theme="royal"] {
+  background-image: linear-gradient(180deg, #101d40, #1b3261);
+  /* A plain "color" declaration (not just the --text token) so the app name and the
+     footer's own name/email — neither of which carries an explicit text-* class —
+     inherit white instead of whatever colour body's own computed "color" already is. */
+  color: #ffffff;
+  --surface: #101d40;
+  --surface-sunken: #243b64;
+  --text: #ffffff;
+  --muted: #a7b6d3;
+  --line: #2a3b5e;
+  --glass-bg: color-mix(in srgb, #15224a 58%, transparent);
+  --glass-sheen: color-mix(in srgb, white 12%, transparent);
+  --glass-edge-top: color-mix(in srgb, white 16%, transparent);
+  --glass-edge-bottom: color-mix(in srgb, black 35%, transparent);
 }
 
 /* Chat themes (owner, 2026-12-03): two defaults, switched automatically by conversation
@@ -325,6 +427,23 @@
   --color-bubble-text: var(--bubble-text);
   --color-tick-read: var(--tick-read);
   --color-wa-green: var(--wa-green);
+  --color-ink-hover: var(--ink-hover);
+  --color-status-bg-todo: var(--status-bg-todo);
+  --color-status-header-todo: var(--status-header-todo);
+  --color-status-accent-todo: var(--status-accent-todo);
+  --color-status-bg-progress: var(--status-bg-progress);
+  --color-status-header-progress: var(--status-header-progress);
+  --color-status-accent-progress: var(--status-accent-progress);
+  --color-status-bg-done: var(--status-bg-done);
+  --color-status-header-done: var(--status-header-done);
+  --color-status-accent-done: var(--status-accent-done);
+  --color-status-bg-overdue: var(--status-bg-overdue);
+  --color-status-header-overdue: var(--status-header-overdue);
+  --color-status-accent-overdue: var(--status-accent-overdue);
+  --color-status-bg-hold: var(--status-bg-hold);
+  --color-status-header-hold: var(--status-header-hold);
+  --color-status-accent-hold: var(--status-accent-hold);
+  --color-home-teamstats-bg: var(--home-teamstats-bg);
 
   --font-sans:
     var(--font-montserrat), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,

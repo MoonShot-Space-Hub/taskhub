@@ -16,6 +16,36 @@ import { cn } from "@/lib/utils";
 import { ProjectTaskCard } from "./project-task-card";
 import { TaskItem } from "./task-list";
 
+/** Pastel colours per column (Royal Navy theme, owner, 2026-12-10) — a background, a
+ * slightly deeper header shade, and an accent for the count badge. */
+const COLUMN_TONE: Record<BoardColumn, { bg: string; header: string; accent: string }> = {
+  not_started: {
+    bg: "bg-status-bg-todo",
+    header: "bg-status-header-todo",
+    accent: "text-status-accent-todo",
+  },
+  in_progress: {
+    bg: "bg-status-bg-progress",
+    header: "bg-status-header-progress",
+    accent: "text-status-accent-progress",
+  },
+  done: {
+    bg: "bg-status-bg-done",
+    header: "bg-status-header-done",
+    accent: "text-status-accent-done",
+  },
+  overdue: {
+    bg: "bg-status-bg-overdue",
+    header: "bg-status-header-overdue",
+    accent: "text-status-accent-overdue",
+  },
+  on_hold: {
+    bg: "bg-status-bg-hold",
+    header: "bg-status-header-hold",
+    accent: "text-status-accent-hold",
+  },
+};
+
 /**
  * Board: one column per bucket (To do / In progress / Done / Overdue / On hold —
  * owner, 2026-12-01/02). Drag a card to another column to change its status
@@ -88,6 +118,7 @@ export function TaskBoard({
       <div className="grid auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-3">
         {columns.map(({ column, tasks: list }) => {
           const projectList = projectColumns?.find((c) => c.column === column)?.tasks ?? [];
+          const tone = COLUMN_TONE[column];
           return (
             <section
               key={column}
@@ -100,16 +131,25 @@ export function TaskBoard({
               onDragLeave={() => setOver((o) => (o === column ? null : o))}
               onDrop={onDrop(column)}
               className={cn(
-                "flex min-h-40 flex-col gap-2 rounded-2xl border-2 bg-sunken/60 p-2",
-                over === column ? "border-dashed border-ink bg-ink/5" : "border-transparent",
+                "flex min-h-40 flex-col gap-2 rounded-2xl border-2 p-2",
+                tone.bg,
+                over === column ? "border-dashed border-ink" : "border-transparent",
               )}
             >
               <h2
                 id={`col-${column}`}
-                className="flex items-center gap-2 px-1 pt-1 text-sm font-bold tracking-wide uppercase"
+                className={cn(
+                  "-m-2 mb-0 flex items-center gap-2 rounded-t-2xl px-3 py-2 text-sm font-bold tracking-wide uppercase",
+                  tone.header,
+                )}
               >
                 {ts(column)}
-                <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted tabular-nums">
+                <span
+                  className={cn(
+                    "rounded-full bg-surface px-2 py-0.5 text-xs tabular-nums",
+                    tone.accent,
+                  )}
+                >
                   {list.length + projectList.length}
                 </span>
               </h2>
