@@ -352,10 +352,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
         {isEmployeeOrHod && <MyStatsCard teams={myStatsTeams} range={statsRange} />}
-        {showTeamStats && (
+        {showTeamStats && teamStatsTeamId && (
           <TeamStatsCard
             data={teamStatsData}
             range={teamStatsRange}
+            teamId={teamStatsTeamId}
             teamChoices={teamStatsChoices}
           />
         )}

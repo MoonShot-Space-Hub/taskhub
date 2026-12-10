@@ -2337,6 +2337,7 @@
     "noneInRange": "No stats submitted in this range yet.",
     "connectionRate": "Connection Rate",
     "teamStats": "Team Stats",
+    "noTemplateForTeam": "This team hasn't set up a reporting template yet.",
     "downloadExcel": "Download Excel",
     "consolidated": "Consolidated",
     "individual": "Individual",
