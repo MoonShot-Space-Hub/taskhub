@@ -146,9 +146,9 @@ export function TeamTable({
   variant?: "full" | "manager";
 }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-2xl">
       <table className="w-full min-w-[640px] text-left">
-        <thead className="text-sm text-muted">
+        <thead className="bg-[linear-gradient(165deg,var(--status-bg-progress)_0%,var(--status-header-progress)_100%)] text-sm text-muted">
           <tr className="border-b border-line">
             <th className="px-4 py-2 font-medium">{labels.team}</th>
             <th className="px-2 py-2 font-medium">{labels.hod}</th>
@@ -172,8 +172,15 @@ export function TeamTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {rows.map((r) => (
-            <tr key={r.id} className="hover:bg-sunken">
+          {rows.map((r, i) => (
+            <tr
+              key={r.id}
+              className={cn(
+                "transition-colors hover:bg-sunken",
+                i % 2 === 1 &&
+                  "bg-[color-mix(in_srgb,var(--status-bg-progress)_35%,var(--surface))]",
+              )}
+            >
               <td className="px-4 py-2.5">
                 <Link
                   href={`/tasks?view=all&team=${r.slug}`}

@@ -16,33 +16,43 @@ import { cn } from "@/lib/utils";
 import { ProjectTaskCard } from "./project-task-card";
 import { TaskItem } from "./task-list";
 
-/** Pastel colours per column (Royal Navy theme, owner, 2026-12-10) — a background, a
- * slightly deeper header shade, and an accent for the count badge. */
-const COLUMN_TONE: Record<BoardColumn, { bg: string; header: string; accent: string }> = {
+/** Pastel colours per column (Royal Navy theme, owner, 2026-12-10) — a soft diagonal
+ * gradient (the column's own bg → header tokens, "3D curved pastel columns"), the
+ * same header shade as a flat strip, a curved decorative wave built from the same
+ * header tone, and an accent for the count badge. */
+const COLUMN_TONE: Record<
+  BoardColumn,
+  { bg: string; header: string; accent: string; wave: string }
+> = {
   not_started: {
-    bg: "bg-status-bg-todo",
+    bg: "bg-[linear-gradient(165deg,var(--status-bg-todo)_0%,var(--status-header-todo)_100%)]",
     header: "bg-status-header-todo",
     accent: "text-status-accent-todo",
+    wave: "bg-[radial-gradient(120%_70%_at_20%_120%,var(--status-header-todo)_0%,transparent_60%)]",
   },
   in_progress: {
-    bg: "bg-status-bg-progress",
+    bg: "bg-[linear-gradient(165deg,var(--status-bg-progress)_0%,var(--status-header-progress)_100%)]",
     header: "bg-status-header-progress",
     accent: "text-status-accent-progress",
+    wave: "bg-[radial-gradient(120%_70%_at_20%_120%,var(--status-header-progress)_0%,transparent_60%)]",
   },
   done: {
-    bg: "bg-status-bg-done",
+    bg: "bg-[linear-gradient(165deg,var(--status-bg-done)_0%,var(--status-header-done)_100%)]",
     header: "bg-status-header-done",
     accent: "text-status-accent-done",
+    wave: "bg-[radial-gradient(120%_70%_at_20%_120%,var(--status-header-done)_0%,transparent_60%)]",
   },
   overdue: {
-    bg: "bg-status-bg-overdue",
+    bg: "bg-[linear-gradient(165deg,var(--status-bg-overdue)_0%,var(--status-header-overdue)_100%)]",
     header: "bg-status-header-overdue",
     accent: "text-status-accent-overdue",
+    wave: "bg-[radial-gradient(120%_70%_at_20%_120%,var(--status-header-overdue)_0%,transparent_60%)]",
   },
   on_hold: {
-    bg: "bg-status-bg-hold",
+    bg: "bg-[linear-gradient(165deg,var(--status-bg-hold)_0%,var(--status-header-hold)_100%)]",
     header: "bg-status-header-hold",
     accent: "text-status-accent-hold",
+    wave: "bg-[radial-gradient(120%_70%_at_20%_120%,var(--status-header-hold)_0%,transparent_60%)]",
   },
 };
 
@@ -131,15 +141,21 @@ export function TaskBoard({
               onDragLeave={() => setOver((o) => (o === column ? null : o))}
               onDrop={onDrop(column)}
               className={cn(
-                "flex min-h-40 flex-col gap-2 rounded-2xl border-2 p-2",
+                "relative flex min-h-40 flex-col gap-2 overflow-hidden rounded-2xl border-2 p-2",
+                "shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_3px_10px_rgba(30,58,138,0.08)]",
                 tone.bg,
                 over === column ? "border-dashed border-ink" : "border-transparent",
               )}
             >
+              {/* A curved wave accent, tucked behind the cards — decorative only. */}
+              <div
+                aria-hidden
+                className={cn("pointer-events-none absolute inset-0 z-0", tone.wave)}
+              />
               <h2
                 id={`col-${column}`}
                 className={cn(
-                  "-m-2 mb-0 flex items-center gap-2 rounded-t-2xl px-3 py-2 text-sm font-bold tracking-wide uppercase",
+                  "relative z-10 -m-2 mb-0 flex items-center gap-2 rounded-t-2xl px-3 py-2 text-sm font-bold tracking-wide uppercase",
                   tone.header,
                 )}
               >
@@ -154,9 +170,11 @@ export function TaskBoard({
                 </span>
               </h2>
               {list.length === 0 && projectList.length === 0 && (
-                <p className="px-1 py-4 text-center text-sm text-muted">{t("columnEmpty")}</p>
+                <p className="relative z-10 px-1 py-4 text-center text-sm text-muted">
+                  {t("columnEmpty")}
+                </p>
               )}
-              <ul className="flex flex-col gap-2">
+              <ul className="relative z-10 flex flex-col gap-2">
                 {list.map((task) => (
                   <li
                     key={task.id}

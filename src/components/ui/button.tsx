@@ -9,8 +9,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-ink text-ink-foreground hover:bg-ink-hover",
-        secondary: "border border-line bg-surface text-text hover:bg-sunken",
+        primary:
+          "bg-ink bg-[linear-gradient(145deg,var(--ink-light)_0%,var(--ink)_50%,var(--ink-dark)_100%)] text-ink-foreground shadow-[0_4px_10px_rgba(37,72,216,0.18),inset_0_1px_0_rgba(255,255,255,0.25)] hover:brightness-105 active:brightness-95",
+        secondary:
+          "border border-line bg-[linear-gradient(145deg,var(--surface)_0%,var(--surface-sunken)_100%)] text-text shadow-[0_2px_6px_rgba(30,58,138,0.06)] hover:brightness-95",
         ghost: "text-text hover:bg-sunken",
         danger: "border border-line bg-surface text-red hover:bg-sunken",
       },
