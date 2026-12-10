@@ -21,7 +21,19 @@
   --ink: #2855e8;
   --ink-hover: #2048cf;
   --ink-foreground: #ffffff;
-  --paper: #f5f7fc;
+  /* The primary button's own 3-stop gradient (owner, 2026-12-10's "premium 3D
+     buttons") — derived from --ink itself via color-mix rather than the brief's
+     literal #4275FF/#173BC8, so it still moves if --ink ever changes. */
+  --ink-light: color-mix(in srgb, var(--ink) 78%, white);
+  --ink-dark: color-mix(in srgb, var(--ink) 82%, black);
+  /* 3D enhancement (owner, 2026-12-10): --paper stays a flat colour for the handful of
+     plain "bg-paper" usages (editors, etc.); the page's own curved gradient background
+     is a separate declaration below (body), built from these same four stops. */
+  --paper: #f0f4fc;
+  --paper-grad-1: #f8faff;
+  --paper-grad-2: #f0f4fc;
+  --paper-grad-3: #eaf0fa;
+  --paper-grad-4: #f5f3ff;
   --surface: #ffffff;
   --surface-sunken: #eef2f8;
   --text: #17213a;
@@ -38,34 +50,25 @@
   --tick-read: #066dbe;
   /* Chat accent (send, New chat, unread) — was WhatsApp green, now the logo blue. */
   --wa-green: #066dbe;
-  /* Liquid-glass (owner, 2026-11-27): a translucent tint over --surface, a faint top
-     sheen, and a crisp top/bottom edge (so the material reads as "glass" even sitting
-     on a plain near-white page, where translucency alone barely shows) — see the
-     "glass" utility below. The cursor-follow glow this started with is gone (owner,
-     2026-11-28: "remove the cursor's motion animation"). Real transparency (~55%
-     opaque), not just a blur — per Apple's own Human Interface Guidelines
-     ("Materials"): the regular Liquid Glass variant "blurs and adjusts the luminosity
-     of background content to maintain legibility", used for components "with a
-     significant amount of text, such as alerts, sidebars, or popovers" — which is why
-     the blur+saturation stay fairly strong even as the tint itself is lighter.
-     --glass-bg carries a faint cool tint of --focus rather than plain grey, on purpose
-     (owner, 2026-11-28: "I'm not able to see change of liquid-glass" on ordinary pages
-     — the fix isn't more transparency, it's giving the material its own identity
-     instead of relying on what's behind it). */
-  --glass-bg: color-mix(
-    in srgb,
-    color-mix(in srgb, var(--surface) 92%, var(--focus) 8%) 55%,
-    transparent
-  );
-  --glass-sheen: color-mix(in srgb, white 65%, transparent);
-  --glass-edge-top: color-mix(in srgb, white 75%, transparent);
-  --glass-edge-bottom: color-mix(in srgb, black 8%, transparent);
-  /* A soft drop shadow under every glass surface (owner, 2026-11-30: matched to the
-     reference HTML's own two-layer glass shadow technique, tinted with our own --ink,
-     never the reference's colours). */
+  /* Soft 3D surface (owner, 2026-12-10: "avoid heavy glassmorphism" — evolves the
+     same "glass" utility rather than replacing it, so every existing surface built on
+     it gets the new look for free). Card backgrounds are now close to opaque white
+     with only a faint blue tint — a raised, premium card, not a frosted panel — the
+     diagonal sheen below supplies the "white-to-off-white 145deg gradient" look the
+     owner asked for without a second background property (which would fight the
+     sidebar's own background-image gradient — see [data-nav-theme] below). Blur drops
+     from 26px to a bare 6px, just enough to soften whatever sits behind a modal/sheet,
+     not a frosted-glass effect. */
+  --glass-bg: color-mix(in srgb, #ffffff 97%, var(--focus) 3%);
+  --glass-sheen: color-mix(in srgb, white 85%, transparent);
+  --glass-edge-top: color-mix(in srgb, white 90%, transparent);
+  --glass-edge-bottom: color-mix(in srgb, black 6%, transparent);
+  /* A soft drop shadow under every card (tuned to the owner's own suggested values —
+     0 8px 24px / 0 2px 6px, navy-tinted — just derived from --ink, not the literal
+     rgba(30,58,138,...) the brief gave, so it still moves with the theme). */
   --glass-outer-shadow:
-    0 10px 30px -14px color-mix(in srgb, var(--ink) 30%, transparent),
-    0 2px 6px -2px color-mix(in srgb, var(--ink) 14%, transparent);
+    0 8px 24px -6px color-mix(in srgb, var(--ink) 22%, transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--ink) 10%, transparent);
   color-scheme: light;
 }
 
@@ -78,20 +81,24 @@
    set of tokens covers both; --home-teamstats-bg is Home's one extra, one-off tile
    background with no board-column equivalent. */
 :root {
-  --status-bg-todo: #f0f2f6;
-  --status-header-todo: #e6eaf1;
+  /* Gradient start/end per column (owner, 2026-12-10's "3D curved pastel columns") —
+     --status-bg-* is the gradient's start, --status-header-* its end; the column
+     header bar still uses --status-header-* as its own flat background (unchanged),
+     so updating these two also refreshes the header strip to the same family. */
+  --status-bg-todo: #f4f6fa;
+  --status-header-todo: #e2e7f0;
   --status-accent-todo: #64748b;
-  --status-bg-progress: #e7f1ff;
-  --status-header-progress: #d5e6ff;
+  --status-bg-progress: #eff7ff;
+  --status-header-progress: #d3e6ff;
   --status-accent-progress: #2563eb;
-  --status-bg-done: #e5f8f0;
-  --status-header-done: #cef2e2;
+  --status-bg-done: #f0fdf7;
+  --status-header-done: #cef3e4;
   --status-accent-done: #059669;
-  --status-bg-overdue: #fff1e8;
-  --status-header-overdue: #ffe3d1;
+  --status-bg-overdue: #fff8f1;
+  --status-header-overdue: #ffe0d0;
   --status-accent-overdue: #ea580c;
-  --status-bg-hold: #f0ebff;
-  --status-header-hold: #e6dcff;
+  --status-bg-hold: #f8f4ff;
+  --status-header-hold: #e5daff;
   --status-accent-hold: #7c3aed;
   --home-teamstats-bg: #eef4ff;
 }
@@ -145,19 +152,43 @@
    keep the sidebar's existing frosted "liquid glass" look (Version 2.70+), just tinted
    navy instead of white, so the background-image gradient below shows through it. */
 [data-nav-theme="royal"] {
-  background-image: linear-gradient(180deg, #101d40, #1b3261);
+  /* Layered, not flat (owner, 2026-12-10): a bottom-left glow standing in for a
+     "curved wave" near the floor of the sidebar, a soft royal-blue glow up near the
+     logo, a thin decorative curved line (a ring arc from a radial gradient, cut off
+     by the sidebar's own edges), over the base three-stop gradient from the spec's
+     own primary/secondary/"gradient highlight" colours. All four are background
+     layers behind the nav items (z-index 0, same stack as the glass sheen below) —
+     lightweight CSS, no SVG/image asset, nothing that can ever sit on top of a label. */
+  background-image:
+    radial-gradient(
+      circle at 18% 112%,
+      transparent 68%,
+      color-mix(in srgb, #234a91 40%, transparent) 69%,
+      transparent 72%
+    ),
+    radial-gradient(
+      440px 240px at 10% 102%,
+      color-mix(in srgb, #234a91 55%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      380px 280px at 94% 4%,
+      color-mix(in srgb, #2855e8 32%, transparent) 0%,
+      transparent 70%
+    ),
+    linear-gradient(165deg, #0e1b3d 0%, #172d59 55%, #234a91 100%);
   /* A plain "color" declaration (not just the --text token) so the app name and the
      footer's own name/email — neither of which carries an explicit text-* class —
      inherit white instead of whatever colour body's own computed "color" already is. */
   color: #ffffff;
-  --surface: #101d40;
+  --surface: #0e1b3d;
   --surface-sunken: #243b64;
   --text: #ffffff;
-  --muted: #a7b6d3;
+  --muted: #b8c7e3;
   --line: #2a3b5e;
-  --glass-bg: color-mix(in srgb, #15224a 58%, transparent);
-  --glass-sheen: color-mix(in srgb, white 12%, transparent);
-  --glass-edge-top: color-mix(in srgb, white 16%, transparent);
+  --glass-bg: color-mix(in srgb, #15224a 48%, transparent);
+  --glass-sheen: color-mix(in srgb, white 14%, transparent);
+  --glass-edge-top: color-mix(in srgb, white 18%, transparent);
   --glass-edge-bottom: color-mix(in srgb, black 35%, transparent);
 }
 
@@ -297,6 +328,12 @@
     --ink: #7cb6f5;
     --ink-foreground: #0b1530;
     --paper: #0b1120;
+    /* Transparent in dark mode so the body's corner glow layers (built from these)
+       vanish and dark mode stays exactly the flat --paper it always was. */
+    --paper-grad-1: transparent;
+    --paper-grad-2: transparent;
+    --paper-grad-3: transparent;
+    --paper-grad-4: transparent;
     --surface: #121a2b;
     --surface-sunken: #0e1524;
     --text: #e5e7eb;
@@ -357,6 +394,10 @@
   --ink: #7cb6f5;
   --ink-foreground: #0b1530;
   --paper: #0b1120;
+  --paper-grad-1: transparent;
+  --paper-grad-2: transparent;
+  --paper-grad-3: transparent;
+  --paper-grad-4: transparent;
   --surface: #121a2b;
   --surface-sunken: #0e1524;
   --text: #e5e7eb;
@@ -496,8 +537,16 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Curved workspace background (owner, 2026-12-10): a soft blue/lavender glow tucked
+   into two corners, "curved" via radial gradients rather than an SVG wave — cheaper,
+   and it never competes with content since it's a background layer, not a shape. The
+   two radial stops collapse to nothing in dark mode (their tokens are transparent
+   there), leaving the flat --paper dark mode always had. */
 body {
-  background: var(--paper);
+  background:
+    radial-gradient(1100px 760px at 108% -8%, var(--paper-grad-4) 0%, transparent 55%),
+    radial-gradient(900px 640px at -8% 108%, var(--paper-grad-3) 0%, transparent 55%),
+    linear-gradient(160deg, var(--paper-grad-1) 0%, var(--paper-grad-2) 100%), var(--paper);
   color: var(--text);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
@@ -595,8 +644,8 @@ legend {
   position: relative;
   isolation: isolate;
   background: var(--glass-bg);
-  backdrop-filter: blur(26px) saturate(185%);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  backdrop-filter: blur(6px) saturate(140%);
+  -webkit-backdrop-filter: blur(6px) saturate(140%);
   box-shadow:
     inset 0 1px 0 var(--glass-edge-top),
     inset 0 -1px 0 var(--glass-edge-bottom),
@@ -605,7 +654,8 @@ legend {
     background-color 0.35s ease,
     box-shadow 0.35s ease;
 
-  /* The diagonal sheen stays a background layer (a box-shadow can't paint a gradient). */
+  /* The diagonal sheen stays a background layer (a box-shadow can't paint a gradient) —
+     145deg to match the owner's "soft 3D card" gradient direction. */
   &::before {
     content: "";
     position: absolute;
@@ -613,7 +663,7 @@ legend {
     z-index: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(135deg, var(--glass-sheen), transparent 60%);
+    background: linear-gradient(145deg, var(--glass-sheen), transparent 60%);
   }
 
   & > * {

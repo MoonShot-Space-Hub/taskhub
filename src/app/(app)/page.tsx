@@ -239,11 +239,17 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex w-full items-start justify-between gap-3 lg:w-auto">
-          <div>
-            <h1 className="text-2xl font-bold lg:text-3xl">
+          <div className="relative">
+            {/* A very subtle curved glow behind the greeting (owner, 2026-12-10) —
+                decorative only, doesn't move the text or date it sits behind. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-6 -left-6 z-0 size-32 rounded-full bg-[radial-gradient(circle,var(--ink)_0%,transparent_70%)] opacity-[0.07]"
+            />
+            <h1 className="relative z-10 text-2xl font-bold text-text lg:text-3xl">
               {t(greeting, { name: firstName(me.name) })}
             </h1>
-            <p className="mt-1 text-muted">{t("today", { date: dateText })}</p>
+            <p className="relative z-10 mt-1 text-muted">{t("today", { date: dateText })}</p>
           </div>
           <span className="flex shrink-0 gap-2 lg:hidden">
             <SearchButton compact />

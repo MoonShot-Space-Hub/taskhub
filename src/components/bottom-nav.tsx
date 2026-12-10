@@ -384,10 +384,13 @@ export function SideNav({
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? t(key) : undefined}
                       className={cn(
-                        "relative flex min-h-11 items-center gap-3 rounded-xl text-base font-semibold",
+                        "relative flex min-h-11 items-center gap-3 rounded-xl text-base font-semibold transition-all duration-200",
                         collapsed ? "justify-center" : "border-l-4 px-4",
                         active
-                          ? "border-ink bg-ink text-ink-foreground"
+                          ? // Slight 3D depth on the selected item (owner, 2026-12-10):
+                            // a soft drop shadow plus a bright inset top edge, so the
+                            // active pill looks gently raised, not just recoloured.
+                            "border-ink bg-ink text-ink-foreground shadow-[0_3px_10px_rgba(16,29,64,0.35),inset_0_1px_0_rgba(255,255,255,0.3)]"
                           : "border-transparent text-muted hover:bg-sunken hover:text-text",
                       )}
                     >
