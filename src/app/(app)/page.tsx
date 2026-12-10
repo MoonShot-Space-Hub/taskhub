@@ -82,12 +82,16 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const statsRange: MyStatsRange =
     statsRangeParam === "week" || statsRangeParam === "month" ? statsRangeParam : "today";
   const isHod = me.leadTeamIds.length > 0;
+  // Team Stats also shows for the Super Admin — company-wide viewer, same reach
+  // `canSeeTeamStats` already grants — with a picker over every real team instead of
+  // just an HOD's own led team(s) (owner, 2026-12-10: "add it to Super Admin's home
+  // too"). "My Stats" stays HOD/Employee-only: it's the account's own submission
+  // history, and the Super Admin account isn't on any team's roster to begin with.
+  const showTeamStats = isHod || isSuperAdmin;
   const teamRangeParam = Array.isArray(params.teamRange) ? params.teamRange[0] : params.teamRange;
   const teamStatsRange: MyStatsRange =
     teamRangeParam === "week" || teamRangeParam === "month" ? teamRangeParam : "today";
   const teamParam = Array.isArray(params.team) ? params.team[0] : params.team;
-  const teamStatsTeamId =
-    teamParam && me.leadTeamIds.includes(teamParam) ? teamParam : (me.leadTeamIds[0] ?? null);
 
   const [
     tasks,
@@ -158,11 +162,21 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     teamName: teams.find((tm) => tm.id === s.teamId)?.name ?? "—",
   }));
 
-  // Team Stats (HOD Home): a second, separate read after the page's main batch above
-  // (same "heaviest sections load after the page" pattern as DashboardSummarySection)
-  // — it needs this team's active roster, which only the directory call just above
-  // has, and it's only ever for an HOD, a small slice of Home's visitors.
-  const teamStatsTeamIds = me.leadTeamIds;
+  // Team Stats (HOD Home, and the Super Admin's own admin-portal view of any team):
+  // a second, separate read after the page's main batch above (same "heaviest
+  // sections load after the page" pattern as DashboardSummarySection) — it needs the
+  // active roster, which only the directory call just above has. An HOD only ever
+  // picks among their own led team(s); the Super Admin picks among every real team
+  // (same "no Management row" exclusion as the all-teams dashboard table, since it's
+  // the owners' own team, not a department doing real work).
+  const teamStatsTeamIds = isSuperAdmin
+    ? teams
+        .filter((tm) => !tm.isHidden && tm.slug !== "management")
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((tm) => tm.id)
+    : me.leadTeamIds;
+  const teamStatsTeamId =
+    teamParam && teamStatsTeamIds.includes(teamParam) ? teamParam : (teamStatsTeamIds[0] ?? null);
   const rosterIds = teamStatsTeamId
     ? people
         .filter(
@@ -174,7 +188,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         .map((p) => p.id)
     : [];
   const teamStatsRaw =
-    isHod && teamStatsTeamId
+    showTeamStats && teamStatsTeamId
       ? await loadTeamStats(me, teamStatsTeamId, teamStatsRange, rosterIds)
       : null;
   const teamStatsData = teamStatsRaw
@@ -338,7 +352,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
         {isEmployeeOrHod && <MyStatsCard teams={myStatsTeams} range={statsRange} />}
-        {isHod && (
+        {showTeamStats && (
           <TeamStatsCard
             data={teamStatsData}
             range={teamStatsRange}
