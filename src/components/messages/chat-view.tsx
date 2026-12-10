@@ -174,6 +174,11 @@ const LATEST_PAGE = 30;
 /** Redraw the chat list / unread badge after "read" at most this often. */
 const LIST_REFRESH_MS = 15_000;
 
+/** A reserved "@all" mention offered in the picker alongside real people — tags every
+ * current member of the chat at once (like WhatsApp's "@all"). Its id can never
+ * collide with a real employee uuid. */
+const ALL_MENTION = { id: "__all__", name: "all" };
+
 /** Files on the clipboard or in a drop; pasted screenshots get a readable name. */
 function filesFrom(data: DataTransfer | null): File[] {
   if (!data) return [];
@@ -796,9 +801,12 @@ export function ChatView({
   const suggestions =
     mentionQuery === null
       ? []
-      : members
-          .filter((m) => m.name.toLowerCase().includes(mentionQuery.toLowerCase()))
-          .slice(0, 6);
+      : [
+          ...(members.length > 1 && ALL_MENTION.name.startsWith(mentionQuery.toLowerCase())
+            ? [ALL_MENTION]
+            : []),
+          ...members.filter((m) => m.name.toLowerCase().includes(mentionQuery.toLowerCase())),
+        ].slice(0, 6);
 
   function onTextChange(value: string, caret: number) {
     setText(value);
@@ -825,6 +833,15 @@ export function ChatView({
       el?.focus();
       el?.setSelectionRange(before.length, before.length);
     });
+  }
+
+  /** Real mentioned employee ids for a message body: everyone in the chat when "@all"
+   * was picked and is still in the text, otherwise each individually picked person
+   * still named in the text — same "picked AND still there" rule either way. */
+  function resolveMentions(body: string): string[] {
+    const stillThere = picked.filter((p) => body.includes(`@${p.name}`));
+    if (stillThere.some((p) => p.id === ALL_MENTION.id)) return members.map((m) => m.id);
+    return stillThere.map((p) => p.id);
   }
 
   // --- sending ------------------------------------------------------------------
@@ -887,7 +904,7 @@ export function ChatView({
       });
       return;
     }
-    const mentions = picked.filter((p) => body.includes(`@${p.name}`)).map((p) => p.id);
+    const mentions = resolveMentions(body);
     const reply = replyTo;
     setError(null);
     setText("");
@@ -1017,7 +1034,7 @@ export function ChatView({
     const items = outbox;
     let caption = text.trim();
     let reply = replyTo;
-    let mentions = picked.filter((p) => caption.includes(`@${p.name}`)).map((p) => p.id);
+    let mentions = resolveMentions(caption);
     // The box is emptied once, now: anything typed while the files go out is kept.
     setOutbox([]);
     setText("");
@@ -1188,11 +1205,13 @@ export function ChatView({
 
   function renderBody(m: ChatMessage) {
     const mentionNames = m.mentions.map((id) => names.people[id]).filter(Boolean) as string[];
-    if (mentionNames.length === 0) return m.body;
-    const pattern = new RegExp(
-      `(${mentionNames.map((n) => escapeRegExp(`@${n}`)).join("|")})`,
-      "g",
-    );
+    // "@all" tags everyone, not one stored name — highlighted whenever it's really
+    // there, same as any other mention.
+    const tokens = /(^|\s)@all(?=$|[^a-zA-Z0-9_])/i.test(m.body)
+      ? [...mentionNames, ALL_MENTION.name]
+      : mentionNames;
+    if (tokens.length === 0) return m.body;
+    const pattern = new RegExp(`(${tokens.map((n) => escapeRegExp(`@${n}`)).join("|")})`, "gi");
     return m.body.split(pattern).map((part, i) =>
       i % 2 === 1 ? (
         <strong key={i} className="font-semibold text-tick-read">
