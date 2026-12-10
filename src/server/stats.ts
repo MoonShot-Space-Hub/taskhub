@@ -137,6 +137,17 @@ export function statsTemplateTeamsFor(actor: CurrentEmployee, allTeamIds: string
   return allTeamIds.filter((id) => canManageStatsTemplate(actor, id));
 }
 
+/** Which of these teams already have a reporting template set up — used to pick a
+ * sensible default for a company-wide "Team Stats" picker (prefer a team that
+ * actually has one over an arbitrary, alphabetically-first team with nothing
+ * configured yet). */
+export async function teamsWithStatsTemplates(teamIds: readonly string[]): Promise<Set<string>> {
+  if (teamIds.length === 0) return new Set();
+  const supabase = await createSessionClient();
+  const { data } = await supabase.from("stats_templates").select("team_id").in("team_id", teamIds);
+  return new Set((data ?? []).map((r) => r.team_id as string));
+}
+
 export type MyStatsRange = "today" | "week" | "month";
 
 /** The first day of a Today / This week / This month range ending on `today`. */
