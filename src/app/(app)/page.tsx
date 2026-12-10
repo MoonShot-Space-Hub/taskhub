@@ -37,7 +37,12 @@ import { loadProjects, projectTeamChoices } from "@/server/projects";
 import { loadMyReminders } from "@/server/reminders";
 import { loadRoleGrants } from "@/server/role-grants";
 import { loadMyRoutine } from "@/server/routine-queries";
-import { loadMyStats, loadTeamStats, type MyStatsRange } from "@/server/stats";
+import {
+  loadMyStats,
+  loadTeamStats,
+  teamsWithStatsTemplates,
+  type MyStatsRange,
+} from "@/server/stats";
 import {
   loadPendingApprovals,
   loadPendingTeamRequests,
@@ -175,8 +180,19 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((tm) => tm.id)
     : me.leadTeamIds;
+  // The dropdown itself always lists teams alphabetically, but the Super Admin's
+  // default pick prefers one that already has a reporting template set up — most
+  // teams don't yet, and landing on an arbitrary, alphabetically-first one with
+  // nothing configured made the card look broken (owner, 2026-12-10, from a
+  // screenshot: "dont... make defalut as sales team" — i.e. default to a team that
+  // actually has something to show, not whichever sorts first).
+  const configuredTeamIds = isSuperAdmin
+    ? await teamsWithStatsTemplates(teamStatsTeamIds)
+    : new Set(teamStatsTeamIds);
+  const defaultTeamStatsTeamId =
+    teamStatsTeamIds.find((id) => configuredTeamIds.has(id)) ?? teamStatsTeamIds[0] ?? null;
   const teamStatsTeamId =
-    teamParam && teamStatsTeamIds.includes(teamParam) ? teamParam : (teamStatsTeamIds[0] ?? null);
+    teamParam && teamStatsTeamIds.includes(teamParam) ? teamParam : defaultTeamStatsTeamId;
   const rosterIds = teamStatsTeamId
     ? people
         .filter(
@@ -352,7 +368,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
         {isEmployeeOrHod && <MyStatsCard teams={myStatsTeams} range={statsRange} />}
-        {showTeamStats && teamStatsTeamId && (
+        {/* The HOD's Team Stats sits beside My Stats in this half-width grid, same as
+            always. The Super Admin never has anything else in this grid (every other
+            card above is hidden for that account), so its own Team Stats renders
+            full-width below instead of looking squeezed into one narrow half
+            (owner, 2026-12-10, from a screenshot: "make the stats big complete
+            long"). */}
+        {showTeamStats && teamStatsTeamId && !isSuperAdmin && (
           <TeamStatsCard
             data={teamStatsData}
             range={teamStatsRange}
@@ -361,6 +383,15 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           />
         )}
       </div>
+
+      {showTeamStats && teamStatsTeamId && isSuperAdmin && (
+        <TeamStatsCard
+          data={teamStatsData}
+          range={teamStatsRange}
+          teamId={teamStatsTeamId}
+          teamChoices={teamStatsChoices}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
         {toolRequestsForMe > 0 && (
