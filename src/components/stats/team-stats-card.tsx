@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, type CSSProperties } from "react";
 import { Section } from "@/components/dashboard/parts";
+import { istDate } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import type { MyStatsCampaignSummary, StatsField } from "@/lib/stats";
 import type { MyStatsRange, TeamStats } from "@/server/stats";
 
@@ -21,7 +22,7 @@ export type TeamStatsCardData = Omit<TeamStats, "employees"> & {
   employees: TeamStatsCardEmployee[];
 };
 
-const RANGES: MyStatsRange[] = ["today", "week", "month"];
+const RANGES: MyStatsRange[] = ["today", "week", "month", "custom"];
 
 function round(value: number | string): string {
   if (typeof value !== "number") return value;
@@ -59,28 +60,60 @@ function FieldGrid({
 export function TeamStatsCard({
   data,
   range,
+  from,
+  to,
+  personId,
   teamId,
   teamChoices,
+  roster,
 }: {
   data: TeamStatsCardData | null;
   range: MyStatsRange;
+  /** The custom range's own two dates (owner, 2026-12-11) — only meaningful (and
+   * only ever sent) when `range` is "custom". */
+  from?: string;
+  to?: string;
+  /** Narrowed to one person (owner, 2026-12-11: "select any person from selected
+   * team") — null means "the whole team", same as before this feature. */
+  personId?: string | null;
   /** The currently-picked team — kept even when `data` is null (that team has no
    * reporting template yet) so the picker still works and the viewer can switch to
    * one that does. */
   teamId: string;
   teamChoices: { id: string; name: string }[];
+  /** The team's own active roster, for the person picker — every member, not just
+   * the ones who already submitted something in this range. */
+  roster: { id: string; name: string }[];
 }) {
   const t = useTranslations("stats");
   const router = useRouter();
   const searchParams = useSearchParams();
   const [view, setView] = useState<"consolidated" | "individual">("consolidated");
+  const today = istDate();
 
   if (teamChoices.length === 0) return null;
 
-  function goTo(next: { team?: string; range?: MyStatsRange }) {
+  function goTo(next: {
+    team?: string;
+    range?: MyStatsRange;
+    from?: string;
+    to?: string;
+    person?: string | null;
+  }) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("team", next.team ?? teamId);
-    params.set("teamRange", next.range ?? range);
+    const nextRange = next.range ?? range;
+    params.set("teamRange", nextRange);
+    if (nextRange === "custom") {
+      params.set("teamFrom", next.from ?? from ?? today);
+      params.set("teamTo", next.to ?? to ?? today);
+    } else {
+      params.delete("teamFrom");
+      params.delete("teamTo");
+    }
+    const nextPerson = next.person === undefined ? personId : next.person;
+    if (nextPerson) params.set("teamPerson", nextPerson);
+    else params.delete("teamPerson");
     router.push(`/?${params.toString()}`);
   }
 
@@ -116,9 +149,50 @@ export function TeamStatsCard({
               </option>
             ))}
           </Select>
+          {range === "custom" && (
+            <span className="flex items-center gap-1.5">
+              <Input
+                type="date"
+                aria-label={t("from")}
+                value={from ?? today}
+                max={to ?? today}
+                onChange={(e) => goTo({ range: "custom", from: e.target.value })}
+                className="min-h-9 w-auto text-sm"
+              />
+              <span className="text-sm text-muted">{t("to")}</span>
+              <Input
+                type="date"
+                aria-label={t("to")}
+                value={to ?? today}
+                min={from ?? undefined}
+                max={today}
+                onChange={(e) => goTo({ range: "custom", to: e.target.value })}
+                className="min-h-9 w-auto text-sm"
+              />
+            </span>
+          )}
+          {roster.length > 1 && (
+            <Select
+              aria-label={t("person")}
+              value={personId ?? ""}
+              onChange={(e) => goTo({ person: e.target.value || null })}
+              className="min-h-9 w-auto text-sm"
+            >
+              <option value="">{t("everyone")}</option>
+              {roster.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+          )}
           {data && (
             <Button variant="secondary" size="sm" asChild>
-              <a href={`/api/stats/team/export?team=${teamId}&range=${range}`}>
+              <a
+                href={`/api/stats/team/export?team=${teamId}&range=${range}${
+                  range === "custom" ? `&from=${from ?? today}&to=${to ?? today}` : ""
+                }${personId ? `&person=${personId}` : ""}`}
+              >
                 <Download className="size-4" aria-hidden /> {t("downloadExcel")}
               </a>
             </Button>
