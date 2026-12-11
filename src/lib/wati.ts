@@ -67,9 +67,12 @@ export async function sendWhatsApp(
       console.error("WhatsApp send failed:", res.status, text);
       return "failed";
     }
-    // TEMPORARY, 2026-12-11: a 200 OK from Wati has not meant real delivery in testing
-    // so far — logging the body to see what it actually says per recipient.
-    console.log("WhatsApp send response:", res.status, text);
+    // A 200 OK here only means Wati accepted the request into its send queue —
+    // actual delivery is async and only shows up in Wati's own dashboard (Campaigns /
+    // Team Inbox), never in this response. Logging the body anyway (message id, any
+    // immediate per-recipient rejection) since it's the only visibility `wrangler
+    // tail` gives into what was actually sent.
+    console.log("WhatsApp send accepted:", res.status, text);
     return "sent";
   } catch (error) {
     console.error("WhatsApp send failed:", error);
