@@ -26,7 +26,11 @@ export async function sendWhatsApp(
   params: { title: string; body: string; link: string },
 ): Promise<"sent" | "failed"> {
   if (!waConfigured() || !phone) return "failed";
-  const target = phone.replace(/\D/g, ""); // Wati's `target` wants digits only, no "+".
+  const digits = phone.replace(/\D/g, ""); // Wati's `target` wants digits only, no "+".
+  // Everyone here is in India (owner, 2026-12-11) — stored numbers are a plain 10-digit
+  // mobile number with no country code, so add it before sending. A number already
+  // carrying one (11+ digits, e.g. pasted with "91" or "+91") is sent as-is.
+  const target = digits.length === 10 ? `91${digits}` : digits;
   if (!target) return "failed";
   const base = process.env.WATI_API_BASE_URL!.replace(/\/$/, "");
   const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://mvconnect.mymoonshot.in").replace(
