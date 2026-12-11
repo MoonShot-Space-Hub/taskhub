@@ -95,7 +95,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const showTeamStats = isHod || isSuperAdmin;
   const teamRangeParam = Array.isArray(params.teamRange) ? params.teamRange[0] : params.teamRange;
   const teamStatsRange: MyStatsRange =
-    teamRangeParam === "week" || teamRangeParam === "month" ? teamRangeParam : "today";
+    teamRangeParam === "week" || teamRangeParam === "month" || teamRangeParam === "custom"
+      ? teamRangeParam
+      : "today";
+  const teamFromParam = Array.isArray(params.teamFrom) ? params.teamFrom[0] : params.teamFrom;
+  const teamToParam = Array.isArray(params.teamTo) ? params.teamTo[0] : params.teamTo;
+  const teamPersonParam = Array.isArray(params.teamPerson)
+    ? params.teamPerson[0]
+    : params.teamPerson;
   const teamParam = Array.isArray(params.team) ? params.team[0] : params.team;
 
   const [
@@ -203,9 +210,17 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         )
         .map((p) => p.id)
     : [];
+  const teamStatsPersonId =
+    teamPersonParam && rosterIds.includes(teamPersonParam) ? teamPersonParam : null;
   const teamStatsRaw =
     showTeamStats && teamStatsTeamId
-      ? await loadTeamStats(me, teamStatsTeamId, teamStatsRange, rosterIds)
+      ? await loadTeamStats(
+          me,
+          teamStatsTeamId,
+          { range: teamStatsRange, from: teamFromParam, to: teamToParam },
+          rosterIds,
+          teamStatsPersonId,
+        )
       : null;
   const teamStatsData = teamStatsRaw
     ? {
@@ -219,6 +234,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const teamStatsChoices = teamStatsTeamIds.map((id) => ({
     id,
     name: teams.find((tm) => tm.id === id)?.name ?? "—",
+  }));
+  const teamStatsRoster = rosterIds.map((id) => ({
+    id,
+    name: people.find((p) => p.id === id)?.name ?? "—",
   }));
 
   // Login requests waiting for me (AI Automation team, Manager, Admins, Super Admin).
@@ -384,8 +403,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <TeamStatsCard
             data={teamStatsData}
             range={teamStatsRange}
+            from={teamFromParam}
+            to={teamToParam}
+            personId={teamStatsPersonId}
             teamId={teamStatsTeamId}
             teamChoices={teamStatsChoices}
+            roster={teamStatsRoster}
           />
         )}
       </div>
@@ -394,8 +417,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <TeamStatsCard
           data={teamStatsData}
           range={teamStatsRange}
+          from={teamFromParam}
+          to={teamToParam}
+          personId={teamStatsPersonId}
           teamId={teamStatsTeamId}
           teamChoices={teamStatsChoices}
+          roster={teamStatsRoster}
         />
       )}
 

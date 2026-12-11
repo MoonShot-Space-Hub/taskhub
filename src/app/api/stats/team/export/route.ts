@@ -4,23 +4,30 @@ import { canSeeTeamStats } from "@/lib/stats";
 import { getCurrentEmployee } from "@/lib/session";
 import { buildXlsx, type Cell } from "@/lib/xlsx";
 import { loadDirectory } from "@/server/directory";
-import { loadTeamStats, type MyStatsRange } from "@/server/stats";
+import { loadTeamStats, type MyStatsRange, type StatsRangeInput } from "@/server/stats";
 
 function isRange(value: string | null): value is MyStatsRange {
-  return value === "today" || value === "week" || value === "month";
+  return value === "today" || value === "week" || value === "month" || value === "custom";
 }
 
 /** Excel of a team's stats (the HOD's/company-wide "Team Stats" card): a Consolidated
  * sheet (one row per campaign) and a By Employee sheet (one row per employee, or per
- * employee × campaign when the team reports more than one). */
+ * employee × campaign when the team reports more than one) — for whichever range
+ * and, optionally, single person the card itself is currently showing. */
 export async function GET(request: Request) {
   const me = await getCurrentEmployee();
   const url = new URL(request.url);
   const teamId = url.searchParams.get("team") ?? "";
   const range = url.searchParams.get("range");
+  const personId = url.searchParams.get("person") || null;
   if (!canSeeTeamStats(me, teamId) || !isRange(range)) {
     return new NextResponse(null, { status: 404 });
   }
+  const rangeInput: StatsRangeInput = {
+    range,
+    from: url.searchParams.get("from") ?? undefined,
+    to: url.searchParams.get("to") ?? undefined,
+  };
 
   const { teams, people } = await loadDirectory();
   const teamName = teams.find((t) => t.id === teamId)?.name ?? "";
@@ -30,7 +37,7 @@ export async function GET(request: Request) {
         p.active && !p.isHidden && (p.mainTeamId === teamId || p.extraTeamIds.includes(teamId)),
     )
     .map((p) => p.id);
-  const data = await loadTeamStats(me, teamId, range, rosterIds);
+  const data = await loadTeamStats(me, teamId, rangeInput, rosterIds, personId);
   if (!data) return new NextResponse(null, { status: 404 });
 
   const t = await getTranslations("stats");

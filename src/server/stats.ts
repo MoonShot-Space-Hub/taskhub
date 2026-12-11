@@ -148,13 +148,33 @@ export async function teamsWithStatsTemplates(teamIds: readonly string[]): Promi
   return new Set((data ?? []).map((r) => r.team_id as string));
 }
 
-export type MyStatsRange = "today" | "week" | "month";
+export type MyStatsRange = "today" | "week" | "month" | "custom";
 
 /** The first day of a Today / This week / This month range ending on `today`. */
-function rangeFrom(range: MyStatsRange, today: string): string {
+function rangeFrom(range: "today" | "week" | "month", today: string): string {
   if (range === "today") return today;
   if (range === "week") return startOfWeek(today);
   return `${today.slice(0, 7)}-01`;
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A specific date, or a "from .. to" range — Team Stats' own picker (owner,
+ * 2026-12-11: "date wise... range wise... from this date to this date"), on top of
+ * the preset Today/This week/This month ranges "My Stats" and "Team Stats" already
+ * had. A bad or missing custom date just falls back to today, and `from` is clamped
+ * to never land after `to` — there's no wrong input that can widen the query past
+ * what the two fields show. */
+export type StatsRangeInput = { range: MyStatsRange; from?: string; to?: string };
+
+export function resolveStatsRange(
+  input: StatsRangeInput,
+  today: string,
+): { from: string; to: string } {
+  if (input.range !== "custom") return { from: rangeFrom(input.range, today), to: today };
+  const to = input.to && DATE_RE.test(input.to) && input.to <= today ? input.to : today;
+  const from = input.from && DATE_RE.test(input.from) && input.from <= to ? input.from : to;
+  return { from, to };
 }
 
 type SessionDb = Awaited<ReturnType<typeof createSessionClient>>;
@@ -210,7 +230,9 @@ export async function loadMyStats(
   if (!templates || templates.length === 0) return [];
 
   const today = istDate();
-  const from = rangeFrom(range, today);
+  // "custom" is a Team Stats-only range (owner, 2026-12-11) — "My Stats" never sends
+  // it, but this keeps the shared MyStatsRange type without a runtime crash if it did.
+  const from = rangeFrom(range === "custom" ? "today" : range, today);
 
   const results: MyStatsTeam[] = [];
   for (const template of templates as TemplateRow[]) {
@@ -272,8 +294,11 @@ export type TeamStats = {
 export async function loadTeamStats(
   actor: CurrentEmployee,
   teamId: string,
-  range: MyStatsRange,
+  rangeInput: StatsRangeInput,
   rosterIds: string[],
+  /** Narrow to one roster member (owner, 2026-12-11: "select any person from
+   * selected team") — both tabs then show just that person's own numbers. */
+  employeeId?: string | null,
 ): Promise<TeamStats | null> {
   if (!uuid.safeParse(teamId).success) return null;
   if (!canSeeTeamStats(actor, teamId)) return null;
@@ -289,15 +314,17 @@ export async function loadTeamStats(
   if (!homeFields) return null;
 
   const today = istDate();
-  const from = rangeFrom(range, today);
+  const { from, to } = resolveStatsRange(rangeInput, today);
   const { data: subs } = await supabase
     .from("stats_submissions")
     .select("employee_id, reporting_date, campaign, values")
     .eq("team_id", teamId)
     .eq("template_id", template.id)
     .gte("reporting_date", from)
-    .lte("reporting_date", today);
-  const rows = (subs ?? []) as (SubmissionValuesRow & { employee_id: string })[];
+    .lte("reporting_date", to);
+  const allRows = (subs ?? []) as (SubmissionValuesRow & { employee_id: string })[];
+  const rows = employeeId ? allRows.filter((r) => r.employee_id === employeeId) : allRows;
+  const roster = employeeId ? rosterIds.filter((id) => id === employeeId) : rosterIds;
 
   const asRange = (list: SubmissionValuesRow[]) =>
     list.map((r) => ({ reportingDate: r.reporting_date, campaign: r.campaign, values: r.values }));
@@ -312,12 +339,12 @@ export async function loadTeamStats(
   return {
     teamId,
     fields: homeFields,
-    campaigns: [...new Set(rows.map((r) => r.campaign))].sort(),
+    campaigns: [...new Set(allRows.map((r) => r.campaign))].sort(),
     consolidated: aggregateMyStats(homeFields, asRange(rows)),
-    employees: rosterIds.map((employeeId) => {
-      const empRows = byEmployee.get(employeeId) ?? [];
+    employees: roster.map((id) => {
+      const empRows = byEmployee.get(id) ?? [];
       return {
-        employeeId,
+        employeeId: id,
         submittedToday: empRows.some((r) => r.reporting_date === today),
         campaigns: aggregateMyStats(homeFields, asRange(empRows)),
       };

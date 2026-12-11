@@ -2330,8 +2330,13 @@
     "ranges": {
       "today": "Today",
       "week": "This week",
-      "month": "This month"
+      "month": "This month",
+      "custom": "Custom range"
     },
+    "from": "From",
+    "to": "To",
+    "person": "Person",
+    "everyone": "Everyone",
     "submittedToday": "Submitted today",
     "notSubmittedToday": "Not submitted today — submit it from your team chat",
     "noneInRange": "No stats submitted in this range yet.",
