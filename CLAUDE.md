@@ -1941,6 +1941,25 @@ link-preview.ts`'s own outbound fetch) is a second fan-out inside `notify()`'s
   (every notification, not just mentions; phone numbers typed in for a few people via
   Admin → People, Super Admin included; mentions should name the group: "in this
   group, Vishal mentioned you"; the message should tell people to reply on MV Connect).
+- **WhatsApp alerts — real Wati v3 request shape** (branch `wati-v3-request-shape`, no
+  DB change): `src/lib/wati.ts`'s original request shape was a guess at the commonly
+  documented Wati v2 API; the owner had Claude in Chrome create and submit the
+  `mv_connect_alert` template directly in their real Wati dashboard (now Pending Meta
+  approval) and read the account's own API Documentation page, which showed the real
+  shape is v3 and meaningfully different — `POST {base}/messageTemplates/send` (no
+  `whatsappNumber` query param), with a `recipients` array (one entry per phone) each
+  carrying its own `custom_params`, not a flat top-level `parameters` array.
+  `sendWhatsApp()` now sends that shape, and strips a phone number down to digits only
+  for `recipients[].target` (Wati doesn't want a leading "+"). Parameter names "1"/"2"/
+  "3" (matching the template's `{{1}}`/`{{2}}`/`{{3}}` placeholders) are Wati's own
+  documented convention for a numbered-variable template, not independently confirmed
+  against a real send. `WATI_API_BASE_URL` is the v3 base (e.g.
+  `https://live-mt-server.wati.io/api/ext/v3`), no trailing path — `.env.example`
+  updated to say so. The sending number is the account's only connected channel,
+  `+91 88281 13370`, set as `default`, so the code never needs to pick a `channel`.
+  Verified: lint/typecheck/format/385 unit tests (1 new)/column-grants/20 e2e tests.
+  Still can't be live-tested — the template is still Pending Meta approval, and the
+  real `WATI_*` secrets aren't set anywhere yet.
 
 ## How to work in this repo
 
