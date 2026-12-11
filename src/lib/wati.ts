@@ -62,10 +62,14 @@ export async function sendWhatsApp(
       }),
       signal: controller.signal,
     });
+    const text = await res.text().catch(() => "");
     if (!res.ok) {
-      console.error("WhatsApp send failed:", res.status, await res.text().catch(() => ""));
+      console.error("WhatsApp send failed:", res.status, text);
       return "failed";
     }
+    // TEMPORARY, 2026-12-11: a 200 OK from Wati has not meant real delivery in testing
+    // so far — logging the body to see what it actually says per recipient.
+    console.log("WhatsApp send response:", res.status, text);
     return "sent";
   } catch (error) {
     console.error("WhatsApp send failed:", error);
