@@ -5,6 +5,7 @@ import { DATE_LOCALE, DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/confi
 import { createServiceClient } from "@/lib/supabase/admin";
 import { planAlerts, type Alert } from "@/lib/notifications";
 import { pushConfigured, sendPush } from "@/lib/push";
+import { waConfigured, sendWhatsApp } from "@/lib/wati";
 
 export type { Alert, AlertKind } from "@/lib/notifications";
 
@@ -23,12 +24,17 @@ export async function notify(db: Db, actorId: string, alerts: Alert[]) {
 
     const { data: people } = await db
       .from("employees")
-      .select("id, language, active")
+      .select("id, language, active, phone")
       .in("id", [...new Set(planned.map((a) => a.to))]);
     const language = new Map(
       (people ?? [])
         .filter((p) => p.active)
         .map((p) => [p.id as string, isLocale(p.language) ? p.language : DEFAULT_LOCALE]),
+    );
+    const phones = new Map(
+      (people ?? [])
+        .filter((p) => p.active && p.phone)
+        .map((p) => [p.id as string, p.phone as string]),
     );
 
     const ready = await Promise.all(
@@ -59,6 +65,17 @@ export async function notify(db: Db, actorId: string, alerts: Alert[]) {
           await pushTo(db, ready);
         } catch (error) {
           console.error("Could not send phone alerts:", error);
+        }
+      });
+    }
+    // WhatsApp alerts (Wati), same "never make anyone wait" shape as phone push —
+    // only for a recipient who has a WhatsApp number saved (most people have none).
+    if (waConfigured() && phones.size > 0) {
+      after(async () => {
+        try {
+          await waTo(ready, phones);
+        } catch (error) {
+          console.error("Could not send WhatsApp alerts:", error);
         }
       });
     }
@@ -102,12 +119,37 @@ function shortDate(iso: string, locale: Locale) {
 
 type ReadyAlert = Alert & { title: string; body: string };
 
-/** "Send a test alert" on the Me page. Returns how many of the person's devices got it. */
-export async function sendTestAlert(employeeId: string, locale: Locale) {
-  if (!pushConfigured()) return 0;
+export type TestAlertResult = {
+  /** How many of the person's devices got the push alert. */
+  pushed: number;
+  /** "skipped" when WhatsApp isn't configured, or the person has no number saved. */
+  whatsapp: "sent" | "failed" | "skipped";
+};
+
+/** "Send a test alert" on the Me page — tries both phone push and WhatsApp. */
+export async function sendTestAlert(employeeId: string, locale: Locale): Promise<TestAlertResult> {
   const db = createServiceClient(employeeId);
   const alert: Alert = { to: employeeId, kind: "test", link: "/me", params: {} };
-  return pushTo(db, [{ ...alert, ...(await words(alert, locale)) }]);
+  const ready = { ...alert, ...(await words(alert, locale)) };
+
+  const pushed = pushConfigured() ? await pushTo(db, [ready]) : 0;
+
+  let whatsapp: TestAlertResult["whatsapp"] = "skipped";
+  if (waConfigured()) {
+    const { data: me } = await db
+      .from("employees")
+      .select("phone")
+      .eq("id", employeeId)
+      .maybeSingle<{ phone: string }>();
+    if (me?.phone) {
+      whatsapp = await sendWhatsApp(me.phone, {
+        title: ready.title,
+        body: ready.body,
+        link: ready.link,
+      });
+    }
+  }
+  return { pushed, whatsapp };
 }
 
 async function pushTo(db: Db, alerts: ReadyAlert[]) {
@@ -152,6 +194,15 @@ async function pushTo(db: Db, alerts: ReadyAlert[]) {
       .in("id", used);
   }
   return used.length;
+}
+
+/** WhatsApp fan-out (Wati), parallel to pushTo — only recipients with a saved number. */
+async function waTo(alerts: ReadyAlert[], phones: Map<string, string>) {
+  await Promise.all(
+    alerts
+      .filter((a) => phones.has(a.to))
+      .map((a) => sendWhatsApp(phones.get(a.to)!, { title: a.title, body: a.body, link: a.link })),
+  );
 }
 
 /** Unread bell items per person, for the number on the app icon. */

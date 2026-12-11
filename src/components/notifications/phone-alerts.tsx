@@ -47,9 +47,16 @@ export function PhoneAlerts({ publicKey }: { publicKey: string }) {
               <Button
                 variant="secondary"
                 onClick={() =>
-                  test((sent) =>
-                    toast[sent > 0 ? "success" : "error"](t(sent > 0 ? "testSent" : "testFailed")),
-                  )
+                  test(({ pushed, whatsapp }) => {
+                    toast[pushed > 0 ? "success" : "error"](
+                      t(pushed > 0 ? "testSent" : "testFailed"),
+                    );
+                    if (whatsapp !== "skipped") {
+                      toast[whatsapp === "sent" ? "success" : "error"](
+                        t(whatsapp === "sent" ? "testWhatsAppSent" : "testWhatsAppFailed"),
+                      );
+                    }
+                  })
                 }
                 disabled={pending}
               >

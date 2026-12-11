@@ -1900,6 +1900,47 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   (`stats_submission_cards.team_id`, joined to `teams.name`, in `loadStatsCards()` /
   `StatsMessage`) — previously implicit from the team chat's own header, now spelled
   out always, in every chat.
+- **WhatsApp alerts via Wati** (branch `whatsapp-alerts-wati`, migration 8500): every
+  notification MV Connect already sends (every `AlertKind`, bell + push — chat
+  messages, task updates, mentions, everything) now also tries a WhatsApp message
+  through the owner's Wati account, for anyone who has a WhatsApp number saved.
+  `employees.phone` (new, restricted column — same shape as `employees.notes`,
+  `-- no-authenticated-grant: phone`) is set per person in Admin → People (a new
+  "WhatsApp number" field, next to `title`) — nobody is pre-filled, not a CSV/bulk
+  field, just a few people typed in by whoever already manages people. `src/lib/
+wati.ts` (`waConfigured()`/`sendWhatsApp()`, modeled on `src/lib/push.ts` — never
+  throws, an 8s `AbortController` timeout, same discipline as `src/server/
+link-preview.ts`'s own outbound fetch) is a second fan-out inside `notify()`'s
+  existing `after()` block, parallel to `pushTo()` (`waTo()` in `src/server/notify.ts`,
+  gated by `waConfigured()`). One single Wati template (`mv_connect_alert`, 3 body
+  variables: title, detail, link) is reused for every alert kind — WhatsApp only
+  allows pre-approved templates, not free text, so there's no per-kind template, just
+  the alert's own already-localized `title`/`body` (next-intl, `notify.*` in
+  `messages/en.json`) filled in, plus a closing line telling people to reply inside
+  MV Connect, not on WhatsApp (a reply typed on WhatsApp goes to the Wati inbox, not
+  back into MV Connect). A mention/reply alert also now names the chat it happened in
+  — `conversationGroupName()` (`src/server/messages.ts`: the team's own name for a
+  team chat, `conversations.title` for a custom group/"All HODs"/"MV announcements",
+  null for a DM, where a mention/reply never happens) — so "Vishal mentioned you"
+  became "Vishal mentioned you in Sales," improving today's bell/push text for
+  mentions too, not just WhatsApp. "Send a test alert" (Me screen) and `/api/health`
+  (`whatsAppAlerts: ok | missing`) both cover WhatsApp now, same pattern as push.
+  **Still needs the owner, not a guess, before this can actually send anything:**
+  (1) the exact Wati API request shape for their own tenant — Wati's documented shape
+  differs by API version/account, `src/lib/wati.ts` currently assumes the commonly
+  documented `POST .../api/v2/sendTemplateMessage?whatsappNumber=...`; (2) submitting
+  the template's wording in their Wati dashboard and waiting for Meta's approval —
+  nothing can send until it's approved; (3) the three `WATI_*` env vars (`.env.local`,
+  Vercel, Cloudflare). Verified: lint/typecheck/format/384 unit tests (18 new:
+  `wati.test.ts`, `notify.test.ts`, `messages.test.ts`)/column-grants/20 e2e tests,
+  and a rolled-back trial of the migration against production. Could not live-test an
+  actual WhatsApp send in this session (no Wati credentials or approved template
+  exist yet). Owner, voice-dictated, 2026-12-11: WhatsApp (via "Vati," confirmed as
+  Wati) alerts for mentions and every update, since "most of the things are on
+  WhatsApp" and MV Connect's own push notifications get missed; confirmed scope
+  (every notification, not just mentions; phone numbers typed in for a few people via
+  Admin → People, Super Admin included; mentions should name the group: "in this
+  group, Vishal mentioned you"; the message should tell people to reply on MV Connect).
 
 ## How to work in this repo
 

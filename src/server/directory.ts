@@ -128,3 +128,21 @@ export async function loadPeopleNotes(actor: {
   );
   return Object.fromEntries(rows.map((r) => [r.id, r.notes]));
 }
+
+/**
+ * Each person's WhatsApp number, for Admin → People only (and for sending WhatsApp
+ * alerts, read separately in src/server/notify.ts). Same restricted-column shape as
+ * `employees.notes` — a signed-in session can never read `employees.phone` itself.
+ */
+export async function loadPeoplePhones(actor: {
+  id: string;
+  accessLevel: AccessLevel;
+  active: boolean;
+}): Promise<Record<string, string>> {
+  if (!canManagePeople(actor)) return {};
+  const db = createServiceClient(actor.id);
+  const rows = await fetchAll<{ id: string; phone: string }>((from, to) =>
+    db.from("employees").select("id, phone").order("id").range(from, to),
+  );
+  return Object.fromEntries(rows.map((r) => [r.id, r.phone]));
+}
