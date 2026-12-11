@@ -133,7 +133,7 @@ export function usePhoneAlerts(publicKey: string) {
     });
   }
 
-  function test(onResult: (sent: number) => void) {
+  function test(onResult: (result: Awaited<ReturnType<typeof sendTestAlertAction>>) => void) {
     startTransition(async () => {
       onResult(await sendTestAlertAction());
     });

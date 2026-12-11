@@ -166,15 +166,16 @@ export async function sendMessage(
   const db = createServiceClient(actor.id);
   const { data: conversation } = await db
     .from("conversations")
-    .select("id, kind")
+    .select("id, kind, title, team_id")
     .eq("id", conversationId)
-    .maybeSingle<{ id: string; kind: string }>();
+    .maybeSingle<{ id: string; kind: string; title: string | null; team_id: string | null }>();
   if (!conversation || !(await isMember(db, conversationId, actor.id))) {
     return { ok: false, error: "notFound" };
   }
   if (conversation.kind === "announcement" && !(await mayPostAnnouncement(db, actor))) {
     return { ok: false, error: "notAllowed" };
   }
+  const groupName = await conversationGroupName(db, conversation);
 
   const { data: memberRows } = await db
     .from("conversation_members")
@@ -231,9 +232,31 @@ export async function sendMessage(
       [...memberIds],
       mentioned,
       repliedTo,
+      groupName,
     );
   }
   return { ok: true, id: data.id };
+}
+
+/**
+ * The name to show for a chat: the team's own name for a team chat (its `title` is
+ * only a fallback), otherwise the conversation's own `title` (a custom group's name,
+ * "All HODs", "MV announcements"). A DM has no group to name — null.
+ */
+export async function conversationGroupName(
+  db: ReturnType<typeof createServiceClient>,
+  conversation: { kind: string; title: string | null; team_id: string | null },
+): Promise<string | null> {
+  if (conversation.kind === "dm") return null;
+  if (conversation.kind === "team" && conversation.team_id) {
+    const { data: team } = await db
+      .from("teams")
+      .select("name")
+      .eq("id", conversation.team_id)
+      .maybeSingle<{ name: string }>();
+    if (team?.name) return team.name;
+  }
+  return conversation.title;
 }
 
 /**
@@ -250,10 +273,14 @@ export async function alertChat(
   memberIds: string[],
   mentioned: string[],
   repliedTo: { sender_id: string | null } | null,
+  groupName: string | null = null,
 ) {
   const db = createServiceClient(actor.id);
   const link = `/messages/${conversationId}`;
   const params = { from: actor.name, text };
+  // Mentions/replies never happen in a DM (see below), so a group name is always
+  // known for them; an empty string is harmless if it ever isn't.
+  const mentionParams = { ...params, group: groupName ?? "" };
   // Muted chats do not ring (an @mention or a reply to you still does, like WhatsApp).
   const { data: mutedRows } = await db
     .from("conversation_members")
@@ -271,11 +298,11 @@ export async function alertChat(
     }
   }
   if (kind !== "dm") {
-    for (const to of mentioned) alerts.push({ to, kind: "mention", link, params });
+    for (const to of mentioned) alerts.push({ to, kind: "mention", link, params: mentionParams });
     // In announcements everyone is already told; elsewhere a reply rings its author.
     const author = kind === "announcement" ? null : repliedTo?.sender_id;
     if (author && !mentioned.includes(author)) {
-      alerts.push({ to: author, kind: "reply", link, params, tag });
+      alerts.push({ to: author, kind: "reply", link, params: mentionParams, tag });
     }
   }
   await notify(db, actor.id, alerts);

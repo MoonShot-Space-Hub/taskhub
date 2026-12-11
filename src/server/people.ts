@@ -16,6 +16,7 @@ export const personInput = z.object({
   id: z.uuid().nullable(),
   name: z.string().trim().min(1, "nameRequired").max(120),
   title: z.string().trim().max(60).default(""),
+  phone: z.string().trim().max(20).default(""),
   email: z.email("invalidEmail").trim().toLowerCase(),
   employeeCode: z
     .string()
@@ -112,6 +113,7 @@ export async function savePerson(actor: CurrentEmployee, raw: PersonInput): Prom
   const fields = {
     name: input.name,
     title: input.title,
+    phone: input.phone,
     email: input.email,
     employee_code: input.employeeCode,
     main_team_id: input.mainTeamId,

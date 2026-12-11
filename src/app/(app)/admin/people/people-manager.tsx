@@ -21,7 +21,7 @@ import { setRoleGrantsAction } from "@/app/actions/role-grants";
 import type { DirectoryPerson, Team } from "@/server/directory";
 import { renameTeamAction, savePersonAction } from "./actions";
 
-type Person = DirectoryPerson & { notes: string; editable: boolean };
+type Person = DirectoryPerson & { notes: string; phone: string; editable: boolean };
 
 export function PeopleManager({
   meId,
@@ -320,6 +320,7 @@ function PersonSheet({
     reportsTo: person?.reportsTo ?? "",
     active: person?.active ?? true,
     notes: person?.notes ?? "",
+    phone: person?.phone ?? "",
     password: "",
   });
   const [roleGrantLevels, setRoleGrantLevels] = useState<Set<AccessLevel>>(
@@ -395,6 +396,15 @@ function PersonSheet({
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder={t("personTitlePlaceholder")}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label={t("personPhone")} hint={t("personPhoneHint")}>
+            <Input
+              maxLength={20}
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              placeholder={t("personPhonePlaceholder")}
               autoComplete="off"
             />
           </Field>

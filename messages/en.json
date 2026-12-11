@@ -494,6 +494,9 @@
     "personTitle": "Title (optional)",
     "personTitleHint": "Shown next to their name, e.g. \"Co-founder\".",
     "personTitlePlaceholder": "e.g. Co-founder",
+    "personPhone": "WhatsApp number (optional)",
+    "personPhoneHint": "Include the country code. Used to also send alerts on WhatsApp.",
+    "personPhonePlaceholder": "e.g. +91XXXXXXXXXX",
     "email": "Email",
     "employeeCode": "Employee ID (optional)",
     "mainTeam": "Main team",
@@ -877,6 +880,8 @@
     "sendTest": "Send a test alert",
     "testSent": "Test alert sent. It should arrive in a few seconds.",
     "testFailed": "Could not send the test. Turn alerts off and on again.",
+    "testWhatsAppSent": "A WhatsApp test message was also sent.",
+    "testWhatsAppFailed": "Could not send a WhatsApp test message. Check the Wati setup.",
     "notSetUp": "Alerts are not set up yet. Ask your admin.",
     "unsupported": "This browser cannot show alerts. Use Chrome on Android, or a computer.",
     "iosInstallFirst": "On iPhone, first add the app to your home screen (steps below). Then open it from the home screen and come back here.",
@@ -978,11 +983,11 @@
       "body": "This is how MV Connect alerts look."
     },
     "mention": {
-      "title": "{from} mentioned you",
+      "title": "{from} mentioned you in {group}",
       "body": "{text}"
     },
     "reply": {
-      "title": "{from} replied to you",
+      "title": "{from} replied to you in {group}",
       "body": "{text}"
     },
     "reminder": {
