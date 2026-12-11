@@ -72,6 +72,17 @@ describe("sendWhatsApp", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("adds India's country code to a bare 10-digit number", async () => {
+    stubFullEnv();
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+
+    const result = await sendWhatsApp("9370002151", params);
+
+    expect(result).toBe("sent");
+    const body = JSON.parse(fetchMock.mock.calls[0]![1].body);
+    expect(body.recipients[0].target).toBe("919370002151");
+  });
+
   it("sends the template with the alert's own text and an absolute link, and reports sent", async () => {
     stubFullEnv();
     fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));

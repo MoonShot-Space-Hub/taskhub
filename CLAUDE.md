@@ -1960,6 +1960,24 @@ link-preview.ts`'s own outbound fetch) is a second fan-out inside `notify()`'s
   Verified: lint/typecheck/format/385 unit tests (1 new)/column-grants/20 e2e tests.
   Still can't be live-tested — the template is still Pending Meta approval, and the
   real `WATI_*` secrets aren't set anywhere yet.
+- **WhatsApp alerts — first real send, and a country-code fix** (no branch — a direct
+  hotfix once the template was approved; no DB change): `mv_connect_alert` got Meta's
+  approval; the owner set the three `WATI_*` secrets on Cloudflare
+  (`wrangler secret put`, watched live with `wrangler tail`) and tried "Send a test
+  alert." Two real issues, found live, in order: (1) the first `WATI_API_TOKEN` value
+  was truncated/wrong — Wati returned `401 invalid_token`, fixed by re-copying the
+  token with Wati's own Copy button instead of a manual selection, and re-running
+  `wrangler secret put WATI_API_TOKEN`; (2) with a valid token, Wati returned `200 OK`
+  (no error logged) but the message never arrived — the stored number (confirmed via a
+  rolled-back production query) was a bare 10-digit Indian mobile number with no
+  country code, which Wati silently can't resolve to a WhatsApp account. Rather than
+  asking everyone to type a country code, the owner's call: "keep it as 10 digit only
+  all are indian here." `sendWhatsApp()` (`src/lib/wati.ts`) now adds `91` itself
+  whenever the stripped number is exactly 10 digits, leaving anything longer (someone
+  who did paste a country code) untouched; the Admin → People hint/placeholder
+  (`personPhoneHint`/`personPhonePlaceholder` in `messages/en.json`) now asks for a
+  plain 10-digit number instead of one with "+91". Verified:
+  lint/typecheck/format/386 unit tests (1 new)/column-grants/20 e2e tests.
 
 ## How to work in this repo
 
