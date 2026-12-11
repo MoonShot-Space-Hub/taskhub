@@ -147,26 +147,26 @@ export function TeamTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-2xl">
-      <table className="w-full min-w-[640px] text-left">
+      <table className="w-full min-w-[640px] table-fixed text-left">
         <thead className="bg-[linear-gradient(165deg,var(--status-bg-progress)_0%,var(--status-header-progress)_100%)] text-sm text-muted">
           <tr className="border-b border-line">
-            <th className="px-4 py-2 font-medium">{labels.team}</th>
-            <th className="px-2 py-2 font-medium">{labels.hod}</th>
+            <th className="w-[24%] px-4 py-2 font-medium">{labels.team}</th>
+            <th className="w-[20%] px-2 py-2 font-medium">{labels.hod}</th>
             {variant === "manager" ? (
               <>
-                <th className="px-2 py-2 text-right font-medium">{labels.total}</th>
-                <th className="px-2 py-2 text-right font-medium">{labels.todo}</th>
-                <th className="px-2 py-2 text-right font-medium">{labels.inProgress}</th>
-                <th className="px-2 py-2 text-right font-medium">{labels.doneTotal}</th>
-                <th className="px-4 py-2 text-right font-medium">{labels.overdue}</th>
+                <th className="w-[11.2%] px-2 py-2 text-right font-medium">{labels.total}</th>
+                <th className="w-[11.2%] px-2 py-2 text-right font-medium">{labels.todo}</th>
+                <th className="w-[11.2%] px-2 py-2 text-right font-medium">{labels.inProgress}</th>
+                <th className="w-[11.2%] px-2 py-2 text-right font-medium">{labels.doneTotal}</th>
+                <th className="w-[11.2%] px-4 py-2 text-right font-medium">{labels.overdue}</th>
               </>
             ) : (
               <>
-                <th className="px-2 py-2 text-right font-medium">{labels.open}</th>
-                <th className="px-2 py-2 text-right font-medium">{labels.overdue}</th>
-                <th className="px-2 py-2 text-right font-medium">{labels.blocked}</th>
-                <th className="px-2 py-2 text-right font-medium">{labels.doneWeek}</th>
-                <th className="px-4 py-2 text-right font-medium">{labels.onTime}</th>
+                <th className="w-[11.2%] px-2 py-2 text-right font-medium">{labels.open}</th>
+                <th className="w-[11.2%] px-2 py-2 text-right font-medium">{labels.overdue}</th>
+                <th className="w-[11.2%] px-2 py-2 text-right font-medium">{labels.blocked}</th>
+                <th className="w-[11.2%] px-2 py-2 text-right font-medium">{labels.doneWeek}</th>
+                <th className="w-[11.2%] px-4 py-2 text-right font-medium">{labels.onTime}</th>
               </>
             )}
           </tr>
