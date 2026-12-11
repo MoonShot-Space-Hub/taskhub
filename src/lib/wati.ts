@@ -6,10 +6,12 @@ import "server-only";
  * a bad response, a timed-out request) just returns "failed" and logs, so a flaky or
  * unconfigured WhatsApp channel can never break the rest of an alert going out.
  *
- * The exact request shape below (POST .../api/v2/sendTemplateMessage?whatsappNumber=
- * ..., a `parameters` array of {name, value}) is the most commonly documented Wati
- * shape, but Wati's own docs differ across API versions/tenants — confirm this
- * against the real account's own "API Documentation" page before relying on it.
+ * The real v3 shape, confirmed 2026-12-11 against the owner's own Wati account's API
+ * Documentation page: POST {base}/messageTemplates/send (base already includes
+ * /api/ext/v3), a `recipients` array (one entry per phone), each with its own
+ * `custom_params` — not the flat `parameters` array an earlier, v2-style guess here
+ * used. Parameter names "1"/"2"/"3" match the template's {{1}}/{{2}}/{{3}}
+ * placeholders, Wati's documented convention for a numbered-variable template.
  */
 export function waConfigured() {
   return Boolean(
@@ -24,6 +26,8 @@ export async function sendWhatsApp(
   params: { title: string; body: string; link: string },
 ): Promise<"sent" | "failed"> {
   if (!waConfigured() || !phone) return "failed";
+  const target = phone.replace(/\D/g, ""); // Wati's `target` wants digits only, no "+".
+  if (!target) return "failed";
   const base = process.env.WATI_API_BASE_URL!.replace(/\/$/, "");
   const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://mvconnect.mymoonshot.in").replace(
     /\/$/,
@@ -32,26 +36,28 @@ export async function sendWhatsApp(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(
-      `${base}/api/v2/sendTemplateMessage?whatsappNumber=${encodeURIComponent(phone)}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.WATI_API_TOKEN}`,
-        },
-        body: JSON.stringify({
-          template_name: process.env.WATI_TEMPLATE_NAME,
-          broadcast_name: process.env.WATI_TEMPLATE_NAME,
-          parameters: [
-            { name: "1", value: params.title },
-            { name: "2", value: params.body },
-            { name: "3", value: `${siteBase}${params.link}` },
-          ],
-        }),
-        signal: controller.signal,
+    const res = await fetch(`${base}/messageTemplates/send`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.WATI_API_TOKEN}`,
       },
-    );
+      body: JSON.stringify({
+        template_name: process.env.WATI_TEMPLATE_NAME,
+        broadcast_name: process.env.WATI_TEMPLATE_NAME,
+        recipients: [
+          {
+            target,
+            custom_params: [
+              { name: "1", value: params.title },
+              { name: "2", value: params.body },
+              { name: "3", value: `${siteBase}${params.link}` },
+            ],
+          },
+        ],
+      }),
+      signal: controller.signal,
+    });
     if (!res.ok) {
       console.error("WhatsApp send failed:", res.status, await res.text().catch(() => ""));
       return "failed";

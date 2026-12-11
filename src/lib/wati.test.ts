@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendWhatsApp, waConfigured } from "./wati";
 
 const ENV = {
-  WATI_API_BASE_URL: "https://live-mt-server.wati.io/12345",
+  WATI_API_BASE_URL: "https://live-mt-server.wati.io/api/ext/v3",
   WATI_API_TOKEN: "test-token",
   WATI_TEMPLATE_NAME: "mv_connect_alert",
 };
@@ -65,23 +65,35 @@ describe("sendWhatsApp", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("never throws, and makes no request, when the phone has no digits", async () => {
+    stubFullEnv();
+    const result = await sendWhatsApp("+-- --", params);
+    expect(result).toBe("failed");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("sends the template with the alert's own text and an absolute link, and reports sent", async () => {
     stubFullEnv();
     fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
 
-    const result = await sendWhatsApp("+911234567890", params);
+    const result = await sendWhatsApp("+91 12345 67890", params);
 
     expect(result).toBe("sent");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(String(url)).toContain("whatsappNumber=%2B911234567890");
+    expect(String(url)).toBe(`${ENV.WATI_API_BASE_URL}/messageTemplates/send`);
     expect(init.headers.Authorization).toBe(`Bearer ${ENV.WATI_API_TOKEN}`);
     const body = JSON.parse(init.body);
     expect(body.template_name).toBe(ENV.WATI_TEMPLATE_NAME);
-    expect(body.parameters).toEqual([
-      { name: "1", value: params.title },
-      { name: "2", value: params.body },
-      { name: "3", value: "https://mvconnect.mymoonshot.in/tasks" },
+    expect(body.recipients).toEqual([
+      {
+        target: "911234567890",
+        custom_params: [
+          { name: "1", value: params.title },
+          { name: "2", value: params.body },
+          { name: "3", value: "https://mvconnect.mymoonshot.in/tasks" },
+        ],
+      },
     ]);
   });
 
