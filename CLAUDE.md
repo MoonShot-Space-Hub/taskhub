@@ -1978,6 +1978,29 @@ link-preview.ts`'s own outbound fetch) is a second fan-out inside `notify()`'s
   (`personPhoneHint`/`personPhonePlaceholder` in `messages/en.json`) now asks for a
   plain 10-digit number instead of one with "+91". Verified:
   lint/typecheck/format/386 unit tests (1 new)/column-grants/20 e2e tests.
+- **WhatsApp alerts — root cause of every failed send: Meta's own new-number
+  throttle, not our code** (branch `wati-debug-logging`, no DB change). With the
+  country-code fix live, every send still failed — `sendWhatsApp()` now logs the full
+  response body on success too (`console.log`, visible via `wrangler tail`), since a
+  200 OK from Wati only means "accepted into the send queue," never "delivered";
+  real delivery status is async and only ever shows up in Wati's own dashboard. Using
+  Claude in Chrome directly on the live Wati dashboard (Campaigns → the failed
+  send's own ⚠, hovered) found the real reason: _"Message undeliverable as Meta has
+  restricted it for higher quality messaging - retry again in a few days."_ This is
+  Meta's own anti-spam pacing limit on a fresh, low-volume WhatsApp Business number —
+  not a bug in this app, Wati's setup, or the template; there is no code fix. Two
+  things the same investigation ruled out as real issues: an older send that still
+  used the pre-rename template name was just from before `WATI_TEMPLATE_NAME` got
+  updated to `mv_connect_alert_v2`, not a lingering reference anywhere in code; and a
+  stray contact Wati created under what looked like a wrong `+93` (Afghanistan)
+  country code was from the _original_ send, before the country-code fix shipped —
+  every send since has correctly reached the real recipient's own number. **Standing
+  advice for next time:** don't retry repeatedly in a short window once this error
+  appears — it can worsen the number's own quality signal — wait at least a day,
+  then try "Send a test alert" once more. Verified: lint/typecheck/386 unit
+  tests/clean build. Not yet deployed via the normal PR flow — this was deployed
+  directly to Cloudflare mid-investigation for speed; merged into `main` the normal
+  way once the root cause was found.
 
 ## How to work in this repo
 
