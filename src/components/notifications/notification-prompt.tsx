@@ -3,7 +3,7 @@
 import { BellRing, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { usePhoneAlerts } from "@/lib/use-phone-alerts";
@@ -29,12 +29,15 @@ function snooze() {
 }
 
 /**
- * Asks for phone/desktop alerts right after signing in — one tap, the same moment any
- * other notification app asks (owner, 2026-12-02: "i want notification the way i get
- * wp and other notification app... this web app is live on desktop and mobile"). Shown
- * app-wide, not just on Home, until the person turns alerts on, is already blocked, or
- * dismisses it — dismissing snoozes it for a week, not forever, so it isn't a
- * one-chance-missed thing.
+ * Asks for phone/desktop alerts right after signing in — no tap needed, the browser's
+ * own permission dialog pops up on its own the moment the app loads, the same way
+ * WhatsApp and every other notification app ask on first open (owner, 2026-12-11:
+ * "make it default for notification"; follows up on 2026-12-02's "i want notification
+ * the way i get wp and other notification app"). The banner itself stays only as a
+ * fallback — if the person closes the browser's own dialog without choosing (so it's
+ * still "off"), or the browser blocks an unprompted request, there is still a button
+ * to ask again. Shown app-wide, not just on Home, until the person turns alerts on, is
+ * already blocked, or dismisses it — dismissing snoozes it for a week, not forever.
  */
 export function NotificationPrompt({ publicKey }: { publicKey: string }) {
   const t = useTranslations("alerts");
@@ -43,6 +46,19 @@ export function NotificationPrompt({ publicKey }: { publicKey: string }) {
   // (nothing renders) through the server render and the first client render anyway,
   // so there is nothing for this to mismatch against.
   const [hidden, setHidden] = useState(snoozed);
+  const asked = useRef(false);
+
+  useEffect(() => {
+    if (asked.current || hidden || state !== "off") return;
+    asked.current = true;
+    turnOn((ok) => {
+      if (!ok) toast.error(t("couldNotTurnOn"));
+    });
+    // Only once per sign-in: `state` moving to "on"/"blocked" after this never re-fires
+    // (asked.current already guards it), and re-running on every `turnOn` re-render
+    // would re-open the browser's own dialog each time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, hidden]);
 
   if (hidden || (state !== "off" && state !== "needsInstall")) return null;
 

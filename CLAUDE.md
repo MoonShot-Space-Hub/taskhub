@@ -2001,6 +2001,34 @@ link-preview.ts`'s own outbound fetch) is a second fan-out inside `notify()`'s
   tests/clean build. Not yet deployed via the normal PR flow — this was deployed
   directly to Cloudflare mid-investigation for speed; merged into `main` the normal
   way once the root cause was found.
+- **Phone alerts ask themselves, like WhatsApp** (branch
+  `auto-request-notification-permission`, no DB change): a follow-up to an audit of
+  the whole notification system (bell + push + WhatsApp), prompted by "its not
+  working properly like whatsapp." That audit, checked against production data (22
+  push subscriptions, 16 used in the last 7 days; notification volume matching real
+  task/chat activity 1:1), found the bell/push pipeline itself healthy — the real gap
+  was that `NotificationPrompt` (Version 2.102) only showed a banner with a "Turn on
+  alerts" button, needing a tap before the browser's own permission dialog ever
+  appeared, unlike WhatsApp or any native app, which asks the moment it opens.
+  `NotificationPrompt` (`src/components/notifications/notification-prompt.tsx`) now
+  calls `turnOn()` itself, once, the instant `usePhoneAlerts()` reports the state as
+  "off" — no click needed — guarded by a `useRef` so it never re-fires after the
+  browser's dialog is answered; the banner and its button stay only as a fallback,
+  for when the person closes that dialog without choosing (state stays "off") or the
+  browser declines to show it unprompted. The week-long "Not now" snooze (its own
+  dismiss button) is unchanged. `Notification.requestPermission()` itself has never
+  required a user gesture (unlike `geolocation`), so this needed no browser-API
+  workaround — only moving the one call earlier. Verified: lint/typecheck/format/386
+  unit tests/column-grants/20 e2e tests, all clean; could not click-test the real
+  permission-dialog flow live (no sign-in credentials for a real account in this
+  session). Also surfaced by that same audit, not yet acted on: only 3 of 45 active
+  employees have a WhatsApp number saved at all, and `sendWhatsApp()`
+  (`src/lib/wati.ts`) assumes any saved number is a clean 10-digit mobile with no
+  format check on save (`src/server/people.ts`) — today's 3 are clean, but nothing
+  stops a future typo (a leading 0, a doubled "0091") from silently breaking that one
+  person's WhatsApp alerts. Today's actual "WhatsApp not working" is Meta's own
+  throttle on the fresh Wati number (see the entry above) — unrelated, external, no
+  code fix.
 
 ## How to work in this repo
 
