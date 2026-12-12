@@ -2,6 +2,11 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.127 — Cooler background, no pink tint (2026-12-12)
+
+- The side menu, cards and page background had a faint pink/lilac tint; they are now
+  clean white and pale blue-grey. Buttons and each page's own colour are unchanged.
+
 ## Version 2.126 — A fresh look: page colours, 3D icons, dark side menu (2026-12-12)
 
 - Every page now has its own colour (no two the same) and its own 3D icon, shown in a
