@@ -2,6 +2,23 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.129 — MV Stats: events, leads, leave and the HOD's approval (2026-12-12)
+
+- A stats template can be an **event**: the HOD sets its start and end date, ticks who
+  will call, and types each caller's leads right next to their name (the total adds up by
+  itself). Only those callers see it in Submit Stats, and only for the event's days.
+- An optional "Send-by time each day": callers who haven't sent by then (and aren't on
+  leave) get one reminder on the bell, phone and WhatsApp.
+- New **Review & approve** screen for the HOD (Me → Stats template): every caller's numbers
+  for a day, which they can correct, mark someone "On leave", and approve the day. An
+  approved day is locked until reopened. Management (Manager / Admins) only counts
+  approved days.
+- Home: **My Stats** and **Team Stats** are now one full-width row each that opens with a
+  tap. A caller sees the leads given to them ("given by Sagar"), calls made, calls pending,
+  converted and conversion; Team Stats adds a "Whole event" range and a Leads sheet in the
+  Excel download.
+- A Home box left alone in its row now fills the whole width instead of half.
+
 ## Version 2.128 — MV Stats: several templates per team (2026-12-12)
 
 - A team can now have more than one stats template — e.g. "Daily Stats" and "Events".

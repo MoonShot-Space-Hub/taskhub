@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { StatsTemplateBuilder } from "@/components/stats/template-builder";
 import { getCurrentEmployee } from "@/lib/session";
+import { canReviewStats } from "@/lib/stats";
 import { loadDirectory } from "@/server/directory";
 import {
+  loadLeadAllotments,
   loadStatsTemplateHistory,
   loadStatsTemplates,
   statsTemplateTeamsFor,
@@ -39,7 +41,16 @@ export default async function StatsTemplatePage({ searchParams }: PageProps<"/st
       templates.find((x) => !x.archived) ??
       templates[0] ??
       null);
-  const history = template ? await loadStatsTemplateHistory(template.id) : [];
+  const [history, allotments] = template
+    ? await Promise.all([loadStatsTemplateHistory(template.id), loadLeadAllotments(template.id)])
+    : [[], {}];
+  const roster = people
+    .filter(
+      (p) =>
+        p.active && !p.isHidden && (p.mainTeamId === teamId || p.extraTeamIds.includes(teamId)),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((p) => ({ id: p.id, name: p.name }));
   const teamChoices = myTeamIds.map((id) => ({
     id,
     name: visibleTeams.find((x) => x.id === id)?.name ?? "—",
@@ -56,6 +67,9 @@ export default async function StatsTemplatePage({ searchParams }: PageProps<"/st
       template={template}
       history={history}
       names={names}
+      roster={roster}
+      allotments={allotments}
+      canReview={canReviewStats(me, teamId)}
     />
   );
 }

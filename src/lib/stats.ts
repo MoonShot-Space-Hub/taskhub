@@ -7,6 +7,7 @@
  * management/analytics rollups — this file only covers the template itself.
  */
 import { z } from "zod";
+import { addDays } from "./dates.ts";
 import { hasCompanyView, type Person } from "./permissions.ts";
 
 export const STATS_FIELD_TYPES = ["number", "duration", "money", "text", "choice"] as const;
@@ -69,6 +70,14 @@ export const statsCalculatedFieldSchema = z.object({
 export type StatsCalculatedField = z.infer<typeof statsCalculatedFieldSchema>;
 export const statsCalculatedFieldsSchema = z.array(statsCalculatedFieldSchema).max(10);
 
+const statsDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const statsLeadFieldsSchema = z.object({
+  callsField: key.nullable().default(null),
+  convertedField: key.nullable().default(null),
+});
+export type StatsLeadFields = z.infer<typeof statsLeadFieldsSchema>;
+
 export const statsTemplateSetupSchema = z.object({
   /** The template's own name ("Daily Calling Stats") — shown as the Submit Stats
    * modal's subtitle and on every chat card, distinct from the team's own name. */
@@ -84,6 +93,15 @@ export const statsTemplateSetupSchema = z.object({
     .default(null),
   validationRules: statsValidationRulesSchema.default([]),
   calculatedFields: statsCalculatedFieldsSchema.default([]),
+  /** For an event template with leads given to each caller (owner, 2026-12-12): which
+   * of its own fields count "calls made" (Pending = leads − calls made) and "converted"
+   * (Conversion = converted ÷ leads). null = the usual "calls_done" / "paid". */
+  leadFields: statsLeadFieldsSchema.default({ callsField: null, convertedField: null }),
+  /** An event's first and last day (owner, 2026-12-12); null = no fixed dates. */
+  startDate: statsDate.nullable().default(null),
+  endDate: statsDate.nullable().default(null),
+  /** The people picked to call for it — only they send it. Empty = the whole team. */
+  callerIds: z.array(z.uuid()).max(300).default([]),
 });
 export type StatsTemplateSetup = z.infer<typeof statsTemplateSetupSchema>;
 
@@ -144,6 +162,92 @@ export function canManageStatsTemplate(actor: Person, teamId: string | null): bo
 export function canSeeTeamStats(actor: Person, teamId: string): boolean {
   if (!actor.active) return false;
   return hasCompanyView(actor) || actor.leadTeamIds.includes(teamId);
+}
+
+/** Checks, corrects and approves a team's daily stats, marks someone "On leave" and
+ * sets each caller's leads (owner, 2026-12-12: "handled by Sagar and Rahul", the Sales
+ * HODs): the team's HOD, plus the Super Admin. Not the Manager or an Admin — they are
+ * who an approved day is shared with. */
+export function canReviewStats(actor: Person, teamId: string): boolean {
+  if (!actor.active) return false;
+  if (actor.accessLevel === "SUPER_ADMIN") return true;
+  return actor.leadTeamIds.includes(teamId);
+}
+
+/** Sends this template: one of its picked callers (anyone on the team when none). */
+export function isStatsCaller(template: { callerIds: string[] }, employeeId: string): boolean {
+  return template.callerIds.length === 0 || template.callerIds.includes(employeeId);
+}
+
+/** A reporting day inside the event's own dates (any day when it has none). */
+export function inStatsEvent(
+  template: { startDate: string | null; endDate: string | null },
+  date: string,
+): boolean {
+  return (
+    (!template.startDate || date >= template.startDate) &&
+    (!template.endDate || date <= template.endDate)
+  );
+}
+
+/** "10 Dec" for a "2026-12-10" India date — the same on the server and in the browser. */
+export function statsDayLabel(date: string): string {
+  return new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+  });
+}
+
+/** Late reports: an event stays in Submit Stats this many days after its last day. */
+export const STATS_LATE_DAYS = 3;
+
+/** Shown in Submit Stats today: started, and not more than STATS_LATE_DAYS past its end. */
+export function statsTemplateOpen(
+  template: { startDate: string | null; endDate: string | null },
+  today: string,
+): boolean {
+  return (
+    (!template.startDate || today >= template.startDate) &&
+    (!template.endDate || today <= addDays(template.endDate, STATS_LATE_DAYS))
+  );
+}
+
+/** Days before this were reported before approvals existed: they count as approved, so
+ * nothing already shared disappears from anyone's view (owner, 2026-12-12). */
+export const STATS_APPROVAL_FROM = "2026-12-12";
+
+export function isStatsDayApproved(date: string, approvedDates: ReadonlySet<string>): boolean {
+  return date < STATS_APPROVAL_FROM || approvedDates.has(date);
+}
+
+export type StatsLeadSummary = {
+  leads: number;
+  /** Calls made so far (all days), or null when the template has no such field. */
+  called: number | null;
+  pending: number | null;
+  converted: number | null;
+  /** converted ÷ leads, 0..1. */
+  conversion: number | null;
+};
+
+/** One caller's (or the whole team's) leads picture, like Sagar's call report: leads
+ * given, calls made, calls pending (never below 0) and lead-to-conversion ratio. */
+export function leadSummary(
+  leads: number,
+  totals: Record<string, number | string>,
+  leadFields: StatsLeadFields,
+): StatsLeadSummary {
+  const num = (k: string) => (typeof totals[k] === "number" ? (totals[k] as number) : null);
+  const called = num(leadFields.callsField ?? "calls_done");
+  const converted = num(leadFields.convertedField ?? "paid");
+  return {
+    leads,
+    called,
+    pending: called === null ? null : Math.max(0, leads - called),
+    converted,
+    conversion: converted === null || leads === 0 ? null : converted / leads,
+  };
 }
 
 /** A new team's first template, before its HOD has changed anything. */

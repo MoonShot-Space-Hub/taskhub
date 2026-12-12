@@ -2063,6 +2063,22 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   team's "Daily Stats". Old code broke for a team with 2+ templates (`maybeSingle`), so
   migration and code went live the same day.
 
+- **Version 2.129** (branch `v2.129-stats-events-approval`, migrations 8700 + 8800, both
+  applied before merge): Sales' event reporting (owner, 2026-12-12, from Sagar's "TIM 2.7"
+  call report). Template versions gain `lead_fields` (which fields count calls made /
+  converted), `starts_on`/`ends_on` and `caller_ids` (empty = whole team).
+  New tables `stats_lead_allotments` (leads per caller per template), `stats_leaves`,
+  `stats_day_approvals`, `stats_review_log` (append-only). `canReviewStats` = Super
+  Admin or the team's HOD; `isStatsCaller`, `inStatsEvent`, `statsTemplateOpen` (start →
+  end + `STATS_LATE_DAYS`), `leadSummary` in `src/lib/stats.ts`. `submitStats` refuses
+  `notCaller` / `outsideEvent` / `dayApproved`; `reviewerSaveStats`, `setStatsLeave`,
+  `setStatsDayApproved`, `saveLeadAllotments` in `src/server/stats.ts`; screen
+  `/stats/review`. Days before `STATS_APPROVAL_FROM` (2026-12-12) count as approved.
+  Management sees approved days only. Tick job `stats_due` (`statsDueReminders`) at each
+  template's `deadline_time`. Home: `StatsRow` (collapsible, full width) for My Stats /
+  Team Stats; Home grids span a lone last box (`[&>*:last-child:nth-child(odd)]:col-span-2`).
+  `/dev/stats-demo` = sample-data view of the stats rows, `next dev` only.
+
 ## How to work in this repo
 
 - Node 24. `npm run check` = lint + typecheck + format check + unit tests. `npm run test:e2e` =

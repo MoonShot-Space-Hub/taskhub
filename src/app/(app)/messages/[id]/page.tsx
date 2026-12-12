@@ -8,7 +8,7 @@ import { canSubmitStats, submittableTeamIds } from "@/lib/stats";
 import { loadDirectory } from "@/server/directory";
 import { markRead } from "@/server/messages";
 import { loadConversation, wasEverMember } from "@/server/message-queries";
-import { loadStatsTemplates } from "@/server/stats";
+import { loadSubmittableStatsTemplates } from "@/server/stats";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("messages"))("title") };
@@ -47,7 +47,7 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
     (statsTeamId !== null && canSubmitStats(me, statsTeamId)) || statsTeamChoices.length > 0;
   const statsTemplates =
     statsTeamId !== null && canSubmitStats(me, statsTeamId)
-      ? await loadStatsTemplates(statsTeamId)
+      ? await loadSubmittableStatsTemplates(me, statsTeamId)
       : [];
   const statsTeamName =
     statsTeamId !== null ? (teams.find((x) => x.id === statsTeamId)?.name ?? "") : "";

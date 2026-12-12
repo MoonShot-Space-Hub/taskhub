@@ -7,7 +7,13 @@ import { loadDirectory } from "@/server/directory";
 import { loadTeamStats, type MyStatsRange, type StatsRangeInput } from "@/server/stats";
 
 function isRange(value: string | null): value is MyStatsRange {
-  return value === "today" || value === "week" || value === "month" || value === "custom";
+  return (
+    value === "today" ||
+    value === "week" ||
+    value === "month" ||
+    value === "custom" ||
+    value === "event"
+  );
 }
 
 /** Excel of a team's stats (the HOD's/company-wide "Team Stats" card): a Consolidated
@@ -63,12 +69,58 @@ export async function GET(request: Request) {
       : [{ campaign: "", totals: {}, connectionRate: null }]
     ).map((c) => [
       name(emp.employeeId),
-      emp.submittedToday ? t("submittedToday") : t("notSubmittedToday"),
+      emp.onLeaveToday
+        ? t("onLeave")
+        : emp.submittedToday
+          ? t("submittedToday")
+          : t("notSubmittedToday"),
       ...(hasCampaigns ? [c.campaign] : []),
       ...data.fields.map((f) => (c.totals[f.key] !== undefined ? c.totals[f.key]! : null)),
       c.connectionRate !== null ? Math.round(c.connectionRate * 1000) / 10 : null,
     ]),
   );
+
+  // Leads sheet, like Sagar's own call report (owner, 2026-12-12) — event templates only.
+  const pct = (x: number | null) => (x === null ? null : Math.round(x * 1000) / 10);
+  const leadRows: Cell[][] = data.employees
+    .filter((emp) => emp.lead)
+    .map((emp) => [
+      name(emp.employeeId),
+      emp.lead!.leads,
+      emp.lead!.called,
+      emp.lead!.pending,
+      emp.lead!.converted,
+      pct(emp.lead!.conversion),
+      emp.leaveDays,
+    ]);
+  const leadSheet = data.lead
+    ? [
+        {
+          name: "Leads",
+          rows: [
+            [
+              "Caller",
+              "Leads",
+              "Calls made",
+              "Calls pending",
+              "Converted",
+              "Conversion %",
+              "Days on leave",
+            ],
+            ...leadRows,
+            [
+              "Total",
+              data.lead.leads,
+              data.lead.called,
+              data.lead.pending,
+              data.lead.converted,
+              pct(data.lead.conversion),
+              null,
+            ],
+          ] as Cell[][],
+        },
+      ]
+    : [];
 
   const bytes = buildXlsx([
     {
@@ -91,6 +143,7 @@ export async function GET(request: Request) {
         ...employeeRows,
       ],
     },
+    ...leadSheet,
   ]);
 
   return new NextResponse(bytes as unknown as BodyInit, {
