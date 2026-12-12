@@ -20,6 +20,7 @@ export async function GET(request: Request) {
   const teamId = url.searchParams.get("team") ?? "";
   const range = url.searchParams.get("range");
   const personId = url.searchParams.get("person") || null;
+  const templateId = url.searchParams.get("template") || null;
   if (!canSeeTeamStats(me, teamId) || !isRange(range)) {
     return new NextResponse(null, { status: 404 });
   }
@@ -37,10 +38,15 @@ export async function GET(request: Request) {
         p.active && !p.isHidden && (p.mainTeamId === teamId || p.extraTeamIds.includes(teamId)),
     )
     .map((p) => p.id);
-  const data = await loadTeamStats(me, teamId, rangeInput, rosterIds, personId);
+  const data = await loadTeamStats(me, teamId, rangeInput, rosterIds, personId, templateId);
   if (!data) return new NextResponse(null, { status: 404 });
 
   const t = await getTranslations("stats");
+  // Excel file names: keep letters, numbers, spaces and dashes only.
+  const templateName = (data.templates.find((x) => x.id === data.templateId)?.name ?? "").replace(
+    /[^\w -]/g,
+    "",
+  );
   const name = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
   const fieldHeaders = data.fields.map((f) => f.label);
   const hasCampaigns = data.campaigns.length > 0;
@@ -90,7 +96,7 @@ export async function GET(request: Request) {
   return new NextResponse(bytes as unknown as BodyInit, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="MV-Connect-Team-Stats-${teamName}-${range}.xlsx"`,
+      "Content-Disposition": `attachment; filename="MV-Connect-Team-Stats-${teamName}-${templateName}-${range}.xlsx"`,
       "Cache-Control": "no-store",
     },
   });

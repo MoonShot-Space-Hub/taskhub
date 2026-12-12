@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.128 — MV Stats: several templates per team (2026-12-12)
+
+- A team can now have more than one stats template — e.g. "Daily Stats" and "Events".
+  The HOD makes, renames and changes them on Me → Stats template ("+ New template").
+  "Archive" hides one from Submit Stats without deleting it or its numbers.
+- Submit Stats asks "Which stats are you sending?" when the team has more than one
+  template, and shows that template's own fields.
+- Home: My Stats shows one block per template; Team Stats and its Excel download pick
+  one template at a time, so numbers from different templates never mix.
+- Every stat already sent stays exactly where it was, under its team's "Daily Stats".
+
 ## Version 2.127 — Cooler background, no pink tint (2026-12-12)
 
 - The side menu, cards and page background had a faint pink/lilac tint; they are now

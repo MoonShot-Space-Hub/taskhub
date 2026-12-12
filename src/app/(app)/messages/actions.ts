@@ -31,7 +31,7 @@ import { loadLinkPreview } from "@/server/link-preview";
 import { loadMessagesPage, loadMyConversations } from "@/server/message-queries";
 import { createPoll, votePoll } from "@/server/polls";
 import { canSubmitStats } from "@/lib/stats";
-import { loadStatsTemplate, submitStats } from "@/server/stats";
+import { loadStatsTemplates, submitStats } from "@/server/stats";
 import {
   addGroupMembers,
   leaveGroup,
@@ -288,12 +288,12 @@ export async function submitStatsAction(conversationId: string, raw: unknown) {
   return result;
 }
 
-/** A team's template, for the "Team" picker in a chat that isn't tied to one team
- * (a custom group, "All HODs") — only for a team the caller may actually submit for. */
+/** A team's active templates, for the "Team" picker in a chat that isn't tied to one
+ * team (a custom group, "All HODs") — only for a team the caller may submit for. */
 export async function loadStatsTemplateForTeamAction(teamId: string) {
   const me = await getCurrentEmployee();
-  if (!canSubmitStats(me, teamId)) return null;
-  return loadStatsTemplate(teamId);
+  if (!canSubmitStats(me, teamId)) return [];
+  return loadStatsTemplates(teamId);
 }
 
 /** A pasted link's title / description / image, cached a week (link_previews). */

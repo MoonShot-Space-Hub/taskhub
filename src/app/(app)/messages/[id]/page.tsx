@@ -8,7 +8,7 @@ import { canSubmitStats, submittableTeamIds } from "@/lib/stats";
 import { loadDirectory } from "@/server/directory";
 import { markRead } from "@/server/messages";
 import { loadConversation, wasEverMember } from "@/server/message-queries";
-import { loadStatsTemplate } from "@/server/stats";
+import { loadStatsTemplates } from "@/server/stats";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("messages"))("title") };
@@ -45,10 +45,10 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
       : [];
   const iCanSubmitStats =
     (statsTeamId !== null && canSubmitStats(me, statsTeamId)) || statsTeamChoices.length > 0;
-  const statsTemplate =
+  const statsTemplates =
     statsTeamId !== null && canSubmitStats(me, statsTeamId)
-      ? await loadStatsTemplate(statsTeamId)
-      : null;
+      ? await loadStatsTemplates(statsTeamId)
+      : [];
   const statsTeamName =
     statsTeamId !== null ? (teams.find((x) => x.id === statsTeamId)?.name ?? "") : "";
   const title =
@@ -86,7 +86,7 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
         .filter((m) => m.name !== "—")}
       canPost={conversation.kind !== "announcement" || (await canIPostAnnouncement(me))}
       canSubmitStats={iCanSubmitStats}
-      statsTemplate={statsTemplate}
+      statsTemplates={statsTemplates}
       statsTeamName={statsTeamName}
       statsTeamChoices={statsTeamChoices}
     />

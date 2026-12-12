@@ -49,7 +49,15 @@ export type StatsResult =
 
 const uuid = z.uuid();
 
-type TemplateRow = { id: string; team_id: string; current_version: number };
+type TemplateRow = {
+  id: string;
+  team_id: string;
+  current_version: number;
+  archived_at?: string | null;
+};
+const TEMPLATE_COLUMNS = "id, team_id, current_version, archived_at";
+const VERSION_COLUMNS =
+  "version, name, fields, campaigns, frequency, deadline_time, validation_rules, calculated_fields, created_by, created_at";
 type VersionRow = {
   version: number;
   name: string;
@@ -81,47 +89,64 @@ function toTemplate(template: TemplateRow, v: VersionRow): StatsTemplate | null 
     version: v.version,
     updatedAt: v.created_at,
     updatedBy: v.created_by,
+    archived: Boolean(template.archived_at),
   };
 }
 
-/** A team's current reporting template, or `null` when its HOD hasn't set one up yet,
- * or this person may not see it. */
-export async function loadStatsTemplate(teamId: string): Promise<StatsTemplate | null> {
-  if (!uuid.safeParse(teamId).success) return null;
-  const supabase = await createSessionClient();
-  const { data: template } = await supabase
-    .from("stats_templates")
-    .select("id, team_id, current_version")
-    .eq("team_id", teamId)
-    .maybeSingle<TemplateRow>();
-  if (!template) return null;
-  const { data: version } = await supabase
+/** The current version of each of these templates, in the same order (a template whose
+ * current version doesn't parse is left out). */
+async function withCurrentVersions(
+  db: SessionDb,
+  templates: TemplateRow[],
+): Promise<StatsTemplate[]> {
+  if (templates.length === 0) return [];
+  const { data } = await db
     .from("stats_template_versions")
-    .select(
-      "version, name, fields, campaigns, frequency, deadline_time, validation_rules, calculated_fields, created_by, created_at",
-    )
-    .eq("template_id", template.id)
-    .eq("version", template.current_version)
-    .maybeSingle<VersionRow>();
-  return version ? toTemplate(template, version) : null;
+    .select(`template_id, ${VERSION_COLUMNS}`)
+    .in(
+      "template_id",
+      templates.map((t) => t.id),
+    );
+  const rows = (data ?? []) as (VersionRow & { template_id: string })[];
+  return templates.flatMap((t) => {
+    const v = rows.find((r) => r.template_id === t.id && r.version === t.current_version);
+    const parsed = v ? toTemplate(t, v) : null;
+    return parsed ? [parsed] : [];
+  });
 }
 
-/** Every past version of a team's template, newest first (who changed what, and when). */
-export async function loadStatsTemplateHistory(
+/**
+ * A team's reporting templates (owner, 2026-12-12: a team may have several, e.g.
+ * "Daily Calls" and "Events"), oldest first, each at its current version — only the
+ * active ones unless `includeArchived`. Empty when the HOD hasn't set one up yet, or
+ * this person may not see the team's (RLS).
+ */
+export async function loadStatsTemplates(
   teamId: string,
-): Promise<StatsTemplateVersionSummary[]> {
+  { includeArchived = false }: { includeArchived?: boolean } = {},
+): Promise<StatsTemplate[]> {
   if (!uuid.safeParse(teamId).success) return [];
   const supabase = await createSessionClient();
-  const { data: template } = await supabase
+  let query = supabase
     .from("stats_templates")
-    .select("id")
+    .select(TEMPLATE_COLUMNS)
     .eq("team_id", teamId)
-    .maybeSingle<{ id: string }>();
-  if (!template) return [];
+    .order("created_at", { ascending: true });
+  if (!includeArchived) query = query.is("archived_at", null);
+  const { data } = await query;
+  return withCurrentVersions(supabase, (data ?? []) as TemplateRow[]);
+}
+
+/** Every past version of one template, newest first (who changed what, and when). */
+export async function loadStatsTemplateHistory(
+  templateId: string,
+): Promise<StatsTemplateVersionSummary[]> {
+  if (!uuid.safeParse(templateId).success) return [];
+  const supabase = await createSessionClient();
   const { data } = await supabase
     .from("stats_template_versions")
     .select("version, created_by, created_at")
-    .eq("template_id", template.id)
+    .eq("template_id", templateId)
     .order("version", { ascending: false })
     .limit(50);
   return (data ?? []).map((r) => ({
@@ -144,7 +169,11 @@ export function statsTemplateTeamsFor(actor: CurrentEmployee, allTeamIds: string
 export async function teamsWithStatsTemplates(teamIds: readonly string[]): Promise<Set<string>> {
   if (teamIds.length === 0) return new Set();
   const supabase = await createSessionClient();
-  const { data } = await supabase.from("stats_templates").select("team_id").in("team_id", teamIds);
+  const { data } = await supabase
+    .from("stats_templates")
+    .select("team_id")
+    .in("team_id", teamIds)
+    .is("archived_at", null);
   return new Set((data ?? []).map((r) => r.team_id as string));
 }
 
@@ -179,19 +208,6 @@ export function resolveStatsRange(
 
 type SessionDb = Awaited<ReturnType<typeof createSessionClient>>;
 
-/** A team's current `showOnHome` reporting fields, or `null` when it has no template
- * (or its current version doesn't parse). */
-async function loadHomeFields(db: SessionDb, template: TemplateRow): Promise<StatsField[] | null> {
-  const { data: versionRow } = await db
-    .from("stats_template_versions")
-    .select("fields")
-    .eq("template_id", template.id)
-    .eq("version", template.current_version)
-    .maybeSingle<{ fields: unknown }>();
-  const fields = statsFieldsSchema.safeParse(versionRow?.fields);
-  return fields.success ? fields.data.filter((f) => f.showOnHome) : null;
-}
-
 type SubmissionValuesRow = {
   reporting_date: string;
   campaign: string;
@@ -200,6 +216,9 @@ type SubmissionValuesRow = {
 
 export type MyStatsTeam = {
   teamId: string;
+  templateId: string;
+  /** The template's own name ("Daily Calls", "Events") — numbers never mix across two. */
+  templateName: string;
   /** Only this template's `showOnHome` fields, in template order. */
   fields: StatsField[];
   submittedToday: boolean;
@@ -223,11 +242,14 @@ export async function loadMyStats(
   if (teamIds.length === 0) return [];
 
   const supabase = await createSessionClient();
-  const { data: templates } = await supabase
+  const { data: templateRows } = await supabase
     .from("stats_templates")
-    .select("id, team_id, current_version")
-    .in("team_id", teamIds);
-  if (!templates || templates.length === 0) return [];
+    .select(TEMPLATE_COLUMNS)
+    .in("team_id", teamIds)
+    .is("archived_at", null)
+    .order("created_at", { ascending: true });
+  const templates = await withCurrentVersions(supabase, (templateRows ?? []) as TemplateRow[]);
+  if (templates.length === 0) return [];
 
   const today = istDate();
   // "custom" is a Team Stats-only range (owner, 2026-12-11) — "My Stats" never sends
@@ -235,9 +257,8 @@ export async function loadMyStats(
   const from = rangeFrom(range === "custom" ? "today" : range, today);
 
   const results: MyStatsTeam[] = [];
-  for (const template of templates as TemplateRow[]) {
-    const homeFields = await loadHomeFields(supabase, template);
-    if (!homeFields) continue;
+  for (const template of templates) {
+    const homeFields = template.fields.filter((f) => f.showOnHome);
 
     const { data: subs } = await supabase
       .from("stats_submissions")
@@ -249,7 +270,9 @@ export async function loadMyStats(
     const rows = (subs ?? []) as SubmissionValuesRow[];
 
     results.push({
-      teamId: template.team_id,
+      teamId: template.teamId,
+      templateId: template.id,
+      templateName: template.name,
       fields: homeFields,
       submittedToday: rows.some((r) => r.reporting_date === today),
       campaigns: aggregateMyStats(
@@ -273,6 +296,9 @@ export type TeamStatsEmployee = {
 
 export type TeamStats = {
   teamId: string;
+  /** The template these numbers are for, and every active one the team has (a picker). */
+  templateId: string;
+  templates: { id: string; name: string; archived: boolean }[];
   /** Only this template's `showOnHome` fields, in template order. */
   fields: StatsField[];
   /** Every campaign seen in range (`""` stands for "no campaign"), for a filter. */
@@ -299,19 +325,23 @@ export async function loadTeamStats(
   /** Narrow to one roster member (owner, 2026-12-11: "select any person from
    * selected team") — both tabs then show just that person's own numbers. */
   employeeId?: string | null,
+  /** Which of the team's templates; its first (oldest) active one when not given or
+   * not one of the team's own. */
+  templateId?: string | null,
 ): Promise<TeamStats | null> {
   if (!uuid.safeParse(teamId).success) return null;
   if (!canSeeTeamStats(actor, teamId)) return null;
 
   const supabase = await createSessionClient();
-  const { data: template } = await supabase
-    .from("stats_templates")
-    .select("id, team_id, current_version")
-    .eq("team_id", teamId)
-    .maybeSingle<TemplateRow>();
+  // Archived templates too: stats already received under one are never lost from view
+  // (owner, 2026-12-12) — the default is still the team's first active template.
+  const templates = await loadStatsTemplates(teamId, { includeArchived: true });
+  const template =
+    templates.find((t) => t.id === templateId) ??
+    templates.find((t) => !t.archived) ??
+    templates[0];
   if (!template) return null;
-  const homeFields = await loadHomeFields(supabase, template);
-  if (!homeFields) return null;
+  const homeFields = template.fields.filter((f) => f.showOnHome);
 
   const today = istDate();
   const { from, to } = resolveStatsRange(rangeInput, today);
@@ -338,6 +368,8 @@ export async function loadTeamStats(
 
   return {
     teamId,
+    templateId: template.id,
+    templates: templates.map((t) => ({ id: t.id, name: t.name, archived: t.archived })),
     fields: homeFields,
     campaigns: [...new Set(allRows.map((r) => r.campaign))].sort(),
     consolidated: aggregateMyStats(homeFields, asRange(rows)),
@@ -353,17 +385,21 @@ export async function loadTeamStats(
 }
 
 /**
- * Saves a team's reporting fields, campaigns, frequency and deadline as a brand-new
- * template version (the HOD, the Manager, or an Admin). The team's first save also
- * creates its `stats_templates` row, seeded from `DEFAULT_STATS_FIELDS` only as the
- * form's own starting point — this function always saves exactly what it's given.
+ * Saves one of a team's reporting templates (its name, fields, campaigns, frequency and
+ * deadline) as a brand-new version — the HOD, the Manager, or an Admin. `templateId:
+ * null` makes a new template for the team instead (a team may have several, owner
+ * 2026-12-12). Always saves exactly what it's given; returns the template's id.
  */
 export async function saveStatsTemplate(
   actor: CurrentEmployee,
   teamId: string,
+  templateId: string | null,
   raw: unknown,
 ): Promise<StatsResult> {
   if (!uuid.safeParse(teamId).success) return { ok: false, error: "notFound" };
+  if (templateId !== null && !uuid.safeParse(templateId).success) {
+    return { ok: false, error: "notFound" };
+  }
   if (!canManageStatsTemplate(actor, teamId)) return { ok: false, error: "notAllowed" };
   const parsed = statsTemplateSetupSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "setupInvalid" };
@@ -388,13 +424,18 @@ export async function saveStatsTemplate(
   }
 
   const db = createServiceClient(actor.id);
-  const { data: existing } = await db
-    .from("stats_templates")
-    .select("id, current_version")
-    .eq("team_id", teamId)
-    .maybeSingle<{ id: string; current_version: number }>();
+  // An existing template must belong to this team (never edit another team's by id).
+  const { data: existing } = templateId
+    ? await db
+        .from("stats_templates")
+        .select("id, current_version")
+        .eq("id", templateId)
+        .eq("team_id", teamId)
+        .maybeSingle<{ id: string; current_version: number }>()
+    : { data: null };
+  if (templateId && !existing) return { ok: false, error: "notFound" };
 
-  const templateId =
+  const savedId =
     existing?.id ??
     (await (async () => {
       const { data, error } = await db
@@ -408,11 +449,11 @@ export async function saveStatsTemplate(
       }
       return data.id;
     })());
-  if (!templateId) return { ok: false, error: "generic" };
+  if (!savedId) return { ok: false, error: "generic" };
 
   const nextVersion = (existing?.current_version ?? 0) + 1;
   const { error: versionError } = await db.from("stats_template_versions").insert({
-    template_id: templateId,
+    template_id: savedId,
     version: nextVersion,
     name: input.name,
     fields: input.fields,
@@ -432,13 +473,40 @@ export async function saveStatsTemplate(
     const { error } = await db
       .from("stats_templates")
       .update({ current_version: nextVersion })
-      .eq("id", templateId);
+      .eq("id", savedId);
     if (error) {
       console.error("Could not advance stats template version:", error.message);
       return { ok: false, error: "generic" };
     }
   }
-  return { ok: true };
+  return { ok: true, id: savedId };
+}
+
+/** Archives (hides from Submit Stats and the template list) or restores one template.
+ * Never deletes it: its past submissions stay readable. Same people as saving one. */
+export async function setStatsTemplateArchived(
+  actor: CurrentEmployee,
+  templateId: string,
+  archived: boolean,
+): Promise<StatsResult> {
+  if (!uuid.safeParse(templateId).success) return { ok: false, error: "notFound" };
+  const db = createServiceClient(actor.id);
+  const { data: template } = await db
+    .from("stats_templates")
+    .select("id, team_id")
+    .eq("id", templateId)
+    .maybeSingle<{ id: string; team_id: string }>();
+  if (!template) return { ok: false, error: "notFound" };
+  if (!canManageStatsTemplate(actor, template.team_id)) return { ok: false, error: "notAllowed" };
+  const { error } = await db
+    .from("stats_templates")
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .eq("id", templateId);
+  if (error) {
+    console.error("Could not archive stats template:", error.message);
+    return { ok: false, error: "generic" };
+  }
+  return { ok: true, id: templateId };
 }
 
 // ---------------------------------------------------------------------------
@@ -492,12 +560,17 @@ export async function submitStats(
   if (!teamId) return { ok: false, error: "notFound" };
   if (!canSubmitStatsFor(actor, teamId)) return { ok: false, error: "notAllowed" };
 
-  const { data: templateRow } = await db
+  // The template the person picked — it must be one of this team's active ones. With no
+  // pick (an older open form), the team's only template is used if it has just one.
+  let templateQuery = db
     .from("stats_templates")
     .select("id, current_version")
     .eq("team_id", teamId)
-    .maybeSingle<{ id: string; current_version: number }>();
-  if (!templateRow) return { ok: false, error: "templateMissing" };
+    .is("archived_at", null);
+  if (input.templateId) templateQuery = templateQuery.eq("id", input.templateId);
+  const { data: templateRows } = await templateQuery.limit(2);
+  if (!templateRows || templateRows.length !== 1) return { ok: false, error: "templateMissing" };
+  const templateRow = templateRows[0] as { id: string; current_version: number };
   const { data: versionRow } = await db
     .from("stats_template_versions")
     .select("version, name, fields, campaigns, validation_rules, calculated_fields")

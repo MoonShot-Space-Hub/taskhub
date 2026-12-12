@@ -95,6 +95,7 @@ export function TeamStatsCard({
 
   function goTo(next: {
     team?: string;
+    template?: string | null;
     range?: MyStatsRange;
     from?: string;
     to?: string;
@@ -102,6 +103,11 @@ export function TeamStatsCard({
   }) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("team", next.team ?? teamId);
+    // A different team has its own templates: start from its first one again.
+    const nextTemplate =
+      next.template !== undefined ? next.template : next.team ? null : (data?.templateId ?? null);
+    if (nextTemplate) params.set("teamTemplate", nextTemplate);
+    else params.delete("teamTemplate");
     const nextRange = next.range ?? range;
     params.set("teamRange", nextRange);
     if (nextRange === "custom") {
@@ -133,6 +139,21 @@ export function TeamStatsCard({
               {teamChoices.map((tm) => (
                 <option key={tm.id} value={tm.id}>
                   {tm.name}
+                </option>
+              ))}
+            </Select>
+          )}
+          {data && data.templates.length > 1 && (
+            <Select
+              aria-label={t("statsFor")}
+              value={data.templateId}
+              onChange={(e) => goTo({ template: e.target.value })}
+              className="min-h-9 w-auto text-sm"
+            >
+              {data.templates.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                  {x.archived ? ` (${t("archived")})` : ""}
                 </option>
               ))}
             </Select>
@@ -189,7 +210,7 @@ export function TeamStatsCard({
           {data && (
             <Button variant="secondary" size="sm" asChild>
               <a
-                href={`/api/stats/team/export?team=${teamId}&range=${range}${
+                href={`/api/stats/team/export?team=${teamId}&template=${data.templateId}&range=${range}${
                   range === "custom" ? `&from=${from ?? today}&to=${to ?? today}` : ""
                 }${personId ? `&person=${personId}` : ""}`}
               >

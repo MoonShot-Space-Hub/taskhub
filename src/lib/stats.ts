@@ -93,6 +93,8 @@ export type StatsTemplate = StatsTemplateSetup & {
   version: number;
   updatedAt: string;
   updatedBy: string | null;
+  /** Hidden from Submit Stats and Home, never deleted (owner, 2026-12-12). */
+  archived: boolean;
 };
 
 export type StatsTemplateVersionSummary = {
@@ -252,6 +254,8 @@ export const statsSubmissionInputSchema = z.object({
   /** Which team this is for, when the chat itself isn't tied to one (a custom group,
    * "All HODs"). Ignored for a team's own chat — that one always uses its own team. */
   teamId: z.uuid().nullable().default(null),
+  /** Which of the team's templates this report is for (a team may have several). */
+  templateId: z.uuid().nullable().default(null),
 });
 export type StatsSubmissionInput = z.infer<typeof statsSubmissionInputSchema>;
 

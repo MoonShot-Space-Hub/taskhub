@@ -1,14 +1,16 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Save, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Plus, Save, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { saveStatsTemplateAction } from "@/app/(app)/stats/actions";
+import { saveStatsTemplateAction, setStatsTemplateArchivedAction } from "@/app/(app)/stats/actions";
 import { StatsMessage } from "@/components/messages/stats-message";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { Checkbox, ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import {
   DEFAULT_STATS_FIELDS,
@@ -66,19 +68,25 @@ function toRuleDraft(r: StatsValidationRule): RuleDraft {
 export function StatsTemplateBuilder({
   teamId,
   teamChoices,
+  templates,
   template,
   history,
   names,
 }: {
   teamId: string;
   teamChoices: { id: string; name: string }[];
+  /** Every template this team has (archived ones too), oldest first. */
+  templates: { id: string; name: string; archived: boolean }[];
+  /** The one being edited — `null` makes a new template. */
   template: StatsTemplate | null;
   history: StatsTemplateVersionSummary[];
   names: Record<string, string>;
 }) {
   const t = useTranslations("stats");
   const router = useRouter();
-  const [name, setName] = useState(template?.name ?? "Daily Stats");
+  // A team's very first template keeps the old default name; any later new one starts
+  // empty, so it gets its own name ("Events") rather than a second "Daily Stats".
+  const [name, setName] = useState(template?.name ?? (templates.length === 0 ? "Daily Stats" : ""));
   const [fields, setFields] = useState<FieldDraft[]>(
     (template?.fields ?? DEFAULT_STATS_FIELDS).map(toDraft),
   );
@@ -145,8 +153,9 @@ export function StatsTemplateBuilder({
   function save() {
     setError(null);
     if (primaryCount > MAX_PRIMARY_FIELDS) return setError(t("tooManyPrimary"));
+    if (!name.trim()) return setError(t("nameRequired"));
     startTransition(async () => {
-      const result = await saveStatsTemplateAction(teamId, {
+      const result = await saveStatsTemplateAction(teamId, template?.id ?? null, {
         name,
         fields: fields.map((f) => ({
           key: f.key,
@@ -187,6 +196,23 @@ export function StatsTemplateBuilder({
       });
       if (!result.ok) return setError(t(`errors.${result.error}`));
       toast.success(t("saved"));
+      // A brand-new template: open it, so the next save is a new version of it.
+      if (!template && result.id) router.push(`${base}&template=${result.id}`);
+      else router.refresh();
+    });
+  }
+
+  const base = `/stats/template?team=${teamId}`;
+
+  function setArchived(archived: boolean) {
+    if (!template) return;
+    startTransition(async () => {
+      const result = await setStatsTemplateArchivedAction(template.id, archived);
+      if (!result.ok) {
+        toast.error(t(`errors.${result.error}`));
+        return;
+      }
+      toast.success(t(archived ? "archivedDone" : "restoredDone"));
       router.refresh();
     });
   }
@@ -211,6 +237,48 @@ export function StatsTemplateBuilder({
             ))}
           </Select>
         </Field>
+      )}
+
+      {/* The team's templates (owner, 2026-12-12: several per team), plus a new one. */}
+      <nav aria-label={t("templates")} className="flex flex-wrap items-center gap-2">
+        {templates.map((x) => {
+          const current = x.id === template?.id;
+          return (
+            <Link
+              key={x.id}
+              href={`${base}&template=${x.id}`}
+              aria-current={current ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-1.5 rounded-xl border px-4 text-sm font-semibold transition-colors",
+                current
+                  ? "border-ink bg-ink text-ink-foreground"
+                  : "border-line bg-surface text-text hover:border-ink",
+                x.archived && !current && "text-muted line-through",
+              )}
+            >
+              {x.name}
+              {x.archived && <span className="sr-only"> ({t("archived")})</span>}
+            </Link>
+          );
+        })}
+        <Link
+          href={`${base}&template=new`}
+          aria-current={template ? undefined : "page"}
+          className={cn(
+            "flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed px-4 text-sm font-semibold transition-colors",
+            template
+              ? "border-line text-ink hover:border-ink"
+              : "border-ink bg-ink text-ink-foreground",
+          )}
+        >
+          <Plus className="size-4" aria-hidden /> {t("newTemplate")}
+        </Link>
+      </nav>
+
+      {template?.archived && (
+        <p className="rounded-xl border border-line bg-sunken px-4 py-3 text-sm text-muted">
+          {t("archivedNote")}
+        </p>
       )}
 
       <Card className="flex flex-col gap-4">
@@ -646,6 +714,17 @@ export function StatsTemplateBuilder({
         <Button size="lg" block disabled={pending} onClick={save}>
           <Save /> {t("save")}
         </Button>
+        {template && (
+          <Button
+            variant="ghost"
+            disabled={pending}
+            onClick={() => setArchived(!template.archived)}
+            className="self-start"
+          >
+            {template.archived ? <ArchiveRestore /> : <Archive />}
+            {t(template.archived ? "restore" : "archive")}
+          </Button>
+        )}
       </Card>
 
       <Card className="flex flex-col gap-2">
@@ -664,7 +743,10 @@ export function StatsTemplateBuilder({
                 <span>
                   {t("historyEntry", {
                     version: v.version,
-                    date: new Date(v.createdAt).toLocaleDateString(),
+                    // One fixed format (India), so the server and the browser print the same date.
+                    date: new Date(v.createdAt).toLocaleDateString("en-IN", {
+                      timeZone: "Asia/Kolkata",
+                    }),
                   })}
                 </span>
                 <span className="text-muted">{v.createdBy ? (names[v.createdBy] ?? "") : ""}</span>

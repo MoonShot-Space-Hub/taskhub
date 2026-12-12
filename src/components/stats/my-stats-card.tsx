@@ -8,6 +8,8 @@ import type { MyStatsCampaignSummary, StatsField } from "@/lib/stats";
 import type { MyStatsRange } from "@/server/stats";
 
 export type MyStatsCardTeam = {
+  templateId: string;
+  templateName: string;
   teamId: string;
   teamName: string;
   fields: StatsField[];
@@ -57,8 +59,17 @@ export function MyStatsCard({ teams, range }: { teams: MyStatsCardTeam[]; range:
     >
       <div className="flex flex-col divide-y divide-line">
         {teams.map((team) => (
-          <div key={team.teamId} className="flex flex-col gap-3 px-4 py-3">
-            {teams.length > 1 && <p className="font-semibold">{team.teamName}</p>}
+          <div key={team.templateId} className="flex flex-col gap-3 px-4 py-3">
+            {/* One block per template (a team may have several): name it, and its team
+                too when the person reports for more than one team. */}
+            {teams.length > 1 && (
+              <p className="font-semibold">
+                {team.templateName}
+                {new Set(teams.map((x) => x.teamId)).size > 1 && (
+                  <span className="font-normal text-muted"> · {team.teamName}</span>
+                )}
+              </p>
+            )}
             <p
               className={`text-sm font-medium ${team.submittedToday ? "text-green" : "text-haldi"}`}
             >
