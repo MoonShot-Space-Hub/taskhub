@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.131 — Team Stats opens ready to read (2026-12-12)
+
+- On Home, Team Stats now opens by itself in the Individual view (one row per person).
+- Management (Manager / Admins) and the Super Admin start on Sales; an HOD starts on
+  their own department. Everyone can still pick another team, range or Consolidated.
+
 ## Version 2.130 — Super Admin can delete a stats template forever (2026-12-12)
 
 - On an archived stats template, the Super Admin now sees "Delete forever" (with a

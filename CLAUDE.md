@@ -2086,6 +2086,10 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   `countStatsSent()` decides whether the page shows the button. Owner, 2026-12-12: "remove
   the test data and let the super admin have the access to delete it" — Sales "Test" and
   "Test 2" were deleted with it.
+- **Version 2.131** (branch `v2.131-team-stats-defaults`, no DB change): Home Team Stats
+  opens by default (`defaultOpen`) in the Individual view; Management / Super Admin
+  default to the Sales team (slug `sales`), an HOD to their own team. Owner, 2026-12-12,
+  from a screenshot of Team Stats → Sales → Individual: "this should be by default."
 
 ## How to work in this repo
 
