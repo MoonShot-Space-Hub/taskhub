@@ -16,7 +16,15 @@ import { createServiceClient } from "@/lib/supabase/admin";
  */
 
 export type PurgeKind =
-  "tool" | "toolAccount" | "project" | "projectTask" | "note" | "message" | "sop" | "training";
+  | "tool"
+  | "toolAccount"
+  | "project"
+  | "projectTask"
+  | "note"
+  | "message"
+  | "sop"
+  | "training"
+  | "statsTemplate";
 export type PurgeResult =
   { ok: true } | { ok: false; error: "notAllowed" | "notFound" | "generic" };
 
@@ -29,6 +37,9 @@ const FUNCTIONS: Record<PurgeKind, { fn: string; arg: string; returnsFiles: bool
   message: { fn: "purge_message", arg: "p_message", returnsFiles: true },
   sop: { fn: "purge_sop", arg: "p_sop", returnsFiles: true },
   training: { fn: "purge_training", arg: "p_training", returnsFiles: true },
+  // An archived stats template with no stats sent (owner, 2026-12-12: "remove the test
+  // data and let the super admin have the access to delete it").
+  statsTemplate: { fn: "purge_stats_template", arg: "p_template", returnsFiles: false },
 };
 
 const AI_AUTOMATION_KINDS: PurgeKind[] = ["sop", "training"];

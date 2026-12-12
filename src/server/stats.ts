@@ -998,6 +998,16 @@ async function templateTeam(
 }
 
 /** Leads given to each caller for one template: employee id → leads. */
+/** How many stats were ever sent against a template (0 = it may be deleted forever). */
+export async function countStatsSent(templateId: string): Promise<number> {
+  const supabase = await createSessionClient();
+  const { count } = await supabase
+    .from("stats_submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("template_id", templateId);
+  return count ?? 0;
+}
+
 export async function loadLeadAllotments(templateId: string): Promise<Record<string, number>> {
   if (!uuid.safeParse(templateId).success) return {};
   const supabase = await createSessionClient();
