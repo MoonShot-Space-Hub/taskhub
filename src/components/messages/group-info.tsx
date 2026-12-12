@@ -173,6 +173,7 @@ export function GroupInfo({
               kind={kind}
               photoUrl={photoFileId ? `/api/files/${photoFileId}` : null}
               size={96}
+              colorSeed={conversationId}
             />
             {canSetPhoto && (
               <label

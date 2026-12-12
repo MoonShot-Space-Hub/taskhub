@@ -28,6 +28,7 @@ import {
   setSopArchivedAction,
 } from "@/app/(app)/sops/actions";
 import { DeleteForever } from "@/components/delete-forever";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AttachmentsControl, AttachmentsReadList } from "@/components/editor/attachments-control";
 import { DocumentModal } from "@/components/editor/document-modal";
 import { RichDocBody } from "@/components/editor/rich-doc-body";
@@ -201,7 +202,7 @@ export function SopsView({
 
   return (
     <div className="flex flex-col gap-5">
-      <LibraryHeader title={t("title")} subtitle={t("subtitle")}>
+      <LibraryHeader page="sops" title={t("title")} subtitle={t("subtitle")}>
         {canAdd && (
           <Button onClick={() => setForm({})}>
             <Plus /> {t("add")}
@@ -233,9 +234,7 @@ export function SopsView({
       />
 
       {sorted.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-muted">
-          {sops.length === 0 ? t("empty") : t("noMatch")}
-        </p>
+        <EmptyState icon={BookOpen} title={sops.length === 0 ? t("empty") : t("noMatch")} />
       ) : (
         <LibraryGrid mode={view}>
           {sorted.map((s) => (

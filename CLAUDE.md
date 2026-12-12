@@ -2029,6 +2029,21 @@ link-preview.ts`'s own outbound fetch) is a second fan-out inside `notify()`'s
   person's WhatsApp alerts. Today's actual "WhatsApp not working" is Meta's own
   throttle on the fresh Wati number (see the entry above) — unrelated, external, no
   code fix.
+- **Version 2.126** (branch `v2.126-page-colours-clay-icons`, no DB change): owner's
+  UI/UX polish pass, 2026-12-11/12. `PageHeader` (`src/components/ui/page-header.tsx`)
+  replaces every page's hand-written `<h1>`: a banner tinted in the page's own colour
+  (`PAGE_COLORS` in `src/lib/page-theme.ts` — 28 pages, no colour repeated, owner: "don't
+  repeat the color"), a hand-drawn 3D "clay" SVG icon per page (`ClayIcon`,
+  `src/components/ui/clay-icon.tsx`, one hue each; all shown on `/dev/ui`), a subtitle
+  (`pageHeader.*` in `messages/en.json`) and optional live numbers (`stats`). The side
+  menu and phone bottom bar colour each entry the same way (`tabColor()` +
+  `NAV_PAGE` in `bottom-nav.tsx`). Colour mixes are tokens in `globals.css`
+  (`--tint-mix/-lift/-text/-sub`) chosen to pass WCAG AA in light AND dark mode — change
+  them only after re-checking contrast. The side menu (`[data-nav-theme="royal"]`) now
+  has dark-mode variants (it used to stay light in dark mode). `public/sw.js` skips its
+  `/_next/static` cache on localhost only (it served stale dev code); production
+  caching is unchanged. Tested before release: `check:full`, both builds, every page
+  crawled, production-build page times 0.22–0.65 s.
 
 ## How to work in this repo
 

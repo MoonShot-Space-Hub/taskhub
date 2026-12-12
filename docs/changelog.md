@@ -2,6 +2,20 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.126 — A fresh look: page colours, 3D icons, dark side menu (2026-12-12)
+
+- Every page now has its own colour (no two the same) and its own 3D icon, shown in a
+  coloured banner at the top of the page with a short line about what the page is for.
+  Tasks and Inbox also show live numbers there (open / overdue tasks, unread alerts).
+- The side menu and the phone's bottom buttons show each page in its colour, so you can
+  tell where you are at a glance.
+- Dark mode now darkens the side menu too — before, it stayed light while the page went
+  dark.
+- All the coloured text was checked for readability in light and dark mode.
+- Smaller polish: tighter spacing on Home, Analytics, Guide and Me; the task Board fits
+  all five columns without sideways scrolling on a laptop; a friendlier empty Messages
+  screen; nicer empty states.
+
 ## Version 2.125 — MV Stats: Submit Stats in any group chat (2026-12-09)
 
 - "Submit Stats" now shows in every group chat you're in — your team's own chat, any

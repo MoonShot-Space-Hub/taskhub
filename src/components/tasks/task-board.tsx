@@ -125,7 +125,7 @@ export function TaskBoard({
   return (
     <div className="-mx-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:px-0">
       <p className="mb-3 hidden text-sm text-muted lg:block">{t("boardHint")}</p>
-      <div className="grid auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-3">
+      <div className="grid auto-cols-[minmax(13rem,1fr)] grid-flow-col gap-3">
         {columns.map(({ column, tasks: list }) => {
           const projectList = projectColumns?.find((c) => c.column === column)?.tasks ?? [];
           const tone = COLUMN_TONE[column];

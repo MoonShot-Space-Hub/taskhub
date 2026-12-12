@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -20,10 +21,7 @@ export default async function TaskImportPage() {
       <Link href="/tasks" className="inline-flex min-h-11 items-center gap-2 self-start text-muted">
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
-      <header>
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-        <p className="mt-1 text-muted">{t("intro")}</p>
-      </header>
+      <PageHeader page="taskImport" title={t("title")} subtitle={t("intro")} />
       <TaskImport />
     </div>
   );

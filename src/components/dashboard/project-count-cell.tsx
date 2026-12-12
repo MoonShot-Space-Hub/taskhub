@@ -38,7 +38,7 @@ export function ProjectCountCell({
 
   if (count === 0) {
     return (
-      <span className={cn("block py-2.5 text-right text-muted tabular-nums", className)}>0</span>
+      <span className={cn("block py-2 text-right text-muted tabular-nums", className)}>0</span>
     );
   }
 
@@ -48,7 +48,7 @@ export function ProjectCountCell({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "block w-full py-2.5 text-right tabular-nums underline-offset-2 hover:underline",
+          "block w-full py-2 text-right tabular-nums underline-offset-2 hover:underline",
           bold && "font-semibold",
           className,
           tone === "red" && "font-bold text-red",

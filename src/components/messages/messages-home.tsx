@@ -17,9 +17,11 @@ import { useEffect } from "react";
  */
 export function MessagesHome({
   announcementId,
+  pickChatHeading,
   pickChatText,
 }: {
   announcementId: string | null;
+  pickChatHeading: string;
   pickChatText: string;
 }) {
   const router = useRouter();
@@ -30,10 +32,27 @@ export function MessagesHome({
     router.replace(`/messages/${announcementId}`);
   }, [announcementId, router]);
 
+  // Only ever shown below the 1024px breakpoint above (a wider screen is redirected
+  // straight to MV Announcements) — but on the sizes in between "phone" and "real
+  // desktop" this was a near-empty dashed box in a lot of leftover space (owner,
+  // 2026-12-11: "there is big space"). A bigger glass hero card — the same frosted
+  // look (owner, same day: "add liquid glass... real glassey effect") — fills that
+  // space on purpose instead of leaving it looking unfinished.
   return (
-    <div className="flex h-[calc(100dvh-8.5rem)] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line text-muted lg:h-full">
-      <MessageCircle className="size-10" aria-hidden />
-      <p>{pickChatText}</p>
+    <div className="flex h-[calc(100dvh-8.5rem)] items-center justify-center lg:h-full">
+      <div className="glass flex max-w-xs animate-fade-in flex-col items-center gap-4 rounded-3xl border border-line px-10 py-12 text-center">
+        <span
+          className="flex size-16 items-center justify-center rounded-2xl"
+          style={{ backgroundColor: "color-mix(in srgb, var(--surface) 78%, var(--focus) 22%)" }}
+          aria-hidden
+        >
+          <MessageCircle className="size-8" style={{ color: "var(--focus)" }} />
+        </span>
+        <div>
+          <p className="text-lg font-semibold">{pickChatHeading}</p>
+          <p className="mt-1 text-sm text-muted">{pickChatText}</p>
+        </div>
+      </div>
     </div>
   );
 }

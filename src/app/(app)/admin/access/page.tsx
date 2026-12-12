@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,8 +33,7 @@ export default async function AdminAccessPage() {
       <Link href="/admin" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
-      <p className="mt-1 mb-6 text-muted">{t("intro")}</p>
+      <PageHeader page="adminAccess" title={t("title")} subtitle={t("intro")} className="mb-6" />
 
       <div className="flex flex-col gap-8">
         <section aria-labelledby="switch-view" className="flex flex-col gap-2">

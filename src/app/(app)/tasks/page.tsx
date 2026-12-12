@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/ui/page-header";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -19,6 +20,8 @@ import {
   givenSummary,
   groupTasks,
   isGivenBy,
+  isOpen,
+  isOverdue,
   matchesShow,
   type ShowFilter,
 } from "@/lib/tasks/model";
@@ -58,6 +61,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const me = await getCurrentEmployee();
   const t = await getTranslations("taskList");
   const tt = await getTranslations("tasks");
+  const tp = await getTranslations("pageHeader");
   // Project tasks on the Board are Employee/HOD only (owner, 2026-12-02): "i want
   // there general task and project task also on board so i can have track of what
   // im doing". Skip the extra read for everyone else.
@@ -122,6 +126,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   // The Manager's department breakdown needs every status (not just "open"), so it
   // reads from before the show-filter below drops done-today tasks.
   const preShowList = list;
+  const overdueCount = preShowList.filter((task) => isOverdue(task, today)).length;
   list = list.filter((task) => matchesShow(task, show as ShowFilter, today));
 
   // My own project tasks, merged onto the board (Employee/HOD, "For me" view only —
@@ -158,21 +163,38 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
   return (
     <LabelsProvider labels={labels}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold lg:text-3xl">{tt("title")}</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          {/* The Manager has no need of the view switcher — its "List" is a fixed
-              department breakdown, never something to switch away from (owner,
-              2026-12-02: "hide it for manager level access"). Import is gone for
-              everyone now (owner, 2026-12-02: "remove... import... for employe and
-              hod" — and, for HR Admin/Admin/Super Admin too, same message); the
-              page itself stays reachable at /tasks/import directly. */}
-          {!isManager && <ListCalendarSwitch current={layout} query={queryWith({ layout: "" })} />}
-          <div className="hidden lg:block">
-            <AddTaskButton label={t("add")} />
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        page="tasks"
+        title={tt("title")}
+        subtitle={tp("tasks")}
+        className="mb-4"
+        // Live numbers for whichever view/team is picked (before the Open/Overdue
+        // filter box narrows the list) — the Option B banner (owner, 2026-12-12).
+        stats={[
+          { label: t("shows.open"), value: preShowList.filter(isOpen).length },
+          {
+            label: t("shows.overdue"),
+            value: overdueCount,
+            alert: overdueCount > 0,
+          },
+        ]}
+        actions={
+          <>
+            {/* The Manager has no need of the view switcher — its "List" is a fixed
+                department breakdown, never something to switch away from (owner,
+                2026-12-02: "hide it for manager level access"). Import is gone for
+                everyone now (owner, 2026-12-02: "remove... import... for employe and
+                hod" — and, for HR Admin/Admin/Super Admin too, same message); the
+                page itself stays reachable at /tasks/import directly. */}
+            {!isManager && (
+              <ListCalendarSwitch current={layout} query={queryWith({ layout: "" })} />
+            )}
+            <div className="hidden lg:block">
+              <AddTaskButton label={t("add")} />
+            </div>
+          </>
+        }
+      />
 
       {person && (
         <p className="mb-4 flex flex-wrap items-center gap-3">

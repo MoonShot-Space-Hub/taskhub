@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/ui/page-header";
 import { groupRows, lateBuckets, weeklyTrend, type GroupRow } from "@/lib/analytics";
 import { istDate } from "@/lib/dates";
 import { effectiveLevel, hasCompanyView } from "@/lib/permissions";
@@ -138,11 +139,8 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-        <p className="text-muted">{t("intro")}</p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader page="analytics" title={t("title")} subtitle={t("intro")} />
 
       <nav aria-label={t("scope")} className="inline-flex self-start rounded-xl bg-sunken p-1">
         {scopes.map((s) => (

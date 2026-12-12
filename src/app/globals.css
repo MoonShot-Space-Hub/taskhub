@@ -4,22 +4,23 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ---------------------------------------------------------------------------
-   MV Connect design tokens · white + the two Malkansview logo colours (owner, 2026-11-13):
-   navy #213880 and blue #066DBE everywhere; green / amber / red only for meaning (done,
-   due today, late / blocked)
+   MV Connect design tokens · ClickUp's own published brand colours (owner, 2026-12-12:
+   "use clickup colour code here for all") everywhere; green / amber / red only for
+   meaning (done, due today, late / blocked)
    --------------------------------------------------------------------------- */
 :root {
-  /* Royal Navy theme (owner, 2026-12-10): a colour-only refresh — brand accent moves
-     from the Malkansview logo navy/blue pair to one unified blue (#2855E8), used for
-     every primary button, selected/active state and the sidebar's own active item, so
-     one token change (--ink) carries it everywhere those already read from. Only the
-     left sidebar itself (data-nav-theme="royal" below) gets the actual dark navy
-     background — the rest of the app stays this same light, airy surface, just with
-     fresher greys/blues than before. --focus merges into the same accent (it only ever
-     backed the keyboard focus ring, the glass tint and a couple of hyperlink colours —
-     no reason left for a second accent blue). Dark mode is untouched on purpose. */
-  --ink: #2855e8;
-  --ink-hover: #2048cf;
+  /* ClickUp theme (owner, 2026-12-12): --ink/--focus (one unified accent — see the
+     2026-12-10 note this replaces) now use #6647F0, the violet from ClickUp's own
+     published brand gradient (clickup.com/brand's "Gradients" swatches: #FF02F0,
+     #FC6D2D, #6647F0, #0091FF — ClickUp names none of them "primary", but #6647F0 is
+     the one closest to the purple people recognise as "ClickUp"). --tick-read/
+     --wa-green (the chat "send" accent) take the gradient's other cool colour,
+     #0091FF, so the two tokens read as a matched ClickUp pair the same way the old
+     navy+blue and Royal-Navy-blue pairs did before. Per-theme chat-bubble colours
+     (group/personal), the segmented filter and the announcement teal are left as
+     their own separately-tuned accents, not touched here. */
+  --ink: #6647f0;
+  --ink-hover: #5636d6;
   --ink-foreground: #ffffff;
   /* The primary button's own 3-stop gradient (owner, 2026-12-10's "premium 3D
      buttons") — derived from --ink itself via color-mix rather than the brief's
@@ -42,24 +43,25 @@
   --haldi: #b45309;
   --red: #dc2626;
   --green: #047857;
-  --focus: #2855e8;
+  --focus: #6647f0;
   --chat-bg: #eef3f9;
   --bubble-mine: #dceaf8;
   --bubble-other: #ffffff;
   --bubble-text: #111827;
-  --tick-read: #066dbe;
-  /* Chat accent (send, New chat, unread) — was WhatsApp green, now the logo blue. */
-  --wa-green: #066dbe;
-  /* Soft 3D surface (owner, 2026-12-10: "avoid heavy glassmorphism" — evolves the
-     same "glass" utility rather than replacing it, so every existing surface built on
-     it gets the new look for free). Card backgrounds are now close to opaque white
-     with only a faint blue tint — a raised, premium card, not a frosted panel — the
-     diagonal sheen below supplies the "white-to-off-white 145deg gradient" look the
-     owner asked for without a second background property (which would fight the
-     sidebar's own background-image gradient — see [data-nav-theme] below). Blur drops
-     from 26px to a bare 6px, just enough to soften whatever sits behind a modal/sheet,
-     not a frosted-glass effect. */
-  --glass-bg: color-mix(in srgb, #ffffff 97%, var(--focus) 3%);
+  --tick-read: #0091ff;
+  /* Chat accent (send, New chat, unread) — ClickUp's own blue gradient stop. */
+  --wa-green: #0091ff;
+  /* Soft 3D surface (owner, 2026-12-10: "avoid heavy glassmorphism"; owner,
+     2026-12-11: "add liquid glass... real glassey effect" — moves back toward an
+     actually-visible frosted look, within reason: real translucency and a stronger
+     blur, but still the raised 145deg sheen + navy-tinted drop shadow from the
+     2026-12-10 pass, not the old fully-frosted panel). Card backgrounds now carry
+     genuine transparency (90% white / 10% --focus, not the near-opaque 97/3 before)
+     so the blur below has something to actually do; the diagonal sheen below still
+     supplies the "white-to-off-white 145deg gradient" look without a second
+     background property (which would fight the sidebar's own background-image
+     gradient — see [data-nav-theme] below). */
+  --glass-bg: color-mix(in srgb, #ffffff 90%, var(--focus) 10%);
   --glass-sheen: color-mix(in srgb, white 85%, transparent);
   --glass-edge-top: color-mix(in srgb, white 90%, transparent);
   --glass-edge-bottom: color-mix(in srgb, black 6%, transparent);
@@ -101,6 +103,14 @@
   --status-header-hold: #e5daff;
   --status-accent-hold: #7c3aed;
   --home-teamstats-bg: #eef4ff;
+  /* Per-tab colours (page-theme.ts): how much to darken (light mode) or lighten (dark mode) a tab colour for icons,
+     and how much of it to mix into text — set so every colour passes the readability
+     standard (WCAG AA) on its tinted background. Dark mode lifts the darker hues (navy, slate)
+     so they stay readable on the dark background. */
+  --tint-mix: #000;
+  --tint-lift: 25%;
+  --tint-text: 50%;
+  --tint-sub: 35%;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -120,6 +130,10 @@
     --status-header-hold: #2a2147;
     --status-accent-hold: #a78bfa;
     --home-teamstats-bg: #15223e;
+    --tint-mix: #fff;
+    --tint-lift: 40%;
+    --tint-text: 42%;
+    --tint-sub: 28%;
   }
 }
 :root[data-theme="dark"] {
@@ -139,57 +153,119 @@
   --status-header-hold: #2a2147;
   --status-accent-hold: #a78bfa;
   --home-teamstats-bg: #15223e;
+  --tint-mix: #fff;
+  --tint-lift: 40%;
+  --tint-text: 42%;
+  --tint-sub: 28%;
 }
 
-/* Royal Navy theme, part 3 (owner, 2026-12-10): the left sidebar (desktop only — see
-   SideNav in bottom-nav.tsx) stays a fixed dark navy in BOTH light and dark app themes
-   (hence no @media/[data-theme="dark"] variant here — this one look is deliberately
-   theme-independent), by re-pointing the same generic tokens its own markup already
-   reads (--surface for its nested icon buttons' resting background, --surface-sunken
-   for every hover state, --text/--muted for primary/secondary text, --line for its
-   section dividers) to this file's own established "subtree re-theme" pattern (the
-   same one used for [data-chat-theme] above). --glass-bg/--glass-sheen/--glass-edge-*
-   keep the sidebar's existing frosted "liquid glass" look (Version 2.70+), just tinted
-   navy instead of white, so the background-image gradient below shows through it. */
+/* Sidebar theme, part 3 (owner, 2026-12-10, re-tinted 2026-12-12 to ClickUp's violet):
+   the left sidebar (desktop only — see SideNav in bottom-nav.tsx) gets its own look,
+   with a light version (this block) and a dark one (the two blocks right after it —
+   owner, 2026-12-12: in dark mode the menu stayed light while the page went dark), by
+   re-pointing the same
+   generic tokens its own markup already reads (--surface for its nested icon buttons'
+   resting background, --surface-sunken for every hover state, --text/--muted for
+   primary/secondary text, --line for its section dividers) to this file's own
+   established "subtree re-theme" pattern (the same one used for [data-chat-theme]
+   above). --glass-bg/--glass-sheen/--glass-edge-* keep the sidebar's existing frosted
+   "liquid glass" look (Version 2.70+), just tinted violet instead of white, so the
+   background-image gradient below shows through it. The attribute is still named
+   "royal" (never renamed — would touch bottom-nav.tsx too) but the colours underneath
+   it are ClickUp's now, not the Royal Navy pair. */
 [data-nav-theme="royal"] {
-  /* Layered, not flat (owner, 2026-12-10): a bottom-left glow standing in for a
-     "curved wave" near the floor of the sidebar, a soft royal-blue glow up near the
-     logo, a thin decorative curved line (a ring arc from a radial gradient, cut off
-     by the sidebar's own edges), over the base three-stop gradient from the spec's
-     own primary/secondary/"gradient highlight" colours. All four are background
-     layers behind the nav items (z-index 0, same stack as the glass sheen below) —
-     lightweight CSS, no SVG/image asset, nothing that can ever sit on top of a label. */
+  /* Light sidebar (owner, 2026-12-12: "i want light theme its too dark" — reacting to
+     the same-day dark violet-to-blue gradient above, two commits back). The app's own
+     core rule is "light by default, as simple as possible" — a solid dark panel never
+     fit that, however vivid its colour. Keeps the ClickUp brand hues as a soft, barely-
+     there tint and corner glow instead of a saturated fill, matching the rest of the
+     app's light surfaces; text/icons switch from white to the app's own dark --text so
+     everything here stays readable on a pale background. The decorative glow layers
+     and gradient structure are kept (just re-coloured light), not removed, so the
+     sidebar still reads as "designed," not flat. */
   background-image:
     radial-gradient(
       circle at 18% 112%,
-      transparent 68%,
-      color-mix(in srgb, #234a91 40%, transparent) 69%,
-      transparent 72%
+      transparent 60%,
+      color-mix(in srgb, #0091ff 14%, transparent) 65%,
+      transparent 78%
     ),
     radial-gradient(
-      440px 240px at 10% 102%,
-      color-mix(in srgb, #234a91 55%, transparent) 0%,
-      transparent 70%
+      460px 260px at 8% 100%,
+      color-mix(in srgb, #6647f0 16%, transparent) 0%,
+      transparent 75%
     ),
     radial-gradient(
-      380px 280px at 94% 4%,
-      color-mix(in srgb, #2855e8 32%, transparent) 0%,
+      420px 300px at 96% 2%,
+      color-mix(in srgb, #ff02f0 10%, transparent) 0%,
       transparent 70%
     ),
-    linear-gradient(165deg, #0e1b3d 0%, #172d59 55%, #234a91 100%);
-  /* A plain "color" declaration (not just the --text token) so the app name and the
-     footer's own name/email — neither of which carries an explicit text-* class —
-     inherit white instead of whatever colour body's own computed "color" already is. */
-  color: #ffffff;
-  --surface: #0e1b3d;
-  --surface-sunken: #243b64;
-  --text: #ffffff;
-  --muted: #b8c7e3;
-  --line: #2a3b5e;
-  --glass-bg: color-mix(in srgb, #15224a 48%, transparent);
-  --glass-sheen: color-mix(in srgb, white 14%, transparent);
-  --glass-edge-top: color-mix(in srgb, white 18%, transparent);
-  --glass-edge-bottom: color-mix(in srgb, black 35%, transparent);
+    linear-gradient(165deg, #fbfaff 0%, #f3efff 48%, #ece3ff 82%, #e7edff 115%);
+  color: #17213a;
+  --surface: #ffffff;
+  --surface-sunken: #efe9ff;
+  --text: #17213a;
+  --muted: #6b6a85;
+  --line: #e3dcf7;
+  --glass-bg: color-mix(in srgb, #ffffff 88%, #6647f0 12%);
+  --glass-sheen: color-mix(in srgb, white 70%, transparent);
+  --glass-edge-top: color-mix(in srgb, white 80%, transparent);
+  --glass-edge-bottom: color-mix(in srgb, #6647f0 10%, transparent);
+}
+
+/* The same sidebar in dark mode: the app's own dark navy (--paper / --surface below)
+   with the same soft violet / blue / pink glows, just dimmer, so it reads as one
+   piece with the dark page beside it. Two copies — "Auto" following the phone/computer
+   setting, and an explicit "Dark" pick — same pattern as every other dark block here. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-nav-theme="royal"] {
+    background-image:
+      radial-gradient(
+        460px 260px at 8% 100%,
+        color-mix(in srgb, #6647f0 22%, transparent) 0%,
+        transparent 75%
+      ),
+      radial-gradient(
+        420px 300px at 96% 2%,
+        color-mix(in srgb, #ff02f0 9%, transparent) 0%,
+        transparent 70%
+      ),
+      linear-gradient(165deg, #121a2b 0%, #10172a 50%, #0d1324 100%);
+    color: #e5e7eb;
+    --surface: #18213a;
+    --surface-sunken: #1c2440;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --line: #26324a;
+    --glass-bg: color-mix(in srgb, #121a2b 86%, #6647f0 14%);
+    --glass-sheen: color-mix(in srgb, white 6%, transparent);
+    --glass-edge-top: color-mix(in srgb, white 10%, transparent);
+    --glass-edge-bottom: color-mix(in srgb, black 30%, transparent);
+  }
+}
+:root[data-theme="dark"] [data-nav-theme="royal"] {
+  background-image:
+    radial-gradient(
+      460px 260px at 8% 100%,
+      color-mix(in srgb, #6647f0 22%, transparent) 0%,
+      transparent 75%
+    ),
+    radial-gradient(
+      420px 300px at 96% 2%,
+      color-mix(in srgb, #ff02f0 9%, transparent) 0%,
+      transparent 70%
+    ),
+    linear-gradient(165deg, #121a2b 0%, #10172a 50%, #0d1324 100%);
+  color: #e5e7eb;
+  --surface: #18213a;
+  --surface-sunken: #1c2440;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --line: #26324a;
+  --glass-bg: color-mix(in srgb, #121a2b 86%, #6647f0 14%);
+  --glass-sheen: color-mix(in srgb, white 6%, transparent);
+  --glass-edge-top: color-mix(in srgb, white 10%, transparent);
+  --glass-edge-bottom: color-mix(in srgb, black 30%, transparent);
 }
 
 /* Chat themes (owner, 2026-12-03): two defaults, switched automatically by conversation
@@ -228,31 +304,34 @@
    content), so the dark variant reuses this app's own --surface/--surface-sunken/
    --line dark tones for the neutral parts, and a lightened version of the active-text
    blue for contrast — same methodology as every other dark variant in this file. */
+/* owner (2026-12-11): "make it more catchy and attractive" — the active segment is
+   now a solid brand-blue fill with white text, not white-with-blue-text, so it reads
+   as a bold, pressed pill rather than a quiet one. */
 :root {
   --seg-bg: #f1f5f9;
-  --seg-active-bg: #ffffff;
-  --seg-active-text: #0866b5;
+  --seg-active-bg: #0277c5;
+  --seg-active-text: #ffffff;
   --seg-inactive-text: #64748b;
-  --seg-active-border: #e2e8f0;
-  --seg-active-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --seg-active-border: #0277c5;
+  --seg-active-shadow: 0 2px 8px rgba(2, 119, 197, 0.35);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --seg-bg: #0e1524;
-    --seg-active-bg: #121a2b;
-    --seg-active-text: #5ba8e0;
+    --seg-active-bg: #1f8fe0;
+    --seg-active-text: #ffffff;
     --seg-inactive-text: #94a3b8;
-    --seg-active-border: #26324a;
-    --seg-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --seg-active-border: #1f8fe0;
+    --seg-active-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   }
 }
 :root[data-theme="dark"] {
   --seg-bg: #0e1524;
-  --seg-active-bg: #121a2b;
-  --seg-active-text: #5ba8e0;
+  --seg-active-bg: #1f8fe0;
+  --seg-active-text: #ffffff;
   --seg-inactive-text: #94a3b8;
-  --seg-active-border: #26324a;
-  --seg-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --seg-active-border: #1f8fe0;
+  --seg-active-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 /* MV Announcements' empty-state "welcome" card (owner, 2026-12-03) — exact spec
@@ -309,6 +388,43 @@
   --avatar-personal-fg: #1f6fb8;
 }
 
+/* The chat list's own open row (conversation-list.tsx) — a clear tint of this app's
+   --focus accent plus a solid left bar, instead of the plain neutral --surface-sunken
+   every other hover/active row in the app uses, so the one chat you're actually in
+   reads unmistakably as "chosen", not just "hovered" (owner: wants it visibly
+   obvious, not subtle). A left accent bar is the normal pattern for a selected row in
+   a list of chats (WhatsApp, Slack, Gmail all use one) — distinct from a decorative
+   left-border "AI trope" on a content/dashboard card, which this app still avoids
+   elsewhere. */
+.chat-row-active {
+  background-color: color-mix(in srgb, var(--surface) 80%, var(--focus) 20%);
+  box-shadow: inset 4px 0 0 0 var(--focus);
+}
+
+/* Same idea as .chat-row-active, but for a group/team chat: tinted with that one
+   chat's own colour (--row-accent, set inline per row from the same deterministic
+   palette as its avatar — conversation-avatar.tsx's seedColorIndex) instead of the
+   app's plain --focus blue, so the open row visibly matches that chat's own avatar
+   and header colour. */
+.chat-row-active-colored {
+  background-color: color-mix(in srgb, var(--surface) 80%, var(--row-accent) 20%);
+  box-shadow: inset 4px 0 0 0 var(--row-accent);
+}
+
+/* A glowing drop shadow under the composer's round send/record button, in that same
+   chat's own --wa-green accent (so it still adapts per chat theme), instead of a flat
+   circle with no lift — owner: "make it more catchy and attractive". */
+.send-glow {
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--wa-green) 55%, transparent);
+}
+
+/* The open chat's own header (chat-view.tsx) — the same soft --focus wash as the
+   selected list row above, instead of flat --surface, so the header reads as part of
+   one branded system rather than a plain white bar. */
+.chat-header-wash {
+  background-color: color-mix(in srgb, var(--surface) 90%, var(--focus) 10%);
+}
+
 /* Distinct per-sender name colours in a group chat (owner: "Display distinct sender
    name colours in group chats") — a small, fixed palette; chat-view.tsx picks one of
    these six deterministically from the sender's own id (same sender, same colour, every
@@ -325,8 +441,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ink: #7cb6f5;
-    --ink-foreground: #0b1530;
+    --ink: #b4a3f8;
+    --ink-foreground: #1a1033;
     --paper: #0b1120;
     /* Transparent in dark mode so the body's corner glow layers (built from these)
        vanish and dark mode stays exactly the flat --paper it always was. */
@@ -342,13 +458,13 @@
     --haldi: #fbbf24;
     --red: #f87171;
     --green: #34d399;
-    --focus: #4aa8f0;
+    --focus: #b4a3f8;
     --chat-bg: #0b1220;
     --bubble-mine: #1c3460;
     --bubble-other: #1a2335;
     --bubble-text: #e9edef;
-    --tick-read: #7cb6f5;
-    --wa-green: #1f6fb8;
+    --tick-read: #66bdff;
+    --wa-green: #66bdff;
     --glass-bg: color-mix(
       in srgb,
       color-mix(in srgb, var(--surface) 90%, var(--focus) 10%) 50%,
@@ -391,8 +507,8 @@
 }
 
 :root[data-theme="dark"] {
-  --ink: #7cb6f5;
-  --ink-foreground: #0b1530;
+  --ink: #b4a3f8;
+  --ink-foreground: #1a1033;
   --paper: #0b1120;
   --paper-grad-1: transparent;
   --paper-grad-2: transparent;
@@ -406,13 +522,13 @@
   --haldi: #fbbf24;
   --red: #f87171;
   --green: #34d399;
-  --focus: #4aa8f0;
+  --focus: #b4a3f8;
   --chat-bg: #0b1220;
   --bubble-mine: #1c3460;
   --bubble-other: #1a2335;
   --bubble-text: #e9edef;
-  --tick-read: #7cb6f5;
-  --wa-green: #1f6fb8;
+  --tick-read: #66bdff;
+  --wa-green: #66bdff;
   --glass-bg: color-mix(
     in srgb,
     color-mix(in srgb, var(--surface) 90%, var(--focus) 10%) 50%,
@@ -487,8 +603,7 @@
   --color-home-teamstats-bg: var(--home-teamstats-bg);
 
   --font-sans:
-    var(--font-montserrat), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+    var(--font-lora), Georgia, "Times New Roman", "Noto Sans Devanagari", "Nirmala UI", serif;
 
   --animate-tag-in: tag-in 160ms ease-out;
   --animate-sheet-up: sheet-up 220ms ease-out;
@@ -644,10 +759,16 @@ legend {
   position: relative;
   isolation: isolate;
   background: var(--glass-bg);
-  backdrop-filter: blur(6px) saturate(140%);
-  -webkit-backdrop-filter: blur(6px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  backdrop-filter: blur(16px) saturate(165%);
+  /* owner, 2026-12-11: "add border effects too" — a full, faint rim all the way
+     round (not just the top/bottom hairlines from the 2026-11-30 pass), the way a
+     real glass pane catches light on every edge, plus a brighter top-left glint for
+     the same "light from above" feel as the sheen below. */
   box-shadow:
+    inset 0 0 0 1px var(--glass-edge-top),
     inset 0 1px 0 var(--glass-edge-top),
+    inset 1px 0 0 var(--glass-edge-top),
     inset 0 -1px 0 var(--glass-edge-bottom),
     var(--glass-outer-shadow) !important;
   transition:
@@ -798,4 +919,20 @@ legend {
   height: 0;
   pointer-events: none;
   color: var(--muted);
+}
+
+/* Messages' list+chat grid (messages-shell.tsx) needs a real bounded height on a
+   computer so the chat column's own "overflow-y-auto" can scroll internally instead
+   of the whole page growing to the full message history's height — a real bug the
+   owner hit (2026-12-12: had to scroll the whole page down, then tap, just to reach
+   the composer, "not the way we use WhatsApp"). This was a Tailwind arbitrary-value
+   utility (`lg:h-[calc(100dvh-3rem)]`) before; written as a plain rule here instead,
+   since that utility was intermittently failing to take effect in this dev
+   environment for reasons that didn't repro consistently enough to chase further. */
+@media (min-width: 1024px) {
+  .messages-shell-grid {
+    /* Matches <main>'s own lg:pt-4 + lg:pb-4 = 2rem total (owner, 2026-12-12: tightened
+       a further notch, "most of the space is wasted... tighten it up"). */
+    height: calc(100dvh - 2rem);
+  }
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { DownloadPanel } from "@/components/history/download-panel";
 import { HistoryTable } from "@/components/history/history-table";
@@ -19,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HistoryPage({ searchParams }: PageProps<"/tasks/history">) {
   const me = await getCurrentEmployee();
   const t = await getTranslations("history");
+  const tph = await getTranslations("pageHeader");
   const params = await searchParams;
   const scopes = allowedScopes(me);
   const { period, range, scope } = readHistoryParams(params, scopes);
@@ -59,10 +61,12 @@ export default async function HistoryPage({ searchParams }: PageProps<"/tasks/hi
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-        <ListCalendarSwitch current="history" />
-      </div>
+      <PageHeader
+        page="history"
+        title={t("title")}
+        subtitle={tph("history")}
+        actions={<ListCalendarSwitch current="history" />}
+      />
 
       <nav className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label={t("period")}>
         {PERIODS.filter((p) => p !== "custom").map((p) => (

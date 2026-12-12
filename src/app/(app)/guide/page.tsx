@@ -33,6 +33,7 @@ import {
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { guideSections } from "@/lib/guide";
 import { canManagePeople, hasCompanyView } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
@@ -93,11 +94,8 @@ export default async function GuidePage() {
   const firstDay = t.raw("firstDay.steps") as string[];
 
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-        <p className="mt-1 text-muted">{t("intro")}</p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader page="guide" title={t("title")} subtitle={t("intro")} />
 
       <Card>
         <h2 className="text-lg font-bold">{t("firstDay.title")}</h2>

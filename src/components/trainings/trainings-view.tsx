@@ -313,7 +313,7 @@ export function TrainingsView({
 
   return (
     <div className="flex flex-col gap-5">
-      <LibraryHeader title={t("title")} subtitle={t("subtitle")}>
+      <LibraryHeader page="trainings" title={t("title")} subtitle={t("subtitle")}>
         {canEdit && (
           <Button onClick={() => setForm({})}>
             <Plus /> {t("add")}

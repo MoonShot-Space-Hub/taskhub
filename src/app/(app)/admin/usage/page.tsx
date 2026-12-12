@@ -1,4 +1,5 @@
 import { ArrowLeft, Bell, BellOff, Smartphone } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -75,8 +76,7 @@ export default async function TeamUsagePage({ searchParams }: PageProps<"/admin/
       <Link href="/admin" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
-      <p className="mt-1 mb-4 text-muted">{t("intro")}</p>
+      <PageHeader page="adminUsage" title={t("title")} subtitle={t("intro")} className="mb-4" />
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {tiles.map((tile) => (

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { IST_TIME_ZONE } from "@/lib/dates";
 import { INBOX_FILTERS, matchesInbox, type InboxFilter } from "@/lib/inbox";
 import { cn } from "@/lib/utils";
@@ -30,17 +31,21 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-        {unread > 0 && (
-          <form action={markAllReadAction}>
-            <Button type="submit" variant="secondary">
-              {t("markAllRead")}
-            </Button>
-          </form>
-        )}
-      </header>
-      <p className="-mt-2 text-muted">{t("intro")}</p>
+      <PageHeader
+        page="inbox"
+        title={t("title")}
+        subtitle={t("intro")}
+        stats={[{ label: t("filters.unread"), value: unread, alert: unread > 0 }]}
+        actions={
+          unread > 0 && (
+            <form action={markAllReadAction}>
+              <Button type="submit" variant="secondary">
+                {t("markAllRead")}
+              </Button>
+            </form>
+          )
+        }
+      />
 
       <nav
         aria-label={t("title")}

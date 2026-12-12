@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { ListCalendarSwitch } from "@/components/planner/list-calendar-switch";
 import { ProjectsArchive } from "@/components/projects/projects-archive";
@@ -24,6 +25,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/tasks/p
   const me = await getCurrentEmployee();
   const t = await getTranslations("tasks");
   const tp = await getTranslations("projects");
+  const tph = await getTranslations("pageHeader");
   const { team: slug, project: focus } = await searchParams;
   const [choices, { people }, sops] = await Promise.all([
     projectTeamChoices(me),
@@ -53,10 +55,13 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/tasks/p
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-        <ListCalendarSwitch current="projects" />
-      </div>
+      <PageHeader
+        page="projects"
+        title={t("title")}
+        subtitle={tph("projects")}
+        className="mb-4"
+        actions={<ListCalendarSwitch current="projects" />}
+      />
 
       {choices.teams.length > 1 && (
         <nav

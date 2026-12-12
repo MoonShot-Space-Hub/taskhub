@@ -18,7 +18,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import {
   searchMessagesAction,
   deleteChatForMeAction,
@@ -33,7 +33,7 @@ import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/server/message-queries";
-import { ConversationAvatar } from "./conversation-avatar";
+import { ConversationAvatar, seedColorIndex } from "./conversation-avatar";
 import { NewChatSheet } from "./new-chat-sheet";
 import { useOnline } from "./presence-provider";
 
@@ -125,19 +125,19 @@ export function ConversationList({ conversations }: { conversations: Conversatio
     });
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => setSheet("person")}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-wa-green px-3 font-semibold text-white"
+          className="send-glow flex min-h-11 items-center justify-center gap-2 rounded-xl bg-wa-green px-3 font-semibold text-white"
         >
           <MessageCirclePlus className="size-5" aria-hidden /> {t("newChat")}
         </button>
         <button
           type="button"
           onClick={() => setSheet("group")}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 font-semibold hover:bg-sunken"
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 font-semibold hover:bg-sunken"
         >
           <Users className="size-5" aria-hidden /> {t("newGroup")}
         </button>
@@ -267,12 +267,13 @@ export function ConversationList({ conversations }: { conversations: Conversatio
             return (
               <li
                 key={c.id}
-                className="flex min-h-[4.5rem] items-center gap-3 border-b border-line py-2.5 pr-4 pl-3 opacity-60 last:border-b-0"
+                className="flex min-h-14 items-center gap-3 border-b border-line py-1.5 pr-4 pl-3 opacity-60 last:border-b-0"
               >
                 <span className="shrink-0">
                   <ConversationAvatar
                     kind={c.kind}
                     photoUrl={c.photoFileId ? `/api/files/${c.photoFileId}` : null}
+                    colorSeed={c.id}
                   />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -284,20 +285,29 @@ export function ConversationList({ conversations }: { conversations: Conversatio
               </li>
             );
           }
+          const coloredRow = c.kind === "group" || c.kind === "team";
           return (
             <li key={c.id} className="group relative border-b border-line last:border-b-0">
               <Link
                 href={`/messages/${c.id}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-[4.5rem] items-center gap-3 py-2.5 pr-12 pl-3 hover:bg-sunken",
-                  active && "bg-sunken",
+                  "flex min-h-14 items-center gap-3 py-1.5 pr-12 pl-3 hover:bg-sunken",
+                  active && (coloredRow ? "chat-row-active-colored" : "chat-row-active"),
                 )}
+                style={
+                  active && coloredRow
+                    ? ({
+                        "--row-accent": `var(--chat-sender-${seedColorIndex(c.id)})`,
+                      } as CSSProperties)
+                    : undefined
+                }
               >
                 <span className="relative inline-flex shrink-0">
                   <ConversationAvatar
                     kind={c.kind}
                     photoUrl={c.photoFileId ? `/api/files/${c.photoFileId}` : null}
+                    colorSeed={c.id}
                   />
                   {c.kind === "dm" && c.otherEmployeeId && online.has(c.otherEmployeeId) && (
                     <span className="absolute right-0 bottom-0 size-3.5 rounded-full border-2 border-surface bg-wa-green" />
