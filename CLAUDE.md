@@ -2044,6 +2044,24 @@ link-preview.ts`'s own outbound fetch) is a second fan-out inside `notify()`'s
   `/_next/static` cache on localhost only (it served stale dev code); production
   caching is unchanged. Tested before release: `check:full`, both builds, every page
   crawled, production-build page times 0.22–0.65 s.
+- **Version 2.127** (branch `v2.127-no-pink-tint`, no DB change): removed the faint
+  pink/lilac tint from the side menu, cards and page background (`globals.css`).
+- **Version 2.128** (branch `v2.128-stats-multiple-templates`, migration 8600): MV Stats
+  allows several templates per team (owner, 2026-12-12: "let users select a template...
+  analyze according to the stats name"). Migration 8600 drops the
+  `stats_templates_team_id_key` unique rule and adds `stats_templates.archived_at`
+  (hide, never delete). `src/server/stats.ts`: `loadStatsTemplates(teamId,
+{includeArchived})` replaces `loadStatsTemplate`; `saveStatsTemplate(actor, teamId,
+templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
+  takes `templateId` (must be an active template of the team; without one, only a team
+  with exactly one template is accepted); `loadMyStats` returns one entry per template;
+  `loadTeamStats(..., templateId)` lists `templates` (archived too, so received stats
+  stay viewable). UI: template list + "New template" + Archive/Restore on
+  `/stats/template?team=&template=` (`template=new`), "Which stats are you sending?"
+  in `SubmitStatsSheet`, a template picker on Home Team Stats (`?teamTemplate=`) and
+  `/api/stats/team/export?template=`. Existing 8 submissions all stay under their
+  team's "Daily Stats". Old code broke for a team with 2+ templates (`maybeSingle`), so
+  migration and code went live the same day.
 
 ## How to work in this repo
 

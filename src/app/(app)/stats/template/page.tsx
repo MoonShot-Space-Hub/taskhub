@@ -4,21 +4,24 @@ import { getTranslations } from "next-intl/server";
 import { StatsTemplateBuilder } from "@/components/stats/template-builder";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
-import { loadStatsTemplate, loadStatsTemplateHistory, statsTemplateTeamsFor } from "@/server/stats";
+import {
+  loadStatsTemplateHistory,
+  loadStatsTemplates,
+  statsTemplateTeamsFor,
+} from "@/server/stats";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("stats"))("templateTitle") };
 }
 
 /**
- * MV Stats, part 1: a team's reporting template — the fields its daily stats report
- * has, campaign options, how each field rolls up, which metrics show on Home / in the
- * chat summary, reporting frequency and submission deadline. Submitting against this
- * template (Messages → Submit Stats) and the Employee/HOD Home sections come in a
- * later PR; this page is the HOD's / Manager's / Admin's setup screen.
+ * MV Stats: a team's reporting templates — a team may have several (owner, 2026-12-12:
+ * e.g. "Daily Calls" and "Events"). `?team=` picks the team, `?template=` one of its
+ * templates (`new` for a fresh one); the default is the team's first active template,
+ * or a new one when it has none yet. The HOD's / Manager's / Admin's setup screen.
  */
 export default async function StatsTemplatePage({ searchParams }: PageProps<"/stats/template">) {
-  const { team } = await searchParams;
+  const { team, template: templateParam } = await searchParams;
   const me = await getCurrentEmployee();
   const { teams, people } = await loadDirectory();
   const visibleTeams = teams.filter((x) => !x.isHidden);
@@ -28,10 +31,15 @@ export default async function StatsTemplatePage({ searchParams }: PageProps<"/st
   );
   if (myTeamIds.length === 0) notFound();
   const teamId = (typeof team === "string" && myTeamIds.includes(team) ? team : myTeamIds[0])!;
-  const [template, history] = await Promise.all([
-    loadStatsTemplate(teamId),
-    loadStatsTemplateHistory(teamId),
-  ]);
+  const templates = await loadStatsTemplates(teamId, { includeArchived: true });
+  const isNew = templateParam === "new";
+  const template = isNew
+    ? null
+    : (templates.find((x) => x.id === templateParam) ??
+      templates.find((x) => !x.archived) ??
+      templates[0] ??
+      null);
+  const history = template ? await loadStatsTemplateHistory(template.id) : [];
   const teamChoices = myTeamIds.map((id) => ({
     id,
     name: visibleTeams.find((x) => x.id === id)?.name ?? "—",
@@ -40,8 +48,11 @@ export default async function StatsTemplatePage({ searchParams }: PageProps<"/st
 
   return (
     <StatsTemplateBuilder
+      // A fresh form (and fresh state) for every template picked.
+      key={template?.id ?? "new"}
       teamId={teamId}
       teamChoices={teamChoices}
+      templates={templates.map((x) => ({ id: x.id, name: x.name, archived: x.archived }))}
       template={template}
       history={history}
       names={names}

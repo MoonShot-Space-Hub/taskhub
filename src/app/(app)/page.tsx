@@ -101,6 +101,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       : "today";
   const teamFromParam = Array.isArray(params.teamFrom) ? params.teamFrom[0] : params.teamFrom;
   const teamToParam = Array.isArray(params.teamTo) ? params.teamTo[0] : params.teamTo;
+  const teamTemplateParam = Array.isArray(params.teamTemplate)
+    ? params.teamTemplate[0]
+    : params.teamTemplate;
   const teamPersonParam = Array.isArray(params.teamPerson)
     ? params.teamPerson[0]
     : params.teamPerson;
@@ -221,6 +224,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           { range: teamStatsRange, from: teamFromParam, to: teamToParam },
           rosterIds,
           teamStatsPersonId,
+          teamTemplateParam ?? null,
         )
       : null;
   const teamStatsData = teamStatsRaw

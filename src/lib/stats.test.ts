@@ -21,6 +21,7 @@ import {
   type StatsCalculatedField,
   type StatsField,
   type StatsValidationRule,
+  statsSubmissionInputSchema,
 } from "./stats";
 
 const person = (
@@ -459,6 +460,22 @@ describe("validation rule and calculated field schemas", () => {
       ]).success,
     ).toBe(true);
     expect(statsCalculatedFieldsSchema.safeParse([{ key: "rate", label: "Rate" }]).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("stats submission input: which template", () => {
+  const base = { reportingDate: "2026-12-12", values: {} };
+  it("defaults to no template picked (the team's only template is used)", () => {
+    expect(statsSubmissionInputSchema.parse(base).templateId).toBeNull();
+  });
+  it("keeps the template the person picked", () => {
+    const id = "6f1c2b9e-0f3d-4a51-9c2e-1d2b3c4d5e6f";
+    expect(statsSubmissionInputSchema.parse({ ...base, templateId: id }).templateId).toBe(id);
+  });
+  it("refuses a template id that isn't an id", () => {
+    expect(statsSubmissionInputSchema.safeParse({ ...base, templateId: "events" }).success).toBe(
       false,
     );
   });

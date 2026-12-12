@@ -127,7 +127,7 @@ type Props = {
   canSubmitStats?: boolean;
   /** The chat's own fixed team's current reporting template (a team chat), or `null`
    * when its HOD hasn't set one up, or when this chat isn't tied to one team. */
-  statsTemplate?: StatsTemplate | null;
+  statsTemplates?: StatsTemplate[];
   /** The chat's own fixed team's name, for the submit form's read-only department line
    * — "" when this chat isn't tied to one team (see statsTeamChoices instead). */
   statsTeamName?: string;
@@ -336,7 +336,7 @@ export function ChatView({
   photoFileId = null,
   tickObserverIds = [],
   canSubmitStats = false,
-  statsTemplate = null,
+  statsTemplates = [],
   statsTeamName = "",
   statsTeamChoices = [],
 }: Props) {
@@ -2427,7 +2427,7 @@ export function ChatView({
       {creatingStats && (
         <SubmitStatsSheet
           conversationId={conversationId}
-          template={statsTemplate}
+          templates={statsTemplates}
           teamName={statsTeamName}
           teamChoices={statsTeamChoices}
           employeeName={nameOf(meId)}

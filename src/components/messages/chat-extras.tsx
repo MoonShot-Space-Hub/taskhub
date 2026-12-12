@@ -573,14 +573,16 @@ const statsInputClass =
  * "Reporting template" picker only when more than one applies, auto-picked otherwise. */
 export function SubmitStatsSheet({
   conversationId,
-  template: fixedTemplate,
+  templates: fixedTemplates,
   teamName: fixedTeamName = "",
   teamChoices = [],
   employeeName,
   onClose,
 }: {
   conversationId: string;
-  template: StatsTemplate | null;
+  /** The chat's own team's active templates (a team may have several, owner
+   * 2026-12-12) — the person picks which one they're sending. */
+  templates: StatsTemplate[];
   teamName?: string;
   teamChoices?: { id: string; name: string }[];
   employeeName: string;
@@ -591,16 +593,16 @@ export function SubmitStatsSheet({
   // What we've loaded a template for so far, and what it was — `loaded.teamId !==
   // teamId` is "still loading" for the currently-picked team, with no extra setState
   // of its own needed at the top of the effect below.
-  const [loaded, setLoaded] = useState<{ teamId: string; template: StatsTemplate | null } | null>(
-    null,
-  );
+  const [loaded, setLoaded] = useState<{ teamId: string; templates: StatsTemplate[] } | null>(null);
   const loadingTemplate = teamChoices.length > 0 && loaded?.teamId !== teamId;
-  const template =
-    teamChoices.length > 0 ? (loadingTemplate ? null : (loaded?.template ?? null)) : fixedTemplate;
+  const templates =
+    teamChoices.length > 0 ? (loadingTemplate ? [] : (loaded?.templates ?? [])) : fixedTemplates;
+  const [templateId, setTemplateId] = useState(fixedTemplates[0]?.id ?? "");
+  const template = templates.find((x) => x.id === templateId) ?? templates[0] ?? null;
   const teamName =
     teamChoices.length > 0 ? (teamChoices.find((x) => x.id === teamId)?.name ?? "") : fixedTeamName;
   const [reportingDate, setReportingDate] = useState(istDate());
-  const [campaign, setCampaign] = useState(fixedTemplate?.campaigns[0] ?? "");
+  const [campaign, setCampaign] = useState(fixedTemplates[0]?.campaigns[0] ?? "");
   const [raw, setRaw] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
@@ -609,10 +611,11 @@ export function SubmitStatsSheet({
   useEffect(() => {
     if (teamChoices.length === 0 || !teamId) return;
     let cancelled = false;
-    loadStatsTemplateForTeamAction(teamId).then((t) => {
+    loadStatsTemplateForTeamAction(teamId).then((list) => {
       if (cancelled) return;
-      setLoaded({ teamId, template: t });
-      setCampaign(t?.campaigns[0] ?? "");
+      setLoaded({ teamId, templates: list });
+      setTemplateId(list[0]?.id ?? "");
+      setCampaign(list[0]?.campaigns[0] ?? "");
       setRaw({});
     });
     return () => {
@@ -657,6 +660,7 @@ export function SubmitStatsSheet({
         campaign,
         values: raw,
         teamId: teamChoices.length > 0 ? teamId : null,
+        templateId: template.id,
       });
       if (result.ok) {
         onClose();
@@ -727,6 +731,28 @@ export function SubmitStatsSheet({
               {teamChoices.map((team) => (
                 <option key={team.id} value={team.id}>
                   {team.name}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
+        {templates.length > 1 && (
+          <label className="flex flex-col gap-1.5">
+            <span className="font-medium">{t("whichTemplate")}</span>
+            <Select
+              value={template?.id ?? ""}
+              onChange={(e) => {
+                const next = templates.find((x) => x.id === e.target.value);
+                setTemplateId(e.target.value);
+                // Different stats, different fields: start this one's form afresh.
+                setCampaign(next?.campaigns[0] ?? "");
+                setRaw({});
+                setPreviewing(false);
+              }}
+            >
+              {templates.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
                 </option>
               ))}
             </Select>
