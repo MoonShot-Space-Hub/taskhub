@@ -34,7 +34,7 @@
   --paper-grad-1: #f8faff;
   --paper-grad-2: #f0f4fc;
   --paper-grad-3: #eaf0fa;
-  --paper-grad-4: #f5f3ff;
+  --paper-grad-4: #f3f6fb;
   --surface: #ffffff;
   --surface-sunken: #eef2f8;
   --text: #17213a;
@@ -61,7 +61,7 @@
      supplies the "white-to-off-white 145deg gradient" look without a second
      background property (which would fight the sidebar's own background-image
      gradient — see [data-nav-theme] below). */
-  --glass-bg: color-mix(in srgb, #ffffff 90%, var(--focus) 10%);
+  --glass-bg: color-mix(in srgb, #ffffff 92%, #94a3b8 8%);
   --glass-sheen: color-mix(in srgb, white 85%, transparent);
   --glass-edge-top: color-mix(in srgb, white 90%, transparent);
   --glass-edge-bottom: color-mix(in srgb, black 6%, transparent);
@@ -192,25 +192,22 @@
     ),
     radial-gradient(
       460px 260px at 8% 100%,
-      color-mix(in srgb, #6647f0 16%, transparent) 0%,
+      color-mix(in srgb, #6647f0 7%, transparent) 0%,
       transparent 75%
     ),
-    radial-gradient(
-      420px 300px at 96% 2%,
-      color-mix(in srgb, #ff02f0 10%, transparent) 0%,
-      transparent 70%
-    ),
-    linear-gradient(165deg, #fbfaff 0%, #f3efff 48%, #ece3ff 82%, #e7edff 115%);
+    /* Cool white-to-blue-grey (owner, 2026-12-12: the lilac/magenta version looked
+       "pinky") — the violet above is only a faint hint in the bottom corner now. */
+    linear-gradient(165deg, #fcfdff 0%, #f5f7fc 48%, #eef2f9 82%, #e9eff8 115%);
   color: #17213a;
   --surface: #ffffff;
-  --surface-sunken: #efe9ff;
+  --surface-sunken: #eef2f8;
   --text: #17213a;
-  --muted: #6b6a85;
-  --line: #e3dcf7;
-  --glass-bg: color-mix(in srgb, #ffffff 88%, #6647f0 12%);
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --glass-bg: color-mix(in srgb, #ffffff 90%, #94a3b8 10%);
   --glass-sheen: color-mix(in srgb, white 70%, transparent);
   --glass-edge-top: color-mix(in srgb, white 80%, transparent);
-  --glass-edge-bottom: color-mix(in srgb, #6647f0 10%, transparent);
+  --glass-edge-bottom: color-mix(in srgb, #64748b 10%, transparent);
 }
 
 /* The same sidebar in dark mode: the app's own dark navy (--paper / --surface below)
@@ -224,11 +221,6 @@
         460px 260px at 8% 100%,
         color-mix(in srgb, #6647f0 22%, transparent) 0%,
         transparent 75%
-      ),
-      radial-gradient(
-        420px 300px at 96% 2%,
-        color-mix(in srgb, #ff02f0 9%, transparent) 0%,
-        transparent 70%
       ),
       linear-gradient(165deg, #121a2b 0%, #10172a 50%, #0d1324 100%);
     color: #e5e7eb;
@@ -249,11 +241,6 @@
       460px 260px at 8% 100%,
       color-mix(in srgb, #6647f0 22%, transparent) 0%,
       transparent 75%
-    ),
-    radial-gradient(
-      420px 300px at 96% 2%,
-      color-mix(in srgb, #ff02f0 9%, transparent) 0%,
-      transparent 70%
     ),
     linear-gradient(165deg, #121a2b 0%, #10172a 50%, #0d1324 100%);
   color: #e5e7eb;
