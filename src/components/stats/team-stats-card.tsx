@@ -1,21 +1,26 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { ClipboardCheck, Download } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, type CSSProperties } from "react";
-import { Section } from "@/components/dashboard/parts";
 import { istDate } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import type { MyStatsCampaignSummary, StatsField } from "@/lib/stats";
+import { statsDayLabel } from "@/lib/stats";
+import type { MyStatsCampaignSummary, StatsField, StatsLeadSummary } from "@/lib/stats";
 import type { MyStatsRange, TeamStats } from "@/server/stats";
+import { StatsRow } from "./stats-row";
 
 export type TeamStatsCardEmployee = {
   employeeId: string;
   name: string;
   submittedToday: boolean;
+  onLeaveToday: boolean;
+  leaveDays: number;
   campaigns: MyStatsCampaignSummary[];
+  lead: StatsLeadSummary | null;
 };
 
 export type TeamStatsCardData = Omit<TeamStats, "employees"> & {
@@ -51,6 +56,31 @@ function FieldGrid({
   );
 }
 
+const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 1000) / 10}%`);
+const num = (x: number | null) => (x === null ? "—" : String(x));
+
+/** Leads given, calls made / pending and conversion — like Sagar's call report. */
+function LeadTiles({ lead }: { lead: StatsLeadSummary }) {
+  const t = useTranslations("stats");
+  const tiles: [string, string][] = [
+    [t("totalLeads"), String(lead.leads)],
+    [t("callsMade"), num(lead.called)],
+    [t("callsPending"), num(lead.pending)],
+    [t("converted"), num(lead.converted)],
+    [t("conversion"), pct(lead.conversion)],
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      {tiles.map(([label, value]) => (
+        <div key={label} className="rounded-xl border border-line bg-sunken px-3 py-2">
+          <p className="truncate text-xs text-muted">{label}</p>
+          <p className="font-semibold">{value}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * HOD (or company-wide viewer) Home "Team Stats": the whole team's numbers
  * (Consolidated) or one row per team member (Individual), for Today / This week /
@@ -66,7 +96,12 @@ export function TeamStatsCard({
   teamId,
   teamChoices,
   roster,
+  basePath = "/",
+  defaultOpen = false,
 }: {
+  /** Where the filters lead (the demo page keeps its own). */
+  basePath?: string;
+  defaultOpen?: boolean;
   data: TeamStatsCardData | null;
   range: MyStatsRange;
   /** The custom range's own two dates (owner, 2026-12-11) — only meaningful (and
@@ -120,12 +155,32 @@ export function TeamStatsCard({
     const nextPerson = next.person === undefined ? personId : next.person;
     if (nextPerson) params.set("teamPerson", nextPerson);
     else params.delete("teamPerson");
-    router.push(`/?${params.toString()}`);
+    router.push(`${basePath}?${params.toString()}`);
   }
 
+  const templateName = data?.templates.find((x) => x.id === data.templateId)?.name ?? "";
+  const teamName = teamChoices.find((x) => x.id === teamId)?.name ?? "";
+  const summary = !data
+    ? teamName
+    : data.lead
+      ? t("teamLeadsSummary", {
+          team: teamName,
+          name: templateName,
+          leads: data.lead.leads,
+          pending: data.lead.pending ?? "—",
+        })
+      : data.reviewer && data.waitingDates.length > 0
+        ? `${teamName} · ${t("waitingApproval", { count: data.waitingDates.length })}`
+        : `${teamName} · ${templateName}`;
+
   return (
-    <Section
+    <StatsRow
       title={t("teamStats")}
+      summary={summary}
+      defaultOpen={
+        defaultOpen ||
+        ["team", "teamRange", "teamTemplate", "teamPerson"].some((k) => searchParams.has(k))
+      }
       style={{ "--glass-bg": "var(--home-teamstats-bg)" } as CSSProperties}
       action={
         <div className="flex flex-wrap items-center gap-2">
@@ -164,7 +219,7 @@ export function TeamStatsCard({
             onChange={(e) => goTo({ range: e.target.value as MyStatsRange })}
             className="min-h-9 w-auto text-sm"
           >
-            {RANGES.map((r) => (
+            {(data?.event ? [...RANGES, "event" as const] : RANGES).map((r) => (
               <option key={r} value={r}>
                 {t(`ranges.${r}`)}
               </option>
@@ -244,6 +299,28 @@ export function TeamStatsCard({
             </Button>
           </div>
 
+          {data.event && (
+            <p className="text-sm font-semibold">
+              {t("eventRange", {
+                name: data.templates.find((x) => x.id === data.templateId)?.name ?? "",
+                from: data.event.startDate ? statsDayLabel(data.event.startDate) : "…",
+                to: data.event.endDate ? statsDayLabel(data.event.endDate) : "…",
+              })}
+            </p>
+          )}
+          {data.reviewer && data.waitingDates.length > 0 && (
+            <Link
+              href={`/stats/review?team=${teamId}&template=${data.templateId}&date=${data.waitingDates[0]}`}
+              className="flex min-h-11 items-center gap-2 rounded-xl border border-haldi/40 bg-haldi/10 px-3 text-sm font-semibold text-haldi"
+            >
+              <ClipboardCheck className="size-4" aria-hidden />
+              {t("waitingApproval", { count: data.waitingDates.length })} · {t("review")}
+            </Link>
+          )}
+          {data.approvedOnly && <p className="text-xs text-muted">{t("approvedOnlyNote")}</p>}
+
+          {view === "consolidated" && data.lead && <LeadTiles lead={data.lead} />}
+
           {view === "consolidated" &&
             (data.consolidated.length === 0 ? (
               <p className="text-sm text-muted">{t("noneInRange")}</p>
@@ -286,9 +363,13 @@ export function TeamStatsCard({
                         <tr key={emp.employeeId}>
                           <td className="px-2 py-2.5 font-semibold">{emp.name}</td>
                           <td
-                            className={`px-2 py-2.5 text-sm ${emp.submittedToday ? "text-green" : "text-haldi"}`}
+                            className={`px-2 py-2.5 text-sm ${emp.onLeaveToday ? "text-muted" : emp.submittedToday ? "text-green" : "text-haldi"}`}
                           >
-                            {emp.submittedToday ? t("submittedToday") : t("notSubmittedToday")}
+                            {emp.onLeaveToday
+                              ? t("onLeave")
+                              : emp.submittedToday
+                                ? t("submittedToday")
+                                : t("notSubmittedToday")}
                           </td>
                           {data.fields.map((f) => (
                             <td key={f.key} className="px-2 py-2.5 text-right">
@@ -302,8 +383,53 @@ export function TeamStatsCard({
                 </table>
               </div>
             ))}
+
+          {view === "individual" && data.lead && (
+            <div className="overflow-x-auto">
+              <p className="mb-1 text-xs font-semibold opacity-70">{t("leads")}</p>
+              <table className="w-full min-w-[560px] text-left">
+                <thead className="text-sm text-muted">
+                  <tr className="border-b border-line">
+                    <th className="px-2 py-2 font-medium">{t("employee")}</th>
+                    <th className="px-2 py-2 text-right font-medium">{t("leads")}</th>
+                    <th className="px-2 py-2 text-right font-medium">{t("callsMade")}</th>
+                    <th className="px-2 py-2 text-right font-medium">{t("callsPending")}</th>
+                    <th className="px-2 py-2 text-right font-medium">{t("converted")}</th>
+                    <th className="px-2 py-2 text-right font-medium">{t("conversion")}</th>
+                    <th className="px-2 py-2 text-right font-medium">{t("leaveDays")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {data.employees
+                    .filter((emp) => emp.lead && emp.lead.leads > 0)
+                    .map((emp) => (
+                      <tr key={emp.employeeId}>
+                        <td className="px-2 py-2.5 font-semibold">{emp.name}</td>
+                        <td className="px-2 py-2.5 text-right">{emp.lead!.leads}</td>
+                        <td className="px-2 py-2.5 text-right">{num(emp.lead!.called)}</td>
+                        <td className="px-2 py-2.5 text-right">{num(emp.lead!.pending)}</td>
+                        <td className="px-2 py-2.5 text-right">{num(emp.lead!.converted)}</td>
+                        <td className="px-2 py-2.5 text-right">{pct(emp.lead!.conversion)}</td>
+                        <td className="px-2 py-2.5 text-right">{emp.leaveDays}</td>
+                      </tr>
+                    ))}
+                  <tr className="font-semibold">
+                    <td className="px-2 py-2.5">{t("total")}</td>
+                    <td className="px-2 py-2.5 text-right">{data.lead.leads}</td>
+                    <td className="px-2 py-2.5 text-right">{num(data.lead.called)}</td>
+                    <td className="px-2 py-2.5 text-right">{num(data.lead.pending)}</td>
+                    <td className="px-2 py-2.5 text-right">{num(data.lead.converted)}</td>
+                    <td className="px-2 py-2.5 text-right">{pct(data.lead.conversion)}</td>
+                    <td className="px-2 py-2.5 text-right">
+                      {data.employees.reduce((sum, e) => sum + e.leaveDays, 0)}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
-    </Section>
+    </StatsRow>
   );
 }

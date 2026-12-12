@@ -4,13 +4,21 @@ import {
   aggregateMyStats,
   calculatedFieldValues,
   canManageStatsTemplate,
+  canReviewStats,
   canSeeStatsTemplate,
   canSeeTeamStats,
   canSubmitStats,
   cardFieldsFor,
   cleanStatsValues,
   connectionRate,
+  inStatsEvent,
+  isStatsCaller,
+  isStatsDayApproved,
+  leadSummary,
+  statsTemplateOpen,
   missingRequiredField,
+  STATS_APPROVAL_FROM,
+  statsTemplateSetupSchema,
   statsCalculatedFieldsSchema,
   statsCardSnapshotFor,
   statsFieldsSchema,
@@ -478,5 +486,81 @@ describe("stats submission input: which template", () => {
     expect(statsSubmissionInputSchema.safeParse({ ...base, templateId: "events" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("event leads, leave and the HOD's approval", () => {
+  it("only the team's HOD and the Super Admin review and approve", () => {
+    expect(canReviewStats(person("MEMBER", ["sales"], ["sales"]), "sales")).toBe(true);
+    expect(canReviewStats(person("SUPER_ADMIN", []), "sales")).toBe(true);
+    expect(canReviewStats(person("MEMBER", ["sales"]), "sales")).toBe(false);
+    expect(canReviewStats(person("MANAGER", []), "sales")).toBe(false);
+    expect(canReviewStats(person("FOUNDER", []), "sales")).toBe(false);
+    expect(canReviewStats(person("MEMBER", ["ads"], ["ads"]), "sales")).toBe(false);
+  });
+
+  it("days before approvals started count as approved; later days need an approval", () => {
+    const approved = new Set(["2026-12-14"]);
+    expect(isStatsDayApproved("2026-12-10", approved)).toBe(true);
+    expect(isStatsDayApproved(STATS_APPROVAL_FROM, approved)).toBe(false);
+    expect(isStatsDayApproved("2026-12-14", approved)).toBe(true);
+  });
+
+  it("works out pending calls and conversion like Sagar's call report", () => {
+    // Harrsh: 221 leads, 68 calls made, 3 paid → 153 pending, 1.36%.
+    const s = leadSummary(
+      221,
+      { calls_done: 68, paid: 3 },
+      { callsField: null, convertedField: null },
+    );
+    expect(s).toMatchObject({ leads: 221, called: 68, pending: 153, converted: 3 });
+    expect(s.conversion).toBeCloseTo(0.01357, 4);
+  });
+
+  it("uses the template's own lead fields, never goes below 0, and stays blank without them", () => {
+    const own = leadSummary(
+      10,
+      { total_calls: 12, closed: 2 },
+      { callsField: "total_calls", convertedField: "closed" },
+    );
+    expect(own).toMatchObject({ called: 12, pending: 0, converted: 2, conversion: 0.2 });
+    const none = leadSummary(10, { other: 5 }, { callsField: null, convertedField: null });
+    expect(none).toMatchObject({ called: null, pending: null, converted: null, conversion: null });
+    expect(
+      leadSummary(0, { paid: 1 }, { callsField: null, convertedField: null }).conversion,
+    ).toBeNull();
+  });
+
+  it("an older template version with no lead settings still reads", () => {
+    const parsed = statsTemplateSetupSchema.parse({
+      fields: [{ key: "calls_done", label: "Calls", type: "number" }],
+      campaigns: [],
+    });
+    expect(parsed.leadFields).toEqual({ callsField: null, convertedField: null });
+  });
+});
+
+describe("event templates: callers and days", () => {
+  it("only picked callers send an event; with nobody picked, the whole team does", () => {
+    expect(isStatsCaller({ callerIds: ["a", "b"] }, "a")).toBe(true);
+    expect(isStatsCaller({ callerIds: ["a", "b"] }, "c")).toBe(false);
+    expect(isStatsCaller({ callerIds: [] }, "c")).toBe(true);
+  });
+
+  it("takes stats only for the event's own days", () => {
+    const ev = { startDate: "2026-12-10", endDate: "2026-12-20" };
+    expect(inStatsEvent(ev, "2026-12-09")).toBe(false);
+    expect(inStatsEvent(ev, "2026-12-10")).toBe(true);
+    expect(inStatsEvent(ev, "2026-12-20")).toBe(true);
+    expect(inStatsEvent(ev, "2026-12-21")).toBe(false);
+    expect(inStatsEvent({ startDate: null, endDate: null }, "2020-01-01")).toBe(true);
+  });
+
+  it("shows in Submit Stats from its start until 3 days after its end (late reports)", () => {
+    const ev = { startDate: "2026-12-10", endDate: "2026-12-20" };
+    expect(statsTemplateOpen(ev, "2026-12-09")).toBe(false);
+    expect(statsTemplateOpen(ev, "2026-12-15")).toBe(true);
+    expect(statsTemplateOpen(ev, "2026-12-23")).toBe(true);
+    expect(statsTemplateOpen(ev, "2026-12-24")).toBe(false);
   });
 });

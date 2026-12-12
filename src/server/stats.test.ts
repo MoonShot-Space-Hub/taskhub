@@ -44,3 +44,27 @@ describe("resolveStatsRange", () => {
     ).toEqual({ from: "2026-12-05", to: "2026-12-05" });
   });
 });
+
+describe("resolveStatsRange: whole event", () => {
+  test("a running event counts from its first day up to today", () => {
+    expect(
+      resolveStatsRange({ range: "event" }, TODAY, {
+        startDate: "2026-12-01",
+        endDate: "2026-12-31",
+      }),
+    ).toEqual({ from: "2026-12-01", to: TODAY });
+  });
+  test("a finished event counts its own days only", () => {
+    expect(
+      resolveStatsRange({ range: "event" }, TODAY, {
+        startDate: "2026-11-20",
+        endDate: "2026-11-25",
+      }),
+    ).toEqual({ from: "2026-11-20", to: "2026-11-25" });
+  });
+  test("no dates: falls back to this month", () => {
+    expect(
+      resolveStatsRange({ range: "event" }, TODAY, { startDate: null, endDate: null }),
+    ).toEqual({ from: "2026-12-01", to: TODAY });
+  });
+});

@@ -93,10 +93,17 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   // just an HOD's own led team(s) (owner, 2026-12-10: "add it to Super Admin's home
   // too"). "My Stats" stays HOD/Employee-only: it's the account's own submission
   // history, and the Super Admin account isn't on any team's roster to begin with.
-  const showTeamStats = isHod || isSuperAdmin;
+  // Management (the Manager and the Admins) see every team's stats too — only the days
+  // each team's HOD has approved (owner, 2026-12-12: "before going live Sagar must
+  // approve... make it live for management"). Full width, like the Super Admin's.
+  const showTeamStats = isHod || isSuperAdmin || isManagementSimple;
+  const allTeamsStats = isSuperAdmin || isManagementSimple;
   const teamRangeParam = Array.isArray(params.teamRange) ? params.teamRange[0] : params.teamRange;
   const teamStatsRange: MyStatsRange =
-    teamRangeParam === "week" || teamRangeParam === "month" || teamRangeParam === "custom"
+    teamRangeParam === "week" ||
+    teamRangeParam === "month" ||
+    teamRangeParam === "custom" ||
+    teamRangeParam === "event"
       ? teamRangeParam
       : "today";
   const teamFromParam = Array.isArray(params.teamFrom) ? params.teamFrom[0] : params.teamFrom;
@@ -185,7 +192,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   // picks among their own led team(s); the Super Admin picks among every real team
   // (same "no Management row" exclusion as the all-teams dashboard table, since it's
   // the owners' own team, not a department doing real work).
-  const teamStatsTeamIds = isSuperAdmin
+  const teamStatsTeamIds = allTeamsStats
     ? teams
         .filter((tm) => !tm.isHidden && tm.slug !== "management")
         .sort((a, b) => a.name.localeCompare(b.name))
@@ -197,7 +204,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   // nothing configured made the card look broken (owner, 2026-12-10, from a
   // screenshot: "dont... make defalut as sales team" — i.e. default to a team that
   // actually has something to show, not whichever sorts first).
-  const configuredTeamIds = isSuperAdmin
+  const configuredTeamIds = allTeamsStats
     ? await teamsWithStatsTemplates(teamStatsTeamIds)
     : new Set(teamStatsTeamIds);
   const defaultTeamStatsTeamId =
@@ -365,7 +372,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
       </Link>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         {/* No personal Routine, Today (meetings/reminders) or My Notes card for the
             Manager — none of that is of use to a decision-maker's account (owner,
             2026-11-26 audit). Routine is dropped the same way for the Employee,
@@ -388,28 +395,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         {projectsData.canSee && projectsData.projects.length > 0 && (
           <ProjectsCard projects={projectsData.projects} today={today} latestOnly={simpleHome} />
         )}
-        {isEmployeeOrHod && <MyStatsCard teams={myStatsTeams} range={statsRange} />}
-        {/* The HOD's Team Stats sits beside My Stats in this half-width grid, same as
-            always. The Super Admin never has anything else in this grid (every other
-            card above is hidden for that account), so its own Team Stats renders
-            full-width below instead of looking squeezed into one narrow half
-            (owner, 2026-12-10, from a screenshot: "make the stats big complete
-            long"). */}
-        {showTeamStats && teamStatsTeamId && !isSuperAdmin && (
-          <TeamStatsCard
-            data={teamStatsData}
-            range={teamStatsRange}
-            from={teamFromParam}
-            to={teamToParam}
-            personId={teamStatsPersonId}
-            teamId={teamStatsTeamId}
-            teamChoices={teamStatsChoices}
-            roster={teamStatsRoster}
-          />
-        )}
       </div>
 
-      {showTeamStats && teamStatsTeamId && isSuperAdmin && (
+      {/* My Stats and Team Stats: one full-width row each, opened with a tap
+          (owner, 2026-12-12: "my stats complete row and team stats complete row"). */}
+      {isEmployeeOrHod && <MyStatsCard teams={myStatsTeams} range={statsRange} />}
+      {showTeamStats && teamStatsTeamId && (
         <TeamStatsCard
           data={teamStatsData}
           range={teamStatsRange}
@@ -422,7 +413,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         />
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         {toolRequestsForMe > 0 && (
           <Link
             href="/tools"

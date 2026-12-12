@@ -8,6 +8,7 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { isoToIst, nextMeetingTime, nextRepeat } from "@/lib/when";
 import { notify } from "./notify";
 import { toolsHousekeeping } from "./tools";
+import { statsDueReminders } from "./stats";
 import { sendTrainingDueReminders } from "./trainings";
 
 /**
@@ -55,6 +56,9 @@ export async function runTick(now = new Date()) {
       (await runDaily(db, "training_due", date, () => sendTrainingDueReminders(db, date))) ??
       "already sent";
   }
+  // Event stats (owner, 2026-12-12): once an event's send-by time passes each of its
+  // days, one reminder to every picked caller who hasn't sent yet (and isn't on leave).
+  report.statsDue = await step("statsDue", () => sendStatsDue(db, date, time));
   if (workingDay && time >= "18:00" && time < "21:00") {
     report.evening =
       (await runDaily(db, "routine_evening", date, () =>
@@ -407,4 +411,27 @@ async function sendDaySummary(
   }
   await notify(db, SYSTEM, alerts);
   return alerts.length;
+}
+
+/** One "send your stats" reminder per event template per day, after its send-by time. */
+async function sendStatsDue(db: Db, date: string, time: string): Promise<number> {
+  let sent = 0;
+  for (const due of await statsDueReminders(db, date, time)) {
+    const result = await runDaily(db, "stats_due", `${due.templateId}:${date}`, async () => {
+      await notify(
+        db,
+        SYSTEM,
+        due.to.map((to) => ({
+          to,
+          kind: "stats_due" as const,
+          link: due.link,
+          params: { title: due.title, time: due.time },
+          tag: `stats-due-${due.templateId}`,
+        })),
+      );
+      return due.to.length;
+    });
+    if (typeof result === "number") sent += result;
+  }
+  return sent;
 }

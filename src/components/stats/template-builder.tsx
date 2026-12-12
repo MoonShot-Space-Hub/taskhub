@@ -1,12 +1,25 @@
 "use client";
 
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Plus, Save, X } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
+  ClipboardCheck,
+  Plus,
+  Save,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { saveStatsTemplateAction, setStatsTemplateArchivedAction } from "@/app/(app)/stats/actions";
+import {
+  saveLeadAllotmentsAction,
+  saveStatsTemplateAction,
+  setStatsTemplateArchivedAction,
+} from "@/app/(app)/stats/actions";
 import { StatsMessage } from "@/components/messages/stats-message";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -72,6 +85,9 @@ export function StatsTemplateBuilder({
   template,
   history,
   names,
+  roster,
+  allotments,
+  canReview,
 }: {
   teamId: string;
   teamChoices: { id: string; name: string }[];
@@ -81,6 +97,12 @@ export function StatsTemplateBuilder({
   template: StatsTemplate | null;
   history: StatsTemplateVersionSummary[];
   names: Record<string, string>;
+  /** The team's active people, for "Leads per caller". */
+  roster: { id: string; name: string }[];
+  /** Leads already given to each caller for this template. */
+  allotments: Record<string, number>;
+  /** The team's HOD / Super Admin: sets leads and reviews / approves days. */
+  canReview: boolean;
 }) {
   const t = useTranslations("stats");
   const router = useRouter();
@@ -99,6 +121,33 @@ export function StatsTemplateBuilder({
   const [calculatedFields, setCalculatedFields] = useState<StatsCalculatedField[]>(
     template?.calculatedFields ?? [],
   );
+  const hasKey = (k: string) => fields.some((f) => f.key === k);
+  const [leadCalls, setLeadCalls] = useState(
+    template?.leadFields.callsField ??
+      ((template?.fields ?? DEFAULT_STATS_FIELDS).some((f) => f.key === "calls_done")
+        ? "calls_done"
+        : ""),
+  );
+  const [leadConverted, setLeadConverted] = useState(
+    template?.leadFields.convertedField ??
+      ((template?.fields ?? DEFAULT_STATS_FIELDS).some((f) => f.key === "paid") ? "paid" : ""),
+  );
+  // An event (owner, 2026-12-12): its own days and the people picked to call for it.
+  const [startDate, setStartDate] = useState(template?.startDate ?? "");
+  const [endDate, setEndDate] = useState(template?.endDate ?? "");
+  const [callerIds, setCallerIds] = useState<string[]>(template?.callerIds ?? []);
+  const toggleCaller = (id: string, on: boolean) =>
+    setCallerIds((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
+  // Leads typed right next to each picked caller (owner, 2026-12-12: "after clicking
+  // that person, enter the leads there only") — saved together with the template.
+  const [leads, setLeads] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(allotments).map(([id, n]) => [id, n ? String(n) : ""])),
+  );
+  const leadsOf = (id: string) => {
+    const n = Number(leads[id]);
+    return callerIds.includes(id) && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  };
+  const totalLeads = callerIds.reduce((sum, id) => sum + leadsOf(id), 0);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -154,6 +203,7 @@ export function StatsTemplateBuilder({
     setError(null);
     if (primaryCount > MAX_PRIMARY_FIELDS) return setError(t("tooManyPrimary"));
     if (!name.trim()) return setError(t("nameRequired"));
+    if (startDate && endDate && endDate < startDate) return setError(t("eventDatesInvalid"));
     startTransition(async () => {
       const result = await saveStatsTemplateAction(teamId, template?.id ?? null, {
         name,
@@ -193,8 +243,24 @@ export function StatsTemplateBuilder({
               },
         ),
         calculatedFields,
+        startDate: startDate || null,
+        endDate: endDate || null,
+        callerIds,
+        leadFields: {
+          callsField: leadCalls && hasKey(leadCalls) ? leadCalls : null,
+          convertedField: leadConverted && hasKey(leadConverted) ? leadConverted : null,
+        },
       });
       if (!result.ok) return setError(t(`errors.${result.error}`));
+      const savedId = template?.id ?? result.id;
+      const leadsChanged = roster.some((p) => leadsOf(p.id) !== (allotments[p.id] ?? 0));
+      if (canReview && savedId && leadsChanged) {
+        const saved = await saveLeadAllotmentsAction(
+          savedId,
+          roster.map((p) => ({ employeeId: p.id, leads: leadsOf(p.id) })),
+        );
+        if (!saved.ok) toast.error(t("leadsNotSaved"));
+      }
       toast.success(t("saved"));
       // A brand-new template: open it, so the next save is a new version of it.
       if (!template && result.id) router.push(`${base}&template=${result.id}`);
@@ -219,9 +285,20 @@ export function StatsTemplateBuilder({
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold">{t("templateTitle")}</h1>
-        <p className="text-muted">{t("intro")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">{t("templateTitle")}</h1>
+          <p className="text-muted">{t("intro")}</p>
+        </div>
+        {canReview && (
+          <Button variant="secondary" asChild>
+            <Link
+              href={`/stats/review?team=${teamId}${template ? `&template=${template.id}` : ""}`}
+            >
+              <ClipboardCheck /> {t("review")}
+            </Link>
+          </Button>
+        )}
       </div>
 
       {teamChoices.length > 1 && (
@@ -285,6 +362,96 @@ export function StatsTemplateBuilder({
         <Field label={t("name")} hint={t("nameHint")} className="max-w-sm">
           <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </Field>
+
+        <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-3">
+          <legend className="px-1 font-semibold">{t("eventTitle")}</legend>
+          <p className="-mt-1 text-sm text-muted">{t("eventHint")}</p>
+          <div className="flex flex-wrap gap-4">
+            <Field label={t("startDate")} className="w-auto">
+              <Input
+                type="date"
+                value={startDate}
+                max={endDate || undefined}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+            </Field>
+            <Field label={t("endDate")} className="w-auto">
+              <Input
+                type="date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-medium">
+                {t("callers")}{" "}
+                <span className="font-normal text-muted">
+                  {callerIds.length === 0
+                    ? t("callersEveryone")
+                    : t("callersCount", { count: callerIds.length })}
+                </span>
+              </p>
+              <span className="flex gap-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setCallerIds(roster.map((p) => p.id))}
+                >
+                  {t("selectAll")}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setCallerIds([])}>
+                  {t("clearAll")}
+                </Button>
+              </span>
+            </div>
+            <p className="text-sm text-muted">{t("callersHint")}</p>
+            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+              {roster.map((p) => {
+                const picked = callerIds.includes(p.id);
+                return (
+                  <div key={p.id} className="flex min-h-12 items-center justify-between gap-2">
+                    <Checkbox
+                      label={p.name}
+                      checked={picked}
+                      onChange={(e) => toggleCaller(p.id, e.target.checked)}
+                      className="flex-1"
+                    />
+                    {picked &&
+                      (canReview ? (
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          placeholder={t("leads")}
+                          aria-label={t("leadsFor", { name: p.name })}
+                          value={leads[p.id] ?? ""}
+                          onChange={(e) => setLeads((d) => ({ ...d, [p.id]: e.target.value }))}
+                          className="w-28 text-right"
+                        />
+                      ) : (
+                        <span className="text-sm text-muted tabular-nums">
+                          {t("leadsCount", { count: allotments[p.id] ?? 0 })}
+                        </span>
+                      ))}
+                  </div>
+                );
+              })}
+            </div>
+            {callerIds.length > 0 && (
+              <p className="flex items-center justify-between rounded-xl bg-sunken px-3 py-2 font-semibold">
+                <span>{t("totalLeads")}</span>
+                <span className="tabular-nums">
+                  {canReview
+                    ? totalLeads
+                    : callerIds.reduce((sum, id) => sum + (allotments[id] ?? 0), 0)}
+                </span>
+              </p>
+            )}
+          </div>
+        </fieldset>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-semibold">{t("fields")}</legend>
@@ -681,6 +848,33 @@ export function StatsTemplateBuilder({
             >
               <Plus /> {t("addCalculated")}
             </Button>
+          </div>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 font-semibold">{t("leads")}</legend>
+          <p className="-mt-1 text-sm text-muted">{t("leadFieldsHint")}</p>
+          <div className="flex flex-wrap gap-4">
+            <Field label={t("leadCallsField")} className="w-auto min-w-48">
+              <Select value={leadCalls} onChange={(e) => setLeadCalls(e.target.value)}>
+                <option value="">{t("leadFieldNone")}</option>
+                {fields.map((f) => (
+                  <option key={f.key} value={f.key}>
+                    {f.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={t("leadConvertedField")} className="w-auto min-w-48">
+              <Select value={leadConverted} onChange={(e) => setLeadConverted(e.target.value)}>
+                <option value="">{t("leadFieldNone")}</option>
+                {fields.map((f) => (
+                  <option key={f.key} value={f.key}>
+                    {f.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
           </div>
         </fieldset>
 

@@ -601,7 +601,13 @@ export function SubmitStatsSheet({
   const template = templates.find((x) => x.id === templateId) ?? templates[0] ?? null;
   const teamName =
     teamChoices.length > 0 ? (teamChoices.find((x) => x.id === teamId)?.name ?? "") : fixedTeamName;
-  const [reportingDate, setReportingDate] = useState(istDate());
+  const [pickedDate, setReportingDate] = useState(istDate());
+  // An event (owner, 2026-12-12) is sent only for one of its own days.
+  const todayDate = istDate();
+  const dateMax = template?.endDate && template.endDate < todayDate ? template.endDate : todayDate;
+  const dateMin = template?.startDate ?? undefined;
+  const reportingDate =
+    pickedDate > dateMax ? dateMax : dateMin && pickedDate < dateMin ? dateMin : pickedDate;
   const [campaign, setCampaign] = useState(fixedTemplates[0]?.campaigns[0] ?? "");
   const [raw, setRaw] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -782,7 +788,8 @@ export function SubmitStatsSheet({
                 <Input
                   type="date"
                   value={reportingDate}
-                  max={istDate()}
+                  min={dateMin}
+                  max={dateMax}
                   onChange={(e) => setReportingDate(e.target.value)}
                 />
               </label>
