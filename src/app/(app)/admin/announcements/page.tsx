@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,8 +40,12 @@ export default async function AnnouncementPostersPage() {
       <Link href="/admin" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
-      <h1 className="text-2xl font-bold">{t("adminTitle")}</h1>
-      <p className="mt-1 mb-4 text-muted">{t("adminIntro")}</p>
+      <PageHeader
+        page="adminAnnouncements"
+        title={t("adminTitle")}
+        subtitle={t("adminIntro")}
+        className="mb-4"
+      />
       <PostersAdmin
         key={candidates.map((c) => c.id).join()}
         posters={posters.map((p) => ({ id: p.id, name: nameOf(p.employeeId) }))}

@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -131,7 +132,7 @@ export default async function ToolsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex items-start gap-2">
+      <div className="flex items-start gap-2">
         <Link
           href="/me"
           className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
@@ -139,11 +140,13 @@ export default async function ToolsPage() {
         >
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
-        <div>
-          <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-          <p className="text-muted">{keeper ? t("introKeeper") : t("intro")}</p>
-        </div>
-      </header>
+        <PageHeader
+          page="tools"
+          title={t("title")}
+          subtitle={keeper ? t("introKeeper") : t("intro")}
+          className="flex-1"
+        />
+      </div>
 
       {(requests.length > 0 || suggestions.length > 0) && (
         <section className="glass overflow-hidden rounded-2xl border-2 border-haldi/60">

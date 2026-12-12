@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Input } from "@/components/ui/field";
+import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 import type { DocSummary } from "@/server/docs";
 
@@ -40,18 +41,21 @@ export function DocsList({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-        {canAdd && (
-          <Link
-            href="/docs/new"
-            className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink px-5 font-semibold text-ink-foreground hover:bg-ink-hover"
-          >
-            <Plus className="size-5" aria-hidden /> {t("newPage")}
-          </Link>
-        )}
-      </div>
-      <p className="-mt-2 text-muted">{t("intro")}</p>
+      <PageHeader
+        page="docs"
+        title={t("title")}
+        subtitle={t("intro")}
+        actions={
+          canAdd && (
+            <Link
+              href="/docs/new"
+              className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink px-5 font-semibold text-ink-foreground hover:bg-ink-hover"
+            >
+              <Plus className="size-5" aria-hidden /> {t("newPage")}
+            </Link>
+          )
+        }
+      />
       <Input
         value={query}
         onChange={(e) => setQuery(e.target.value)}

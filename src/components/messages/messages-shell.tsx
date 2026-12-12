@@ -100,7 +100,7 @@ export function MessagesShell({ list, children }: { list: ReactNode; children: R
 
   return (
     <div
-      className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-5.5rem)] lg:grid-cols-[var(--list-w)_auto_minmax(360px,1fr)]"
+      className="messages-shell-grid grid grid-cols-1 gap-4 lg:grid-cols-[var(--list-w)_auto_minmax(360px,1fr)]"
       style={{ "--list-w": `${listWidth}px` } as React.CSSProperties}
     >
       <aside

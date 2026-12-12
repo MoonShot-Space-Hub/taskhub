@@ -9,8 +9,9 @@ import {
   Search,
 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react";
 import { Input, Select } from "@/components/ui/field";
+import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 
 /**
@@ -56,23 +57,17 @@ export function createLibraryViewPreference(storageKey: string) {
 
 /** Title + subtitle on the left, action buttons (New X, Archived) on the right. */
 export function LibraryHeader({
+  page,
   title,
   subtitle,
   children,
 }: {
+  page: ComponentProps<typeof PageHeader>["page"];
   title: string;
   subtitle: string;
   children?: ReactNode;
 }) {
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-bold text-text lg:text-3xl">{title}</h1>
-        <p className="text-muted">{subtitle}</p>
-      </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
-    </div>
-  );
+  return <PageHeader page={page} title={title} subtitle={subtitle} actions={children} />;
 }
 
 /** Search + department filter + sort + Grid/List toggle, one compact row that wraps

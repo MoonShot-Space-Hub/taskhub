@@ -27,7 +27,15 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type CSSProperties,
+} from "react";
 import { toast } from "sonner";
 import {
   editMessageAction,
@@ -43,7 +51,8 @@ import {
   votePollAction,
 } from "@/app/(app)/messages/actions";
 import { AnnouncementWelcome } from "./announcement-welcome";
-import { ConversationAvatar } from "./conversation-avatar";
+import { ConversationAvatar, seedColorIndex } from "./conversation-avatar";
+import { EmptyChatState } from "./empty-chat-state";
 import {
   CreatePollSheet,
   ForwardSheet,
@@ -791,6 +800,26 @@ export function ChatView({
     return subtitle;
   })();
 
+  // A group/team chat's whole look — header wash, message bubbles, ticks/accent and
+  // wallpaper tint — now picks up that same chat's own colour (the same deterministic
+  // palette as its avatar, conversation-avatar.tsx's seedColorIndex), instead of one
+  // flat teal shared by every group. DMs and the announcement channel keep their own
+  // dedicated colour (Ocean Blue / teal) regardless, since those are a singular brand
+  // identity, not "one of many groups" (owner: "improve the chat theme also and
+  // overall look").
+  const chatColorIndex =
+    kind === "group" || kind === "team" ? seedColorIndex(conversationId) : null;
+  const headerWash = chatColorIndex
+    ? `color-mix(in srgb, var(--surface) 86%, var(--chat-sender-${chatColorIndex}) 14%)`
+    : undefined;
+  const themeOverride: CSSProperties | undefined = chatColorIndex
+    ? ({
+        "--bubble-mine": `color-mix(in srgb, var(--surface) 78%, var(--chat-sender-${chatColorIndex}) 22%)`,
+        "--wa-green": `var(--chat-sender-${chatColorIndex})`,
+        "--chat-wallpaper": `var(--chat-sender-${chatColorIndex})`,
+      } as CSSProperties)
+    : undefined;
+
   // --- read ticks ---------------------------------------------------------------
   const allOthers = Object.keys(readAt).filter((id) => id !== meId);
   const counted = allOthers.filter((id) => !tickObserverIds.includes(id));
@@ -1458,6 +1487,7 @@ export function ChatView({
   return (
     <div
       data-chat-theme={kind === "dm" ? "personal" : "group"}
+      style={themeOverride}
       className="glass relative flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line lg:h-full"
       onDragEnter={(e) => {
         if (!canPost || !hasFiles(e)) return;
@@ -1530,7 +1560,10 @@ export function ChatView({
           </button>
         </header>
       ) : (
-        <header className="flex min-h-14 items-center gap-2 border-b border-line bg-surface px-2 py-2 lg:px-4">
+        <header
+          className="chat-header-wash flex min-h-14 items-center gap-2 border-b border-line px-2 py-2 lg:px-4"
+          style={headerWash ? { backgroundColor: headerWash } : undefined}
+        >
           <Link
             href="/messages"
             className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken lg:hidden"
@@ -1542,6 +1575,7 @@ export function ChatView({
             <ConversationAvatar
               kind={kind}
               photoUrl={photoFileId ? `/api/files/${photoFileId}` : null}
+              colorSeed={conversationId}
             />
             {kind === "dm" && otherId && online.has(otherId) && (
               <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-wa-green" />
@@ -1656,7 +1690,14 @@ export function ChatView({
       <div
         ref={scrollRef}
         data-no-pull
-        className="chat-watermark min-h-0 chat-scrollbar flex-1 overflow-y-auto overscroll-contain bg-chat-bg px-3 py-4 lg:px-8"
+        className="chat-watermark min-h-0 chat-scrollbar flex-1 overflow-y-auto overscroll-contain px-3 py-4 lg:px-8"
+        style={{
+          // A flat --chat-bg fill read as dull (owner, 2026-12-12: "the background in
+          // the message section is also looking like dull") — a faint top-to-bottom
+          // wash toward the app's own accent gives it a little life without fighting
+          // the watermark pattern layered on top of this same element.
+          background: `linear-gradient(180deg, var(--chat-bg) 0%, color-mix(in srgb, var(--chat-bg) 90%, var(--focus) 10%) 100%)`,
+        }}
       >
         {/* A short thread hugs the bottom, right above the composer, like WhatsApp —
             not stranded at the top with empty space below it. `justify-end` only
@@ -1690,11 +1731,7 @@ export function ChatView({
                   </button>
                 </div>
               )}
-              {messages.length === 0 && !loadFailed && (
-                <p className="mx-auto mt-6 max-w-xs rounded-lg bg-surface/80 px-3 py-2 text-center text-sm text-muted">
-                  {t("empty")}
-                </p>
-              )}
+              {messages.length === 0 && !loadFailed && <EmptyChatState kind={kind} />}
               <ol className="flex flex-col">
                 {messages.map((m, i) => {
                   if (systemGroups.hidden.has(m.id)) return null;
@@ -2110,7 +2147,7 @@ export function ChatView({
       </div>
 
       {canPost ? (
-        <div className="border-t border-line bg-surface">
+        <div className="border-t border-line bg-surface shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
           {editing && (
             <div className="flex items-start gap-2 px-3 pt-2">
               <div className="min-w-0 flex-1 rounded-md border-l-4 border-ink bg-sunken px-2 py-1 text-sm">
@@ -2227,7 +2264,7 @@ export function ChatView({
               <button
                 type="button"
                 onClick={() => stopRecording(true)}
-                className="flex size-12 items-center justify-center rounded-full bg-wa-green text-white"
+                className="send-glow flex size-12 items-center justify-center rounded-full bg-wa-green text-white"
                 aria-label={t("sendVoice")}
               >
                 <Send className="size-5" aria-hidden />
@@ -2356,7 +2393,7 @@ export function ChatView({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-wa-green text-white disabled:opacity-50"
+                  className="send-glow flex size-12 shrink-0 items-center justify-center rounded-full bg-wa-green text-white disabled:opacity-50"
                   aria-label={t("send")}
                 >
                   <Send className="size-5" aria-hidden />
@@ -2366,7 +2403,7 @@ export function ChatView({
                   type="button"
                   disabled={busy}
                   onClick={() => void startRecording()}
-                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-wa-green text-white disabled:opacity-50"
+                  className="send-glow flex size-12 shrink-0 items-center justify-center rounded-full bg-wa-green text-white disabled:opacity-50"
                   aria-label={t("recordVoice")}
                 >
                   {uploading ? (

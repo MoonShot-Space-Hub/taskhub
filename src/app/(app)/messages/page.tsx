@@ -13,5 +13,11 @@ export default async function MessagesPage() {
   const t = await getTranslations("messages");
   const conversations = await loadMyConversations();
   const announcementId = conversations.find((c) => c.kind === "announcement")?.id ?? null;
-  return <MessagesHome announcementId={announcementId} pickChatText={t("pickChat")} />;
+  return (
+    <MessagesHome
+      announcementId={announcementId}
+      pickChatHeading={t("pickChatHeading")}
+      pickChatText={t("pickChat")}
+    />
+  );
 }

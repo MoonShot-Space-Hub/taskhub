@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -81,8 +82,7 @@ export default async function MembersPage() {
       <Link href="/me" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
-      <h1 className="text-2xl font-bold lg:text-3xl">{t("people")}</h1>
-      <p className="mb-4 text-muted">{t("peopleHint")}</p>
+      <PageHeader page="people" title={t("people")} subtitle={t("peopleHint")} className="mb-4" />
       <MembersDirectory groups={groups} meId={me.id} />
     </>
   );

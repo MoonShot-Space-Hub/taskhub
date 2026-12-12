@@ -23,12 +23,19 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { AnnouncementsLink } from "@/components/announcements/announcements-link";
 import { BellLink, useBellCount } from "@/components/notifications/alerts-provider";
 import { SearchButton } from "@/components/search/search-dialog";
+import { NAV_PAGE, PAGE_COLORS } from "@/lib/page-theme";
 import { SIDENAV_COOKIE } from "@/lib/sidenav";
 import { cn } from "@/lib/utils";
+
+/** A menu entry's own colour (owner, 2026-12-12), shared with its page banner + 3D icon. */
+function tabColor(key: string): CSSProperties {
+  const page = NAV_PAGE[key];
+  return { "--tab": page ? PAGE_COLORS[page] : "var(--ink)" } as CSSProperties;
+}
 
 // Golden rule 1 (changed by the owner 2026-10-17): five main places —
 // Home · Tasks · Messages · Notes · Me. Phones: big bottom buttons. Computers: a side menu.
@@ -97,13 +104,20 @@ export function BottomNav({
                 // one full Worker render per link, each time (2026-12-01).
                 prefetch={false}
                 aria-current={active ? "page" : undefined}
+                style={tabColor(key)}
                 className={cn(
                   "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold sm:text-sm",
-                  active ? "text-ink" : "text-muted hover:text-text",
+                  active
+                    ? "text-[color-mix(in_srgb,var(--tab)_var(--tint-text),var(--text))]"
+                    : "text-muted hover:text-text",
                 )}
               >
                 <span className="relative">
-                  <Icon className="size-6" strokeWidth={active ? 2.5 : 2} aria-hidden />
+                  <Icon
+                    className="size-6 text-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
+                    strokeWidth={active ? 2.5 : 2}
+                    aria-hidden
+                  />
                   {key === "messages" && (
                     <UnreadBadge count={unread} className="absolute -top-2 -right-3" />
                   )}
@@ -114,7 +128,12 @@ export function BottomNav({
                 {t(key)}
                 {/* Underline so the current tab is not shown by colour alone. */}
                 <span
-                  className={cn("h-1 w-8 rounded-full", active ? "bg-ink" : "bg-transparent")}
+                  className={cn(
+                    "h-1 w-8 rounded-full",
+                    active
+                      ? "bg-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
+                      : "bg-transparent",
+                  )}
                   aria-hidden
                 />
               </Link>
@@ -361,7 +380,7 @@ export function SideNav({
         className={cn("flex-1 overflow-y-auto pb-3", collapsed ? "px-2" : "px-3")}
       >
         {groups.map((group) => (
-          <div key={group.key || "flat"} className="mt-3 first:mt-1">
+          <div key={group.key || "flat"} className="mt-2 first:mt-1">
             {group.key && (
               <p
                 className={cn(
@@ -383,19 +402,22 @@ export function SideNav({
                       prefetch={false}
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? t(key) : undefined}
+                      style={tabColor(key)}
                       className={cn(
                         "relative flex min-h-11 items-center gap-3 rounded-xl text-base font-semibold transition-all duration-200",
                         collapsed ? "justify-center" : "border-l-4 px-4",
                         active
-                          ? // Slight 3D depth on the selected item (owner, 2026-12-10):
-                            // a soft drop shadow plus a bright inset top edge, so the
-                            // active pill looks gently raised, not just recoloured.
-                            "border-ink bg-ink text-ink-foreground shadow-[0_3px_10px_rgba(16,29,64,0.35),inset_0_1px_0_rgba(255,255,255,0.3)]"
-                          : "border-transparent text-muted hover:bg-sunken hover:text-text",
+                          ? // Each tab in its own colour (owner, 2026-12-12), matching its
+                            // page banner and 3D icon. A tinted pill with a solid edge and
+                            // dark text in that colour stays readable for light colours
+                            // (amber, lime, cyan) too; the soft shadow + bright top edge
+                            // keep the gently raised look (owner, 2026-12-10).
+                            "border-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))] bg-[color-mix(in_srgb,var(--tab)_16%,var(--surface))] text-[color-mix(in_srgb,var(--tab)_var(--tint-text),var(--text))] shadow-[0_3px_10px_color-mix(in_srgb,var(--tab)_25%,transparent),inset_0_1px_0_rgba(255,255,255,0.6)]"
+                          : "border-transparent text-muted hover:bg-[color-mix(in_srgb,var(--tab)_8%,var(--surface))] hover:text-text",
                       )}
                     >
                       <Icon
-                        className="size-5 shrink-0"
+                        className="size-5 shrink-0 text-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
                         strokeWidth={active ? 2.5 : 2}
                         aria-hidden
                       />

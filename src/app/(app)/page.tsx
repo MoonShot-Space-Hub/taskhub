@@ -1,4 +1,5 @@
 import { BookOpen, ChevronRight, KeyRound, MessageCircle } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
@@ -255,36 +256,26 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     me.accessLevel === "SYSTEM";
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex w-full items-start justify-between gap-3 lg:w-auto">
-          <div className="relative">
-            {/* A very subtle curved glow behind the greeting (owner, 2026-12-10) —
-                decorative only, doesn't move the text or date it sits behind. */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -top-6 -left-6 z-0 size-32 rounded-full bg-[radial-gradient(circle,var(--ink)_0%,transparent_70%)] opacity-[0.07]"
-            />
-            <h1 className="relative z-10 text-2xl font-bold text-text lg:text-3xl">
-              {t(greeting, { name: firstName(me.name) })}
-            </h1>
-            <p className="relative z-10 mt-1 text-muted">{t("today", { date: dateText })}</p>
-          </div>
-          <span className="flex shrink-0 gap-2 lg:hidden">
-            <SearchButton compact />
-            <AnnouncementsLink />
-            <BellLink />
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {/* The Super Admin is the company's own account — it never assigns itself
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        page="home"
+        title={t(greeting, { name: firstName(me.name) })}
+        subtitle={t("today", { date: dateText })}
+        actions={
+          <>
+            <span className="flex shrink-0 gap-2 lg:hidden">
+              <SearchButton compact />
+              <AnnouncementsLink />
+              <BellLink />
+            </span>
+            {/* The Super Admin is the company's own account — it never assigns itself
               work or asks another team for help (owner, 2026-11-26). The Manager
               still assigns work, but no longer asks another team for help itself —
               that's for its own HODs to do (owner, 2026-11-26 follow-up). */}
-          {!isSuperAdmin && (
-            <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
-          )}
-          {/* "Ask assistant" is off everywhere for now, not just hidden behind
+            {!isSuperAdmin && (
+              <AddTaskButton label={level === "MEMBER" ? d("addTask") : d("assignTask")} />
+            )}
+            {/* "Ask assistant" is off everywhere for now, not just hidden behind
               aiConfigured() — owner, 2026-11-26, twice: "drop ask assitant from
               everywhere there is no ai api so fix this", then "you didnt remove
               ask assistant from everywhere". Ask another team and the general
@@ -293,34 +284,35 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               thing on the home page. Let them message from their message section.
               Simple for everyone"). The HOD keeps one fixed way to reach the
               Manager, since that's who their approver already resolves to. */}
-          {level === "LEAD" && approverId && (
-            <Link
-              href={`/messages/dm/${approverId}`}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-4 font-semibold hover:bg-sunken"
-            >
-              <MessageCircle className="size-5" aria-hidden />
-              {d("messageLead", {
-                name: firstName(people.find((p) => p.id === approverId)?.name ?? ""),
-              })}
-            </Link>
-          )}
-          {canSwitchAccount(me) && <SwitchViewButton />}
-          {!me.actingSuperAdmin &&
-            (myRoleGrants.length > 0 ||
-              (me.homeAccessLevel !== null && me.homeAccessLevel !== me.accessLevel)) && (
-              <RoleSwitchButton
-                levels={[
-                  ...new Set(
-                    [me.accessLevel, me.homeAccessLevel, ...myRoleGrants].filter(
-                      (level) => level !== null,
-                    ),
-                  ),
-                ]}
-                current={me.accessLevel}
-              />
+            {level === "LEAD" && approverId && (
+              <Link
+                href={`/messages/dm/${approverId}`}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-4 font-semibold hover:bg-sunken"
+              >
+                <MessageCircle className="size-5" aria-hidden />
+                {d("messageLead", {
+                  name: firstName(people.find((p) => p.id === approverId)?.name ?? ""),
+                })}
+              </Link>
             )}
-        </div>
-      </header>
+            {canSwitchAccount(me) && <SwitchViewButton />}
+            {!me.actingSuperAdmin &&
+              (myRoleGrants.length > 0 ||
+                (me.homeAccessLevel !== null && me.homeAccessLevel !== me.accessLevel)) && (
+                <RoleSwitchButton
+                  levels={[
+                    ...new Set(
+                      [me.accessLevel, me.homeAccessLevel, ...myRoleGrants].filter(
+                        (level) => level !== null,
+                      ),
+                    ),
+                  ]}
+                  current={me.accessLevel}
+                />
+              )}
+          </>
+        }
+      />
 
       {/* Everyone who owns tasks: my numbers */}
       {!noOwnTasks && (
@@ -369,7 +361,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
       </Link>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         {/* No personal Routine, Today (meetings/reminders) or My Notes card for the
             Manager — none of that is of use to a decision-maker's account (owner,
             2026-11-26 audit). Routine is dropped the same way for the Employee,
@@ -426,7 +418,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         />
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         {toolRequestsForMe > 0 && (
           <Link
             href="/tools"

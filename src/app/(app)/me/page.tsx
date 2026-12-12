@@ -14,6 +14,7 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -46,6 +47,7 @@ export default async function MePage() {
   const me = await getCurrentEmployee();
   const t = await getTranslations("me");
   const tl = await getTranslations("levels");
+  const tph = await getTranslations("pageHeader");
   const supabase = await createSessionClient();
   const [{ teams, people }, toolsTeamId, approver] = await Promise.all([
     loadDirectory(),
@@ -116,10 +118,10 @@ export default async function MePage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold lg:text-3xl">{t("title")}</h1>
+      <PageHeader page="me" title={t("title")} subtitle={tph("me")} className="mb-4" />
 
       {/* One column on phones, two side by side on computers. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-4">
           <Card>
             <p className="text-xl font-semibold">{me.name}</p>
@@ -257,7 +259,7 @@ export default async function MePage() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <Card className="flex flex-col gap-6">
+          <Card className="flex flex-col gap-4">
             <ThemePicker current={isTheme(savedTheme) ? savedTheme : "light"} />
           </Card>
 

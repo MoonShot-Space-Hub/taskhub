@@ -1,4 +1,5 @@
 import { KanbanSquare } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -19,8 +20,7 @@ export default async function TrackersPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-      <p className="mb-4 text-muted">{t("intro")}</p>
+      <PageHeader page="trackers" title={t("title")} subtitle={t("intro")} className="mb-4" />
       {trackers.length === 0 ? (
         <p className="glass rounded-2xl border border-dashed border-line p-8 text-center text-muted">
           {t("none")}

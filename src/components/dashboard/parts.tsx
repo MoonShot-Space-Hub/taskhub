@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ProjectCountCell } from "@/components/dashboard/project-count-cell";
 import { Card } from "@/components/ui/card";
+import { seedColorIndex } from "@/lib/color-seed";
 import { cn } from "@/lib/utils";
 
 /** A number tile. Tapping it opens the matching filtered task list. */
@@ -181,15 +182,24 @@ export function TeamTable({
                   "bg-[color-mix(in_srgb,var(--status-bg-progress)_35%,var(--surface))]",
               )}
             >
-              <td className="px-4 py-2.5">
+              <td className="px-4 py-2">
                 <Link
                   href={`/tasks?view=all&team=${r.slug}`}
-                  className="font-semibold text-ink underline-offset-2 hover:underline"
+                  className="flex items-center gap-2 font-semibold text-ink underline-offset-2 hover:underline"
                 >
+                  {/* A small per-team colour dot (owner: make the overall look more
+                      catchy) — same deterministic palette as a chat's own avatar
+                      colour in Messages, so each team reads as its own distinct row
+                      at a glance instead of a column of identical blue links. */}
+                  <span
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: `var(--chat-sender-${seedColorIndex(r.id)})` }}
+                    aria-hidden
+                  />
                   {r.name}
                 </Link>
               </td>
-              <td className={cn("px-2 py-2.5", !r.hod && "text-muted")}>{r.hod || labels.noHod}</td>
+              <td className={cn("px-2 py-2", !r.hod && "text-muted")}>{r.hod || labels.noHod}</td>
               {variant === "manager" ? (
                 <>
                   <td className="p-0">
@@ -243,10 +253,10 @@ export function TeamTable({
                 </>
               ) : (
                 <>
-                  <td className="px-2 py-2.5 text-right tabular-nums">{r.open}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{r.open}</td>
                   <td
                     className={cn(
-                      "px-2 py-2.5 text-right tabular-nums",
+                      "px-2 py-2 text-right tabular-nums",
                       r.overdue > 0 && "font-bold text-red",
                     )}
                   >
@@ -254,14 +264,14 @@ export function TeamTable({
                   </td>
                   <td
                     className={cn(
-                      "px-2 py-2.5 text-right tabular-nums",
+                      "px-2 py-2 text-right tabular-nums",
                       r.blocked > 0 && "font-semibold text-haldi",
                     )}
                   >
                     {r.blocked}
                   </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">{r.doneWeek}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
+                  <td className="px-2 py-2 text-right tabular-nums">{r.doneWeek}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">
                     {r.onTime === null ? "—" : `${r.onTime}%`}
                   </td>
                 </>
@@ -297,7 +307,7 @@ export function PeopleLoad({
         <li key={r.id}>
           <Link
             href={`/tasks?person=${r.id}`}
-            className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2.5 hover:bg-sunken lg:grid-cols-[14rem_1fr_auto]"
+            className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2 hover:bg-sunken lg:grid-cols-[14rem_1fr_auto]"
           >
             <span className="min-w-0">
               <span className="block truncate font-semibold">{r.name}</span>

@@ -3,17 +3,22 @@ import { cookies } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Montserrat } from "next/font/google";
+import { Lora } from "next/font/google";
 import { Toaster } from "sonner";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
 import "./globals.css";
 
-// Owner (2026-10-22): Montserrat for the whole app (self-hosted by Next.js, no Google
-// requests from phones). Marathi / Hindi letters fall back to Noto Sans Devanagari.
-const montserrat = Montserrat({
+// Owner (2026-12-12: picked from a set of font samples, "use this... bold semi bold
+// and normal as per that") — Lora, a warmer, more elegant serif than the earlier
+// Montserrat, for a more premium/executive feel. Self-hosted by Next.js, no Google
+// requests from phones. Weights 400/500/600/700 cover the app's existing
+// font-normal/font-medium/font-semibold/font-bold Tailwind classes with no per-
+// component changes needed — each class just renders in its matching Lora weight now.
+const lora = Lora({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-montserrat",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-lora",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -54,7 +59,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const onVercel = Boolean(process.env.VERCEL);
 
   return (
-    <html lang={locale} data-theme={theme} className={`h-full antialiased ${montserrat.variable}`}>
+    <html lang={locale} data-theme={theme} className={`h-full antialiased ${lora.variable}`}>
       <body className="min-h-full">
         <NextIntlClientProvider messages={messages}>
           {children}

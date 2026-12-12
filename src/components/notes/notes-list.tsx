@@ -36,9 +36,11 @@ import { AudioPlayer } from "@/components/audio-player";
 import { DeleteForever } from "@/components/delete-forever";
 import { ChatPickerSheet } from "@/components/messages/chat-extras";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { fileKind, humanSize } from "@/lib/chat-files";
+import { PageHeader } from "@/components/ui/page-header";
 import { MAX_RECORDING_SECONDS, clockTime } from "@/lib/notes";
 import { cn } from "@/lib/utils";
 import type { Note, NoteFile, NoteLink, NoteSummary } from "@/server/notes";
@@ -614,12 +616,7 @@ export function NotesList({
 
   return (
     <div className="flex flex-col gap-3">
-      <header>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <NotebookPen className="size-6 text-ink" aria-hidden /> {t("title")}
-        </h1>
-        <p className="text-sm text-muted">{t("privateHint")}</p>
-      </header>
+      <PageHeader page="notes" title={t("title")} subtitle={t("privateHint")} />
 
       {folderId && <FolderBreadcrumbs path={path} />}
 
@@ -698,9 +695,10 @@ export function NotesList({
           )}
           {shown.length === 0 ? (
             shownFolders.length === 0 && (
-              <p className="glass rounded-2xl border border-line px-4 py-8 text-center text-muted">
-                {q ? t("noMatch") : folderId ? t("emptyFolder") : t("empty")}
-              </p>
+              <EmptyState
+                icon={NotebookPen}
+                title={q ? t("noMatch") : folderId ? t("emptyFolder") : t("empty")}
+              />
             )
           ) : (
             <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">

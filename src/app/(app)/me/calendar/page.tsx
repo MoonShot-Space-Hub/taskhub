@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -22,8 +23,12 @@ export default async function WorkCalendarPage() {
       <Link href="/me" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
-      <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-      <p className="mb-4 text-muted">{canEditWorkCalendar(me) ? t("introEdit") : t("intro")}</p>
+      <PageHeader
+        page="workCalendar"
+        title={t("title")}
+        subtitle={canEditWorkCalendar(me) ? t("introEdit") : t("intro")}
+        className="mb-4"
+      />
       <WorkCalendarView today={istDate()} canEdit={canEditWorkCalendar(me)} notes={notes} />
     </>
   );

@@ -2,7 +2,10 @@
 
 import { Megaphone, UserRound, Users } from "lucide-react";
 import { useState } from "react";
+import { seedColorIndex } from "@/lib/color-seed";
 import { cn } from "@/lib/utils";
+
+export { seedColorIndex };
 
 type ConversationKind = "dm" | "group" | "team" | "announcement" | "assistant";
 
@@ -20,17 +23,27 @@ type ConversationKind = "dm" | "group" | "team" | "announcement" | "assistant";
  * image fails to load (onError). A one-to-one chat has no profile-picture upload of
  * its own in this app today, so `photoUrl` is always null for "dm" — passing one
  * through still works unchanged if that's ever added later.
+ *
+ * `colorSeed` (owner: wants the chat list "more catchy, more colourful" — a plain chat
+ * list reads as flat with every group the same teal) picks one of six colours,
+ * deterministically, the same way senderColorVar (chat-view.tsx) already colours a
+ * group chat's own sender names — so a group/team conversation's avatar is its own
+ * colour everywhere it shows (list, header, group info), not just a single flat teal.
+ * Announcements and DMs keep their own dedicated colour regardless of `colorSeed`,
+ * since those are a deliberate, singular brand identity, not "one of many groups".
  */
 export function ConversationAvatar({
   kind,
   photoUrl,
   size = 44,
   className,
+  colorSeed,
 }: {
   kind: ConversationKind;
   photoUrl?: string | null;
   size?: number;
   className?: string;
+  colorSeed?: string;
 }) {
   const [failed, setFailed] = useState(false);
   // Reset the fallback whenever a new photo comes in — group-info.tsx's own photo
@@ -43,8 +56,20 @@ export function ConversationAvatar({
     setFailed(false);
   }
   const isPersonal = kind === "dm" || kind === "assistant";
+  const colored = !isPersonal && kind !== "announcement" && colorSeed;
+  const colorIndex = colored ? seedColorIndex(colorSeed) : null;
   const Icon = kind === "announcement" ? Megaphone : isPersonal ? UserRound : Users;
   const iconSize = Math.round(size / 2);
+  const bg = colorIndex
+    ? `color-mix(in srgb, var(--surface) 80%, var(--chat-sender-${colorIndex}) 20%)`
+    : isPersonal
+      ? "var(--avatar-personal-bg)"
+      : "var(--avatar-group-bg)";
+  const fg = colorIndex
+    ? `var(--chat-sender-${colorIndex})`
+    : isPersonal
+      ? "var(--avatar-personal-fg)"
+      : "var(--avatar-group-fg)";
 
   if (photoUrl && !failed) {
     return (
@@ -71,7 +96,7 @@ export function ConversationAvatar({
       style={{
         width: size,
         height: size,
-        backgroundColor: isPersonal ? "var(--avatar-personal-bg)" : "var(--avatar-group-bg)",
+        backgroundColor: bg,
       }}
       aria-hidden
     >
@@ -79,7 +104,7 @@ export function ConversationAvatar({
         style={{
           width: iconSize,
           height: iconSize,
-          color: isPersonal ? "var(--avatar-personal-fg)" : "var(--avatar-group-fg)",
+          color: fg,
         }}
       />
     </span>

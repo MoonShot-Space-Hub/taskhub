@@ -4,6 +4,14 @@
     "shortName": "MV Connect",
     "description": "Tasks and team messages for Malkansview."
   },
+  "pageHeader": {
+    "tasks": "Everything on your plate, in one place",
+    "calendar": "Your work laid out by day, week and month",
+    "history": "What got done, and when",
+    "projects": "Your team's projects and how far along they are",
+    "me": "Your account, settings and shortcuts",
+    "messages": "Chats with your team and groups"
+  },
   "common": {
     "save": "Save",
     "saving": "Saving…",
@@ -157,6 +165,7 @@
     "createGroup": "Create group ({count, plural, one {# person} other {# people}})",
     "noChats": "No chats yet.",
     "noMessagesYet": "No messages yet",
+    "pickChatHeading": "Your messages",
     "pickChat": "Pick a chat on the left.",
     "backToChats": "Back to chats",
     "you": "You",
@@ -170,6 +179,9 @@
     "announcementWelcomeHeading": "Welcome to MV Announcements",
     "announcementWelcomeBody": "Stay connected with company updates, important announcements and team news.",
     "announcementWelcomeSub": "Your central space for company-wide communication.",
+    "announcementWelcomeFactEveryone": "Everyone in the company",
+    "announcementWelcomeFactPost": "Only leaders post here",
+    "announcementWelcomeFactStay": "Nobody can leave or archive it",
     "members": "{count, plural, one {# person} other {# people}}",
     "messagePerson": "Message {name}",
     "unread": "{count, plural, one {# unread message} other {# unread messages}}",
@@ -1200,6 +1212,7 @@
   "devUi": {
     "title": "Design preview",
     "intro": "Colours, buttons and the task status tag. For the team building the app.",
+    "headerIcons": "Page header icons",
     "colours": "Colours",
     "stamp": "Task status tag",
     "stampHint": "Tap a tag to see it change.",

@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Pencil, Plus, Search, X } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -91,15 +92,17 @@ export function PeopleManager({
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{t("title")}</h1>
-          <p className="text-muted">{t("count", { count: people.length })}</p>
-        </div>
-        <Button onClick={() => setEditing("new")}>
-          <Plus /> {t("add")}
-        </Button>
-      </div>
+      <PageHeader
+        page="adminPeople"
+        title={t("title")}
+        subtitle={t("count", { count: people.length })}
+        className="mb-4"
+        actions={
+          <Button onClick={() => setEditing("new")}>
+            <Plus /> {t("add")}
+          </Button>
+        }
+      />
 
       <label className="relative mb-3 block">
         <span className="sr-only">{t("searchPlaceholder")}</span>

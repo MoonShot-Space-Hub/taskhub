@@ -10,6 +10,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -69,7 +70,7 @@ export default async function AdminPage() {
       <Link href="/me" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
-      <h1 className="mb-4 text-2xl font-bold">{t("title")}</h1>
+      <PageHeader page="admin" title={t("title")} className="mb-4" />
       <nav className="flex flex-col gap-3">
         {items.map((item) => (
           <Link

@@ -1,4 +1,5 @@
 import { AlarmClock, ChevronLeft, ChevronRight, MapPin, Repeat, Video } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { DateTimeFormatOptions } from "next-intl";
@@ -71,6 +72,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
   const params = await searchParams;
   const me = await getCurrentEmployee();
   const t = await getTranslations("planner");
+  const tph = await getTranslations("pageHeader");
   const format = await getFormatter();
   const today = istDate();
   const view: View = VIEWS.includes(params.view as View) ? (params.view as View) : "week";
@@ -223,10 +225,12 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("calendar")}</h1>
-        <ListCalendarSwitch current="calendar" />
-      </div>
+      <PageHeader
+        page="calendar"
+        title={t("calendar")}
+        subtitle={tph("calendar")}
+        actions={<ListCalendarSwitch current="calendar" />}
+      />
 
       {/* Day · Week · Month */}
       <nav

@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -75,7 +76,7 @@ export default async function RoutinePage() {
 
   return (
     <div className="flex w-full flex-col gap-5">
-      <header className="flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <Link
           href="/notes"
           className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
@@ -83,11 +84,8 @@ export default async function RoutinePage() {
         >
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
-        <div>
-          <h1 className="text-2xl font-bold lg:text-3xl">{t("title")}</h1>
-          <p className="text-muted">{t("intro")}</p>
-        </div>
-      </header>
+        <PageHeader page="routine" title={t("title")} subtitle={t("intro")} className="flex-1" />
+      </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-5">

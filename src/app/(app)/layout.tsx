@@ -167,7 +167,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                           />
                         )}
                       {!me.actingSuperAdmin && <NotificationPrompt publicKey={vapidPublicKey()} />}
-                      <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-8 lg:pt-10 lg:pb-12 2xl:px-12">
+                      <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-4 lg:pt-4 lg:pb-4 2xl:px-6">
                         {children}
                       </main>
                     </div>

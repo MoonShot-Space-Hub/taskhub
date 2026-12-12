@@ -44,7 +44,10 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Built code and fonts: from the phone first (file names change with every build).
-  if (url.pathname.startsWith("/_next/static/")) {
+  // Not on localhost: `next dev` keeps the same file names between edits, so a cached
+  // copy there would show old code until the cache is cleared by hand.
+  const isLocalDev = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+  if (url.pathname.startsWith("/_next/static/") && !isLocalDev) {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {
         const hit = await cache.match(request);
