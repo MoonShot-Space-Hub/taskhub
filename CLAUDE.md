@@ -2078,6 +2078,14 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   template's `deadline_time`. Home: `StatsRow` (collapsible, full width) for My Stats /
   Team Stats; Home grids span a lone last box (`[&>*:last-child:nth-child(odd)]:col-span-2`).
   `/dev/stats-demo` = sample-data view of the stats rows, `next dev` only.
+- **Version 2.130** (branch `v2.130-stats-template-delete`, migration 8900, applied before
+  merge): `purge_stats_template()` — Super Admin "Delete forever" for an archived stats
+  template (`PurgeKind` "statsTemplate" in `src/server/purge.ts`); refuses a template with
+  any `stats_submissions` (those stay archived — owner: received stats are never deleted);
+  removes its versions, lead allotments, day approvals and review log rows.
+  `countStatsSent()` decides whether the page shows the button. Owner, 2026-12-12: "remove
+  the test data and let the super admin have the access to delete it" — Sales "Test" and
+  "Test 2" were deleted with it.
 
 ## How to work in this repo
 

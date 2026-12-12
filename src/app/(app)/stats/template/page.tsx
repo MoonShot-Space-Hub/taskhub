@@ -6,6 +6,7 @@ import { getCurrentEmployee } from "@/lib/session";
 import { canReviewStats } from "@/lib/stats";
 import { loadDirectory } from "@/server/directory";
 import {
+  countStatsSent,
   loadLeadAllotments,
   loadStatsTemplateHistory,
   loadStatsTemplates,
@@ -44,6 +45,13 @@ export default async function StatsTemplatePage({ searchParams }: PageProps<"/st
   const [history, allotments] = template
     ? await Promise.all([loadStatsTemplateHistory(template.id), loadLeadAllotments(template.id)])
     : [[], {}];
+  // Super Admin only: an archived template with no stats sent may be deleted forever.
+  const deleteForever =
+    template?.archived && me.accessLevel === "SUPER_ADMIN"
+      ? (await countStatsSent(template.id)) === 0
+        ? ("yes" as const)
+        : ("hasStats" as const)
+      : null;
   const roster = people
     .filter(
       (p) =>
@@ -70,6 +78,7 @@ export default async function StatsTemplatePage({ searchParams }: PageProps<"/st
       roster={roster}
       allotments={allotments}
       canReview={canReviewStats(me, teamId)}
+      deleteForever={deleteForever}
     />
   );
 }

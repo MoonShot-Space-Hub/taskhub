@@ -2,6 +2,13 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.130 — Super Admin can delete a stats template forever (2026-12-12)
+
+- On an archived stats template, the Super Admin now sees "Delete forever" (with a
+  "Yes, delete forever" check). A template that has any stats sent with it can't be
+  deleted — it stays archived so those numbers are kept.
+- The Sales test templates "Test" and "Test 2" (no stats sent) were removed this way.
+
 ## Version 2.129 — MV Stats: events, leads, leave and the HOD's approval (2026-12-12)
 
 - A stats template can be an **event**: the HOD sets its start and end date, ticks who

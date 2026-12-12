@@ -21,6 +21,7 @@ import {
   setStatsTemplateArchivedAction,
 } from "@/app/(app)/stats/actions";
 import { StatsMessage } from "@/components/messages/stats-message";
+import { DeleteForever } from "@/components/delete-forever";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -88,6 +89,7 @@ export function StatsTemplateBuilder({
   roster,
   allotments,
   canReview,
+  deleteForever = null,
 }: {
   teamId: string;
   teamChoices: { id: string; name: string }[];
@@ -103,6 +105,9 @@ export function StatsTemplateBuilder({
   allotments: Record<string, number>;
   /** The team's HOD / Super Admin: sets leads and reviews / approves days. */
   canReview: boolean;
+  /** Super Admin on an archived template: "yes" = may delete it forever; "hasStats" =
+   * stats were sent against it, so it can only stay archived. */
+  deleteForever?: "yes" | "hasStats" | null;
 }) {
   const t = useTranslations("stats");
   const router = useRouter();
@@ -918,6 +923,19 @@ export function StatsTemplateBuilder({
             {template.archived ? <ArchiveRestore /> : <Archive />}
             {t(template.archived ? "restore" : "archive")}
           </Button>
+        )}
+        {template && deleteForever === "yes" && (
+          <div className="flex">
+            <DeleteForever
+              kind="statsTemplate"
+              id={template.id}
+              name={template.name}
+              onDone={() => router.push(base)}
+            />
+          </div>
+        )}
+        {template && deleteForever === "hasStats" && (
+          <p className="text-sm text-muted">{t("cantDeleteHasStats")}</p>
         )}
       </Card>
 
