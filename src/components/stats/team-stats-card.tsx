@@ -123,7 +123,8 @@ export function TeamStatsCard({
   const t = useTranslations("stats");
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [view, setView] = useState<"consolidated" | "individual">("consolidated");
+  // Individual (one row per person) first (owner, 2026-12-12).
+  const [view, setView] = useState<"consolidated" | "individual">("individual");
   const today = istDate();
 
   if (teamChoices.length === 0) return null;

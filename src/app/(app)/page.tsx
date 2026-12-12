@@ -207,8 +207,17 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const configuredTeamIds = allTeamsStats
     ? await teamsWithStatsTemplates(teamStatsTeamIds)
     : new Set(teamStatsTeamIds);
+  // Management and the Super Admin start on Sales (owner, 2026-12-12: "for the
+  // management and super admin, the sales should be by default"); an HOD starts on
+  // their own team.
+  const salesTeamId = allTeamsStats
+    ? teams.find((tm) => tm.slug === "sales" && teamStatsTeamIds.includes(tm.id))?.id
+    : undefined;
   const defaultTeamStatsTeamId =
-    teamStatsTeamIds.find((id) => configuredTeamIds.has(id)) ?? teamStatsTeamIds[0] ?? null;
+    salesTeamId ??
+    teamStatsTeamIds.find((id) => configuredTeamIds.has(id)) ??
+    teamStatsTeamIds[0] ??
+    null;
   const teamStatsTeamId =
     teamParam && teamStatsTeamIds.includes(teamParam) ? teamParam : defaultTeamStatsTeamId;
   const rosterIds = teamStatsTeamId
@@ -410,6 +419,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           teamId={teamStatsTeamId}
           teamChoices={teamStatsChoices}
           roster={teamStatsRoster}
+          // Open on Home straight away — Sales for Management / Super Admin, the HOD's
+          // own department for an HOD (owner, 2026-12-12).
+          defaultOpen
         />
       )}
 
