@@ -350,6 +350,9 @@ export function TeamStatsCard({
                     <tr className="border-b border-line">
                       <th className="px-2 py-2 font-medium">{t("employee")}</th>
                       <th className="px-2 py-2 font-medium">{t("todayStatus")}</th>
+                      {data.lead && (
+                        <th className="px-2 py-2 text-right font-medium">{t("leads")}</th>
+                      )}
                       {data.fields.map((f) => (
                         <th key={f.key} className="px-2 py-2 text-right font-medium">
                           {f.label}
@@ -372,6 +375,9 @@ export function TeamStatsCard({
                                 ? t("submittedToday")
                                 : t("notSubmittedToday")}
                           </td>
+                          {data.lead && (
+                            <td className="px-2 py-2.5 text-right">{emp.lead?.leads ?? "—"}</td>
+                          )}
                           {data.fields.map((f) => (
                             <td key={f.key} className="px-2 py-2.5 text-right">
                               {row?.totals[f.key] !== undefined ? round(row.totals[f.key]!) : "—"}

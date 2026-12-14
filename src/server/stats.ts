@@ -137,9 +137,10 @@ async function withCurrentVersions(
 
 /**
  * A team's reporting templates (owner, 2026-12-12: a team may have several, e.g.
- * "Daily Calls" and "Events"), oldest first, each at its current version — only the
- * active ones unless `includeArchived`. Empty when the HOD hasn't set one up yet, or
- * this person may not see the team's (RLS).
+ * "Daily Calls" and "Events"), by name (owner, 2026-12-14: so an event picker is easy
+ * to scan once a team has several), each at its current version — only the active
+ * ones unless `includeArchived`. Empty when the HOD hasn't set one up yet, or this
+ * person may not see the team's (RLS).
  */
 export async function loadStatsTemplates(
   teamId: string,
@@ -154,7 +155,8 @@ export async function loadStatsTemplates(
     .order("created_at", { ascending: true });
   if (!includeArchived) query = query.is("archived_at", null);
   const { data } = await query;
-  return withCurrentVersions(supabase, (data ?? []) as TemplateRow[]);
+  const templates = await withCurrentVersions(supabase, (data ?? []) as TemplateRow[]);
+  return templates.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Every past version of one template, newest first (who changed what, and when). */
