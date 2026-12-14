@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Person } from "./permissions";
 import {
   assigneesOf,
+  audienceOf,
   canAssignTraining,
   canEditTraining,
   inTrainingAudience,
@@ -121,6 +122,18 @@ describe("training audience (owner, 2026-12-08: a + button to add any one person
   it("a named person is in even outside every department, or with none set", () => {
     expect(inTrainingAudience("d", people, ["sales"], ["d"])).toBe(true);
     expect(inTrainingAudience("z", people, [], ["z"])).toBe(true);
+  });
+});
+
+describe("training audience as a whole set (owner, 2026-12-14: who the tracker counts as 'should do this')", () => {
+  it("no department and no named person means every active, non-hidden person", () => {
+    expect(audienceOf([], [], people)).toEqual(new Set(["a", "b", "d"]));
+  });
+  it("a department means its active people, main or extra team — an inactive member is left out", () => {
+    expect(audienceOf(["sales"], [], people)).toEqual(new Set(["a", "b"]));
+  });
+  it("a named person is added even outside every listed department", () => {
+    expect(audienceOf(["sales"], ["d"], people)).toEqual(new Set(["a", "b", "d"]));
   });
 });
 

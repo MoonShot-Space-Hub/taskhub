@@ -31,6 +31,24 @@ export function canAssignTraining(actor: Person, aiTeamId: string | null): boole
 }
 
 /**
+ * The company-wide Training tracker (which teams a training was given to, who
+ * still hasn't completed it): Super Admin, or "Management" (FOUNDER/MANAGER — in
+ * the real data this is Vishal, Meghana and Devang, all stored as MANAGER). Not
+ * HR Admin — same scope as the leadership training-read rule in the database
+ * (`can_read_training_for`'s own bypass). Owner, 2026-12-14: "only super admin and
+ * management has the access to see training complete... to have a look to whom
+ * it's given, who [completed]."
+ */
+export function canSeeTrainingTracker(actor: Pick<Person, "accessLevel" | "active">): boolean {
+  if (!actor.active) return false;
+  return (
+    actor.accessLevel === "SUPER_ADMIN" ||
+    actor.accessLevel === "FOUNDER" ||
+    actor.accessLevel === "MANAGER"
+  );
+}
+
+/**
  * Whose progress this person may see: "all" (trainers, Admins, Manager, HR Admins), the
  * departments they lead (HOD), or nobody (null).
  */
@@ -141,6 +159,31 @@ export function inTrainingAudience(
   return Boolean(
     person && teamIds.some((t) => person.mainTeamId === t || person.extraTeamIds.includes(t)),
   );
+}
+
+/**
+ * Every active person a training's audience actually reaches — the reverse of
+ * `inTrainingAudience`, computed as a whole set instead of tested one person at
+ * a time. In real use nobody sets up a formal `training_assignments` row with a
+ * due date (confirmed against production: 0 live rows company-wide, despite 12
+ * trainings already given to departments/people and completions already
+ * happening) — people are simply given a training by department or by name and
+ * complete it, so "who should do this" has to come from that audience, not from
+ * assignments. Company-wide (no departments, no named people) means everyone
+ * active and not hidden, same meaning `inTrainingAudience` already gives it.
+ */
+export function audienceOf(
+  teamIds: readonly string[],
+  peopleIds: readonly string[],
+  members: TeamMember[],
+): Set<string> {
+  const live = members.filter((p) => p.active && !p.isHidden);
+  if (teamIds.length === 0 && peopleIds.length === 0) return new Set(live.map((p) => p.id));
+  const out = new Set<string>(peopleIds);
+  for (const p of live) {
+    if (teamIds.some((t) => p.mainTeamId === t || p.extraTeamIds.includes(t))) out.add(p.id);
+  }
+  return out;
 }
 
 /**

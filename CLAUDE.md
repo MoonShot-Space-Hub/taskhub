@@ -2090,6 +2090,56 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   opens by default (`defaultOpen`) in the Individual view; Management / Super Admin
   default to the Sales team (slug `sales`), an HOD to their own team. Owner, 2026-12-12,
   from a screenshot of Team Stats → Sales → Individual: "this should be by default."
+- **Version 2.132** (branch `fix-training-management-read`, migration 9000, not yet
+  pushed): restores FOUNDER/MANAGER ("Management" access — in the real database,
+  Vishal, Meghana and Devang are all stored as `MANAGER`, per the Version 2.62
+  finding) to `can_read_training_for()`'s leadership bypass, so clicking "All" on
+  Trainings shows every department's trainings again, not just company-wide ones,
+  their own department's, and ones they were personally added to. Version 2.119
+  (migration 8000) had narrowed this down to Super Admin + AI & Automation only,
+  after finding a Sales-only training was readable by every leadership-role person
+  outside Sales — but that also meant Management lost the company-wide overview
+  they need. HR Admin (`ADMIN`) is deliberately left out of this bypass — not named
+  in the owner's ask, and confirmed still correctly excluded in the rolled-back
+  trial below, so the original "leak" fix for that role stays intact. Verified
+  directly against production, rolled back: before pushing, Devang and Vishal
+  (both `MANAGER`) could not read a Sales-only training; after, both can, while
+  Priya Kotian (`ADMIN`/HR Admin) still cannot. Owner, 2026-12-14: "vishal sir is
+  in management acces so let them see everyones after clicking on all they are not
+  able to see whole team which training is given" — checked locally first, per the
+  owner's own instruction; migration not yet pushed, needs the owner's go-ahead.
+- **Version 2.133** (branch `fix-training-management-read`, no DB change, not yet
+  pushed): the same conversation's follow-up — "only super admin and management
+  has the access to see training complete... to have a look to whom it's given,
+  who [completed]." The company-wide Training tracker (Version 2.56,
+  `loadTrainingTracker`) was Super-Admin-only; `canSeeTrainingTracker()`
+  (`src/lib/trainings.ts`) widens it to Super Admin + Management (FOUNDER/
+  MANAGER), same scope as Version 2.132's read fix, HR Admin still excluded.
+  Since Management can't reach `/admin` at all (`canManagePeople()` doesn't
+  include MANAGER), the page moved from `/admin/trainings` to `/trainings/tracker`
+  — its own guard, no longer riding on the unrelated "manage people" admin
+  bundle; the Admin index's own card (Super Admin only) now points at the new
+  path. A "Training tracker" link also appears on the Trainings list page itself
+  for whoever `canSeeTrainingTracker`, since Management has no other way to find
+  it (Super Admin still also has it via Admin). **Also found and fixed in the
+  same PR**: the tracker itself was always empty for everyone, Super Admin
+  included — it only ever counted people with a formal `training_assignments`
+  row (the separate "give it a due date" flow), and production has exactly
+  **0** of those live, despite 12 trainings already given to departments/people
+  (31 `training_teams` rows, 12 `training_people` rows) and completions already
+  happening (1 `training_completions` row) — confirmed directly against
+  production. `audienceOf()` (`src/lib/trainings.ts`) now computes "who must do
+  this" from the training's own audience (its departments' active members plus
+  any named people, or everyone if neither is set — the same reach
+  `inTrainingAudience` already tests one person against), not from assignments;
+  `loadTrainingTracker` uses it instead. Owner, 2026-12-14, after trying the
+  widened-access version: "management must know which department which
+  training is allocated... who has done... tracking." Verified live, locally:
+  switched to Vishal (stored `MANAGER`) via Switch view — the tracker now shows
+  all 12 trainings with their real departments, done counts and the actual
+  people still pending, identical to what Super Admin sees. Not yet pushed — no
+  migration needed (both fixes are TypeScript-only), but still following "check
+  it locally only" before this is deployed.
 
 ## How to work in this repo
 
