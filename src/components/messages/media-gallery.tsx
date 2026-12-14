@@ -4,6 +4,7 @@ import { Download, FileText, Link2, Mic } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { AudioPlayer } from "@/components/audio-player";
+import { ChatPhoto } from "@/components/ui/chat-photo";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { fileKind, humanSize } from "@/lib/chat-files";
 import { openFileInNewTab } from "@/lib/open-file";
@@ -65,11 +66,9 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
                   onClick={() => setLightboxIndex(i)}
                   className="block aspect-square overflow-hidden rounded-lg bg-sunken"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <ChatPhoto
                     src={`/api/files/${f.id}`}
                     alt={f.name}
-                    loading="lazy"
                     className="size-full object-cover"
                   />
                 </button>

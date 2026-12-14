@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
+import { ChatPhoto } from "@/components/ui/chat-photo";
 import { openFileInNewTab } from "@/lib/open-file";
 
 export type LightboxImage = { src: string; alt: string; downloadHref: string };
@@ -97,13 +98,13 @@ export function ImageLightbox({
           {index + 1} / {images.length}
         </span>
       )}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={current.src}
-        alt={current.alt}
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-full max-w-full rounded-lg object-contain"
-      />
+      <div onClick={(e) => e.stopPropagation()}>
+        <ChatPhoto
+          src={current.src}
+          alt={current.alt}
+          className="max-h-full max-w-full rounded-lg object-contain"
+        />
+      </div>
     </div>
   );
 }
