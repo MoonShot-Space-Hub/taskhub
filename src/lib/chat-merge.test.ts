@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dropEchoedTemps,
+  groupPhotoRuns,
   hasGap,
   hasNewFromOthers,
   mergeMessages,
@@ -143,5 +144,81 @@ describe("hasGap", () => {
     expect(hasGap([at("a", 1)], [at("a", 1), at("y", 6)], 2)).toBe(false);
     expect(hasGap([at("a", 1)], [at("y", 6)], 2)).toBe(false);
     expect(hasGap([at("tmp-1", 1)], [at("x", 5), at("y", 6)], 2)).toBe(false);
+  });
+});
+
+describe("groupPhotoRuns", () => {
+  const photo = (id: string, senderId: string, minute: number, second = 0, body = "") => ({
+    id,
+    senderId,
+    body,
+    createdAt: `2026-12-14T10:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")}Z`,
+    file: { mime: "image/jpeg" },
+  });
+  const text = (id: string, senderId: string, minute: number, body = "hi") => ({
+    id,
+    senderId,
+    body,
+    createdAt: `2026-12-14T10:${String(minute).padStart(2, "0")}:00Z`,
+    file: null,
+  });
+
+  it("a single photo is not a group", () => {
+    const { runs, hidden } = groupPhotoRuns([photo("a", "u1", 0)]);
+    expect(runs.size).toBe(0);
+    expect(hidden.size).toBe(0);
+  });
+
+  it("2+ consecutive photos from the same sender, close together, become one run", () => {
+    const messages = [photo("a", "u1", 0, 0), photo("b", "u1", 0, 5), photo("c", "u1", 0, 10)];
+    const { runs, hidden } = groupPhotoRuns(messages);
+    expect([...runs.keys()]).toEqual(["a"]);
+    expect(runs.get("a")!.map((m) => m.id)).toEqual(["a", "b", "c"]);
+    expect(hidden.has("b")).toBe(true);
+    expect(hidden.has("c")).toBe(true);
+    expect(hidden.has("a")).toBe(false);
+  });
+
+  it("a different sender in between breaks the run", () => {
+    const messages = [photo("a", "u1", 0, 0), photo("x", "u2", 0, 5), photo("b", "u1", 0, 10)];
+    const { runs, hidden } = groupPhotoRuns(messages);
+    expect(runs.size).toBe(0);
+    expect(hidden.size).toBe(0);
+  });
+
+  it("a caption on the second photo ends the run there (it was sent on its own)", () => {
+    const messages = [
+      photo("a", "u1", 0, 0),
+      photo("b", "u1", 0, 5),
+      photo("c", "u1", 0, 10, "check this one"),
+    ];
+    const { runs, hidden } = groupPhotoRuns(messages);
+    expect(runs.get("a")!.map((m) => m.id)).toEqual(["a", "b"]);
+    expect(hidden.has("c")).toBe(false);
+  });
+
+  it("a big gap between photos is treated as a separate, later send", () => {
+    const messages = [photo("a", "u1", 0, 0), photo("b", "u1", 5, 0)];
+    const { runs, hidden } = groupPhotoRuns(messages);
+    expect(runs.size).toBe(0);
+    expect(hidden.size).toBe(0);
+  });
+
+  it("a text message in between keeps the photos apart", () => {
+    const messages = [photo("a", "u1", 0, 0), text("t", "u1", 0), photo("b", "u1", 0, 10)];
+    const { runs, hidden } = groupPhotoRuns(messages);
+    expect(runs.size).toBe(0);
+    expect(hidden.size).toBe(0);
+  });
+
+  it("a deleted photo never joins or starts a run", () => {
+    const messages = [
+      { ...photo("a", "u1", 0, 0), deleted: true },
+      photo("b", "u1", 0, 5),
+      photo("c", "u1", 0, 10),
+    ];
+    const { runs, hidden } = groupPhotoRuns(messages);
+    expect([...runs.keys()]).toEqual(["b"]);
+    expect(hidden.has("a")).toBe(false);
   });
 });

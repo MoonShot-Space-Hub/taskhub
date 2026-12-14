@@ -17,8 +17,13 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
   const t = useTranslations("groups");
   const format = useFormatter();
   const [tab, setTab] = useState<(typeof TABS)[number]>("media");
-  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const photos = media.files.filter((f) => fileKind(f.mime) === "image");
+  const lightboxImages = photos.map((f) => ({
+    src: `/api/files/${f.id}`,
+    alt: f.name,
+    downloadHref: `/api/files/${f.id}?download=1`,
+  }));
   const docs = media.files.filter((f) => fileKind(f.mime) === "pdf");
   const voice = media.files.filter((f) => fileKind(f.mime) === "audio");
   const counts = {
@@ -53,11 +58,11 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
       {tab === "media" &&
         (photos.length ? (
           <ul className="grid grid-cols-3 gap-1 sm:grid-cols-4">
-            {photos.map((f) => (
+            {photos.map((f, i) => (
               <li key={f.id}>
                 <button
                   type="button"
-                  onClick={() => setLightbox({ src: `/api/files/${f.id}`, alt: f.name })}
+                  onClick={() => setLightboxIndex(i)}
                   className="block aspect-square overflow-hidden rounded-lg bg-sunken"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -145,8 +150,13 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
           )}
         </ul>
       )}
-      {lightbox && (
-        <ImageLightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />
+      {lightboxIndex !== null && (
+        <ImageLightbox
+          images={lightboxImages}
+          index={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
       )}
     </section>
   );
