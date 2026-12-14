@@ -2156,6 +2156,14 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   `sendMessage` now accepts a `reply_to` from another chat only in a DM, and only when
   every DM member is still in that group. Quotes not in the loaded list are fetched by
   `loadQuotedMessagesAction` and shown as "Name · Group".
+- **Version 2.135** (branch `v2.135-share-any-file-type`, migration 9100): any file type can
+  be shared in chat, on a task and in Notes (owner, 2026-12-14: "check that all type of files can
+  we share"). The app already allowed every type (`isAllowedMime`, Version 2.48) but the
+  `chat-files` bucket kept its own list (photos, PDF, Word, audio), so Excel, PowerPoint, video,
+  ZIP, CSV, text and typeless files failed with a plain "something went wrong". Migration 9100 sets
+  its `allowed_mime_types` to null; size limits unchanged (app 15 MB, bucket 25 MB). The task and
+  Notes file pickers no longer limit types (`accept` removed; a task also takes audio now), and a
+  chat file row shows its real type (`fileTypeLabel`: "XLSX", "MP4"…) instead of always "PDF".
 
 ## How to work in this repo
 

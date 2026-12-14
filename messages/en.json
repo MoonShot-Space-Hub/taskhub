@@ -218,7 +218,7 @@
     "recording": "Recording",
     "sendVoice": "Send voice message",
     "recordVoice": "Record a voice message",
-    "attach": "Add photos or PDFs",
+    "attach": "Add photos or files",
     "uploading": "Sending…",
     "searchChats": "Search chats",
     "noChatsFound": "No chat with that name.",
@@ -2733,7 +2733,7 @@
           "“Reopen” if a finished task needs more work.",
           "Steps: add small steps and tick them as you go (“3 of 5 done”).",
           "Comments: write updates or questions. The owner, the giver and the watchers are told.",
-          "Files: “Add photo or PDF” (up to 15 MB).",
+          "Files: “Add file” — any type (up to 15 MB).",
           "“Watch” to get the same alerts as the owner. “Stop watching” to stop.",
           "History shows every change: who did what, and when."
         ],
@@ -2819,8 +2819,8 @@
           "Messages → “New chat” to talk to one person, “New group” to make a group.",
           "Use the three tabs above the list: All, Personal (one-to-one chats) or Groups (every group chat — team groups and company groups like Sales or Webinar). Search finds any chat or message. \"MV announcements\" is always at the top, and opens by itself when you come to Messages on a computer.",
           "Your team group and “MV announcements” are there already. Only leaders can post announcements.",
-          "Send text, photos, PDFs or a voice message (tap the mic). Type @ to mention someone.",
-          "To send photos or PDFs: tap 📎 (pick several at once), paste a copied photo or screenshot (Ctrl + V), or drag files onto the chat on a computer. They wait above the box — add a message, then tap Send.",
+          "Send text, photos, any file or a voice message (tap the mic). Type @ to mention someone.",
+          "To send photos or files (any type — Excel, video, ZIP…): tap 📎 (pick several at once), paste a copied photo or screenshot (Ctrl + V), or drag files onto the chat on a computer. They wait above the box — add a message, then tap Send.",
           "On a message: Reply, Copy, React, or More → Forward, Star, Edit (within 15 minutes), Delete.",
           "“Make task” on any message turns it into a task.",
           "Tap ⋮ next to a chat to Pin, Mute, Archive or “Delete chat” (for you only).",
@@ -2846,7 +2846,7 @@
         "what": "Your private notebook. Only you can see it.",
         "steps": [
           "Notes → write in the box at the top and tap “Save”.",
-          "“Record” saves a voice recording (up to 30 minutes). “Photo / PDF” adds a file.",
+          "“Record” saves a voice recording (up to 30 minutes). “Add file” adds a file of any type.",
           "Pin a note to keep it on top. Archive it when you do not need it; Restore brings it back.",
           "“Send to chat” shares a note; “Download PDF” saves it.",
           "My links: save links you open often (Google Sheets, Drive folders) as buttons."

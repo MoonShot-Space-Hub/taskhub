@@ -17,7 +17,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 
 type TaskFile = { id: string; name: string; mime: string; size: number; addedBy: string };
 
-/** Photos and PDFs on a task. Opening goes through /api/files (permission check first). */
+/** Files of any type on a task. Opening goes through /api/files (permission check first). */
 export function TaskFiles({
   taskId,
   files,
@@ -40,7 +40,7 @@ export function TaskFiles({
 
   async function add(file: File) {
     const mime = baseMime(file.type || "application/octet-stream");
-    if (!isAllowedMime(mime) || fileKind(mime) === "audio") return toast.error(t("fileType"));
+    if (!isAllowedMime(mime)) return toast.error(t("fileType"));
     if (file.size > MAX_FILE_BYTES) return toast.error(t("fileTooBig"));
     setUploading(true);
     try {
@@ -145,7 +145,6 @@ export function TaskFiles({
           <input
             ref={input}
             type="file"
-            accept="image/*,application/pdf"
             className="sr-only"
             tabIndex={-1}
             aria-hidden

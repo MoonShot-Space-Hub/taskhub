@@ -49,6 +49,15 @@ export function filePreview(mime: string | null, name = "") {
   return kind === "image" ? "📷" : kind === "audio" ? "🎤" : `📄 ${name}`.trim();
 }
 
+/** Short type label for a file row: "PDF", "XLSX", "MP4"… — from the name's ending,
+ * else the type, else "File". */
+export function fileTypeLabel(name: string, mime: string | null = "") {
+  const ext = /\.([a-z0-9]{1,8})$/i.exec(name.trim())?.[1];
+  if (ext) return ext.toUpperCase();
+  if (mime && baseMime(mime) === "application/pdf") return "PDF";
+  return "File";
+}
+
 /** A safe storage file name: letters, digits, dot, dash, underscore. */
 export function safeFileName(name: string) {
   const cleaned = name

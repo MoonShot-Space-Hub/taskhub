@@ -264,7 +264,6 @@ export function NoteEditor({ note }: { note: Note }) {
           <input
             type="file"
             multiple
-            accept="image/*,application/pdf,audio/*"
             className="sr-only"
             disabled={uploading}
             onChange={(e) => {
