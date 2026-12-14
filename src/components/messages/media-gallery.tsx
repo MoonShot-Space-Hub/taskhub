@@ -24,6 +24,13 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
     src: `/api/files/${f.id}`,
     alt: f.name,
     downloadHref: `/api/files/${f.id}?download=1`,
+    sentAt: format.dateTime(new Date(f.createdAt), {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }),
   }));
   const docs = media.files.filter((f) => fileKind(f.mime) === "pdf");
   const voice = media.files.filter((f) => fileKind(f.mime) === "audio");

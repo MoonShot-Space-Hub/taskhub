@@ -28,7 +28,11 @@ import {
   toggleStar,
 } from "@/server/chat-extras";
 import { loadLinkPreview } from "@/server/link-preview";
-import { loadMessagesPage, loadMyConversations } from "@/server/message-queries";
+import {
+  loadMessagesPage,
+  loadMyConversations,
+  loadQuotedMessages,
+} from "@/server/message-queries";
 import { createPoll, votePoll } from "@/server/polls";
 import { canSubmitStats } from "@/lib/stats";
 import { loadSubmittableStatsTemplates, submitStats } from "@/server/stats";
@@ -54,6 +58,13 @@ export async function sendMessageAction(
   });
   if (result.ok) revalidatePath("/messages", "layout");
   return result;
+}
+
+/** Messages quoted from another chat ("Reply privately" from a group), read with my
+ *  own access — a quote from a chat I'm not in comes back empty. */
+export async function loadQuotedMessagesAction(ids: string[]) {
+  await getCurrentEmployee();
+  return loadQuotedMessages(Array.isArray(ids) ? ids : []);
 }
 
 /** A one-time upload link for a photo / PDF / voice note in this chat. */

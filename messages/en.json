@@ -245,6 +245,8 @@
     "selectedCount": "{count, plural, one {# selected} other {# selected}}",
     "copy": "Copy",
     "forward": "Forward",
+    "messagePrivately": "Message {name}",
+    "replyPrivately": "Reply privately",
     "forwardTo": "Forward to…",
     "forwardCount": "{count, plural, =0 {Send} one {Send to # chat} other {Send to # chats}}",
     "forwarded": "Sent",

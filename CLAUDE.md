@@ -2140,6 +2140,22 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   people still pending, identical to what Super Admin sees. Not yet pushed — no
   migration needed (both fixes are TypeScript-only), but still following "check
   it locally only" before this is deployed.
+- **Version 2.134** (branch `v2.134-chat-photo-viewer-reply-privately`, no DB change):
+  chat photos and private replies, WhatsApp style (owner, 2026-12-14). `ImageLightbox`
+  (`src/components/ui/image-lightbox.tsx`) is portaled to `<body>` (inside the chat's
+  `glass` panel a `fixed` child stuck to the panel — the viewer opened squeezed, photo
+  off-screen, no close button); top bar = sender + time, photo fitted, caption,
+  thumbnail strip, swipe on phones, solid black edge to edge; bottom buttons Forward
+  (opens `ForwardSheet`) and "Message <name>". Chat bubbles, photos and date pills have
+  a border on all sides; single photos one steady width; `PhotoGroup` uses the same
+  avatar column, in-bubble name and day label as text messages. On phones the open
+  chat fills the screen down to the bottom bar (negative margins cancel `main`'s
+  padding). **Reply privately** (message ⋯ menu in groups, and the viewer's button):
+  `/messages/dm/<person>?replyTo=<msg>` → the DM opens with that group message quoted
+  (`privateReply` prop, read by `loadQuotedMessages`, session client/RLS).
+  `sendMessage` now accepts a `reply_to` from another chat only in a DM, and only when
+  every DM member is still in that group. Quotes not in the loaded list are fetched by
+  `loadQuotedMessagesAction` and shown as "Name · Group".
 
 ## How to work in this repo
 

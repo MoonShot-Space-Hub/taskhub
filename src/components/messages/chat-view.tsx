@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   Fragment,
@@ -49,6 +50,7 @@ import {
   toggleStarAction,
   loadOlderMessagesAction,
   votePollAction,
+  loadQuotedMessagesAction,
 } from "@/app/(app)/messages/actions";
 import { AnnouncementWelcome } from "./announcement-welcome";
 import { ConversationAvatar, seedColorIndex } from "./conversation-avatar";
@@ -96,12 +98,32 @@ import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import type { ChatFile, ChatMessage, Reaction } from "@/server/message-queries";
+import type { ChatFile, ChatMessage, QuotedMessage, Reaction } from "@/server/message-queries";
 import { useOnline } from "./presence-provider";
 
 const EMOJIS = ["👍", "✅", "🙏", "❤️", "😂"] as const;
 
+/** A message from another chat, shaped like one of this chat's own so it can be
+ *  quoted with the same code. */
+function quoteToMessage(q: QuotedMessage): ChatMessage {
+  return {
+    id: q.id,
+    senderId: q.senderId,
+    body: q.body,
+    kind: q.kind,
+    createdAt: q.createdAt,
+    replyTo: null,
+    mentions: [],
+    reactions: [],
+    deleted: q.deleted,
+    file: q.file,
+  };
+}
+
 type Props = {
+  /** "Reply privately" from a group: open this personal chat with that group
+   *  message already quoted above the typing box, like WhatsApp. */
+  privateReply?: QuotedMessage | null;
   conversationId: string;
   kind: "dm" | "group" | "team" | "announcement" | "assistant";
   title: string;
@@ -326,6 +348,9 @@ function PhotoGroup({
   messages,
   mine,
   showName,
+  avatarColumn,
+  firstOfRun,
+  dayLabel,
   nameOf,
   time,
   tickState,
@@ -334,6 +359,12 @@ function PhotoGroup({
   messages: ChatMessage[];
   mine: boolean;
   showName: boolean;
+  /** Group chat, someone else's photos: keep the same picture column text messages
+   *  have, so photos and text from one person line up on the same left edge. */
+  avatarColumn: boolean;
+  firstOfRun: boolean;
+  /** "Today" / "Friday, December 11" when this photo group starts a new day. */
+  dayLabel: string | null;
   nameOf: (id: string | null) => string;
   time: (iso: string) => string;
   tickState: (m: ChatMessage) => "read" | "delivered" | "sent" | "none";
@@ -347,65 +378,81 @@ function PhotoGroup({
   const extra = messages.length - shown.length;
   const tick = mine ? tickState(last) : "none";
   return (
-    <li className={cn("mt-3 flex scroll-mt-4 flex-col", mine ? "items-end" : "items-start")}>
-      <div
-        className={cn(
-          "flex max-w-[85%] flex-col md:max-w-[75%] lg:max-w-[65%]",
-          mine ? "items-end" : "items-start",
-        )}
-      >
-        {showName && (
-          <span
-            className="mb-1 block text-xs font-semibold"
-            style={{ color: senderColorVar(lead.senderId ?? "") }}
-          >
-            {nameOf(lead.senderId)}
-          </span>
+    <li className={cn("flex scroll-mt-4 flex-col", firstOfRun ? "mt-3" : "mt-1")}>
+      {dayLabel && (
+        <p className="my-2 self-center rounded-lg border border-line bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
+          {dayLabel}
+        </p>
+      )}
+      <div className={cn("flex items-end justify-start gap-2", mine && "flex-row-reverse")}>
+        {avatarColumn && (
+          <div className="w-7 shrink-0 self-end">
+            {showName && <ConversationAvatar kind="dm" photoUrl={null} size={28} />}
+          </div>
         )}
         <div
           className={cn(
-            "overflow-hidden rounded-xl shadow-xs",
-            mine ? "bg-bubble-mine" : "bg-bubble-other",
+            "flex max-w-[85%] flex-col md:max-w-[75%] lg:max-w-[65%]",
+            mine ? "items-end" : "items-start",
           )}
         >
-          <div className="grid grid-cols-2 gap-0.5">
-            {shown.map((m, idx) => {
-              const isLastTile = idx === shown.length - 1 && extra > 0;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => m.file && onOpen(m.file)}
-                  className="relative block aspect-square w-28 overflow-hidden lg:w-36"
-                >
-                  {m.file && (
-                    <ChatPhoto
-                      src={fileUrl(m.file)}
-                      alt={m.file.name}
-                      className="size-full object-cover"
-                    />
-                  )}
-                  {isLastTile && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-lg font-semibold text-white">
-                      +{extra}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm text-bubble-text">
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{caption}</span>
-            <span className="flex shrink-0 items-center gap-0.5 text-[11px] opacity-70">
-              {time(last.createdAt)}
-              {tick === "read" ? (
-                <CheckCheck className="size-4 text-tick-read opacity-100" aria-label={t("read")} />
-              ) : tick === "delivered" ? (
-                <CheckCheck className="size-4" aria-label={t("delivered")} />
-              ) : tick === "sent" ? (
-                <Check className="size-4" aria-label={t("sent")} />
-              ) : null}
-            </span>
+          <div
+            className={cn(
+              "overflow-hidden rounded-xl border border-black/15 p-1 shadow-xs dark:border-white/15",
+              mine ? "bg-bubble-mine" : "bg-bubble-other",
+              firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
+            )}
+          >
+            {showName && (
+              <span
+                className="block px-2 pt-1 pb-1.5 text-xs font-semibold"
+                style={{ color: senderColorVar(lead.senderId ?? "") }}
+              >
+                {nameOf(lead.senderId)}
+              </span>
+            )}
+            <div className="grid grid-cols-2 gap-1">
+              {shown.map((m, idx) => {
+                const isLastTile = idx === shown.length - 1 && extra > 0;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => m.file && onOpen(m.file)}
+                    className="relative block aspect-square w-28 overflow-hidden rounded-lg border border-black/15 lg:w-36 dark:border-white/15"
+                  >
+                    {m.file && (
+                      <ChatPhoto
+                        src={fileUrl(m.file)}
+                        alt={m.file.name}
+                        className="size-full object-cover"
+                      />
+                    )}
+                    {isLastTile && (
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-lg font-semibold text-white">
+                        +{extra}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-between gap-2 px-2 pt-1.5 pb-0.5 text-sm text-bubble-text">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{caption}</span>
+              <span className="flex shrink-0 items-center gap-0.5 text-[11px] opacity-70">
+                {time(last.createdAt)}
+                {tick === "read" ? (
+                  <CheckCheck
+                    className="size-4 text-tick-read opacity-100"
+                    aria-label={t("read")}
+                  />
+                ) : tick === "delivered" ? (
+                  <CheckCheck className="size-4" aria-label={t("delivered")} />
+                ) : tick === "sent" ? (
+                  <Check className="size-4" aria-label={t("sent")} />
+                ) : null}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -419,6 +466,7 @@ function PhotoGroup({
  * typing… Messages, reactions and read ticks arrive live (Supabase Realtime + RLS).
  */
 export function ChatView({
+  privateReply = null,
   conversationId,
   kind,
   title,
@@ -444,6 +492,7 @@ export function ChatView({
   const te = useTranslations("errors");
   const ts = useTranslations("stats");
   const format = useFormatter();
+  const router = useRouter();
   const { names, meId, openNewTask } = useTaskSheet();
   const online = useOnline();
   const [messages, setMessages] = useState(initialMessages);
@@ -470,7 +519,14 @@ export function ChatView({
   const [deliveredAt, setDeliveredAt] = useState(initialDeliveredAt);
   const [typing, setTyping] = useState<Record<string, number>>({});
   const [text, setText] = useState("");
-  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(() =>
+    privateReply ? quoteToMessage(privateReply) : null,
+  );
+  /** Quoted messages from other chats (a private reply to a group message), by id. */
+  const [quotes, setQuotes] = useState<Record<string, QuotedMessage>>(() =>
+    privateReply ? { [privateReply.id]: privateReply } : {},
+  );
+  const askedQuotes = useRef(new Set<string>(privateReply ? [privateReply.id] : []));
   const [picked, setPicked] = useState<{ id: string; name: string }[]>([]);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [reactFor, setReactFor] = useState<string | null>(null);
@@ -488,9 +544,13 @@ export function ChatView({
         .filter((m) => !m.deleted && m.file !== null && fileKind(m.file.mime) === "image")
         .map((m) => ({
           fileId: m.file!.id,
+          messageId: m.id,
           src: fileUrl(m.file!),
           alt: m.file!.name,
           downloadHref: fileUrl(m.file!, true),
+          senderId: m.senderId,
+          createdAt: m.createdAt,
+          caption: m.body.trim(),
         })),
     [messages],
   );
@@ -551,6 +611,56 @@ export function ChatView({
   const lastPoll = useRef(0);
 
   const nameOf = (id: string | null) => (id ? (names.people[id] ?? "—") : t("system"));
+  /** WhatsApp's "Reply privately": open my personal chat with the sender, with this
+   *  group message quoted above the typing box. */
+  const replyPrivately = (senderId: string, messageId: string) => {
+    router.push(`/messages/dm/${senderId}?replyTo=${messageId}`);
+  };
+  /** The group a quote came from ("Sales", "Stats"…), for "Niraj · Stats". */
+  const chatNameOf = (q: QuotedMessage) =>
+    (q.chatKind === "team" && q.chatTeamId ? names.teams[q.chatTeamId] : null) ?? q.chatTitle ?? "";
+  /** The quoted message for a reply: from this chat if loaded, else from another chat. */
+  const quoteFor = (id: string | null) => {
+    if (!id) return { quoted: null, fromChat: null };
+    const local = messages.find((x) => x.id === id);
+    if (local) return { quoted: local, fromChat: null };
+    const q = quotes[id];
+    return q ? { quoted: quoteToMessage(q), fromChat: q } : { quoted: null, fromChat: null };
+  };
+
+  // The ?replyTo= that opened this chat has done its job — drop it from the address,
+  // so a refresh doesn't quote the same group message again.
+  useEffect(() => {
+    if (privateReply && window.location.search.includes("replyTo=")) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [privateReply]);
+
+  // A reply to a message that isn't in this chat's loaded list (a private reply to a
+  // group message, or a very old one): fetch it once so the quote shows, not just
+  // "older message". Read with my own access, so only what I may see.
+  useEffect(() => {
+    const here = new Set(messages.map((m) => m.id));
+    const missing = [
+      ...new Set(
+        messages
+          .map((m) => m.replyTo)
+          .filter((id): id is string => !!id && !here.has(id) && !askedQuotes.current.has(id)),
+      ),
+    ];
+    if (missing.length === 0) return;
+    missing.forEach((id) => askedQuotes.current.add(id));
+    void loadQuotedMessagesAction(missing)
+      .then((list) => {
+        if (list.length === 0) return;
+        setQuotes((prev) => {
+          const next = { ...prev };
+          for (const q of list) next[q.id] = q;
+          return next;
+        });
+      })
+      .catch(() => {});
+  }, [messages]);
 
   // Live: new messages, reactions, read ticks and "typing…".
   useEffect(() => {
@@ -1377,14 +1487,16 @@ export function ChatView({
         <button
           type="button"
           onClick={() => openPhoto(f.id)}
-          className="-mx-1 -mt-1 mb-1 block w-fit max-w-full"
+          className="-mx-1.5 -mt-1 mb-1.5 block max-w-full overflow-hidden rounded-lg border border-black/15 dark:border-white/15"
         >
-          {/* No forced width/object-fit: a screenshot of a report or table needs its
-              real aspect ratio kept, not cropped to fill a fixed box. */}
+          {/* One steady width for every photo, like WhatsApp, so a chat full of photos
+              lines up neatly. The real aspect ratio is kept; only a very tall photo (a
+              long report screenshot) is trimmed at the bottom here — tapping it opens
+              the whole thing in the viewer. */}
           <ChatPhoto
             src={fileUrl(f)}
             alt={f.name}
-            className="max-h-80 max-w-[220px] rounded-xl lg:max-w-[360px]"
+            className="block max-h-80 w-[240px] max-w-full object-cover object-top lg:w-[320px]"
           />
         </button>
       );
@@ -1606,7 +1718,11 @@ export function ChatView({
     <div
       data-chat-theme={kind === "dm" ? "personal" : "group"}
       style={themeOverride}
-      className="glass relative flex h-[calc(100dvh-8.5rem)] flex-col overflow-hidden rounded-2xl border border-line lg:h-full"
+      // On a phone the open chat fills the screen edge to edge, down to the bottom
+      // menu, like WhatsApp — the negative margins cancel the page's own padding
+      // (px-4 pt-6 pb-28 in the app layout) so it no longer floats like a pop-up
+      // card. From lg up it is the rounded panel next to the chat list again.
+      className="glass relative -mx-4 -mt-6 -mb-28 flex h-[calc(100dvh-4.0625rem-env(safe-area-inset-bottom))] flex-col overflow-hidden border-b border-line lg:mx-0 lg:mt-0 lg:mb-0 lg:h-full lg:rounded-2xl lg:border"
       onDragEnter={(e) => {
         if (!canPost || !hasFiles(e)) return;
         e.preventDefault();
@@ -1869,7 +1985,7 @@ export function ChatView({
                   if (event) {
                     return (
                       <li key={m.id} id={`msg-${m.id}`} className="my-1 flex justify-center">
-                        <p className="max-w-[85%] rounded-lg bg-surface/90 px-3 py-1 text-center text-xs text-muted shadow-xs">
+                        <p className="max-w-[85%] rounded-lg border border-line bg-surface/90 px-3 py-1 text-center text-xs text-muted shadow-xs">
                           {systemEventText(
                             event,
                             (id) => (id === meId ? t("you") : nameOf(id)),
@@ -1895,6 +2011,9 @@ export function ChatView({
                         messages={photoRun}
                         mine={mine}
                         showName={showName}
+                        avatarColumn={!mine && kind !== "dm"}
+                        firstOfRun={firstOfRun}
+                        dayLabel={newDay ? day(m.createdAt) : null}
                         nameOf={nameOf}
                         time={time}
                         tickState={tickState}
@@ -1902,7 +2021,7 @@ export function ChatView({
                       />
                     );
                   }
-                  const quoted = m.replyTo ? messages.find((x) => x.id === m.replyTo) : null;
+                  const { quoted, fromChat } = quoteFor(m.replyTo);
                   const mentionsMe = m.mentions.includes(meId);
                   const tick = mine ? tickState(m) : "none";
                   const linkUrl = !m.deleted && m.kind === "text" ? firstUrl(m.body) : null;
@@ -1913,7 +2032,7 @@ export function ChatView({
                       className={cn("flex scroll-mt-4 flex-col", firstOfRun ? "mt-3" : "mt-1")}
                     >
                       {newDay && (
-                        <p className="my-2 self-center rounded-lg bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
+                        <p className="my-2 self-center rounded-lg border border-line bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
                           {day(m.createdAt)}
                         </p>
                       )}
@@ -1973,7 +2092,7 @@ export function ChatView({
                         >
                           <div
                             className={cn(
-                              "relative rounded-xl px-3 py-2.5 text-sm leading-[1.5] text-bubble-text shadow-xs",
+                              "relative rounded-xl border border-black/15 px-3 py-2.5 text-sm leading-[1.5] text-bubble-text shadow-xs dark:border-white/15",
                               mine ? "bg-bubble-mine" : "bg-bubble-other",
                               firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
                               mentionsMe && !mine && "ring-2 ring-haldi",
@@ -1994,15 +2113,34 @@ export function ChatView({
                             )}
                             {m.replyTo && (
                               <a
-                                href={quoted ? `#msg-${quoted.id}` : undefined}
-                                className="mb-1 block rounded-md border-l-4 border-wa-green bg-black/5 px-2 py-1 text-sm dark:bg-white/10"
+                                href={
+                                  fromChat
+                                    ? `/messages/${fromChat.conversationId}#msg-${fromChat.id}`
+                                    : quoted
+                                      ? `#msg-${quoted.id}`
+                                      : undefined
+                                }
+                                className="mb-1 flex items-stretch gap-2 overflow-hidden rounded-md border-l-4 border-wa-green bg-black/5 text-sm dark:bg-white/10"
                               >
-                                <span className="block font-semibold text-wa-green">
-                                  {quoted ? nameOf(quoted.senderId) : t("reply")}
+                                <span className="min-w-0 flex-1 px-2 py-1">
+                                  <span className="block truncate font-semibold text-wa-green">
+                                    {quoted
+                                      ? fromChat
+                                        ? `${quoted.senderId === meId ? t("you") : nameOf(quoted.senderId)} · ${chatNameOf(fromChat)}`
+                                        : nameOf(quoted.senderId)
+                                      : t("reply")}
+                                  </span>
+                                  <span className="line-clamp-2 opacity-80">
+                                    {quoted ? snippet(quoted) : t("olderMessage")}
+                                  </span>
                                 </span>
-                                <span className="line-clamp-2 opacity-80">
-                                  {quoted ? snippet(quoted) : t("olderMessage")}
-                                </span>
+                                {quoted?.file && fileKind(quoted.file.mime) === "image" && (
+                                  <ChatPhoto
+                                    src={fileUrl(quoted.file)}
+                                    alt={quoted.file.name}
+                                    className="size-14 shrink-0 object-cover"
+                                  />
+                                )}
                               </a>
                             )}
                             {m.deleted && (
@@ -2039,12 +2177,7 @@ export function ChatView({
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    deliver(
-                                      m.id,
-                                      m.body,
-                                      messages.find((x) => x.id === m.replyTo) ?? null,
-                                      m.mentions,
-                                    )
+                                    deliver(m.id, m.body, quoteFor(m.replyTo).quoted, m.mentions)
                                   }
                                   className="flex items-center gap-0.5 font-semibold text-red underline"
                                 >
@@ -2199,6 +2332,11 @@ export function ChatView({
                                     )
                                   }
                                   onForward={() => setForwarding([m.id])}
+                                  onReplyPrivately={
+                                    kind !== "dm" && !mine && m.senderId && !m.id.startsWith("tmp-")
+                                      ? () => replyPrivately(m.senderId!, m.id)
+                                      : undefined
+                                  }
                                   onSelect={() => startSelecting(m.id)}
                                   onStar={() => {
                                     noteMyChange(myChanges.current, m.id);
@@ -2309,11 +2447,23 @@ export function ChatView({
           )}
           {replyTo && (
             <div className="flex items-start gap-2 px-3 pt-2">
-              <div className="min-w-0 flex-1 rounded-md border-l-4 border-wa-green bg-sunken px-2 py-1 text-sm">
-                <p className="font-semibold text-wa-green">
-                  {t("replyingTo", { name: nameOf(replyTo.senderId) })}
-                </p>
-                <p className="truncate text-muted">{snippet(replyTo)}</p>
+              <div className="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-md border border-l-4 border-line border-l-wa-green bg-sunken text-sm">
+                <div className="min-w-0 flex-1 px-2 py-1">
+                  <p className="truncate font-semibold text-wa-green">
+                    {t("replyingTo", {
+                      name: replyTo.senderId === meId ? t("you") : nameOf(replyTo.senderId),
+                    })}
+                    {quotes[replyTo.id] ? ` · ${chatNameOf(quotes[replyTo.id]!)}` : ""}
+                  </p>
+                  <p className="truncate text-muted">{snippet(replyTo)}</p>
+                </div>
+                {replyTo.file && fileKind(replyTo.file.mime) === "image" && (
+                  <ChatPhoto
+                    src={fileUrl(replyTo.file)}
+                    alt={replyTo.file.name}
+                    className="size-12 shrink-0 object-cover"
+                  />
+                )}
               </div>
               <button
                 type="button"
@@ -2595,10 +2745,29 @@ export function ChatView({
       )}
       {lightboxIndex !== null && (
         <ImageLightbox
-          images={allPhotos}
+          images={allPhotos.map((p) => ({
+            ...p,
+            sender: p.senderId === meId ? t("you") : nameOf(p.senderId),
+            sentAt: `${day(p.createdAt)}, ${time(p.createdAt)}`,
+            // "Message <name>" only for someone else's photo in a group — in a DM
+            // you are already talking to them personally.
+            canMessageSender: kind !== "dm" && !!p.senderId && p.senderId !== meId,
+          }))}
           index={lightboxIndex}
           onIndexChange={setLightboxIndex}
           onClose={() => setLightboxIndex(null)}
+          onForward={(i) => {
+            const photo = allPhotos[i];
+            if (!photo || photo.messageId.startsWith("tmp-")) return;
+            setLightboxIndex(null);
+            setForwarding([photo.messageId]);
+          }}
+          onMessageSender={(i) => {
+            const photo = allPhotos[i];
+            if (!photo?.senderId) return;
+            setLightboxIndex(null);
+            replyPrivately(photo.senderId, photo.messageId);
+          }}
         />
       )}
       {(error || uploading) && (
