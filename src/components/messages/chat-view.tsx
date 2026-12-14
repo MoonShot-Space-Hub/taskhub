@@ -78,6 +78,7 @@ import {
 } from "@/lib/chat-files";
 import {
   dropEchoedTemps,
+  groupPhotoRuns,
   hasGap,
   hasNewFromOthers,
   mergeMessages,
@@ -315,6 +316,105 @@ function SystemActivityGroup({
 }
 
 /**
+ * 2+ photos sent in the same batch, tiled into one grid instead of stacking as
+ * separate bubbles — a photo sent together is still its own message underneath (no
+ * schema change), so tapping one opens just that photo; reactions, replies and the
+ * per-message toolbar are reached from there, not from the grid itself.
+ */
+function PhotoGroup({
+  messages,
+  mine,
+  showName,
+  nameOf,
+  time,
+  tickState,
+  onOpen,
+}: {
+  messages: ChatMessage[];
+  mine: boolean;
+  showName: boolean;
+  nameOf: (id: string | null) => string;
+  time: (iso: string) => string;
+  tickState: (m: ChatMessage) => "read" | "delivered" | "sent" | "none";
+  onOpen: (file: ChatFile) => void;
+}) {
+  const t = useTranslations("messages");
+  const lead = messages[0]!;
+  const last = messages[messages.length - 1]!;
+  const caption = lead.body.trim();
+  const shown = messages.slice(0, 4);
+  const extra = messages.length - shown.length;
+  const tick = mine ? tickState(last) : "none";
+  return (
+    <li className={cn("mt-3 flex scroll-mt-4 flex-col", mine ? "items-end" : "items-start")}>
+      <div
+        className={cn(
+          "flex max-w-[85%] flex-col md:max-w-[75%] lg:max-w-[65%]",
+          mine ? "items-end" : "items-start",
+        )}
+      >
+        {showName && (
+          <span
+            className="mb-1 block text-xs font-semibold"
+            style={{ color: senderColorVar(lead.senderId ?? "") }}
+          >
+            {nameOf(lead.senderId)}
+          </span>
+        )}
+        <div
+          className={cn(
+            "overflow-hidden rounded-xl shadow-xs",
+            mine ? "bg-bubble-mine" : "bg-bubble-other",
+          )}
+        >
+          <div className="grid grid-cols-2 gap-0.5">
+            {shown.map((m, idx) => {
+              const isLastTile = idx === shown.length - 1 && extra > 0;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => m.file && onOpen(m.file)}
+                  className="relative block aspect-square w-28 overflow-hidden lg:w-36"
+                >
+                  {m.file && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={fileUrl(m.file)}
+                      alt={m.file.name}
+                      loading="lazy"
+                      className="size-full object-cover"
+                    />
+                  )}
+                  {isLastTile && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-lg font-semibold text-white">
+                      +{extra}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm text-bubble-text">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{caption}</span>
+            <span className="flex shrink-0 items-center gap-0.5 text-[11px] opacity-70">
+              {time(last.createdAt)}
+              {tick === "read" ? (
+                <CheckCheck className="size-4 text-tick-read opacity-100" aria-label={t("read")} />
+              ) : tick === "delivered" ? (
+                <CheckCheck className="size-4" aria-label={t("delivered")} />
+              ) : tick === "sent" ? (
+                <Check className="size-4" aria-label={t("sent")} />
+              ) : null}
+            </span>
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/**
  * One chat, WhatsApp style: green bubbles for mine, time and ✓ / ✓✓ inside the bubble
  * (blue when everyone has read it), photos / PDFs / voice notes, online / last seen /
  * typing… Messages, reactions and read ticks arrive live (Supabase Realtime + RLS).
@@ -379,7 +479,26 @@ export function ChatView({
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [forwarding, setForwarding] = useState<string[] | null>(null);
   const [infoFor, setInfoFor] = useState<ChatMessage | null>(null);
-  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  /** Every photo in the open chat, oldest first — so the lightbox can step left/right
+      through all of them, like WhatsApp's own viewer, not just the ones tapped
+      together as a group. */
+  const allPhotos = useMemo(
+    () =>
+      messages
+        .filter((m) => !m.deleted && m.file !== null && fileKind(m.file.mime) === "image")
+        .map((m) => ({
+          fileId: m.file!.id,
+          src: fileUrl(m.file!),
+          alt: m.file!.name,
+          downloadHref: fileUrl(m.file!, true),
+        })),
+    [messages],
+  );
+  const openPhoto = (fileId: string) => {
+    const i = allPhotos.findIndex((p) => p.fileId === fileId);
+    if (i !== -1) setLightboxIndex(i);
+  };
   /** Picking several messages at once (forward / star / delete together). */
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -1258,7 +1377,7 @@ export function ChatView({
       return (
         <button
           type="button"
-          onClick={() => setLightbox({ src: fileUrl(f), alt: f.name })}
+          onClick={() => openPhoto(f.id)}
           className="-mx-1 -mt-1 mb-1 block w-fit max-w-full"
         >
           {/* No forced width/object-fit: a screenshot of a report or table needs its
@@ -1480,6 +1599,8 @@ export function ChatView({
     }
     return { runs, hidden };
   }, [messages]);
+
+  const photoGroups = useMemo(() => groupPhotoRuns(messages), [messages]);
 
   const busy = pending || uploading;
   const seconds = recording ? Math.floor((now - recording.started) / 1000) : 0;
@@ -1735,6 +1856,7 @@ export function ChatView({
               <ol className="flex flex-col">
                 {messages.map((m, i) => {
                   if (systemGroups.hidden.has(m.id)) return null;
+                  if (photoGroups.hidden.has(m.id)) return null;
                   const groupRun = systemGroups.runs.get(m.id);
                   if (groupRun) {
                     return (
@@ -1768,6 +1890,21 @@ export function ChatView({
                       new Date(m.createdAt).toDateString();
                   const firstOfRun = !prev || prev.senderId !== m.senderId || newDay;
                   const showName = !mine && kind !== "dm" && firstOfRun;
+                  const photoRun = photoGroups.runs.get(m.id);
+                  if (photoRun) {
+                    return (
+                      <PhotoGroup
+                        key={m.id}
+                        messages={photoRun}
+                        mine={mine}
+                        showName={showName}
+                        nameOf={nameOf}
+                        time={time}
+                        tickState={tickState}
+                        onOpen={(f) => openPhoto(f.id)}
+                      />
+                    );
+                  }
                   const quoted = m.replyTo ? messages.find((x) => x.id === m.replyTo) : null;
                   const mentionsMe = m.mentions.includes(meId);
                   const tick = mine ? tickState(m) : "none";
@@ -1785,8 +1922,14 @@ export function ChatView({
                       )}
                       <div
                         className={cn(
-                          "flex items-end gap-2",
-                          mine ? "flex-row-reverse self-end" : "self-start",
+                          // justify-start (not self-end/self-start) on purpose: aligning
+                          // this row itself via align-self made Chromium miscompute a
+                          // short message's own width two flex levels down, wrapping
+                          // "Hi" and its time onto their own line even with room to
+                          // spare. Keeping the row stretched and only pushing its
+                          // children with justify-content avoids that bug entirely.
+                          "flex items-end justify-start gap-2",
+                          mine && "flex-row-reverse",
                         )}
                       >
                         {selectMode && !m.id.startsWith("tmp-") && (
@@ -2453,8 +2596,13 @@ export function ChatView({
           onClose={() => setInfoFor(null)}
         />
       )}
-      {lightbox && (
-        <ImageLightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />
+      {lightboxIndex !== null && (
+        <ImageLightbox
+          images={allPhotos}
+          index={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
       )}
       {(error || uploading) && (
         <div className="px-3 pb-3">

@@ -5,6 +5,8 @@
  * version of a message wins (edits, reactions, deletes), messages only the screen
  * has (still sending, or failed) stay, and everything is in time order.
  */
+import { fileKind } from "./chat-files";
+
 export type Mergeable = { id: string; createdAt: string };
 
 export function mergeMessages<T extends Mergeable>(current: T[], incoming: T[]): T[] {
@@ -141,4 +143,57 @@ export function partitionReceipts(
     (status === "read" ? read : status === "delivered" ? delivered : awaiting).push(id);
   }
   return { read, delivered, awaiting };
+}
+
+export type PhotoGroupable = {
+  id: string;
+  senderId: string | null;
+  body: string;
+  createdAt: string;
+  deleted?: boolean;
+  file: { mime: string } | null;
+};
+
+/** Photos sent in the same batch land close together with no caption between them
+    (the outbox puts a caption only on the first file); this is how long a gap may
+    still count as "the same batch" for bundling them into one grid, like WhatsApp —
+    there is no stored "sent together" id, so it is a guess, not a certainty. */
+export const PHOTO_GROUP_WINDOW_MS = 30_000;
+
+/** Runs of 2+ consecutive photos from the same sender, close together, with no
+    caption in between — shown as one WhatsApp-style grid instead of stacking as
+    separate bubbles. Returns the head message's id -> the whole run, and every
+    other id in a run (to skip rendering those on their own). */
+export function groupPhotoRuns<T extends PhotoGroupable>(
+  messages: readonly T[],
+): { runs: Map<string, T[]>; hidden: Set<string> } {
+  const runs = new Map<string, T[]>();
+  const hidden = new Set<string>();
+  const isPhoto = (x: T) => !x.deleted && x.file !== null && fileKind(x.file.mime) === "image";
+  let i = 0;
+  while (i < messages.length) {
+    const m = messages[i]!;
+    if (!isPhoto(m)) {
+      i++;
+      continue;
+    }
+    const run = [m];
+    let j = i + 1;
+    while (j < messages.length) {
+      const mm = messages[j]!;
+      if (!isPhoto(mm) || mm.senderId !== m.senderId) break;
+      if (mm.body) break; // its own caption: sent on its own, not part of this album
+      const gap =
+        new Date(mm.createdAt).getTime() - new Date(run[run.length - 1]!.createdAt).getTime();
+      if (gap > PHOTO_GROUP_WINDOW_MS) break;
+      run.push(mm);
+      j++;
+    }
+    if (run.length >= 2) {
+      runs.set(m.id, run);
+      for (const one of run.slice(1)) hidden.add(one.id);
+    }
+    i = j;
+  }
+  return { runs, hidden };
 }
