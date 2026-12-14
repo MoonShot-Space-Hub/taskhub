@@ -90,6 +90,7 @@ import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { isUserIdle } from "@/lib/user-activity";
 import { openFileInNewTab } from "@/lib/open-file";
 import type { StatsTemplate } from "@/lib/stats";
+import { ChatPhoto } from "@/components/ui/chat-photo";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
@@ -378,11 +379,9 @@ function PhotoGroup({
                   className="relative block aspect-square w-28 overflow-hidden lg:w-36"
                 >
                   {m.file && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <ChatPhoto
                       src={fileUrl(m.file)}
                       alt={m.file.name}
-                      loading="lazy"
                       className="size-full object-cover"
                     />
                   )}
@@ -1382,11 +1381,9 @@ export function ChatView({
         >
           {/* No forced width/object-fit: a screenshot of a report or table needs its
               real aspect ratio kept, not cropped to fill a fixed box. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <ChatPhoto
             src={fileUrl(f)}
             alt={f.name}
-            loading="lazy"
             className="max-h-80 max-w-[220px] rounded-xl lg:max-w-[360px]"
           />
         </button>
