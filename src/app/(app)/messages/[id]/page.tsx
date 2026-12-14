@@ -7,15 +7,16 @@ import { getCurrentEmployee } from "@/lib/session";
 import { canSubmitStats, submittableTeamIds } from "@/lib/stats";
 import { loadDirectory } from "@/server/directory";
 import { markRead } from "@/server/messages";
-import { loadConversation, wasEverMember } from "@/server/message-queries";
+import { loadConversation, loadQuotedMessages, wasEverMember } from "@/server/message-queries";
 import { loadSubmittableStatsTemplates } from "@/server/stats";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("messages"))("title") };
 }
 
-export default async function ChatPage({ params }: PageProps<"/messages/[id]">) {
+export default async function ChatPage({ params, searchParams }: PageProps<"/messages/[id]">) {
   const { id } = await params;
+  const { replyTo } = await searchParams;
   const me = await getCurrentEmployee();
   const t = await getTranslations("messages");
   const conversation = await loadConversation(id); // null unless I am a member (RLS)
@@ -64,8 +65,16 @@ export default async function ChatPage({ params }: PageProps<"/messages/[id]">) 
         ? t("announcementHint")
         : t("members", { count: conversation.memberIds.length });
 
+  // "Reply privately" from a group: the personal chat opens with that group message
+  // already quoted. Read with my own access (RLS), so only a message I can see.
+  const privateReply =
+    conversation.kind === "dm" && typeof replyTo === "string"
+      ? ((await loadQuotedMessages([replyTo])).find((q) => q.conversationId !== id) ?? null)
+      : null;
+
   return (
     <ChatView
+      privateReply={privateReply}
       key={conversation.id}
       conversationId={conversation.id}
       kind={conversation.kind}

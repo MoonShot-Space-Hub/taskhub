@@ -1,33 +1,74 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Forward, MessageCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { ChatPhoto } from "@/components/ui/chat-photo";
 import { openFileInNewTab } from "@/lib/open-file";
+import { cn } from "@/lib/utils";
 
-export type LightboxImage = { src: string; alt: string; downloadHref: string };
+export type LightboxImage = {
+  src: string;
+  alt: string;
+  downloadHref: string;
+  /** Who sent it, shown in the top bar ("You" for my own). */
+  sender?: string;
+  /** When it was sent, already formatted (e.g. "Today, 3:36 PM"). */
+  sentAt?: string;
+  /** The message text sent with the photo, if any. */
+  caption?: string;
+  /** Offer "Message <sender>" for this photo (someone else's photo in a group). */
+  canMessageSender?: boolean;
+};
 
-/** Full-screen view of one photo, right inside the app — tap the photo again or press
- *  Escape to close. No new tab, no installed-app quirks to fight. When there is more
- *  than one photo (e.g. every photo in the open chat), left/right arrows and the
- *  arrow keys move between them, and a download button saves the one showing —
- *  the same as WhatsApp's own photo viewer. */
+/** First letters of a name, for the round badge in the top bar. */
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/**
+ * Full-screen photo viewer, laid out like WhatsApp's: a top bar with who sent the
+ * photo and when (plus download / close), the photo fitted in the middle, its
+ * caption under it, and a strip of every photo in the chat at the bottom to jump
+ * between them. Arrow keys / arrows step left and right, Escape or tapping the dark
+ * area closes it.
+ *
+ * Portaled to <body> on purpose: the chat panel is a `glass` card (backdrop-filter),
+ * which makes a `position: fixed` child stick to that card instead of the screen —
+ * the viewer used to open squeezed inside the chat panel with the photo spilling
+ * off the top and the close button out of sight.
+ */
 export function ImageLightbox({
   images,
   index,
   onIndexChange,
   onClose,
+  onForward,
+  onMessageSender,
 }: {
   images: LightboxImage[];
   index: number;
   onIndexChange: (index: number) => void;
   onClose: () => void;
+  /** Forward the photo showing (the viewer closes and the forward list opens). */
+  onForward?: (index: number) => void;
+  /** Open a personal chat with whoever sent the photo showing. */
+  onMessageSender?: (index: number) => void;
 }) {
   const t = useTranslations("common");
+  const tm = useTranslations("messages");
+  /** Where a finger first touched, so a sideways swipe moves between photos on a phone. */
+  const touchX = useRef<number | null>(null);
   const current = images[index];
   const hasPrev = index > 0;
   const hasNext = index < images.length - 1;
+  const stripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -36,75 +77,182 @@ export function ImageLightbox({
       else if (e.key === "ArrowRight" && hasNext) onIndexChange(index + 1);
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    // The page behind must not scroll while the viewer is open.
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
   }, [onClose, onIndexChange, index, hasPrev, hasNext]);
 
-  if (!current) return null;
+  // Keep the selected thumbnail in view as you step through the photos.
+  useEffect(() => {
+    stripRef.current
+      ?.querySelector<HTMLElement>(`[data-thumb="${index}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [index]);
 
-  return (
+  if (!current || typeof document === "undefined") return null;
+  const canMessage = Boolean(onMessageSender && current.canMessageSender && current.sender);
+
+  const iconButton =
+    "flex size-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/15";
+  const arrowButton =
+    "absolute top-1/2 z-10 hidden size-11 sm:flex -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white hover:bg-black/70";
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+      aria-label={current.sender ?? current.alt}
+      // Solid black, edge to edge, respecting the phone's notch and home bar — a
+      // full screen like WhatsApp's, not a box floating over the chat.
+      className="fixed inset-0 z-[100] flex h-dvh flex-col bg-black pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white"
+      onTouchStart={(e) => (touchX.current = e.touches[0]?.clientX ?? null)}
+      onTouchEnd={(e) => {
+        const start = touchX.current;
+        touchX.current = null;
+        const end = e.changedTouches[0]?.clientX;
+        if (start === null || end === undefined) return;
+        const dx = end - start;
+        if (dx > 50 && hasPrev) onIndexChange(index - 1);
+        else if (dx < -50 && hasNext) onIndexChange(index + 1);
+      }}
     >
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          openFileInNewTab(current.downloadHref);
-        }}
-        aria-label={t("download")}
-        className="absolute top-4 right-20 flex size-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
-      >
-        <Download className="size-5" aria-hidden />
-      </button>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={t("close")}
-        className="absolute top-4 right-4 flex size-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
-      >
-        <X className="size-6" aria-hidden />
-      </button>
-      {hasPrev && (
+      {/* Top bar — who sent it and when, like WhatsApp. */}
+      <header className="flex shrink-0 items-center gap-2 border-b border-white/15 bg-black px-2 py-2 sm:gap-3 sm:px-4">
+        {current.sender && (
+          <span
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-sm font-semibold"
+          >
+            {initials(current.sender)}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{current.sender ?? current.alt}</p>
+          {current.sentAt && <p className="truncate text-xs text-white/70">{current.sentAt}</p>}
+        </div>
+        {images.length > 1 && (
+          <span className="hidden shrink-0 rounded-full border border-white/20 px-2.5 py-0.5 text-xs text-white/80 sm:inline">
+            {index + 1} / {images.length}
+          </span>
+        )}
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onIndexChange(index - 1);
-          }}
-          aria-label={t("previousPhoto")}
-          className="absolute top-1/2 left-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 lg:left-4"
+          onClick={() => openFileInNewTab(current.downloadHref)}
+          aria-label={t("download")}
+          className={iconButton}
         >
-          <ChevronLeft className="size-6" aria-hidden />
+          <Download className="size-5" aria-hidden />
         </button>
-      )}
-      {hasNext && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onIndexChange(index + 1);
-          }}
-          aria-label={t("nextPhoto")}
-          className="absolute top-1/2 right-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 lg:right-4"
-        >
-          <ChevronRight className="size-6" aria-hidden />
+        <button type="button" onClick={onClose} aria-label={t("close")} className={iconButton}>
+          <X className="size-6" aria-hidden />
         </button>
-      )}
-      {images.length > 1 && (
-        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-3 py-1 text-sm text-white">
-          {index + 1} / {images.length}
-        </span>
-      )}
-      <div onClick={(e) => e.stopPropagation()}>
+      </header>
+
+      {/* The photo, always fully on screen (never cropped or spilling off an edge). */}
+      <div
+        // Only a tap on the dark area closes it — tapping the photo itself does not.
+        onClick={(e) => e.target === e.currentTarget && onClose()}
+        className="relative flex min-h-0 flex-1 items-center justify-center sm:p-6"
+      >
+        {hasPrev && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onIndexChange(index - 1);
+            }}
+            aria-label={t("previousPhoto")}
+            className={cn(arrowButton, "left-2 lg:left-4")}
+          >
+            <ChevronLeft className="size-6" aria-hidden />
+          </button>
+        )}
         <ChatPhoto
+          key={current.src}
           src={current.src}
           alt={current.alt}
-          className="max-h-full max-w-full rounded-lg object-contain"
+          className="max-h-full max-w-full object-contain sm:rounded-md sm:border sm:border-white/15 sm:shadow-2xl"
         />
+        {hasNext && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onIndexChange(index + 1);
+            }}
+            aria-label={t("nextPhoto")}
+            className={cn(arrowButton, "right-2 lg:right-4")}
+          >
+            <ChevronRight className="size-6" aria-hidden />
+          </button>
+        )}
       </div>
-    </div>
+
+      {(current.caption || images.length > 1 || onForward || canMessage) && (
+        <footer className="shrink-0 border-t border-white/15 bg-black">
+          {current.caption && (
+            <p className="mx-auto max-w-3xl px-4 pt-3 text-center text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">
+              {current.caption}
+            </p>
+          )}
+          {(onForward || canMessage) && (
+            <div className="flex justify-center gap-2 px-3 pt-3">
+              {onForward && (
+                <button
+                  type="button"
+                  onClick={() => onForward(index)}
+                  className="flex min-h-11 items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold hover:bg-white/15"
+                >
+                  <Forward className="size-4" aria-hidden />
+                  {tm("forward")}
+                </button>
+              )}
+              {canMessage && onMessageSender && (
+                <button
+                  type="button"
+                  onClick={() => onMessageSender(index)}
+                  className="flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold hover:bg-white/15"
+                >
+                  <MessageCircle className="size-4 shrink-0" aria-hidden />
+                  <span className="truncate">
+                    {tm("messagePrivately", { name: current.sender!.split(/\s+/)[0]! })}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+          {images.length > 1 && (
+            <div
+              ref={stripRef}
+              className="mx-auto no-scrollbar flex w-fit max-w-full gap-2 overflow-x-auto p-3"
+            >
+              {images.map((img, i) => (
+                <button
+                  key={`${img.src}-${i}`}
+                  type="button"
+                  data-thumb={i}
+                  onClick={() => onIndexChange(i)}
+                  aria-label={`${i + 1} / ${images.length}`}
+                  aria-current={i === index}
+                  className={cn(
+                    "size-14 shrink-0 overflow-hidden rounded-md border-2 transition-opacity",
+                    i === index
+                      ? "border-white opacity-100"
+                      : "border-white/20 opacity-60 hover:opacity-100",
+                  )}
+                >
+                  <ChatPhoto src={img.src} alt={img.alt} className="size-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </footer>
+      )}
+    </div>,
+    document.body,
   );
 }

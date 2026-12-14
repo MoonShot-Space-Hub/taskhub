@@ -445,3 +445,65 @@ export async function wasEverMember(conversationId: string): Promise<boolean> {
     .maybeSingle();
   return Boolean(data);
 }
+
+/** A message quoted from another chat — "Reply privately" from a group, like WhatsApp:
+ *  the personal chat's reply points at the group message it answers. */
+export type QuotedMessage = {
+  id: string;
+  conversationId: string;
+  chatKind: string;
+  chatTitle: string | null;
+  chatTeamId: string | null;
+  senderId: string | null;
+  body: string;
+  kind: string;
+  createdAt: string;
+  deleted: boolean;
+  file: ChatFile | null;
+};
+
+/**
+ * Loads quoted messages by id, through my own session: Row Level Security only
+ * returns a message from a chat I'm still in, so a quote can never show me a group
+ * message I couldn't open myself (it just shows "older message" instead).
+ */
+export async function loadQuotedMessages(ids: string[]): Promise<QuotedMessage[]> {
+  const wanted = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 50);
+  if (wanted.length === 0) return [];
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase
+    .from("messages")
+    .select(
+      "id, conversation_id, sender_id, body, kind, created_at, deleted_at, file:files(id, name, mime, size), conversation:conversations(kind, title, team_id)",
+    )
+    .in("id", wanted);
+  if (error) {
+    console.error("Could not load quoted messages:", error.message);
+    return [];
+  }
+  type Row = {
+    id: string;
+    conversation_id: string;
+    sender_id: string | null;
+    body: string;
+    kind: string;
+    created_at: string;
+    deleted_at: string | null;
+    file: ChatFile | null;
+    conversation: { kind: string; title: string | null; team_id: string | null } | null;
+  };
+  return ((data ?? []) as unknown as Row[]).map((m) => ({
+    id: m.id,
+    conversationId: m.conversation_id,
+    chatKind: m.conversation?.kind ?? "group",
+    chatTitle: m.conversation?.title ?? null,
+    chatTeamId: m.conversation?.team_id ?? null,
+    senderId: m.sender_id,
+    // A deleted message never shows its old words in a quote either.
+    body: m.deleted_at ? "" : m.body,
+    kind: m.kind,
+    createdAt: m.created_at,
+    deleted: Boolean(m.deleted_at),
+    file: m.deleted_at ? null : m.file,
+  }));
+}

@@ -184,15 +184,29 @@ export async function sendMessage(
     .is("left_at", null);
   const memberIds = new Set((memberRows ?? []).map((m) => m.employee_id as string));
 
-  // A reply must point at a message in the same chat.
+  // A reply points at a message in the same chat — or, in a personal chat, at a group
+  // message both of us can still see ("Reply privately", like WhatsApp). Both people
+  // must be current members of that group, so the quote never shows anyone a group
+  // message they couldn't open themselves.
   let repliedTo: { id: string; sender_id: string | null } | null = null;
   if (replyTo && z.uuid().safeParse(replyTo).success) {
     const { data: original } = await db
       .from("messages")
-      .select("id, sender_id, conversation_id")
+      .select("id, sender_id, conversation_id, deleted_at")
       .eq("id", replyTo)
-      .maybeSingle<{ id: string; sender_id: string | null; conversation_id: string }>();
+      .maybeSingle<{
+        id: string;
+        sender_id: string | null;
+        conversation_id: string;
+        deleted_at: string | null;
+      }>();
     if (original?.conversation_id === conversationId) repliedTo = original;
+    else if (original && !original.deleted_at && conversation.kind === "dm") {
+      const checks = await Promise.all(
+        [...memberIds].map((id) => isMember(db, original.conversation_id, id)),
+      );
+      if (memberIds.size > 0 && checks.every(Boolean)) repliedTo = original;
+    }
   }
   // A photo / PDF / voice note uploaded for this chat.
   let fileId: string | null = givenFileId;

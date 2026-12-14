@@ -10,6 +10,7 @@ import {
   Forward,
   Info,
   Loader2,
+  MessageCircle,
   MoreHorizontal,
   Pencil,
   Pin,
@@ -85,6 +86,7 @@ export function MessageMoreMenu({
   onHide,
   onDeleteForEveryone,
   onSelect,
+  onReplyPrivately,
 }: {
   message: ChatMessage;
   mine: boolean;
@@ -102,6 +104,9 @@ export function MessageMoreMenu({
   onDeleteForEveryone?: () => void;
   /** Start picking several messages at once (forward / star / delete together). */
   onSelect: () => void;
+  /** Group chats, someone else's message: answer them in a personal chat with this
+   *  message quoted (WhatsApp's "Reply privately"). */
+  onReplyPrivately?: () => void;
 }) {
   const t = useTranslations("messages");
   const [askDelete, setAskDelete] = useState(false);
@@ -167,6 +172,11 @@ export function MessageMoreMenu({
               {message.body && (
                 <DropdownMenu.Item onSelect={onCopy} className={itemClass}>
                   <Copy className="size-4 shrink-0" aria-hidden /> {t("copy")}
+                </DropdownMenu.Item>
+              )}
+              {onReplyPrivately && (
+                <DropdownMenu.Item onSelect={onReplyPrivately} className={itemClass}>
+                  <MessageCircle className="size-4 shrink-0" aria-hidden /> {t("replyPrivately")}
                 </DropdownMenu.Item>
               )}
               <DropdownMenu.Item onSelect={onForward} className={itemClass}>
