@@ -13,8 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("trainingTracker"))("title") };
 }
 
-/** Super Admin only: every training's completion, worst gaps first — one place
- * instead of opening each training's own card to see its progress. */
+/** Super Admin and Management (FOUNDER/MANAGER) only: every training's
+ * completion, worst gaps first — one place instead of opening each training's
+ * own card to see its progress. Lives under /trainings rather than /admin since
+ * Management doesn't otherwise reach the admin section (canManagePeople doesn't
+ * include MANAGER). */
 export default async function TrainingTrackerPage() {
   const me = await getCurrentEmployee();
   const rows = await loadTrainingTracker(me);
@@ -27,7 +30,7 @@ export default async function TrainingTrackerPage() {
 
   return (
     <>
-      <Link href="/admin" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
+      <Link href="/trainings" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
       <PageHeader page="adminTrainings" title={t("title")} subtitle={t("intro")} className="mb-4" />

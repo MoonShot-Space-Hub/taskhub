@@ -16,6 +16,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
@@ -135,7 +136,7 @@ export function TrainingsView({
 }) {
   const t = useTranslations("trainings");
   const router = useRouter();
-  const { trainings, canEdit, canAssign } = page;
+  const { trainings, canEdit, canAssign, canSeeTracker } = page;
   const [query, setQuery] = useState("");
   const [dept, setDept] = useState("all");
   const [sort, setSort] = useState<LibrarySort>("default");
@@ -317,6 +318,13 @@ export function TrainingsView({
         {canEdit && (
           <Button onClick={() => setForm({})}>
             <Plus /> {t("add")}
+          </Button>
+        )}
+        {canSeeTracker && (
+          <Button asChild variant="secondary">
+            <Link href="/trainings/tracker">
+              <GraduationCap /> {t("trackerLink")}
+            </Link>
           </Button>
         )}
         {canEdit && archivedCount > 0 && (

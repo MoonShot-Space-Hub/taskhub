@@ -10,7 +10,6 @@ import {
 import { CHAT_BUCKET, safeFileName } from "@/lib/chat-files";
 import { istDate } from "@/lib/dates";
 import type { Alert } from "@/lib/notifications";
-import { isSuperAdmin } from "@/lib/permissions";
 import {
   DOC_HTML_MAX_CHARS,
   DOC_IMAGE_MAX_BYTES,
@@ -27,8 +26,10 @@ import {
   TRAINING_IMAGE_TYPES,
   TRAINING_PDF_MAX_BYTES,
   assigneesOf,
+  audienceOf,
   canAssignTraining,
   canEditTraining,
+  canSeeTrainingTracker,
   inTrainingAudience,
   progressByTeam,
   readTrainingSections,
@@ -905,11 +906,21 @@ export async function sendTrainingDueReminders(db: Db, date: string): Promise<nu
 }
 
 // ---------------------------------------------------------------------------
-// Super Admin: one list of every training's completion, company-wide (owner,
-// 2026-11-26: "let the super admin track that" — the per-card Progress a trainer
-// already sees is one training at a time; this is all of them in one place,
-// worst gaps first, so a real problem is easy to spot instead of buried in a
-// card nobody opens.)
+// Super Admin and Management: one list of every training's completion,
+// company-wide (owner, 2026-11-26: "let the super admin track that" — the
+// per-card Progress a trainer already sees is one training at a time; this is
+// all of them in one place, worst gaps first, so a real problem is easy to
+// spot instead of buried in a card nobody opens; widened to Management,
+// 2026-12-14: "management must know which department which training is
+// allocated... who has done... tracking").
+//
+// "Who must do it" comes from the training's own audience (training_teams /
+// training_people — who it was actually given to), not from a formal
+// training_assignments row: confirmed against production that nobody uses that
+// separate "assign with a due date" flow at all (0 live rows company-wide),
+// even though 12 trainings are already given to departments/people and people
+// are already completing them. Using assignments here would always show an
+// empty tracker, which is exactly what it did before this fix.
 // ---------------------------------------------------------------------------
 
 export type TrainingTrackerRow = {
@@ -924,9 +935,9 @@ export type TrainingTrackerRow = {
 export async function loadTrainingTracker(
   me: CurrentEmployee,
 ): Promise<TrainingTrackerRow[] | null> {
-  if (!isSuperAdmin(me)) return null;
+  if (!canSeeTrainingTracker(me)) return null;
   const db = createServiceClient(me.id);
-  const [trainingRows, teamRows, members] = await Promise.all([
+  const [trainingRows, teamRows, peopleRows, members] = await Promise.all([
     fetchAll((from, to) =>
       db
         .from("trainings")
@@ -942,6 +953,13 @@ export async function loadTrainingTracker(
         .is("removed_at", null)
         .range(from, to),
     ),
+    fetchAll((from, to) =>
+      db
+        .from("training_people")
+        .select("training_id, employee_id")
+        .is("removed_at", null)
+        .range(from, to),
+    ),
     loadMembers(db),
   ]);
   const trainings = trainingRows as { id: string; title: string }[];
@@ -953,17 +971,21 @@ export async function loadTrainingTracker(
       r.team_id,
     ]);
   }
-  const assignments = await liveAssignments(
-    db,
-    trainings.map((t) => t.id),
-  );
-  const assignedIds = [...new Set(assignments.map((a) => a.trainingId))];
-  if (assignedIds.length === 0) return [];
+  const peopleIdsByTraining = new Map<string, string[]>();
+  for (const r of peopleRows as { training_id: string; employee_id: string }[]) {
+    peopleIdsByTraining.set(r.training_id, [
+      ...(peopleIdsByTraining.get(r.training_id) ?? []),
+      r.employee_id,
+    ]);
+  }
   const completionRows = await fetchAll((from, to) =>
     db
       .from("training_completions")
       .select("training_id, employee_id")
-      .in("training_id", assignedIds)
+      .in(
+        "training_id",
+        trainings.map((t) => t.id),
+      )
       .order("employee_id")
       .range(from, to),
   );
@@ -974,23 +996,22 @@ export async function loadTrainingTracker(
 
   const rows: TrainingTrackerRow[] = [];
   for (const t of trainings) {
-    const who = assigneesOf(
-      assignments.filter((a) => a.trainingId === t.id),
-      members,
-    );
+    const teamIds = teamIdsByTraining.get(t.id) ?? [];
+    const peopleIds = peopleIdsByTraining.get(t.id) ?? [];
+    const who = audienceOf(teamIds, peopleIds, members);
     if (who.size === 0) continue;
     const done = doneBy.get(t.id) ?? new Set();
-    const pending = [...who.keys()].filter((id) => !done.has(id));
+    const pending = [...who].filter((id) => !done.has(id));
     rows.push({
       id: t.id,
       title: t.title,
-      teamIds: teamIdsByTraining.get(t.id) ?? [],
+      teamIds,
       assigned: who.size,
       done: who.size - pending.length,
       pending,
     });
   }
-  // Worst gaps first — what the Super Admin actually needs to act on.
+  // Worst gaps first — what Management actually needs to act on.
   rows.sort((a, b) => b.pending.length - a.pending.length || a.title.localeCompare(b.title));
   return rows;
 }
@@ -1078,6 +1099,8 @@ export type TrainingsPage = {
   progress: Record<string, TeamProgress[]> | null;
   /** Saved people-groups this editor may reuse (empty for anyone who can't edit). */
   peopleGroups: PeopleGroup[];
+  /** Super Admin or Management: may open the company-wide Training tracker. */
+  canSeeTracker: boolean;
 };
 
 export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsPage> {
@@ -1194,5 +1217,6 @@ export async function loadTrainingsPage(me: CurrentEmployee): Promise<TrainingsP
     completed,
     progress,
     peopleGroups,
+    canSeeTracker: canSeeTrainingTracker(me),
   };
 }

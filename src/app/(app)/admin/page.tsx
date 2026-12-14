@@ -56,7 +56,7 @@ export default async function AdminPage() {
           },
           { href: "/tools", icon: <Wrench />, title: t("tools"), hint: t("toolsHint") },
           {
-            href: "/admin/trainings",
+            href: "/trainings/tracker",
             icon: <GraduationCap />,
             title: t("trainingTracker"),
             hint: t("trainingTrackerHint"),
