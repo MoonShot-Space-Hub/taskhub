@@ -159,7 +159,6 @@ export function NoteComposer({
               <input
                 type="file"
                 multiple
-                accept="image/*,application/pdf,audio/*"
                 className="sr-only"
                 onChange={(e) => {
                   const files = Array.from(e.target.files ?? []);

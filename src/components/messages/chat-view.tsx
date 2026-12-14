@@ -73,6 +73,7 @@ import {
   MAX_FILE_BYTES,
   baseMime,
   fileKind,
+  fileTypeLabel,
   humanSize,
   isAllowedMime,
   pickRecordingType,
@@ -1524,7 +1525,9 @@ export function ChatView({
         <FileText className="size-6 shrink-0 text-red" aria-hidden />
         <span className="min-w-0">
           <span className="block truncate font-medium">{f.name}</span>
-          <span className="block text-xs opacity-70">PDF · {humanSize(f.size)}</span>
+          <span className="block text-xs opacity-70">
+            {fileTypeLabel(f.name, f.mime)} · {humanSize(f.size)}
+          </span>
         </span>
       </a>
     );
