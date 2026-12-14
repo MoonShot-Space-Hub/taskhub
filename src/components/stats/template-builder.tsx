@@ -413,7 +413,7 @@ export function StatsTemplateBuilder({
               </span>
             </div>
             <p className="text-sm text-muted">{t("callersHint")}</p>
-            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+            <div className="flex flex-col divide-y divide-line">
               {roster.map((p) => {
                 const picked = callerIds.includes(p.id);
                 return (
@@ -422,7 +422,7 @@ export function StatsTemplateBuilder({
                       label={p.name}
                       checked={picked}
                       onChange={(e) => toggleCaller(p.id, e.target.checked)}
-                      className="flex-1"
+                      className="min-w-0 flex-1"
                     />
                     {picked &&
                       (canReview ? (
