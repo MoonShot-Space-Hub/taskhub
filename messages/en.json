@@ -65,7 +65,7 @@
     "hideMenu": "Hide menu (icons only)",
     "expandMenu": "Show full menu",
     "trainings": "Trainings",
-    "news": "News"
+    "news": "Updates"
   },
   "search": {
     "title": "Search",
@@ -370,7 +370,7 @@
     "sopsHint": "How we do things, by department",
     "workCalendar": "Work calendar",
     "workCalendarHint": "Working Saturdays and holidays",
-    "news": "News",
+    "news": "Updates",
     "newsHint": "Today's headlines for your department",
     "automations": "Automations",
     "automationsHint": "When something happens, tell the right person",
@@ -2475,12 +2475,12 @@
     "cantDeleteHasStats": "Stats were sent with this template, so it can't be deleted — it stays archived to keep those numbers."
   },
   "news": {
-    "title": "News",
+    "title": "Updates",
     "intro": "Today's headlines for your department, from MV Research Lab.",
-    "search": "Search news",
+    "search": "Search updates",
     "all": "All departments",
     "none": "No headlines for your department in the last 24 hours.",
-    "noMatch": "No news matches this search.",
+    "noMatch": "No updates match this search.",
     "read": "Read full story"
   },
   "docs": {
