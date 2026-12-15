@@ -2202,6 +2202,13 @@ news/batch, news/<external_id>}` — exactly the paths its own `mv_connect_contr
   address). Browser side: `uploadPrepared` (`src/lib/upload.ts`). **Any new upload or file
   link must go through these helpers, not `supabase.storage` directly** — and a deploy from a
   branch without them strands every R2 file again.
+  Deployed with Version 2.136 on 2026-12-15 (Cloudflare version `5528f7c4`; undo point
+  `17f77723`). **Building on this Windows PC:** Smart App Control blocks
+  `@ast-grep/napi`'s native file, which `opennextjs-cloudflare` needs, so the build ran in
+  WSL Ubuntu (Node 24 in `~/node24`, a fresh `git clone` of the branch + `.env.local`, `npm ci`,
+  `npm run build:cloudflare`), `.open-next` copied back, then deployed from Windows with
+  `OPEN_NEXT_DEPLOY=true npx wrangler deploy` (stops wrangler handing off to OpenNext, which
+  only adds a cache step this project does not use — `open-next.config.ts` is the default).
 
 ## How to work in this repo
 
