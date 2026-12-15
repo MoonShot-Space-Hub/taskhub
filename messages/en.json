@@ -2476,10 +2476,6 @@
     "none": "No news yet. New stories from MV Research Lab will show here.",
     "noMatch": "No news matches this search.",
     "read": "Read full story",
-    "whyItMatters": "Why it matters",
-    "keyPoints": "Key points",
-    "aiSummary": "AI summary",
-    "count": "{count, plural, one {# story} other {# stories}}",
     "stories": "Stories",
     "showMore": "Show more"
   },
