@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { saveResearchNews } from "@/server/research-news";
+import { newsWriteContext, saveResearchNews } from "@/server/research-news";
 import { readJson, refuse, reply } from "../../shared";
 
 const MAX_ITEMS = 25;
@@ -18,6 +18,8 @@ export async function POST(request: NextRequest) {
   if (!Array.isArray(items) || items.length === 0 || items.length > MAX_ITEMS) {
     return reply({ ok: false, error: `items must be a list of 1-${MAX_ITEMS}` }, 400);
   }
+  const ctx = await newsWriteContext();
+  if (!ctx) return reply({ ok: false, error: "database error" }, 500);
   const results = [];
   for (const item of items) {
     const ext =
@@ -26,7 +28,7 @@ export async function POST(request: NextRequest) {
       typeof (item as { external_id?: unknown }).external_id === "string"
         ? (item as { external_id: string }).external_id
         : null;
-    const r = await saveResearchNews(item, "upsert");
+    const r = await saveResearchNews(item, "upsert", ctx);
     results.push(
       r.ok
         ? { external_id: r.id, id: r.id, ok: true }

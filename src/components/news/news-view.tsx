@@ -11,7 +11,11 @@ import { cn } from "@/lib/utils";
 const ALL = "all";
 const PAGE_SIZE = 30;
 
-/** News list: department chips + search, newest first. Text is shown as plain text only. */
+/**
+ * News: the last 24 hours of headlines for my departments (Super Admin: all), newest
+ * first. Each card is one link to the story. Every card has the same height (title and
+ * subtitle space is reserved), so the grid never jumps. Text is plain text only.
+ */
 export function NewsView({ news }: { news: NewsItem[] }) {
   const t = useTranslations("news");
   const format = useFormatter();
@@ -52,7 +56,7 @@ export function NewsView({ news }: { news: NewsItem[] }) {
         placeholder={t("search")}
         aria-label={t("search")}
       />
-      {departments.length > 0 && (
+      {departments.length > 1 && (
         <div className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
           {[ALL, ...departments].map((d) => (
             <button
@@ -88,14 +92,12 @@ export function NewsView({ news }: { news: NewsItem[] }) {
                   rel="noopener noreferrer nofollow"
                   className="group focus-visible:outline-focus glass flex h-full flex-col gap-1.5 rounded-2xl border border-line p-4 shadow-xs hover:bg-sunken focus-visible:outline-2"
                 >
-                  <h2 className="line-clamp-2 font-semibold [overflow-wrap:anywhere] group-hover:underline">
+                  <h2 className="line-clamp-2 min-h-12 font-semibold [overflow-wrap:anywhere] group-hover:underline">
                     {n.title}
                   </h2>
-                  {n.summary && n.summary !== n.title && (
-                    <p className="line-clamp-2 text-sm [overflow-wrap:anywhere] text-muted">
-                      {n.summary}
-                    </p>
-                  )}
+                  <p className="line-clamp-2 min-h-10 text-sm [overflow-wrap:anywhere] text-muted">
+                    {n.summary}
+                  </p>
                   <p className="mt-auto flex items-center gap-1.5 pt-1 text-sm text-muted">
                     <span className="truncate">{n.source}</span>
                     <span aria-hidden>·</span>
@@ -103,7 +105,8 @@ export function NewsView({ news }: { news: NewsItem[] }) {
                       {format.dateTime(new Date(n.publishedAt), {
                         day: "numeric",
                         month: "short",
-                        year: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
                       })}
                     </time>
                     <ExternalLink className="ml-auto size-4 shrink-0" aria-label={t("read")} />

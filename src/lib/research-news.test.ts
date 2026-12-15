@@ -1,66 +1,76 @@
 import { describe, expect, it } from "vitest";
-import { newsDepartments, researchNewsRow } from "./research-news";
+import { isStaleNews, newsDepartments, researchNewsRow } from "./research-news";
 
-// Shape of the connector's own example payload (docs/example_payloads/research_news.json).
+const teams = new Map([
+  ["sales", "t-sales"],
+  ["social-media", "t-social"],
+  ["ads", "t-ads"],
+  ["pages", "t-pages"],
+  ["content", "t-content"],
+]);
+const now = new Date("2026-12-15T09:00:00Z");
+
+// Shape of the connector's research_news payload (extra fields are ignored).
 const payload = {
   external_id: "3f1c0b8e2a9d4c7b6e5f4a3b2c1d0e9f8a7b6c5d",
   type: "research_news",
-  title: "AI video editor adds automatic subtitles",
-  department: "Video Editing & Creative",
-  department_id: null,
-  category: "AI Video",
-  source: "Example Vendor Blog",
-  source_url: "https://example.com/blog/ai-video-subtitles",
-  published_at: "2026-11-17T09:00:00Z",
-  summary: "The editor now generates subtitles automatically.",
-  key_takeaways: ["Automatic subtitles", "  ", "Highlight clips"],
-  why_it_matters: "Could cut manual editing time.",
+  title: "Lead generation challenges in the age of AI search",
+  department: "Sales & Lead Generation",
+  source: "HubSpot Marketing Blog",
+  source_url: "https://blog.hubspot.com/marketing/lead-capture",
+  published_at: "2026-12-15T06:00:00Z",
+  summary: "Generating leads is the second-biggest challenge marketers face.",
+  key_takeaways: ["ignored"],
   priority_score: 85,
-  confidence: "medium",
-  ai_generated: true,
-  content_notice: null,
-  status: "new",
-  created_via: "mv-research-connector",
 };
 
 describe("researchNewsRow", () => {
-  it("keeps the shown fields and the whole payload", () => {
-    const row = researchNewsRow(payload, new Date("2026-12-15T00:00:00Z"));
-    expect(row).toMatchObject({
+  it("keeps only what the page shows, for the department's teams", () => {
+    expect(researchNewsRow(payload, teams, now)).toEqual({
       external_id: payload.external_id,
-      department: "Video Editing & Creative",
-      published_at: "2026-11-17T09:00:00Z",
-      key_takeaways: ["Automatic subtitles", "Highlight clips"],
-      priority_score: 85,
-      ai_generated: true,
-      content_notice: null,
-      updated_at: "2026-12-15T00:00:00.000Z",
+      title: payload.title,
+      department: "Sales & Lead Generation",
+      team_ids: ["t-sales"],
+      source: "HubSpot Marketing Blog",
+      source_url: payload.source_url,
+      published_at: "2026-12-15T06:00:00.000Z",
+      summary: payload.summary,
+      updated_at: "2026-12-15T09:00:00.000Z",
     });
-    expect(row.payload).toBe(payload);
   });
 
-  it("accepts plain news without AI fields", () => {
-    const row = researchNewsRow({
-      external_id: "abcdef123456",
-      title: "RBI keeps repo rate unchanged",
-      department: "Stock Market Research & Trading Education",
-      source: "RBI Press Releases",
-      source_url: "https://rbi.org.in/x",
-    });
-    expect(row).toMatchObject({
-      summary: null,
-      key_takeaways: [],
-      priority_score: 0,
-      ai_generated: false,
-      published_at: null,
-    });
+  it("gives a department to every team it belongs to", () => {
+    const row = researchNewsRow({ ...payload, department: "Social Media & Marketing" }, teams, now);
+    expect(row.team_ids).toEqual(["t-social", "t-ads", "t-pages", "t-content"]);
+  });
+
+  it("an unknown department is for the Super Admin only (no teams)", () => {
+    expect(researchNewsRow({ ...payload, department: "Space" }, teams, now).team_ids).toEqual([]);
+  });
+
+  it("never dates a story in the future", () => {
+    const row = researchNewsRow({ ...payload, published_at: "2026-12-15T10:10:00Z" }, teams, now);
+    expect(row.published_at).toBe("2026-12-15T09:00:00.000Z");
+  });
+
+  it("drops a subtitle that only repeats the title", () => {
+    expect(researchNewsRow({ ...payload, summary: payload.title }, teams, now).summary).toBeNull();
   });
 
   it("refuses unsafe links, bad ids and missing titles", () => {
-    expect(() => researchNewsRow({ ...payload, source_url: "javascript:alert(1)" })).toThrow();
-    expect(() => researchNewsRow({ ...payload, external_id: "../../x" })).toThrow();
-    expect(() => researchNewsRow({ ...payload, title: "  " })).toThrow();
-    expect(() => researchNewsRow({ ...payload, priority_score: 140 })).toThrow();
+    expect(() =>
+      researchNewsRow({ ...payload, source_url: "javascript:alert(1)" }, teams, now),
+    ).toThrow();
+    expect(() => researchNewsRow({ ...payload, external_id: "../../x" }, teams, now)).toThrow();
+    expect(() => researchNewsRow({ ...payload, title: "  " }, teams, now)).toThrow();
+  });
+});
+
+describe("isStaleNews", () => {
+  it("keeps 24 hours", () => {
+    expect(isStaleNews("2026-12-14T10:00:00Z", now)).toBe(false);
+    expect(isStaleNews("2026-12-14T08:59:00Z", now)).toBe(true);
+    expect(isStaleNews(null, now)).toBe(false);
   });
 });
 

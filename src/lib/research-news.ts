@@ -1,11 +1,30 @@
 import { z } from "zod";
 
 /**
- * Knowledge → News: stories pushed in by the MV Research Lab connector
- * (`mv-research-connector`, its `research_news` payload). Only the fields the News
- * page shows are kept as columns; the whole payload is stored too (`payload`).
- * Every text from the connector is untrusted: it is only ever shown as plain text.
+ * Knowledge → News: headlines pushed in by the MV Research Lab connector
+ * (`mv-research-connector`, its `research_news` payload). Only what the News page
+ * shows is kept, and only for 24 hours (migration 9300). Every text from the
+ * connector is untrusted: it is only ever shown as plain text.
  */
+
+/** How long a story stays (owner, 2026-12-15: "only 24 hours will stay"). */
+export const NEWS_KEEP_HOURS = 24;
+
+/**
+ * Research department (the connector's `department`) → the MV Connect teams (slugs)
+ * that see it. Super Admin sees every story; a story whose department is not listed
+ * here is seen by the Super Admin only.
+ */
+export const NEWS_DEPARTMENT_TEAMS: Record<string, string[]> = {
+  "AI & Automation": ["ai-automation"],
+  "Technology & Development": ["ai-automation"],
+  "Social Media & Marketing": ["social-media", "ads", "pages", "content"],
+  "Video Editing & Creative": ["av-team", "studio", "content"],
+  "Stock Market Research & Trading Education": ["trading-sales"],
+  "Sales & Lead Generation": ["sales"],
+  "Student Support": ["support"],
+  "Business Growth & Competitor Research": ["management"],
+};
 
 const text = (max: number) => z.string().trim().max(max);
 const optionalText = (max: number) =>
@@ -21,7 +40,6 @@ export const researchNewsSchema = z.object({
     .regex(/^[A-Za-z0-9_-]{8,80}$/),
   title: text(500).min(1),
   department: text(120).min(1),
-  category: optionalText(120),
   source: text(200).min(1),
   source_url: z
     .string()
@@ -29,62 +47,58 @@ export const researchNewsSchema = z.object({
     .max(2000)
     .regex(/^https?:\/\/\S+$/i),
   published_at: z.iso.datetime({ offset: true }).nullish(),
-  summary: optionalText(4000),
-  key_takeaways: z
-    .array(z.string())
-    .nullish()
-    .transform((v) =>
-      (v ?? [])
-        .map((s) => s.trim().slice(0, 500))
-        .filter(Boolean)
-        .slice(0, 10),
-    ),
-  why_it_matters: optionalText(2000),
-  priority_score: z.number().int().min(0).max(100).nullish(),
-  ai_generated: z.boolean().nullish(),
-  content_notice: optionalText(500),
+  summary: optionalText(600),
 });
 
 export type ResearchNewsInput = z.input<typeof researchNewsSchema>;
 
-/** One `research_news` row from a checked payload (`raw` = what the connector sent). */
-export function researchNewsRow(raw: Record<string, unknown>, now = new Date()) {
+/**
+ * One `research_news` row from a checked payload. `teamIdBySlug` turns the
+ * department's team slugs into ids. A publish time in the future (feeds that give
+ * local time without a zone) is capped at now.
+ */
+export function researchNewsRow(
+  raw: Record<string, unknown>,
+  teamIdBySlug: ReadonlyMap<string, string>,
+  now = new Date(),
+) {
   const p = researchNewsSchema.parse(raw);
+  const published = p.published_at ? new Date(p.published_at) : null;
+  const teamIds = (NEWS_DEPARTMENT_TEAMS[p.department] ?? [])
+    .map((slug) => teamIdBySlug.get(slug))
+    .filter((id): id is string => Boolean(id));
   return {
     external_id: p.external_id,
     title: p.title,
     department: p.department,
-    category: p.category,
+    team_ids: [...new Set(teamIds)],
     source: p.source,
     source_url: p.source_url,
-    published_at: p.published_at ?? null,
-    summary: p.summary,
-    key_takeaways: p.key_takeaways,
-    why_it_matters: p.why_it_matters,
-    priority_score: p.priority_score ?? 0,
-    ai_generated: p.ai_generated ?? false,
-    content_notice: p.content_notice,
-    payload: raw,
+    published_at: published
+      ? new Date(Math.min(published.getTime(), now.getTime())).toISOString()
+      : null,
+    summary: p.summary === p.title ? null : p.summary,
     updated_at: now.toISOString(),
   };
 }
 
 export type ResearchNewsRow = ReturnType<typeof researchNewsRow>;
 
+/** True when a story is too old to keep (older than `NEWS_KEEP_HOURS`). */
+export function isStaleNews(publishedAt: string | null, now = new Date()): boolean {
+  if (!publishedAt) return false;
+  return now.getTime() - new Date(publishedAt).getTime() > NEWS_KEEP_HOURS * 3_600_000;
+}
+
 /** What the News page shows for one story. */
 export type NewsItem = {
   id: string;
   title: string;
   department: string;
-  category: string | null;
   source: string;
   url: string;
   publishedAt: string;
   summary: string | null;
-  takeaways: string[];
-  whyItMatters: string | null;
-  aiGenerated: boolean;
-  notice: string | null;
 };
 
 /** Department chips: the departments that have news, most stories first. */
