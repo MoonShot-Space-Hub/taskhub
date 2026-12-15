@@ -839,7 +839,7 @@ export function ChatView({
     };
   }, [conversationId, meId]);
 
-  // Clock for "typing…", the recording timer and "edit within 15 minutes": every
+  // Clock for "typing…", the recording timer and "edit within 1 hour": every
   // second only while someone types or a voice note records, else once a minute.
   const fastClock = recording !== null || Object.values(typing).some((at) => now - at < 4000);
   useEffect(() => {
@@ -2326,7 +2326,7 @@ export function ChatView({
                                     canPost &&
                                     m.kind === "text" &&
                                     !!m.body &&
-                                    now - new Date(m.createdAt).getTime() < 15 * 60_000
+                                    now - new Date(m.createdAt).getTime() < 60 * 60_000
                                   }
                                   onCopy={() =>
                                     copyText(
