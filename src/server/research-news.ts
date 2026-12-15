@@ -130,7 +130,7 @@ export async function loadResearchNews(): Promise<NewsItem[]> {
   const { data, error } = await db
     .from("research_news")
     .select(
-      "external_id, title, department, source, source_url, published_at, received_at, summary",
+      "external_id, title, department, source, source_url, published_at, received_at, summary, relevance",
     )
     .gte("received_at", since)
     .order("published_at", { ascending: false, nullsFirst: false })
@@ -148,6 +148,7 @@ export async function loadResearchNews(): Promise<NewsItem[]> {
       url: r.source_url as string,
       publishedAt: (r.published_at ?? r.received_at) as string,
       summary: r.summary as string | null,
+      relevance: (r.relevance as number | null) ?? 0,
     }))
     .filter((n) => !isStaleNews(n.publishedAt));
 }

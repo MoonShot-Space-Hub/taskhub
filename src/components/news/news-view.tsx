@@ -5,15 +5,14 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
-import { type NewsItem, newsDepartments } from "@/lib/research-news";
+import { type NewsItem, newsDepartments, topNews } from "@/lib/research-news";
 import { cn } from "@/lib/utils";
 
 const ALL = "all";
-const PAGE_SIZE = 30;
 
 /**
- * News: the last 24 hours of headlines for my departments (Super Admin: all), newest
- * first. Each card is one link to the story. Every card has the same height (title and
+ * News: the last 24 hours of headlines for my departments (Super Admin: all) — only
+ * the 10 most relevant (`topNews`). Each card is one link to the story. Every card has the same height (title and
  * subtitle space is reserved), so the grid never jumps. Text is plain text only.
  */
 export function NewsView({ news }: { news: NewsItem[] }) {
@@ -21,11 +20,10 @@ export function NewsView({ news }: { news: NewsItem[] }) {
   const format = useFormatter();
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState(ALL);
-  const [shown, setShown] = useState(PAGE_SIZE);
 
   const departments = newsDepartments(news);
   const q = query.trim().toLowerCase();
-  const visible = news.filter(
+  const matching = news.filter(
     (n) =>
       (department === ALL || n.department === department) &&
       (!q ||
@@ -33,25 +31,18 @@ export function NewsView({ news }: { news: NewsItem[] }) {
         (n.summary ?? "").toLowerCase().includes(q) ||
         n.source.toLowerCase().includes(q)),
   );
+  // Only the most relevant few (owner, 2026-12-15: "only show top 8 or 10").
+  const visible = topNews(matching);
 
-  const pick = (d: string) => {
-    setDepartment(d);
-    setShown(PAGE_SIZE);
-  };
+  const pick = (d: string) => setDepartment(d);
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        page="news"
-        title={t("title")}
-        subtitle={t("intro")}
-        stats={news.length > 0 ? [{ label: t("stories"), value: news.length }] : undefined}
-      />
+      <PageHeader page="news" title={t("title")} subtitle={t("intro")} />
       <Input
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
-          setShown(PAGE_SIZE);
         }}
         placeholder={t("search")}
         aria-label={t("search")}
@@ -84,7 +75,7 @@ export function NewsView({ news }: { news: NewsItem[] }) {
       ) : (
         <>
           <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
-            {visible.slice(0, shown).map((n) => (
+            {visible.map((n) => (
               <li key={n.id}>
                 <a
                   href={n.url}
@@ -115,15 +106,6 @@ export function NewsView({ news }: { news: NewsItem[] }) {
               </li>
             ))}
           </ul>
-          {visible.length > shown && (
-            <button
-              type="button"
-              onClick={() => setShown((s) => s + PAGE_SIZE)}
-              className="min-h-11 self-center rounded-2xl border border-line bg-surface px-5 font-semibold hover:bg-sunken"
-            >
-              {t("showMore")}
-            </button>
-          )}
         </>
       )}
     </div>

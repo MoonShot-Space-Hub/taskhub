@@ -2,6 +2,7 @@
 
 import { Megaphone, UserRound, Users } from "lucide-react";
 import { useState } from "react";
+import { usePersonPhoto } from "@/components/people-photos-provider";
 import { seedColorIndex } from "@/lib/color-seed";
 import { cn } from "@/lib/utils";
 
@@ -20,9 +21,8 @@ type ConversationKind = "dm" | "group" | "team" | "announcement" | "assistant";
  * conversation list, outside it.
  *
  * Falls back to the icon design whenever there's no uploaded image to show, or the
- * image fails to load (onError). A one-to-one chat has no profile-picture upload of
- * its own in this app today, so `photoUrl` is always null for "dm" — passing one
- * through still works unchanged if that's ever added later.
+ * image fails to load (onError). For a person (a "dm"), pass `personId`: their own
+ * profile photo (owner, 2026-12-15) is looked up from `PeoplePhotosProvider`.
  *
  * `colorSeed` (owner: wants the chat list "more catchy, more colourful" — a plain chat
  * list reads as flat with every group the same teal) picks one of six colours,
@@ -34,17 +34,22 @@ type ConversationKind = "dm" | "group" | "team" | "announcement" | "assistant";
  */
 export function ConversationAvatar({
   kind,
-  photoUrl,
+  photoUrl: givenUrl,
+  personId,
   size = 44,
   className,
   colorSeed,
 }: {
   kind: ConversationKind;
   photoUrl?: string | null;
+  /** For a person: shows their own profile photo when they have one. */
+  personId?: string | null;
   size?: number;
   className?: string;
   colorSeed?: string;
 }) {
+  const personPhoto = usePersonPhoto(personId);
+  const photoUrl = givenUrl ?? personPhoto;
   const [failed, setFailed] = useState(false);
   // Reset the fallback whenever a new photo comes in — group-info.tsx's own photo
   // upload replaces `photoFileId` on an already-mounted avatar, so this needs to try

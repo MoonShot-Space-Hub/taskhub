@@ -15,6 +15,7 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
+import { ProfilePhotoEditor } from "@/components/me/profile-photo-editor";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -125,7 +126,12 @@ export default async function MePage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-4">
           <Card>
-            <p className="text-xl font-semibold">{me.name}</p>
+            <ProfilePhotoEditor
+              meId={me.id}
+              hasPhoto={Boolean(people.find((p) => p.id === me.id)?.photoUrl)}
+              disabled={Boolean(me.actingSuperAdmin)}
+            />
+            <p className="mt-3 text-xl font-semibold">{me.name}</p>
             <p className="break-all text-muted">{me.email}</p>
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
               {rows.map(([label, value]) => (

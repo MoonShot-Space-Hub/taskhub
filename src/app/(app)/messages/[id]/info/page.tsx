@@ -65,6 +65,7 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
     return (
       <ContactInfo
         conversationId={conversation.id}
+        personId={other?.id ?? null}
         name={other?.name ?? "—"}
         team={teams.find((t) => t.id === other?.mainTeamId)?.name ?? ""}
         media={media}

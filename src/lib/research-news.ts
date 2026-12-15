@@ -10,6 +10,9 @@ import { z } from "zod";
 /** How long a story stays (owner, 2026-12-15: "only 24 hours will stay"). */
 export const NEWS_KEEP_HOURS = 24;
 
+/** How many stories the page shows (owner, 2026-12-15: "only show top 8 or 10 most relevant"). */
+export const NEWS_TOP = 10;
+
 /**
  * Research department (the connector's `department`) → the MV Connect teams (slugs)
  * that see it. Super Admin sees every story; a story whose department is not listed
@@ -48,6 +51,8 @@ export const researchNewsSchema = z.object({
     .regex(/^https?:\/\/\S+$/i),
   published_at: z.iso.datetime({ offset: true }).nullish(),
   summary: optionalText(600),
+  /** 0-100 relevance from the connector (shown: the top `NEWS_TOP` only). */
+  priority_score: z.coerce.number().int().min(0).max(100).catch(0).default(0),
 });
 
 export type ResearchNewsInput = z.input<typeof researchNewsSchema>;
@@ -78,6 +83,7 @@ export function researchNewsRow(
       ? new Date(Math.min(published.getTime(), now.getTime())).toISOString()
       : null,
     summary: p.summary === p.title ? null : p.summary,
+    relevance: p.priority_score,
     updated_at: now.toISOString(),
   };
 }
@@ -99,7 +105,22 @@ export type NewsItem = {
   url: string;
   publishedAt: string;
   summary: string | null;
+  relevance: number;
 };
+
+/** The most relevant stories first (newest first on a tie), at most `NEWS_TOP`. */
+export function topNews<T extends Pick<NewsItem, "relevance" | "publishedAt">>(
+  items: T[],
+  limit = NEWS_TOP,
+): T[] {
+  return [...items]
+    .sort(
+      (a, b) =>
+        b.relevance - a.relevance ||
+        new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
+    )
+    .slice(0, limit);
+}
 
 /** Department chips: the departments that have news, most stories first. */
 export function newsDepartments(items: Pick<NewsItem, "department">[]): string[] {

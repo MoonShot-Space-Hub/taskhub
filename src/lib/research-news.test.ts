@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStaleNews, newsDepartments, researchNewsRow } from "./research-news";
+import { isStaleNews, newsDepartments, researchNewsRow, topNews } from "./research-news";
 
 const teams = new Map([
   ["sales", "t-sales"],
@@ -35,6 +35,7 @@ describe("researchNewsRow", () => {
       source_url: payload.source_url,
       published_at: "2026-12-15T06:00:00.000Z",
       summary: payload.summary,
+      relevance: 85,
       updated_at: "2026-12-15T09:00:00.000Z",
     });
   });
@@ -63,6 +64,25 @@ describe("researchNewsRow", () => {
     ).toThrow();
     expect(() => researchNewsRow({ ...payload, external_id: "../../x" }, teams, now)).toThrow();
     expect(() => researchNewsRow({ ...payload, title: "  " }, teams, now)).toThrow();
+  });
+});
+
+describe("topNews", () => {
+  it("keeps the most relevant, newest first on a tie, at most the limit", () => {
+    const items = [
+      { id: "a", relevance: 40, publishedAt: "2026-12-15T08:00:00Z" },
+      { id: "b", relevance: 90, publishedAt: "2026-12-15T01:00:00Z" },
+      { id: "c", relevance: 40, publishedAt: "2026-12-15T09:00:00Z" },
+      { id: "d", relevance: 10, publishedAt: "2026-12-15T09:30:00Z" },
+    ];
+    expect(topNews(items, 3).map((i) => i.id)).toEqual(["b", "c", "a"]);
+  });
+
+  it("treats a missing or bad relevance as 0", () => {
+    expect(researchNewsRow({ ...payload, priority_score: undefined }, teams, now).relevance).toBe(
+      0,
+    );
+    expect(researchNewsRow({ ...payload, priority_score: "x" }, teams, now).relevance).toBe(0);
   });
 });
 

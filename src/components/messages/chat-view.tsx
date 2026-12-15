@@ -389,7 +389,7 @@ function PhotoGroup({
       <div className={cn("flex items-end justify-start gap-2", mine && "flex-row-reverse")}>
         {avatarColumn && (
           <div className="w-7 shrink-0 self-end">
-            {showName && <ConversationAvatar kind="dm" photoUrl={null} size={28} />}
+            {showName && <ConversationAvatar kind="dm" personId={lead.senderId} size={28} />}
           </div>
         )}
         <div
@@ -1810,6 +1810,7 @@ export function ChatView({
             <ConversationAvatar
               kind={kind}
               photoUrl={photoFileId ? `/api/files/${photoFileId}` : null}
+              personId={kind === "dm" ? otherId : null}
               colorSeed={conversationId}
             />
             {kind === "dm" && otherId && online.has(otherId) && (
@@ -2071,7 +2072,9 @@ export function ChatView({
                           under it, shown or not. */}
                         {!mine && kind !== "dm" && (
                           <div className="w-7 shrink-0 self-end">
-                            {showName && <ConversationAvatar kind="dm" photoUrl={null} size={28} />}
+                            {showName && (
+                              <ConversationAvatar kind="dm" personId={m.senderId} size={28} />
+                            )}
                           </div>
                         )}
                         <div

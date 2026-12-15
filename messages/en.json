@@ -331,6 +331,12 @@
   "me": {
     "title": "Me",
     "profile": "Profile",
+    "addPhoto": "Add photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove",
+    "photoSaved": "Profile photo updated",
+    "photoRemoved": "Profile photo removed",
+    "photoFailed": "Could not update the photo. Please try again.",
     "accessLevel": "Access",
     "mainTeam": "Main team",
     "extraTeams": "Also works with",
@@ -2475,9 +2481,7 @@
     "all": "All departments",
     "none": "No headlines for your department in the last 24 hours.",
     "noMatch": "No news matches this search.",
-    "read": "Read full story",
-    "stories": "Stories",
-    "showMore": "Show more"
+    "read": "Read full story"
   },
   "docs": {
     "title": "Docs",
