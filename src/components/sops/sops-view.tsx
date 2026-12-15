@@ -55,7 +55,6 @@ import {
 } from "@/lib/rich-doc";
 import { SOP_VISIBILITY_FLOORS, type SopVisibilityFloor } from "@/lib/sops";
 import { uploadPrepared, type PreparedUpload } from "@/lib/upload";
-import { cn } from "@/lib/utils";
 import type { Sop } from "@/server/sops";
 
 type Team = { id: string; name: string };
