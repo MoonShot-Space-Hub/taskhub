@@ -9,6 +9,7 @@ import {
   KanbanSquare,
   KeyRound,
   LogOut,
+  Newspaper,
   Shield,
   Users,
   Wrench,
@@ -193,6 +194,7 @@ export default async function MePage() {
               title={t("workCalendar")}
               hint={t("workCalendarHint")}
             />
+            <MenuLink href="/news" icon={<Newspaper />} title={t("news")} hint={t("newsHint")} />
             {showAssistant && (
               <MenuLink
                 href="/assistant"

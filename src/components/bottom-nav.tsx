@@ -14,6 +14,7 @@ import {
   Inbox,
   KanbanSquare,
   MessageCircle,
+  Newspaper,
   NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
@@ -218,6 +219,7 @@ function sideGroups(
         ...(show.notes ? [{ href: "/notes", key: "notes", Icon: NotebookPen }] : []),
         ...(show.docs ? [{ href: "/docs", key: "docs", Icon: FileText }] : []),
         { href: "/sops", key: "sops", Icon: BookOpen },
+        { href: "/news", key: "news", Icon: Newspaper },
       ],
     },
     {
@@ -266,6 +268,8 @@ function useSideActive() {
         return under("/docs");
       case "sops":
         return under("/sops");
+      case "news":
+        return under("/news");
       case "me":
         return (under("/me") && !under("/me/calendar")) || under("/admin") || under("/tools");
       default:

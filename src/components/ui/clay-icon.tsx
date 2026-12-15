@@ -413,4 +413,14 @@ const DRAW: Record<PageKey, (p: Paint) => ReactNode> = {
       {stroke(p, "M120 116 L120 136 M110 126 L130 126", 6, p.body)}
     </>
   ),
+  news: (p) => (
+    <>
+      {slab(p, <rect x="22" y="40" width="126" height="118" rx="24" />)}
+      {bar(p, 40, 58, 90, p.d, 16)}
+      <rect x="40" y="88" width="38" height="38" rx="10" fill={p.l} filter={p.lift} />
+      {bar(p, 88, 90, 42, p.d, 11)}
+      {bar(p, 88, 110, 42, p.l, 11)}
+      {bar(p, 40, 136, 90, p.l, 11)}
+    </>
+  ),
 };

@@ -2164,6 +2164,27 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   its `allowed_mime_types` to null; size limits unchanged (app 15 MB, bucket 25 MB). The task and
   Notes file pickers no longer limit types (`accept` removed; a task also takes audio now), and a
   chat file row shows its real type (`fileTypeLabel`: "XLSX", "MP4"…) instead of always "PDF".
+- **Version 2.136** (branch `knowledge-news`, migration 9200): **Knowledge → News**, fed by
+  the owner's **MV Research Lab** connector (a separate Python service, `mv research lab/
+mv-research-connector` on the owner's Desktop). Owner, 2026-12-15: "its a news based which
+  gives latest news as per department add news section as per mv connect theme add in the
+  knowledge section . its just news make it a connecter ... do not change other ui". The
+  connector **pushes** (its "Option B") to `/api/integrations/research/{health, news,
+news/batch, news/<external_id>}` — exactly the paths its own `mv_connect_contract.yaml`
+  proposed — with `Authorization: Bearer RESEARCH_CONNECTOR_TOKEN` (Worker secret, ≥ 32 chars,
+  constant-time check like `/api/cron/tick`; `/api/integrations/` is in `PUBLIC_PATHS` because
+  the token, not a sign-in, guards it). Writes: service client into `research_news`
+  (`external_id` primary key = the connector's sha256 of the URL; create → 409 if present,
+  PUT updates, batch upserts ≤ 25 and answers `{results:[{external_id,id,ok}]}`; nothing
+  deleted, `archived_at` to hide). Payload checked by `researchNewsSchema`
+  (`src/lib/research-news.ts`: http(s) links only, id `[A-Za-z0-9_-]{8,80}`); the full payload
+  is kept in `payload`. Read: everyone signed in (RLS), `/news` = `NewsView` (department chips
+  in story-count order, search, 30 at a time, plain text only, "Read full story" opens the
+  source in a new tab). Menu: Knowledge group (`sideGroups()`), plus a Me-screen link for
+  phones; page colour `news` (#b91c1c) and its own clay icon. The Manager's flat menu is
+  unchanged on purpose. Connector side (not in this repo): `SYNC_PLAIN_NEWS=true` sends news
+  that has no AI analysis yet (`ai_generated: false`; the AI key is not set there) for the last
+  `PLAIN_NEWS_MAX_AGE_DAYS` (30); `digest` endpoint set to null (no digests in MV Connect).
 
 ## How to work in this repo
 

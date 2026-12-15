@@ -64,7 +64,8 @@
     "reports": "AI reports",
     "hideMenu": "Hide menu (icons only)",
     "expandMenu": "Show full menu",
-    "trainings": "Trainings"
+    "trainings": "Trainings",
+    "news": "News"
   },
   "search": {
     "title": "Search",
@@ -363,6 +364,8 @@
     "sopsHint": "How we do things, by department",
     "workCalendar": "Work calendar",
     "workCalendarHint": "Working Saturdays and holidays",
+    "news": "News",
+    "newsHint": "Latest news for each department, from MV Research Lab",
     "automations": "Automations",
     "automationsHint": "When something happens, tell the right person",
     "guide": "How to use MV Connect",
@@ -2464,6 +2467,21 @@
     "teamLeadsSummary": "{team} · {name}: {leads} leads · {pending} still to call",
     "leadsGivenBy": "given by {name}",
     "cantDeleteHasStats": "Stats were sent with this template, so it can't be deleted — it stays archived to keep those numbers."
+  },
+  "news": {
+    "title": "News",
+    "intro": "Latest news for each department, from MV Research Lab.",
+    "search": "Search news",
+    "all": "All departments",
+    "none": "No news yet. New stories from MV Research Lab will show here.",
+    "noMatch": "No news matches this search.",
+    "read": "Read full story",
+    "whyItMatters": "Why it matters",
+    "keyPoints": "Key points",
+    "aiSummary": "AI summary",
+    "count": "{count, plural, one {# story} other {# stories}}",
+    "stories": "Stories",
+    "showMore": "Show more"
   },
   "docs": {
     "title": "Docs",
