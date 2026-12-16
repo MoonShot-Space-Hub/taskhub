@@ -12,10 +12,12 @@ import {
   cleanStatsValues,
   connectionRate,
   inStatsEvent,
+  isStatsAskDay,
   isStatsCaller,
   isStatsDayApproved,
   leadSummary,
   statsTemplateOpen,
+  statsTemplateStatus,
   missingRequiredField,
   STATS_APPROVAL_FROM,
   statsTemplateSetupSchema,
@@ -556,11 +558,50 @@ describe("event templates: callers and days", () => {
     expect(inStatsEvent({ startDate: null, endDate: null }, "2020-01-01")).toBe(true);
   });
 
-  it("shows in Submit Stats from its start until 3 days after its end (late reports)", () => {
+  it("shows in Submit Stats only between its start and end moments", () => {
     const ev = { startDate: "2026-12-10", endDate: "2026-12-20" };
-    expect(statsTemplateOpen(ev, "2026-12-09")).toBe(false);
-    expect(statsTemplateOpen(ev, "2026-12-15")).toBe(true);
-    expect(statsTemplateOpen(ev, "2026-12-23")).toBe(true);
-    expect(statsTemplateOpen(ev, "2026-12-24")).toBe(false);
+    expect(statsTemplateOpen(ev, "2026-12-09", "23:59")).toBe(false);
+    expect(statsTemplateOpen(ev, "2026-12-10", "00:00")).toBe(true);
+    expect(statsTemplateOpen(ev, "2026-12-20", "23:59")).toBe(true);
+    expect(statsTemplateOpen(ev, "2026-12-21", "00:00")).toBe(false);
+    expect(statsTemplateOpen({ startDate: null, endDate: null }, "2030-01-01", "12:00")).toBe(true);
+  });
+
+  it("opens and closes at the template's own times", () => {
+    const ev = {
+      startDate: "2026-12-10",
+      endDate: "2026-12-20",
+      startTime: "10:00",
+      endTime: "18:30",
+    };
+    expect(statsTemplateStatus(ev, "2026-12-10", "09:59")).toBe("upcoming");
+    expect(statsTemplateStatus(ev, "2026-12-10", "10:00")).toBe("running");
+    expect(statsTemplateStatus(ev, "2026-12-20", "18:30")).toBe("running");
+    expect(statsTemplateStatus(ev, "2026-12-20", "18:31")).toBe("ended");
+  });
+});
+
+describe("which days ask for stats", () => {
+  const plain = { startDate: null, endDate: null };
+  it("daily: every working day; an event: every one of its days", () => {
+    expect(isStatsAskDay({ ...plain, frequency: "daily" }, "2026-12-16")).toBe(true); // Wed
+    expect(isStatsAskDay({ ...plain, frequency: "daily" }, "2026-12-19")).toBe(false); // Sat
+    expect(
+      isStatsAskDay({ ...plain, frequency: "daily" }, "2026-12-19", { "2026-12-19": "working" }),
+    ).toBe(true);
+    const event = { startDate: "2026-12-18", endDate: "2026-12-21", frequency: "daily" as const };
+    expect(isStatsAskDay(event, "2026-12-19")).toBe(true);
+  });
+  it("weekly: the first working day of the week", () => {
+    expect(isStatsAskDay({ ...plain, frequency: "weekly" }, "2026-12-14")).toBe(true); // Mon
+    expect(isStatsAskDay({ ...plain, frequency: "weekly" }, "2026-12-15")).toBe(false);
+    expect(
+      isStatsAskDay({ ...plain, frequency: "weekly" }, "2026-12-15", { "2026-12-14": "holiday" }),
+    ).toBe(true);
+  });
+  it("monthly: the first working day of the month", () => {
+    expect(isStatsAskDay({ ...plain, frequency: "monthly" }, "2026-12-01")).toBe(true); // Tue
+    expect(isStatsAskDay({ ...plain, frequency: "monthly" }, "2026-12-02")).toBe(false);
+    expect(isStatsAskDay({ ...plain, frequency: "monthly" }, "2026-11-02")).toBe(true); // Nov 1 is Sun
   });
 });

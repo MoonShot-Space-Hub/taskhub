@@ -12,7 +12,8 @@ function isRange(value: string | null): value is MyStatsRange {
     value === "week" ||
     value === "month" ||
     value === "custom" ||
-    value === "event"
+    value === "event" ||
+    value === "all"
   );
 }
 

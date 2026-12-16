@@ -11,6 +11,7 @@ import { Input, Select } from "@/components/ui/field";
 import { statsDayLabel } from "@/lib/stats";
 import type { MyStatsCampaignSummary, StatsField, StatsLeadSummary } from "@/lib/stats";
 import type { MyStatsRange, TeamStats } from "@/server/stats";
+import { StatsReportButton } from "./stats-report";
 import { StatsRow } from "./stats-row";
 
 export type TeamStatsCardEmployee = {
@@ -281,7 +282,7 @@ export function TeamStatsCard({
         <p className="px-4 py-3 text-sm text-muted">{t("noTemplateForTeam")}</p>
       ) : (
         <div className="flex flex-col gap-3 px-4 py-3">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant={view === "consolidated" ? "primary" : "secondary"}
@@ -298,6 +299,11 @@ export function TeamStatsCard({
             >
               {t("individual")}
             </Button>
+            <StatsReportButton
+              teamId={teamId}
+              templateId={data.templateId}
+              templateName={templateName}
+            />
           </div>
 
           {data.event && (

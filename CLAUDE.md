@@ -2170,6 +2170,21 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   (`stats.leadsGroup`) and the chosen period, Days on leave last, a Total row for every column
   (period totals from `consolidated`), name column pinned when swiping sideways on phones.
   Owner, 2026-12-14: "why 2 times its appering... proper rows and proper box."
+- **Version 2.137** (branch `v2.137-stats-template-window-report`, no DB change): Sales stats
+  templates (owner, 2026-12-16). Start / end **times** next to the event dates, a **Monthly**
+  frequency, **Ask for stats at** and **Approve automatically at** — all stored in the existing
+  `stats_template_versions.lead_fields` JSON (`timesOf()` in `src/server/stats.ts`; a monthly
+  template stores "weekly" in the `frequency` column, which only allows daily/weekly). A
+  template shows in Submit Stats only from its start moment to its end moment
+  (`statsTemplateStatus` / `statsTemplateOpen`, the old 3 late days are gone; `submitStats`
+  refuses `templateClosed`), and always stays in Stats templates. Timer: `statsAskReminders`
+  ("Submit your stats today", alert kind `stats_ask`, days by `isStatsAskDay`: working days /
+  first working day of the week / of the month; events every day) and `statsAutoApprove`
+  (days not approved by the HOD are approved as the SYSTEM account, review log detail
+  "auto"; reopened days are left alone). **Template history** = `/stats/template?view=history`
+  (`TemplateHistory`), and Home → Team Stats → **Generate report** (`StatsReportButton`,
+  `GET /api/stats/report`, `loadStatsReport` = `loadTeamStats` with range `"all"` and every
+  field) share one `StatsReportView`; `CenterPopup` gained `wide`.
 
 ## How to work in this repo
 

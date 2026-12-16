@@ -18,11 +18,14 @@ export function CenterPopup({
   onOpenChange,
   title,
   children,
+  wide = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   children: ReactNode;
+  /** A bigger pop-up, for a full report with a table (Home's "Generate report"). */
+  wide?: boolean;
 }) {
   const t = useTranslations("common");
 
@@ -30,7 +33,9 @@ export function CenterPopup({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-black/40" />
-        <Dialog.Content className="glass fixed top-1/2 left-1/2 z-50 flex max-h-[80dvh] w-[calc(100%-2rem)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col rounded-3xl border border-line shadow-xl">
+        <Dialog.Content
+          className={`glass fixed top-1/2 left-1/2 z-50 flex ${wide ? "max-h-[90dvh] max-w-[1000px]" : "max-h-[80dvh] max-w-[420px]"} w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-3xl border border-line shadow-xl`}
+        >
           <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-2">
             <Dialog.Title className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">
               {title}

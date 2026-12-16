@@ -1,15 +1,19 @@
 import "server-only";
 import { z } from "zod";
-import { istDate, startOfWeek } from "@/lib/dates";
+import { istDate, istTime, startOfWeek } from "@/lib/dates";
 import type { CurrentEmployee } from "@/lib/session";
+import type { WorkCalendar } from "@/lib/workdays";
 import {
   aggregateMyStats,
   canManageStatsTemplate,
   canReviewStats,
   inStatsEvent,
+  isStatsAskDay,
   isStatsCaller,
   isStatsDayApproved,
   statsTemplateOpen,
+  statsTemplateStatus,
+  type StatsTemplateStatus,
   leadSummary,
   STATS_APPROVAL_FROM,
   canSeeTeamStats,
@@ -54,6 +58,7 @@ export type StatsError =
   | "ruleViolation"
   | "dayApproved"
   | "outsideEvent"
+  | "templateClosed"
   | "notCaller"
   | "generic";
 export type StatsResult =
@@ -87,18 +92,53 @@ type VersionRow = {
   created_at: string;
 };
 
+/**
+ * A template's start / end time and a "monthly" frequency (owner, 2026-12-16) live in
+ * the existing `lead_fields` JSON, so no database change was needed ("add this in the
+ * existing one"): `{ callsField, convertedField, startTime, endTime, frequency,
+ * askTime, autoApproveTime }`.
+ * The `frequency` column only allows daily / weekly, so a monthly template stores
+ * "weekly" there and its real frequency here.
+ */
+function timesOf(leadFields: unknown): {
+  startTime: string | null;
+  endTime: string | null;
+  frequency: string | null;
+  askTime: string | null;
+  autoApproveTime: string | null;
+} {
+  const o = (leadFields && typeof leadFields === "object" ? leadFields : {}) as Record<
+    string,
+    unknown
+  >;
+  const time = (x: unknown) =>
+    typeof x === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : null;
+  return {
+    startTime: time(o.startTime),
+    endTime: time(o.endTime),
+    frequency: typeof o.frequency === "string" ? o.frequency : null,
+    askTime: time(o.askTime),
+    autoApproveTime: time(o.autoApproveTime),
+  };
+}
+
 function toTemplate(template: TemplateRow, v: VersionRow): StatsTemplate | null {
+  const extra = timesOf(v.lead_fields);
   const parsed = statsTemplateSetupSchema.safeParse({
     name: v.name,
     fields: v.fields,
     campaigns: v.campaigns,
-    frequency: v.frequency,
+    frequency: extra.frequency ?? v.frequency,
     deadlineTime: v.deadline_time,
     validationRules: v.validation_rules,
     calculatedFields: v.calculated_fields,
     leadFields: v.lead_fields ?? undefined,
     startDate: v.starts_on,
     endDate: v.ends_on,
+    startTime: extra.startTime,
+    endTime: extra.endTime,
+    askTime: extra.askTime,
+    autoApproveTime: extra.autoApproveTime,
     callerIds: v.caller_ids ?? [],
   });
   if (!parsed.success) return null;
@@ -199,7 +239,8 @@ export async function teamsWithStatsTemplates(teamIds: readonly string[]): Promi
   return new Set((data ?? []).map((r) => r.team_id as string));
 }
 
-export type MyStatsRange = "today" | "week" | "month" | "custom" | "event";
+/** "all" = every day of the template so far: its whole run (a template report). */
+export type MyStatsRange = "today" | "week" | "month" | "custom" | "event" | "all";
 
 /** The first day of a Today / This week / This month range ending on `today`. */
 function rangeFrom(range: "today" | "week" | "month", today: string): string {
@@ -223,6 +264,13 @@ export function resolveStatsRange(
   today: string,
   event?: { startDate: string | null; endDate: string | null },
 ): { from: string; to: string } {
+  if (input.range === "all") {
+    // The template's whole run so far: its first day (or the start of records) to its
+    // last day, or today while it is still running.
+    const to = event?.endDate && event.endDate < today ? event.endDate : today;
+    const from = event?.startDate && event.startDate <= to ? event.startDate : "2026-01-01";
+    return { from, to };
+  }
   if (input.range === "event") {
     // The whole event so far: its first day to its last (or today, while it runs).
     const to = event?.endDate && event.endDate < today ? event.endDate : today;
@@ -292,7 +340,10 @@ export async function loadMyStats(
   const today = istDate();
   // "custom" is a Team Stats-only range (owner, 2026-12-11) — "My Stats" never sends
   // it, but this keeps the shared MyStatsRange type without a runtime crash if it did.
-  const from = rangeFrom(range === "custom" || range === "event" ? "today" : range, today);
+  const from = rangeFrom(
+    range === "custom" || range === "event" || range === "all" ? "today" : range,
+    today,
+  );
 
   // Leads given to me, per template (owner, 2026-12-12: "show the total leads assigned
   // to me for this event").
@@ -391,6 +442,8 @@ export type TeamStatsEmployee = {
   /** Marked "On leave" by the HOD for today / for this many days in range. */
   onLeaveToday: boolean;
   leaveDays: number;
+  /** Days in range this person sent stats for. */
+  daysSent: number;
   campaigns: MyStatsCampaignSummary[];
   /** Leads given for this template, calls made / pending and conversion — only when
    * the template has leads set (an event template). */
@@ -420,6 +473,23 @@ export type TeamStats = {
   event: { startDate: string | null; endDate: string | null } | null;
   /** The whole team's (or the one picked person's) leads picture, all days so far. */
   lead: StatsLeadSummary | null;
+  /** The days counted (India dates) and how many of them had stats sent. */
+  from: string;
+  to: string;
+  daysReported: number;
+  /** The template itself, for a report's heading. */
+  meta: {
+    name: string;
+    frequency: StatsTemplate["frequency"];
+    startDate: string | null;
+    endDate: string | null;
+    startTime: string | null;
+    endTime: string | null;
+    deadlineTime: string | null;
+    status: StatsTemplateStatus;
+    callerCount: number;
+    archived: boolean;
+  };
 };
 
 /**
@@ -443,6 +513,8 @@ export async function loadTeamStats(
   /** Which of the team's templates; its first (oldest) active one when not given or
    * not one of the team's own. */
   templateId?: string | null,
+  /** A report: every field, not just the ones shown on Home. */
+  opts: { allFields?: boolean } = {},
 ): Promise<TeamStats | null> {
   if (!uuid.safeParse(teamId).success) return null;
   if (!canSeeTeamStats(actor, teamId)) return null;
@@ -456,7 +528,7 @@ export async function loadTeamStats(
     templates.find((t) => !t.archived) ??
     templates[0];
   if (!template) return null;
-  const homeFields = template.fields.filter((f) => f.showOnHome);
+  const homeFields = opts.allFields ? template.fields : template.fields.filter((f) => f.showOnHome);
   const reviewer = canReviewStats(actor, teamId);
 
   const today = istDate();
@@ -566,6 +638,7 @@ export async function loadTeamStats(
         submittedToday: empRows.some((r) => r.reporting_date === today),
         onLeaveToday: myLeaves.some((l) => l.leave_date === today),
         leaveDays: myLeaves.length,
+        daysSent: new Set(empRows.map((r) => r.reporting_date)).size,
         campaigns: aggregateMyStats(homeFields, asRange(empRows)),
         lead: leadFor([id]),
       };
@@ -580,6 +653,25 @@ export async function loadTeamStats(
     lead: leadFor(
       employeeId ? [employeeId] : [...new Set([...rosterIds, ...Object.keys(allotments)])],
     ),
+    // A whole-run report of a template without dates starts at its first day sent.
+    from:
+      rangeInput.range === "all" && !template.startDate && allRows.length > 0
+        ? allRows.reduce((m, r) => (r.reporting_date < m ? r.reporting_date : m), to)
+        : from,
+    to,
+    daysReported: new Set(rows.map((r) => r.reporting_date)).size,
+    meta: {
+      name: template.name,
+      frequency: template.frequency,
+      startDate: template.startDate,
+      endDate: template.endDate,
+      startTime: template.startTime,
+      endTime: template.endTime,
+      deadlineTime: template.deadlineTime,
+      status: statsTemplateStatus(template, today, istTime()),
+      callerCount: template.callerIds.length,
+      archived: template.archived,
+    },
   };
 }
 
@@ -669,11 +761,20 @@ export async function saveStatsTemplate(
     name: input.name,
     fields: input.fields,
     campaigns: input.campaigns,
-    frequency: input.frequency,
+    // The column allows only daily / weekly; the real frequency is in lead_fields.
+    frequency: input.frequency === "monthly" ? "weekly" : input.frequency,
     deadline_time: input.deadlineTime,
     validation_rules: input.validationRules,
     calculated_fields: input.calculatedFields,
-    lead_fields: input.leadFields,
+    lead_fields: {
+      ...input.leadFields,
+      // A time only means something on a day: no start / end day, no time.
+      startTime: input.startDate ? input.startTime : null,
+      endTime: input.endDate ? input.endTime : null,
+      frequency: input.frequency,
+      askTime: input.askTime,
+      autoApproveTime: input.autoApproveTime,
+    },
     starts_on: input.startDate,
     ends_on: input.endDate,
     caller_ids: [...new Set(input.callerIds)],
@@ -789,7 +890,7 @@ export async function submitStats(
   const { data: versionRow } = await db
     .from("stats_template_versions")
     .select(
-      "version, name, fields, campaigns, validation_rules, calculated_fields, starts_on, ends_on, caller_ids",
+      "version, name, fields, campaigns, validation_rules, calculated_fields, lead_fields, starts_on, ends_on, caller_ids",
     )
     .eq("template_id", templateRow.id)
     .eq("version", templateRow.current_version)
@@ -802,6 +903,7 @@ export async function submitStats(
       calculated_fields: unknown;
       starts_on: string | null;
       ends_on: string | null;
+      lead_fields: unknown;
       caller_ids: string[] | null;
     }>();
   const fields = statsFieldsSchema.safeParse(versionRow?.fields);
@@ -828,6 +930,12 @@ export async function submitStats(
   }
   const event = { startDate: versionRow.starts_on, endDate: versionRow.ends_on };
   if (!inStatsEvent(event, input.reportingDate)) return { ok: false, error: "outsideEvent" };
+  // Past its end moment (or not started yet) it is gone from Submit Stats for everyone
+  // (owner, 2026-12-16); the HOD can still correct a day from Review.
+  const window = { ...event, ...timesOf(versionRow.lead_fields) };
+  if (!statsTemplateOpen(window, istDate(), istTime())) {
+    return { ok: false, error: "templateClosed" };
+  }
 
   // Once the HOD has approved a day, it is final for Management: changing it means the
   // HOD reopening it first (owner, 2026-12-12).
@@ -1386,16 +1494,17 @@ export async function setStatsDayApproved(
 
 /** The templates this person may send from Submit Stats for a team: their own (any
  * template without picked callers, or one they were picked for — the Super Admin, any),
- * while it is open: started, and not more than a few days past its last day. */
+ * while it is open: from its start moment until its end moment (owner, 2026-12-16). */
 export async function loadSubmittableStatsTemplates(
   actor: CurrentEmployee,
   teamId: string,
 ): Promise<StatsTemplate[]> {
   const today = istDate();
+  const time = istTime();
   return (await loadStatsTemplates(teamId)).filter(
     (t) =>
       (actor.accessLevel === "SUPER_ADMIN" || isStatsCaller(t, actor.id)) &&
-      statsTemplateOpen(t, today),
+      statsTemplateOpen(t, today, time),
   );
 }
 
@@ -1432,7 +1541,9 @@ export async function statsDueReminders(
   if (templates.length === 0) return [];
   const { data: versionRows } = await db
     .from("stats_template_versions")
-    .select("template_id, version, name, deadline_time, starts_on, ends_on, caller_ids")
+    .select(
+      "template_id, version, name, deadline_time, starts_on, ends_on, lead_fields, caller_ids",
+    )
     .in(
       "template_id",
       templates.map((t) => t.id),
@@ -1446,12 +1557,20 @@ export async function statsDueReminders(
           deadline_time: string | null;
           starts_on: string | null;
           ends_on: string | null;
+          lead_fields: unknown;
           caller_ids: string[] | null;
         }
       | undefined;
     if (!v || !v.deadline_time || !(v.caller_ids ?? []).length) return [];
     if (time < v.deadline_time) return [];
     if (!inStatsEvent({ startDate: v.starts_on, endDate: v.ends_on }, date)) return [];
+    // Past its end moment it can't be sent any more: no reminder to send it.
+    const window = {
+      startDate: v.starts_on,
+      endDate: v.ends_on,
+      ...timesOf(v.lead_fields),
+    };
+    if (statsTemplateStatus(window, date, time) === "ended") return [];
     return [{ template: t, version: v }];
   });
 
@@ -1490,4 +1609,216 @@ export async function statsDueReminders(
     });
   }
   return result;
+}
+
+/** One template's report: every day of its run so far, every field, one row per
+ * caller (with names), for Home's "Generate report" and Template history (owner,
+ * 2026-12-16: "every template's proper analysis... proper leads and all conversions"). */
+export type StatsReport = Omit<TeamStats, "employees"> & {
+  employees: (TeamStatsEmployee & { name: string })[];
+};
+
+export async function loadStatsReport(
+  actor: CurrentEmployee,
+  teamId: string,
+  templateId: string | null,
+  people: {
+    id: string;
+    name: string;
+    active: boolean;
+    isHidden: boolean;
+    mainTeamId: string | null;
+    extraTeamIds: string[];
+  }[],
+): Promise<StatsReport | null> {
+  const rosterIds = people
+    .filter(
+      (p) =>
+        p.active && !p.isHidden && (p.mainTeamId === teamId || p.extraTeamIds.includes(teamId)),
+    )
+    .map((p) => p.id);
+  const data = await loadTeamStats(actor, teamId, { range: "all" }, rosterIds, null, templateId, {
+    allFields: true,
+  });
+  if (!data) return null;
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "—";
+  return {
+    ...data,
+    employees: data.employees
+      .map((e) => ({ ...e, name: nameOf(e.employeeId) }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  };
+}
+
+/** Every live (not archived) template, at its current version — for the timer jobs. */
+async function liveTemplates(db: Db): Promise<StatsTemplate[]> {
+  const { data } = await db
+    .from("stats_templates")
+    .select(TEMPLATE_COLUMNS)
+    .is("archived_at", null)
+    .order("created_at", { ascending: true });
+  return withCurrentVersions(db as unknown as SessionDb, (data ?? []) as TemplateRow[]);
+}
+
+/** Who sends a template: its picked callers, or (none picked) the team's active people. */
+async function sendersOf(db: Db, template: StatsTemplate): Promise<string[]> {
+  if (template.callerIds.length > 0) return template.callerIds;
+  const [{ data: main }, { data: extra }] = await Promise.all([
+    db
+      .from("employees")
+      .select("id")
+      .eq("main_team_id", template.teamId)
+      .eq("active", true)
+      .eq("is_hidden", false),
+    db
+      .from("employee_teams")
+      .select("employee_id, employees!inner(active, is_hidden)")
+      .eq("team_id", template.teamId)
+      .is("removed_at", null)
+      .eq("employees.active", true)
+      .eq("employees.is_hidden", false),
+  ]);
+  return [
+    ...new Set([
+      ...(main ?? []).map((r) => r.id as string),
+      ...(extra ?? []).map((r) => r.employee_id as string),
+    ]),
+  ];
+}
+
+export type StatsAskReminder = {
+  templateId: string;
+  /** Everyone who sends it, minus who already sent today or is on leave today. */
+  to: string[];
+  title: string;
+  /** The team's own chat, where Submit Stats is. */
+  link: string;
+};
+
+/**
+ * "Submit your stats today" (owner, 2026-12-16): once a template's ask time passes on
+ * one of its reporting days (by frequency — daily / weekly / monthly), everyone who
+ * sends it and hasn't yet gets an alert. Only while the template is running.
+ */
+export async function statsAskReminders(
+  db: Db,
+  date: string,
+  time: string,
+  calendar: WorkCalendar,
+): Promise<StatsAskReminder[]> {
+  const due = (await liveTemplates(db)).filter(
+    (t) =>
+      t.askTime !== null &&
+      time >= t.askTime &&
+      inStatsEvent(t, date) &&
+      statsTemplateOpen(t, date, time) &&
+      isStatsAskDay(t, date, calendar),
+  );
+  const result: StatsAskReminder[] = [];
+  for (const template of due) {
+    const [senders, sent, leaves, chat] = await Promise.all([
+      sendersOf(db, template),
+      db
+        .from("stats_submissions")
+        .select("employee_id")
+        .eq("template_id", template.id)
+        .eq("reporting_date", date),
+      db
+        .from("stats_leaves")
+        .select("employee_id")
+        .eq("team_id", template.teamId)
+        .eq("leave_date", date)
+        .is("removed_at", null),
+      db
+        .from("conversations")
+        .select("id")
+        .eq("kind", "team")
+        .eq("team_id", template.teamId)
+        .limit(1)
+        .maybeSingle<{ id: string }>(),
+    ]);
+    const done = new Set([
+      ...(sent.data ?? []).map((r) => r.employee_id as string),
+      ...(leaves.data ?? []).map((r) => r.employee_id as string),
+    ]);
+    result.push({
+      templateId: template.id,
+      to: senders.filter((id) => !done.has(id)),
+      title: template.name,
+      link: chat.data ? `/messages/${chat.data.id}` : "/messages",
+    });
+  }
+  return result;
+}
+
+/**
+ * Auto-approve (owner, 2026-12-16: "if they forgot to approve, then it should be
+ * directly submitted"): once a template's auto-approve time passes each day, every day
+ * up to today that has stats sent but no approval yet is approved — recorded in the
+ * review log as "auto". A day the HOD reopened on purpose is left for the HOD.
+ * Returns how many days were approved.
+ */
+export async function statsAutoApprove(db: Db, date: string, time: string): Promise<number> {
+  const due = (await liveTemplates(db)).filter(
+    (t) => t.autoApproveTime !== null && time >= t.autoApproveTime,
+  );
+  if (due.length === 0) return 0;
+  // Recorded as approved by the company's system account (or, failing that, whoever
+  // last saved the template).
+  const { data: system } = await db
+    .from("employees")
+    .select("id")
+    .eq("access_level", "SYSTEM")
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+
+  let approved = 0;
+  for (const template of due) {
+    const approver = system?.id ?? template.updatedBy;
+    if (!approver) continue;
+    const [sentRows, approvalRows] = await Promise.all([
+      fetchAll<{ reporting_date: string }>((a, b) =>
+        db
+          .from("stats_submissions")
+          .select("reporting_date")
+          .eq("template_id", template.id)
+          .gte("reporting_date", STATS_APPROVAL_FROM)
+          .lte("reporting_date", date)
+          .order("reporting_date")
+          .range(a, b),
+      ),
+      fetchAll<{ reporting_date: string }>((a, b) =>
+        db
+          .from("stats_day_approvals")
+          .select("reporting_date")
+          .eq("template_id", template.id)
+          .order("reporting_date")
+          .range(a, b),
+      ),
+    ]);
+    // Any approval row (approved, or reopened by the HOD) means the HOD has it in hand.
+    const handled = new Set(approvalRows.map((r) => r.reporting_date));
+    const pending = [...new Set(sentRows.map((r) => r.reporting_date))].filter(
+      (d) => !handled.has(d),
+    );
+    for (const day of pending) {
+      const { error } = await db.from("stats_day_approvals").insert({
+        template_id: template.id,
+        reporting_date: day,
+        approved_by: approver,
+      });
+      // Someone approved it at the same moment: nothing more to do.
+      if (error) continue;
+      await logReview(db, {
+        team_id: template.teamId,
+        template_id: template.id,
+        reporting_date: day,
+        action: "approved",
+        detail: "auto",
+        actor_id: approver,
+      });
+      approved += 1;
+    }
+  }
+  return approved;
 }

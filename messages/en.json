@@ -1131,6 +1131,10 @@
     "stats_due": {
       "title": "Send your stats: {title}",
       "body": "Today's stats are due by {time}. Tap + → Submit Stats in your team chat."
+    },
+    "stats_ask": {
+      "title": "Submit your stats today: {title}",
+      "body": "Tap here, then + → Submit Stats in your team chat."
     }
   },
   "language": {
@@ -2329,9 +2333,13 @@
     "frequency": "Reporting frequency",
     "frequencies": {
       "daily": "Daily",
-      "weekly": "Weekly"
+      "weekly": "Weekly",
+      "monthly": "Monthly"
     },
     "deadline": "Send-by time each day (optional)",
+    "askTime": "Ask for stats at (optional)",
+    "autoApproveTime": "Approve automatically at (optional)",
+    "askAutoHint": "Ask for stats at: on each reporting day (every working day, each Monday, or the 1st of the month, by the frequency), everyone who sends this template gets \"Submit your stats today\" on their phone and in the app. Approve automatically at: if the HOD hasn't approved a day by this time, it is approved by itself.",
     "validationRules": "Validation rules",
     "validationRulesHint": "Checks run on every submission, on the form and on the server — never assumed, only what's added here.",
     "ruleKinds": {
@@ -2403,6 +2411,7 @@
       "dayApproved": "This day is already approved. Ask your HOD to reopen it to make changes.",
       "valueInvalid": "Please check the numbers.",
       "outsideEvent": "This event only takes stats for its own days.",
+      "templateClosed": "This template has ended, so stats can't be sent for it any more. Ask your HOD if a day needs fixing.",
       "notCaller": "You aren't one of the callers for this event."
     },
     "review": "Review & approve",
@@ -2447,6 +2456,32 @@
     "eventHint": "For an event: its first and last day, and who will call. Only the people you pick can send this template, every day from the start date to the end date. Leave it all empty for a normal daily template the whole team sends.",
     "startDate": "Start date",
     "endDate": "End date",
+    "startTime": "Start time",
+    "endTime": "End time",
+    "eventTimesHint": "It shows in Submit Stats from the start date and time, and disappears for everyone at the end date and time. It always stays here in Stats templates and in Template history.",
+    "eventTimesInvalid": "On a one-day template, the end time must be after the start time.",
+    "templateHistory": "Template history",
+    "templateHistoryIntro": "Every template of this team with its full report: leads, calls, conversions and each person's numbers over all its days.",
+    "backToTemplates": "Back to templates",
+    "noTemplatesYet": "No templates yet.",
+    "status": {
+      "upcoming": "Not started",
+      "running": "Running",
+      "ended": "Ended"
+    },
+    "generateReport": "Generate report",
+    "reportTitle": "Report: {name}",
+    "reportLoading": "Making the report…",
+    "reportFailed": "Couldn't make the report. Please try again.",
+    "reportDaysReported": "Days with stats",
+    "reportPeopleSent": "People who sent",
+    "reportFieldTotals": "Totals",
+    "reportByPerson": "By person",
+    "reportDaysSent": "Days sent",
+    "reportCallers": "{count, plural, one {# caller} other {# callers}}",
+    "reportWholeTeam": "Whole team",
+    "reportApprovedOnly": "Only days approved by the HOD are counted.",
+    "reportDownload": "Download Excel",
     "callers": "Who will call",
     "callersEveryone": "(nobody picked — the whole team sends it)",
     "callersCount": "({count, plural, one {# person} other {# people}} picked)",
