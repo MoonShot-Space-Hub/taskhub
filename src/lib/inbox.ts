@@ -33,6 +33,7 @@ const ASSIGNED = new Set([
   "training_assigned_due",
   "training_due",
   "stats_due",
+  "stats_ask",
   "added_to_group",
   "tracker_assigned",
 ]);

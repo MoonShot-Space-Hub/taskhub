@@ -3,7 +3,6 @@ import {
   Bot,
   CalendarDays,
   ChartNoAxesColumn,
-  ChevronRight,
   ClipboardList,
   HelpCircle,
   KanbanSquare,
@@ -16,9 +15,9 @@ import {
   Zap,
 } from "lucide-react";
 import { ProfilePhotoEditor } from "@/components/me/profile-photo-editor";
+import { LinkTile } from "@/components/ui/link-tile";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { signOut } from "@/app/actions/auth";
@@ -122,27 +121,28 @@ export default async function MePage() {
     <>
       <PageHeader page="me" title={t("title")} subtitle={tph("me")} className="mb-4" />
 
-      {/* One column on phones, two side by side on computers. */}
+      {/* Top: who I am, next to the company numbers / my teams and the look. Then every
+          shortcut in a 2–3 column grid, then phone alerts side by side — so the page
+          fills the width instead of one long column (owner, 2026-12-16). */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+        <Card>
+          <ProfilePhotoEditor
+            meId={me.id}
+            hasPhoto={Boolean(people.find((p) => p.id === me.id)?.photoUrl)}
+            disabled={Boolean(me.actingSuperAdmin)}
+          />
+          <p className="mt-3 text-xl font-semibold break-words">{me.name}</p>
+          <p className="break-all text-muted">{me.email}</p>
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+            {rows.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-muted">{label}</dt>
+                <dd className="font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
         <div className="flex flex-col gap-4">
-          <Card>
-            <ProfilePhotoEditor
-              meId={me.id}
-              hasPhoto={Boolean(people.find((p) => p.id === me.id)?.photoUrl)}
-              disabled={Boolean(me.actingSuperAdmin)}
-            />
-            <p className="mt-3 text-xl font-semibold">{me.name}</p>
-            <p className="break-all text-muted">{me.email}</p>
-            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-              {rows.map(([label, value]) => (
-                <div key={label} className="contents">
-                  <dt className="text-muted">{label}</dt>
-                  <dd className="font-medium">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
-
           {showCompanyNumbers && (
             <Card>
               <p className="font-semibold">{t("companyTitle")}</p>
@@ -178,135 +178,137 @@ export default async function MePage() {
               </ul>
             </Card>
           )}
-
-          <nav className="flex flex-col gap-3">
-            <MenuLink
-              href="/guide"
-              icon={<HelpCircle />}
-              title={t("guide")}
-              hint={t("guideHint")}
-            />
-            {!isSuperAdmin && (
-              <MenuLink
-                href="/me/people"
-                icon={<Users />}
-                title={t("people")}
-                hint={t("peopleHint")}
-              />
-            )}
-            <MenuLink
-              href="/me/calendar"
-              icon={<CalendarDays />}
-              title={t("workCalendar")}
-              hint={t("workCalendarHint")}
-            />
-            <MenuLink href="/news" icon={<Newspaper />} title={t("news")} hint={t("newsHint")} />
-            {showAssistant && (
-              <MenuLink
-                href="/assistant"
-                icon={<Bot />}
-                title={t("assistant")}
-                hint={t("assistantHint")}
-              />
-            )}
-            {showAiReports && (
-              <MenuLink
-                href="/reports"
-                icon={<ChartNoAxesColumn />}
-                title={t("aiReports")}
-                hint={t("aiReportsHint")}
-              />
-            )}
-            {showTrackers && (
-              <MenuLink
-                href="/trackers"
-                icon={<KanbanSquare />}
-                title={t("trackers")}
-                hint={t("trackersHint")}
-              />
-            )}
-            {showStatsTemplate && (
-              <MenuLink
-                href="/stats/template"
-                icon={<ClipboardList />}
-                title={t("statsTemplate")}
-                hint={t("statsTemplateHint")}
-              />
-            )}
-            {showAnalytics && (
-              <MenuLink
-                href="/analytics"
-                icon={<BarChart3 />}
-                title={t("analytics")}
-                hint={t("analyticsHint")}
-              />
-            )}
-            {showTools && (
-              <MenuLink href="/tools" icon={<Wrench />} title={t("tools")} hint={t("toolsHint")} />
-            )}
-            {showAutomations && (
-              <MenuLink
-                href="/automations"
-                icon={<Zap />}
-                title={t("automations")}
-                hint={t("automationsHint")}
-              />
-            )}
-            {!me.actingSuperAdmin && (
-              <MenuLink
-                href="/change-password"
-                icon={<KeyRound />}
-                title={t("changePassword")}
-                hint={t("changePasswordHint")}
-              />
-            )}
-            {canManagePeople(me) && (
-              <MenuLink href="/admin" icon={<Shield />} title={t("admin")} hint={t("adminHint")} />
-            )}
-          </nav>
-        </div>
-
-        <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-4">
             <ThemePicker current={isTheme(savedTheme) ? savedTheme : "light"} />
           </Card>
-
-          <PhoneAlerts publicKey={vapidPublicKey()} />
-
-          <form action={signOut}>
-            <Button type="submit" variant="secondary" size="lg" block>
-              <LogOut />
-              {t("signOut")}
-            </Button>
-          </form>
         </div>
       </div>
-    </>
-  );
-}
 
-function MenuLink({
-  href,
-  icon,
-  title,
-  hint,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  title: string;
-  hint: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="glass flex min-h-16 items-center gap-4 rounded-2xl border border-line px-4 py-3 hover:bg-sunken [&>svg]:size-6"
-    >
-      {icon}
-      <span className="flex flex-1 flex-col">
-        <span className="font-semibold">{title}</span>
-        <span className="text-sm text-muted">{hint}</span>
-      </span>
-      <ChevronRight className="text-muted" aria-hidden />
-    </Link>
+      <h2 className="mt-6 mb-3 text-lg font-bold">{t("shortcuts")}</h2>
+      <nav className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <LinkTile
+          href="/guide"
+          page="guide"
+          icon={<HelpCircle />}
+          title={t("guide")}
+          hint={t("guideHint")}
+        />
+        {!isSuperAdmin && (
+          <LinkTile
+            href="/me/people"
+            page="people"
+            icon={<Users />}
+            title={t("people")}
+            hint={t("peopleHint")}
+          />
+        )}
+        <LinkTile
+          href="/me/calendar"
+          page="workCalendar"
+          icon={<CalendarDays />}
+          title={t("workCalendar")}
+          hint={t("workCalendarHint")}
+        />
+        <LinkTile
+          href="/news"
+          page="news"
+          icon={<Newspaper />}
+          title={t("news")}
+          hint={t("newsHint")}
+        />
+        {showAssistant && (
+          <LinkTile
+            href="/assistant"
+            page="home"
+            icon={<Bot />}
+            title={t("assistant")}
+            hint={t("assistantHint")}
+          />
+        )}
+        {showAiReports && (
+          <LinkTile
+            href="/reports"
+            page="analytics"
+            icon={<ChartNoAxesColumn />}
+            title={t("aiReports")}
+            hint={t("aiReportsHint")}
+          />
+        )}
+        {showTrackers && (
+          <LinkTile
+            href="/trackers"
+            page="trackers"
+            icon={<KanbanSquare />}
+            title={t("trackers")}
+            hint={t("trackersHint")}
+          />
+        )}
+        {showStatsTemplate && (
+          <LinkTile
+            href="/stats/template"
+            page="routine"
+            icon={<ClipboardList />}
+            title={t("statsTemplate")}
+            hint={t("statsTemplateHint")}
+          />
+        )}
+        {showAnalytics && (
+          <LinkTile
+            href="/analytics"
+            page="analytics"
+            icon={<BarChart3 />}
+            title={t("analytics")}
+            hint={t("analyticsHint")}
+          />
+        )}
+        {showTools && (
+          <LinkTile
+            href="/tools"
+            page="tools"
+            icon={<Wrench />}
+            title={t("tools")}
+            hint={t("toolsHint")}
+          />
+        )}
+        {showAutomations && (
+          <LinkTile
+            href="/automations"
+            page="projects"
+            icon={<Zap />}
+            title={t("automations")}
+            hint={t("automationsHint")}
+          />
+        )}
+        {!me.actingSuperAdmin && (
+          <LinkTile
+            href="/change-password"
+            page="adminAccess"
+            icon={<KeyRound />}
+            title={t("changePassword")}
+            hint={t("changePasswordHint")}
+          />
+        )}
+        {canManagePeople(me) && (
+          <LinkTile
+            href="/admin"
+            page="admin"
+            icon={<Shield />}
+            title={t("admin")}
+            hint={t("adminHint")}
+          />
+        )}
+      </nav>
+
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+        <PhoneAlerts publicKey={vapidPublicKey()} />
+      </div>
+
+      <form action={signOut} className="mt-6 flex justify-end">
+        <Button type="submit" variant="secondary" size="lg" className="w-full sm:w-auto">
+          <LogOut />
+          {t("signOut")}
+        </Button>
+      </form>
+    </>
   );
 }

@@ -92,6 +92,7 @@ function teamData(reviewer: boolean): TeamStatsCardData {
       submittedToday: Boolean(c.today),
       onLeaveToday: Boolean(c.onLeave),
       leaveDays: c.onLeave ? 1 : 0,
+      daysSent: c.today ? 1 : 0,
       campaigns: c.today
         ? [{ campaign: "", totals: totalsOf(c.today), connectionRate: c.today[1]! / c.today[0]! }]
         : [],
@@ -102,6 +103,22 @@ function teamData(reviewer: boolean): TeamStatsCardData {
     waitingDates: reviewer ? ["2026-12-12"] : [],
     event: EVENT,
     lead: leadSummary(all.leads, { calls_done: all.made, paid: all.paid }, LEAD_FIELDS),
+    leadFields: LEAD_FIELDS,
+    from: EVENT.startDate,
+    to: "2026-12-12",
+    daysReported: 3,
+    meta: {
+      name: "ABCT Dec 2026",
+      frequency: "daily",
+      startDate: EVENT.startDate,
+      endDate: EVENT.endDate,
+      startTime: "10:00",
+      endTime: "19:00",
+      deadlineTime: "19:00",
+      status: "running",
+      callerCount: CALLERS.length,
+      archived: false,
+    },
   };
 }
 

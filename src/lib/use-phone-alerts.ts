@@ -6,6 +6,9 @@ import {
   saveDeviceAction,
   sendTestAlertAction,
 } from "@/app/(app)/notifications/actions";
+import { isInstalled, isIos, promptInstall, useInstallApp } from "@/lib/use-install-app";
+
+export { isInstalled, isIos };
 
 export type AlertState =
   | "checking"
@@ -15,22 +18,6 @@ export type AlertState =
   | "blocked" // the person said "Block" earlier
   | "off"
   | "on";
-
-export type InstallEvent = Event & { prompt: () => Promise<void> };
-
-export function isIos() {
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-  );
-}
-
-export function isInstalled() {
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
 
 function keyBytes(base64: string) {
   const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4))
@@ -47,9 +34,9 @@ function keyBytes(base64: string) {
  */
 export function usePhoneAlerts(publicKey: string) {
   const [state, setState] = useState<AlertState>("checking");
-  const [installed, setInstalled] = useState(false);
-  const [ios, setIos] = useState(false);
-  const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
+  // Install state is shared app-wide (src/lib/use-install-app.ts), so this card and the
+  // side menu's "Install app" button never compete for the browser's one install event.
+  const { installed, ios, canPrompt } = useInstallApp();
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -68,29 +55,51 @@ export function usePhoneAlerts(publicKey: string) {
         await saveDeviceAction(existing.toJSON());
         return "on";
       }
+      if (Notification.permission === "granted") {
+        // Allowed (e.g. just unblocked in the browser's settings) but this device isn't
+        // subscribed yet: no dialog is needed any more, so finish turning alerts on.
+        try {
+          const subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: keyBytes(publicKey),
+          });
+          if (await saveDeviceAction(subscription.toJSON())) return "on";
+        } catch {
+          // Fall through: the "Turn on alerts" button can try again.
+        }
+      }
       return "off";
     };
-    void check().then((s) => {
-      if (cancelled) return;
-      setState(s);
-      setInstalled(isInstalled());
-      setIos(isIos());
-    });
+    const refresh = () =>
+      void check()
+        .then((s) => {
+          if (!cancelled) setState(s);
+        })
+        .catch(() => {});
+    refresh();
 
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setInstallEvent(e as InstallEvent);
+    // Someone who blocked alerts has to allow them in the browser's own settings; pick
+    // that change up the moment it happens (or when they come back to the app), with
+    // no reload needed.
+    let status: PermissionStatus | null = null;
+    if (publicKey && navigator.permissions?.query) {
+      void navigator.permissions
+        .query({ name: "notifications" })
+        .then((s) => {
+          if (cancelled) return;
+          status = s;
+          s.onchange = refresh;
+        })
+        .catch(() => {});
+    }
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
     };
-    const onInstalled = () => {
-      setInstalled(true);
-      setInstallEvent(null);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
+      if (status) status.onchange = null;
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [publicKey]);
 
@@ -140,10 +149,8 @@ export function usePhoneAlerts(publicKey: string) {
   }
 
   function install() {
-    if (!installEvent) return;
-    void installEvent.prompt();
-    setInstallEvent(null);
+    void promptInstall();
   }
 
-  return { state, installed, ios, installEvent, pending, turnOn, turnOff, test, install };
+  return { state, installed, ios, canInstall: canPrompt, pending, turnOn, turnOff, test, install };
 }

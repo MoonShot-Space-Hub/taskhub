@@ -2165,7 +2165,89 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   its `allowed_mime_types` to null; size limits unchanged (app 15 MB, bucket 25 MB). The task and
   Notes file pickers no longer limit types (`accept` removed; a task also takes audio now), and a
   chat file row shows its real type (`fileTypeLabel`: "XLSX", "MP4"…) instead of always "PDF".
-- **Version 2.136** (branch `knowledge-news`, migration 9200): **Knowledge → News**, fed by
+- **Version 2.136** (branch `v2.136-team-stats-one-table`, no DB change): Home → Team Stats →
+  Individual showed the same people twice (the day's numbers, then a separate "Leads" table).
+  Now one table in one bordered box (`team-stats-card.tsx`): group headings "Leads (all days)"
+  (`stats.leadsGroup`) and the chosen period, Days on leave last, a Total row for every column
+  (period totals from `consolidated`), name column pinned when swiping sideways on phones.
+  Owner, 2026-12-14: "why 2 times its appering... proper rows and proper box."
+- **Version 2.137** (branch `v2.137-stats-template-window-report`, no DB change): Sales stats
+  templates (owner, 2026-12-16). Start / end **times** next to the event dates, a **Monthly**
+  frequency, **Ask for stats at** and **Approve automatically at** — all stored in the existing
+  `stats_template_versions.lead_fields` JSON (`timesOf()` in `src/server/stats.ts`; a monthly
+  template stores "weekly" in the `frequency` column, which only allows daily/weekly). A
+  template shows in Submit Stats only from its start moment to its end moment
+  (`statsTemplateStatus` / `statsTemplateOpen`, the old 3 late days are gone; `submitStats`
+  refuses `templateClosed`), and always stays in Stats templates. Timer: `statsAskReminders`
+  ("Submit your stats today", alert kind `stats_ask`, days by `isStatsAskDay`: working days /
+  first working day of the week / of the month; events every day) and `statsAutoApprove`
+  (days not approved by the HOD are approved as the SYSTEM account, review log detail
+  "auto"; reopened days are left alone). **Template history** = `/stats/template?view=history`
+  (`TemplateHistory`), and Home → Team Stats → **Generate report** (`StatsReportButton`,
+  `GET /api/stats/report`, `loadStatsReport` = `loadTeamStats` with range `"all"` and every
+  field) share one `StatsReportView`; `CenterPopup` gained `wide`.
+- **Version 2.138** (branch `v2.138-stats-report-summary-detailed`, no DB change): the stats
+  report pop-up / Template history has two tabs, from Sales' Excel "TIM 2.7 Call Report" but
+  in plain words and with no sideways scrolling (owner, 2026-12-16): **Summary** (big boxes
+  Leads given / Calls made / Still to call / Paid / Paid out of leads, a "Called X of Y"
+  bar, Call results with "% of leads" — Connected / Not connected "% of calls" — and a
+  5-column "Each caller" table) and **Detailed** (Whole team box + one card per caller).
+  Formulas as the sheet: still to call = leads − calls made, paid out of leads = paid ÷
+  leads, 2-decimal %. `effectiveLeadFields()` (src/lib/stats.ts) finds the calls-made /
+  paid fields by key or label when a template didn't set them (INTERESTED STATS's
+  Conversion was blank). Also fixed: 2.137's `stats.status` object overwrote the Review
+  screen's "Status" heading — renamed `stats.templateStatus`.
+- **Version 2.140** (branch `v2.140-dropdowns-people-me-admin`, no DB change): owner's UI pass,
+  2026-12-16. **Dropdowns:** the shared `Select` (`src/components/ui/select.tsx`, re-exported
+  from `field.tsx`) is now a Radix Select styled like the app (rounded card, tick on the chosen
+  line, 44px rows) instead of the browser's grey list — same API as a native `<select>`
+  (`value`, `onChange(e.target.value)`, `<option>` children; `<option value="" disabled>` =
+  placeholder; a `""` item travels as `__empty__`). `Field` passes its label down
+  (`FieldLabelProvider`) so the dropdown is announced by it. Other `<select>`s get one arrow
+  style in `globals.css`. **People:** Me → People directory and Admin → Members (renamed from
+  "People directory") are one A–Z list each, team names as coloured tags (`TeamTag`), with
+  Department/Team and Role dropdowns (All roles, Employee … Super Admin); team rename moved
+  next to the Team dropdown. **Me / Admin:** shortcuts are a 2–3 column grid of `LinkTile`s
+  in each page's colour; Admin lost the "Later updates" card. `EmptyState` is full width.
+- **Version 2.141** (branch `v2.141-alert-sound`, no DB change): WhatsApp-style alert sound
+  (owner, 2026-12-16). `src/lib/alert-sound.ts` makes a short two-note "pop" with the Web
+  Audio API (no audio file, nothing copied); `AlertsProvider` plays it for a new bell alert and
+  for a chat message from someone else (not for a chat I muted — `muted_until`, read from my own
+  membership row, cached 60 s), only while the page is visible, at most once per 1.5 s. Push
+  alerts (`public/sw.js`) are `silent: false` with a double vibrate; browsers do not let a site
+  choose the push sound file. Me → Phone alerts: "Alert sound" on/off per device
+  (localStorage `mv-alert-sound`) + Play. Also confirmed: web-push encrypts correctly on
+  Cloudflare Workers (`nodejs_compat`) and live pushes are being delivered from there.
+- **Version 2.142** (branch `v2.142-blocked-alerts-help`, no DB change): blocked alerts
+  (owner, 2026-12-16: "notification is the main thing"). Once someone taps "Block", a site can
+  never ask again, so `NotificationPrompt` now shows a red "Notifications are blocked" banner on
+  every page (✕ hides it one day only, localStorage `mv-alerts-blocked-snoozed-until`) with
+  "Show me how" → `BlockedAlertsHelp` (`src/components/notifications/blocked-alerts-help.tsx`):
+  3 steps for this device (computer / Android browser / Android installed app / iPhone,
+  `alerts.blockedSteps.*`) + "I've allowed it – check again". The Me card shows the same steps.
+  `usePhoneAlerts` re-checks on `permissions.query("notifications").onchange` and when the page
+  becomes visible, and finishes subscribing on its own when permission is already granted.
+- **Version 2.139** (branch `v2.138-install-app-button`, no DB change): **"Install app"** at the
+  bottom of the computer side menu (owner, 2026-12-16: "a simple button which will do all the
+  work so people can just download the app" — the owner chose the installed web app over a
+  wrapped .exe because a WebView2 wrapper has no Web Push, so alerts would stop).
+  `InstallAppButton` (`src/components/layout/install-app-button.tsx`): one click shows
+  Chrome / Edge's own install window; where that isn't offered (Safari, Firefox, browser not
+  ready) the click shows 3 steps for that browser (`installApp.steps.*`). The install event
+  is now caught once, app-wide, in `src/lib/use-install-app.ts` (module-level listener, so it
+  isn't missed before React starts); the Me screen's install card (`usePhoneAlerts`) reads the
+  same store instead of its own listener, so the two never race for the one event. Hidden
+  once installed: in the app window (`display-mode: standalone`) and also in plain browser
+  tabs on that device, via localStorage `mv-app-installed` (shared by the app window and the
+  browser), cleared again if the browser later offers to install (it only does when the app
+  is gone). Alerts are unchanged: the installed app uses the same browser profile, so the
+  existing push subscription keeps working.
+- **Merged with main, 2026-12-16** (branch `knowledge-news`): the News/Updates, R2 file
+  storage, profile photo and chat-edit entries below were built on a branch that started
+  before PRs #242–#248; they were merged on top of main so one build has everyone's work.
+  **Rule: before any build or deploy, `git fetch upstream` and merge `upstream/main` first —
+  a deploy from a branch without the latest main removes other people's live features.**
+- **Version 2.136-news** (branch `knowledge-news`, migration 9200): **Knowledge → News**, fed by
   the owner's **MV Research Lab** connector (a separate Python service, `mv research lab/
 mv-research-connector` on the owner's Desktop). Owner, 2026-12-15: "its a news based which
   gives latest news as per department add news section as per mv connect theme add in the

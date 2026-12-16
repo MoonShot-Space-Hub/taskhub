@@ -26,6 +26,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, useState } from "react";
 import { AnnouncementsLink } from "@/components/announcements/announcements-link";
+import { InstallAppButton } from "@/components/layout/install-app-button";
 import { BellLink, useBellCount } from "@/components/notifications/alerts-provider";
 import { SearchButton } from "@/components/search/search-dialog";
 import { NAV_PAGE, PAGE_COLORS } from "@/lib/page-theme";
@@ -441,6 +442,9 @@ export function SideNav({
           </div>
         ))}
       </nav>
+      <div className={cn("pb-3", collapsed ? "flex justify-center px-2" : "px-3")}>
+        <InstallAppButton compact={collapsed} />
+      </div>
       <div
         className={cn(
           "flex items-center gap-2 border-t border-line",

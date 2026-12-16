@@ -7,8 +7,9 @@
  * management/analytics rollups — this file only covers the template itself.
  */
 import { z } from "zod";
-import { addDays } from "./dates.ts";
 import { hasCompanyView, type Person } from "./permissions.ts";
+import { startOfWeek } from "./dates.ts";
+import { isWorkingDay, nextWorkingDay, type WorkCalendar } from "./workdays.ts";
 
 export const STATS_FIELD_TYPES = ["number", "duration", "money", "text", "choice"] as const;
 export type StatsFieldType = (typeof STATS_FIELD_TYPES)[number];
@@ -16,7 +17,7 @@ export type StatsFieldType = (typeof STATS_FIELD_TYPES)[number];
 export const STATS_AGGREGATIONS = ["sum", "avg", "min", "max", "last"] as const;
 export type StatsAggregation = (typeof STATS_AGGREGATIONS)[number];
 
-export const STATS_FREQUENCIES = ["daily", "weekly"] as const;
+export const STATS_FREQUENCIES = ["daily", "weekly", "monthly"] as const;
 export type StatsFrequency = (typeof STATS_FREQUENCIES)[number];
 
 const key = z.string().regex(/^[a-z0-9_]{1,40}$/);
@@ -71,6 +72,7 @@ export type StatsCalculatedField = z.infer<typeof statsCalculatedFieldSchema>;
 export const statsCalculatedFieldsSchema = z.array(statsCalculatedFieldSchema).max(10);
 
 const statsDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const statsTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 export const statsLeadFieldsSchema = z.object({
   callsField: key.nullable().default(null),
@@ -100,6 +102,18 @@ export const statsTemplateSetupSchema = z.object({
   /** An event's first and last day (owner, 2026-12-12); null = no fixed dates. */
   startDate: statsDate.nullable().default(null),
   endDate: statsDate.nullable().default(null),
+  /** "HH:MM" India time on the start / end day (owner, 2026-12-16): the template shows in
+   * Submit Stats from the start moment and disappears at the end moment. null = the
+   * start of the first day / the end of the last day. */
+  startTime: statsTime.nullable().default(null),
+  endTime: statsTime.nullable().default(null),
+  /** "HH:MM": each reporting day (by frequency) at this time, everyone who sends this
+   * template gets "Submit your stats today" (owner, 2026-12-16). null = no reminder. */
+  askTime: statsTime.nullable().default(null),
+  /** "HH:MM": at this time each day, any day with stats sent that the HOD hasn't
+   * approved yet is approved automatically (owner, 2026-12-16: "if they forgot to
+   * approve, then it should be directly submitted"). null = the HOD always approves. */
+  autoApproveTime: statsTime.nullable().default(null),
   /** The people picked to call for it — only they send it. Empty = the whole team. */
   callerIds: z.array(z.uuid()).max(300).default([]),
 });
@@ -199,18 +213,56 @@ export function statsDayLabel(date: string): string {
   });
 }
 
-/** Late reports: an event stays in Submit Stats this many days after its last day. */
-export const STATS_LATE_DAYS = 3;
+export type StatsWindow = {
+  startDate: string | null;
+  endDate: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+};
 
-/** Shown in Submit Stats today: started, and not more than STATS_LATE_DAYS past its end. */
-export function statsTemplateOpen(
-  template: { startDate: string | null; endDate: string | null },
+export type StatsTemplateStatus = "upcoming" | "running" | "ended";
+
+/** Where a template stands at this India date and "HH:MM" time: not started yet, open,
+ * or past its end (owner, 2026-12-16: "after the deadline it should get disappeared from
+ * the submit stats"). No dates = always running. The end minute itself is still open. */
+export function statsTemplateStatus(
+  template: StatsWindow,
   today: string,
+  time: string,
+): StatsTemplateStatus {
+  const now = `${today} ${time}`;
+  if (template.startDate && now < `${template.startDate} ${template.startTime ?? "00:00"}`) {
+    return "upcoming";
+  }
+  if (template.endDate && now > `${template.endDate} ${template.endTime ?? "23:59"}`) {
+    return "ended";
+  }
+  return "running";
+}
+
+/**
+ * Is `date` a day to ask for this template's stats? Daily: every working day (or, for a
+ * template with its own dates, every day of it — events run on weekends too). Weekly:
+ * the first working day of the week. Monthly: the first working day of the month.
+ */
+export function isStatsAskDay(
+  template: { frequency: StatsFrequency; startDate: string | null; endDate: string | null },
+  date: string,
+  calendar: WorkCalendar = {},
 ): boolean {
-  return (
-    (!template.startDate || today >= template.startDate) &&
-    (!template.endDate || today <= addDays(template.endDate, STATS_LATE_DAYS))
-  );
+  if (template.frequency === "weekly") {
+    return date === nextWorkingDay(startOfWeek(date), calendar);
+  }
+  if (template.frequency === "monthly") {
+    return date === nextWorkingDay(`${date.slice(0, 7)}-01`, calendar);
+  }
+  if (template.startDate || template.endDate) return true;
+  return isWorkingDay(date, calendar);
+}
+
+/** Shown in Submit Stats right now: started and not yet past its end moment. */
+export function statsTemplateOpen(template: StatsWindow, today: string, time: string): boolean {
+  return statsTemplateStatus(template, today, time) === "running";
 }
 
 /** Days before this were reported before approvals existed: they count as approved, so
@@ -233,6 +285,28 @@ export type StatsLeadSummary = {
 
 /** One caller's (or the whole team's) leads picture, like Sagar's call report: leads
  * given, calls made, calls pending (never below 0) and lead-to-conversion ratio. */
+/**
+ * Which fields count "calls made" and "converted": the ones the template names, else
+ * the usual keys ("calls_done", "paid"), else a field labelled like them ("Calls Done",
+ * "Dialled Calls"; "Paid", "Converted") — so a template that never set them still gets
+ * Pending and Conversion, like the Excel call report (owner, 2026-12-16).
+ */
+export function effectiveLeadFields(template: {
+  fields: Pick<StatsField, "key" | "label">[];
+  leadFields: StatsLeadFields;
+}): StatsLeadFields {
+  const has = (k: string) => template.fields.some((f) => f.key === k);
+  const byLabel = (re: RegExp) => template.fields.find((f) => re.test(f.label.trim()))?.key ?? null;
+  return {
+    callsField:
+      template.leadFields.callsField ??
+      (has("calls_done") ? "calls_done" : byLabel(/^(calls? done|dial+ed( calls)?|total calls)$/i)),
+    convertedField:
+      template.leadFields.convertedField ??
+      (has("paid") ? "paid" : byLabel(/^(paid|converted|converted \(paid\))$/i)),
+  };
+}
+
 export function leadSummary(
   leads: number,
   totals: Record<string, number | string>,

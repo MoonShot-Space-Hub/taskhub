@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/field";
 import { UserRound } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -25,7 +26,7 @@ export function PersonFilter({
     <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
       <UserRound className="size-4 text-muted" aria-hidden />
       {t("whoseCalendar")}
-      <select
+      <Select
         value={value}
         onChange={(e) => {
           const next = new URLSearchParams(params.toString());
@@ -33,14 +34,14 @@ export function PersonFilter({
           else next.set("person", e.target.value);
           router.push(`${pathname}?${next.toString()}`);
         }}
-        className="min-h-11 rounded-xl border border-line bg-surface px-3 text-base font-normal"
+        className="min-h-11 w-auto font-normal"
       >
         {people.map((p) => (
           <option key={p.id} value={p.id}>
             {p.id === meId ? t("myCalendar") : p.name}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

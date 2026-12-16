@@ -11,6 +11,7 @@ import { Input, Select } from "@/components/ui/field";
 import { statsDayLabel } from "@/lib/stats";
 import type { MyStatsCampaignSummary, StatsField, StatsLeadSummary } from "@/lib/stats";
 import type { MyStatsRange, TeamStats } from "@/server/stats";
+import { StatsReportButton } from "./stats-report";
 import { StatsRow } from "./stats-row";
 
 export type TeamStatsCardEmployee = {
@@ -281,7 +282,7 @@ export function TeamStatsCard({
         <p className="px-4 py-3 text-sm text-muted">{t("noTemplateForTeam")}</p>
       ) : (
         <div className="flex flex-col gap-3 px-4 py-3">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant={view === "consolidated" ? "primary" : "secondary"}
@@ -298,6 +299,11 @@ export function TeamStatsCard({
             >
               {t("individual")}
             </Button>
+            <StatsReportButton
+              teamId={teamId}
+              templateId={data.templateId}
+              templateName={templateName}
+            />
           </div>
 
           {data.event && (
@@ -342,99 +348,132 @@ export function TeamStatsCard({
             ))}
 
           {view === "individual" &&
-            (data.campaigns.length === 0 ? [""] : data.campaigns).map((campaign) => (
-              <div key={campaign || "_"} className="overflow-x-auto">
-                {campaign && <p className="mb-1 text-xs font-semibold opacity-70">{campaign}</p>}
-                <table className="w-full min-w-[480px] text-left">
-                  <thead className="text-sm text-muted">
-                    <tr className="border-b border-line">
-                      <th className="px-2 py-2 font-medium">{t("employee")}</th>
-                      <th className="px-2 py-2 font-medium">{t("todayStatus")}</th>
-                      {data.lead && (
-                        <th className="px-2 py-2 text-right font-medium">{t("leads")}</th>
-                      )}
-                      {data.fields.map((f) => (
-                        <th key={f.key} className="px-2 py-2 text-right font-medium">
-                          {f.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {data.employees.map((emp) => {
-                      const row = emp.campaigns.find((c) => c.campaign === campaign);
-                      return (
-                        <tr key={emp.employeeId}>
-                          <td className="px-2 py-2.5 font-semibold">{emp.name}</td>
-                          <td
-                            className={`px-2 py-2.5 text-sm ${emp.onLeaveToday ? "text-muted" : emp.submittedToday ? "text-green" : "text-haldi"}`}
-                          >
-                            {emp.onLeaveToday
-                              ? t("onLeave")
-                              : emp.submittedToday
-                                ? t("submittedToday")
-                                : t("notSubmittedToday")}
-                          </td>
-                          {data.lead && (
-                            <td className="px-2 py-2.5 text-right">{emp.lead?.leads ?? "—"}</td>
+            (data.campaigns.length === 0 ? [""] : data.campaigns).map((campaign, index) => {
+              // Leads columns (whole event) sit in the same table as the day's numbers, so
+              // each person is one row — shown with the first campaign only.
+              const lead = index === 0 ? data.lead : null;
+              const totals = data.consolidated.find((c) => c.campaign === campaign)?.totals;
+              const th = "px-3 py-2 text-right font-medium whitespace-nowrap";
+              const td = "px-3 py-2.5 text-right tabular-nums";
+              const edge = "border-l border-line";
+              return (
+                <div key={campaign || "_"} className="flex flex-col gap-1">
+                  {campaign && <p className="text-xs font-semibold opacity-70">{campaign}</p>}
+                  <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+                    <table className="w-full min-w-[560px] text-left text-sm">
+                      <thead className="bg-sunken text-muted">
+                        {lead && (
+                          <tr className="border-b border-line text-xs tracking-wide uppercase">
+                            <th className="sticky left-0 z-10 bg-sunken px-3 pt-2 pb-1" />
+                            <th className="px-3 pt-2 pb-1" />
+                            <th
+                              colSpan={5}
+                              className={`px-3 pt-2 pb-1 text-center font-semibold ${edge}`}
+                            >
+                              {t("leadsGroup")}
+                            </th>
+                            {data.fields.length > 0 && (
+                              <th
+                                colSpan={data.fields.length}
+                                className={`px-3 pt-2 pb-1 text-center font-semibold ${edge}`}
+                              >
+                                {t(`ranges.${range}`)}
+                              </th>
+                            )}
+                            <th className={`px-3 pt-2 pb-1 ${edge}`} />
+                          </tr>
+                        )}
+                        <tr className="border-b border-line">
+                          <th className="sticky left-0 z-10 bg-sunken px-3 py-2 font-medium">
+                            {t("employee")}
+                          </th>
+                          <th className="px-3 py-2 font-medium">{t("todayStatus")}</th>
+                          {lead && (
+                            <>
+                              <th className={`${th} ${edge}`}>{t("leads")}</th>
+                              <th className={th}>{t("callsMade")}</th>
+                              <th className={th}>{t("callsPending")}</th>
+                              <th className={th}>{t("converted")}</th>
+                              <th className={th}>{t("conversion")}</th>
+                            </>
                           )}
-                          {data.fields.map((f) => (
-                            <td key={f.key} className="px-2 py-2.5 text-right">
-                              {row?.totals[f.key] !== undefined ? round(row.totals[f.key]!) : "—"}
+                          {data.fields.map((f, i) => (
+                            <th key={f.key} className={`${th} ${lead && i === 0 ? edge : ""}`}>
+                              {f.label}
+                            </th>
+                          ))}
+                          {lead && <th className={`${th} ${edge}`}>{t("leaveDays")}</th>}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {data.employees.map((emp) => {
+                          const row = emp.campaigns.find((c) => c.campaign === campaign);
+                          const l = emp.lead && emp.lead.leads > 0 ? emp.lead : null;
+                          return (
+                            <tr key={emp.employeeId}>
+                              <td className="sticky left-0 z-10 bg-surface px-3 py-2.5 font-semibold whitespace-nowrap">
+                                {emp.name}
+                              </td>
+                              <td
+                                className={`px-3 py-2.5 whitespace-nowrap ${emp.onLeaveToday ? "text-muted" : emp.submittedToday ? "text-green" : "text-haldi"}`}
+                              >
+                                {emp.onLeaveToday
+                                  ? t("onLeave")
+                                  : emp.submittedToday
+                                    ? t("submittedToday")
+                                    : t("notSubmittedToday")}
+                              </td>
+                              {lead && (
+                                <>
+                                  <td className={`${td} ${edge}`}>{l ? l.leads : "—"}</td>
+                                  <td className={td}>{l ? num(l.called) : "—"}</td>
+                                  <td className={td}>{l ? num(l.pending) : "—"}</td>
+                                  <td className={td}>{l ? num(l.converted) : "—"}</td>
+                                  <td className={td}>{l ? pct(l.conversion) : "—"}</td>
+                                </>
+                              )}
+                              {data.fields.map((f, i) => (
+                                <td key={f.key} className={`${td} ${lead && i === 0 ? edge : ""}`}>
+                                  {row?.totals[f.key] !== undefined
+                                    ? round(row.totals[f.key]!)
+                                    : "—"}
+                                </td>
+                              ))}
+                              {lead && <td className={`${td} ${edge}`}>{emp.leaveDays}</td>}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                      <tfoot className="border-t-2 border-line bg-sunken font-semibold">
+                        <tr>
+                          <td className="sticky left-0 z-10 bg-sunken px-3 py-2.5">{t("total")}</td>
+                          <td className="px-3 py-2.5" />
+                          {lead && (
+                            <>
+                              <td className={`${td} ${edge}`}>{lead.leads}</td>
+                              <td className={td}>{num(lead.called)}</td>
+                              <td className={td}>{num(lead.pending)}</td>
+                              <td className={td}>{num(lead.converted)}</td>
+                              <td className={td}>{pct(lead.conversion)}</td>
+                            </>
+                          )}
+                          {data.fields.map((f, i) => (
+                            <td key={f.key} className={`${td} ${lead && i === 0 ? edge : ""}`}>
+                              {totals?.[f.key] !== undefined ? round(totals[f.key]!) : "—"}
                             </td>
                           ))}
+                          {lead && (
+                            <td className={`${td} ${edge}`}>
+                              {data.employees.reduce((sum, e) => sum + e.leaveDays, 0)}
+                            </td>
+                          )}
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ))}
-
-          {view === "individual" && data.lead && (
-            <div className="overflow-x-auto">
-              <p className="mb-1 text-xs font-semibold opacity-70">{t("leads")}</p>
-              <table className="w-full min-w-[560px] text-left">
-                <thead className="text-sm text-muted">
-                  <tr className="border-b border-line">
-                    <th className="px-2 py-2 font-medium">{t("employee")}</th>
-                    <th className="px-2 py-2 text-right font-medium">{t("leads")}</th>
-                    <th className="px-2 py-2 text-right font-medium">{t("callsMade")}</th>
-                    <th className="px-2 py-2 text-right font-medium">{t("callsPending")}</th>
-                    <th className="px-2 py-2 text-right font-medium">{t("converted")}</th>
-                    <th className="px-2 py-2 text-right font-medium">{t("conversion")}</th>
-                    <th className="px-2 py-2 text-right font-medium">{t("leaveDays")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {data.employees
-                    .filter((emp) => emp.lead && emp.lead.leads > 0)
-                    .map((emp) => (
-                      <tr key={emp.employeeId}>
-                        <td className="px-2 py-2.5 font-semibold">{emp.name}</td>
-                        <td className="px-2 py-2.5 text-right">{emp.lead!.leads}</td>
-                        <td className="px-2 py-2.5 text-right">{num(emp.lead!.called)}</td>
-                        <td className="px-2 py-2.5 text-right">{num(emp.lead!.pending)}</td>
-                        <td className="px-2 py-2.5 text-right">{num(emp.lead!.converted)}</td>
-                        <td className="px-2 py-2.5 text-right">{pct(emp.lead!.conversion)}</td>
-                        <td className="px-2 py-2.5 text-right">{emp.leaveDays}</td>
-                      </tr>
-                    ))}
-                  <tr className="font-semibold">
-                    <td className="px-2 py-2.5">{t("total")}</td>
-                    <td className="px-2 py-2.5 text-right">{data.lead.leads}</td>
-                    <td className="px-2 py-2.5 text-right">{num(data.lead.called)}</td>
-                    <td className="px-2 py-2.5 text-right">{num(data.lead.pending)}</td>
-                    <td className="px-2 py-2.5 text-right">{num(data.lead.converted)}</td>
-                    <td className="px-2 py-2.5 text-right">{pct(data.lead.conversion)}</td>
-                    <td className="px-2 py-2.5 text-right">
-                      {data.employees.reduce((sum, e) => sum + e.leaveDays, 0)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          )}
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              );
+            })}
         </div>
       )}
     </StatsRow>

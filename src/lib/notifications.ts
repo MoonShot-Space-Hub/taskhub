@@ -28,6 +28,7 @@ export const ALERT_KINDS = [
   "training_updated",
   "training_due",
   "stats_due",
+  "stats_ask",
   "meeting_cancelled",
   "meeting_soon",
   "routine_morning",
