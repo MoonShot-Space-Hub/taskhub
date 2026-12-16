@@ -90,6 +90,16 @@ export function istHour(instant: Date = new Date()): number {
   );
 }
 
+/** "HH:MM" (24-hour) in India at the given instant — a stats template's open / close time. */
+export function istTime(instant: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: IST_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(instant);
+}
+
 /** "today" / "yesterday" / null for a moment, in the viewer's own time zone (chat labels). */
 export function relativeDay(iso: string, now: Date = new Date()): "today" | "yesterday" | null {
   const d = new Date(iso).toDateString();

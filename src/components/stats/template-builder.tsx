@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   ClipboardCheck,
+  History,
   Plus,
   Save,
   X,
@@ -120,6 +121,8 @@ export function StatsTemplateBuilder({
   const [campaigns, setCampaigns] = useState((template?.campaigns ?? []).join("\n"));
   const [frequency, setFrequency] = useState<StatsFrequency>(template?.frequency ?? "daily");
   const [deadlineTime, setDeadlineTime] = useState(template?.deadlineTime ?? "");
+  const [askTime, setAskTime] = useState(template?.askTime ?? "");
+  const [autoApproveTime, setAutoApproveTime] = useState(template?.autoApproveTime ?? "");
   const [rules, setRules] = useState<RuleDraft[]>(
     (template?.validationRules ?? DEFAULT_STATS_VALIDATION_RULES).map(toRuleDraft),
   );
@@ -140,6 +143,8 @@ export function StatsTemplateBuilder({
   // An event (owner, 2026-12-12): its own days and the people picked to call for it.
   const [startDate, setStartDate] = useState(template?.startDate ?? "");
   const [endDate, setEndDate] = useState(template?.endDate ?? "");
+  const [startTime, setStartTime] = useState(template?.startTime ?? "");
+  const [endTime, setEndTime] = useState(template?.endTime ?? "");
   const [callerIds, setCallerIds] = useState<string[]>(template?.callerIds ?? []);
   const toggleCaller = (id: string, on: boolean) =>
     setCallerIds((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
@@ -209,6 +214,9 @@ export function StatsTemplateBuilder({
     if (primaryCount > MAX_PRIMARY_FIELDS) return setError(t("tooManyPrimary"));
     if (!name.trim()) return setError(t("nameRequired"));
     if (startDate && endDate && endDate < startDate) return setError(t("eventDatesInvalid"));
+    if (startDate && endDate === startDate && startTime && endTime && endTime <= startTime) {
+      return setError(t("eventTimesInvalid"));
+    }
     startTransition(async () => {
       const result = await saveStatsTemplateAction(teamId, template?.id ?? null, {
         name,
@@ -235,6 +243,8 @@ export function StatsTemplateBuilder({
           .filter(Boolean),
         frequency,
         deadlineTime: deadlineTime || null,
+        askTime: askTime || null,
+        autoApproveTime: autoApproveTime || null,
         validationRules: rules.map((r): StatsValidationRule =>
           r.kind === "max"
             ? r
@@ -250,6 +260,8 @@ export function StatsTemplateBuilder({
         calculatedFields,
         startDate: startDate || null,
         endDate: endDate || null,
+        startTime: (startDate && startTime) || null,
+        endTime: (endDate && endTime) || null,
         callerIds,
         leadFields: {
           callsField: leadCalls && hasKey(leadCalls) ? leadCalls : null,
@@ -295,15 +307,22 @@ export function StatsTemplateBuilder({
           <h1 className="text-xl font-semibold">{t("templateTitle")}</h1>
           <p className="text-muted">{t("intro")}</p>
         </div>
-        {canReview && (
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" asChild>
-            <Link
-              href={`/stats/review?team=${teamId}${template ? `&template=${template.id}` : ""}`}
-            >
-              <ClipboardCheck /> {t("review")}
+            <Link href={`/stats/template?team=${teamId}&view=history`}>
+              <History /> {t("templateHistory")}
             </Link>
           </Button>
-        )}
+          {canReview && (
+            <Button variant="secondary" asChild>
+              <Link
+                href={`/stats/review?team=${teamId}${template ? `&template=${template.id}` : ""}`}
+              >
+                <ClipboardCheck /> {t("review")}
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       {teamChoices.length > 1 && (
@@ -380,6 +399,14 @@ export function StatsTemplateBuilder({
                 onChange={(e) => setStartDate(e.target.value)}
               />
             </Field>
+            <Field label={t("startTime")} className="w-auto">
+              <Input
+                type="time"
+                value={startTime}
+                disabled={!startDate}
+                onChange={(e) => setStartTime(e.target.value)}
+              />
+            </Field>
             <Field label={t("endDate")} className="w-auto">
               <Input
                 type="date"
@@ -388,7 +415,16 @@ export function StatsTemplateBuilder({
                 onChange={(e) => setEndDate(e.target.value)}
               />
             </Field>
+            <Field label={t("endTime")} className="w-auto">
+              <Input
+                type="time"
+                value={endTime}
+                disabled={!endDate}
+                onChange={(e) => setEndTime(e.target.value)}
+              />
+            </Field>
           </div>
+          <p className="text-sm text-muted">{t("eventTimesHint")}</p>
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-medium">
@@ -900,6 +936,9 @@ export function StatsTemplateBuilder({
               ))}
             </Select>
           </Field>
+          <Field label={t("askTime")} className="w-auto">
+            <Input type="time" value={askTime} onChange={(e) => setAskTime(e.target.value)} />
+          </Field>
           <Field label={t("deadline")} className="w-auto">
             <Input
               type="time"
@@ -907,7 +946,15 @@ export function StatsTemplateBuilder({
               onChange={(e) => setDeadlineTime(e.target.value)}
             />
           </Field>
+          <Field label={t("autoApproveTime")} className="w-auto">
+            <Input
+              type="time"
+              value={autoApproveTime}
+              onChange={(e) => setAutoApproveTime(e.target.value)}
+            />
+          </Field>
         </div>
+        <p className="-mt-2 text-sm text-muted">{t("askAutoHint")}</p>
 
         {error && <ErrorText>{error}</ErrorText>}
         <Button size="lg" block disabled={pending} onClick={save}>
