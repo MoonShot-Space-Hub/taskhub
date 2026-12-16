@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.139 — "Install app" button on computers (2026-12-16)
+
+- A blue **Install app** button at the bottom of the side menu. In Edge or Chrome, one click
+  opens the browser's own "Install MV Connect?" window; click **Install** and MV Connect gets
+  its own window and an icon on the desktop, Start menu and taskbar.
+- In Safari or Firefox the same click shows three short steps instead.
+- The button disappears once the app is installed on that computer, and never shows inside
+  the app itself. Alerts keep working the same way in the installed app.
+
 ## Version 2.131 — Team Stats opens ready to read (2026-12-12)
 
 - On Home, Team Stats now opens by itself in the Individual view (one row per person).
