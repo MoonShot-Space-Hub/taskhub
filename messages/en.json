@@ -2441,6 +2441,7 @@
     "converted": "Converted",
     "conversion": "Conversion",
     "leaveDays": "Days on leave",
+    "leadsGroup": "Leads (all days)",
     "total": "Total",
     "eventTitle": "Event (optional)",
     "eventHint": "For an event: its first and last day, and who will call. Only the people you pick can send this template, every day from the start date to the end date. Leave it all empty for a normal daily template the whole team sends.",

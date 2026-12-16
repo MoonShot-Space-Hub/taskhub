@@ -2164,6 +2164,12 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   its `allowed_mime_types` to null; size limits unchanged (app 15 MB, bucket 25 MB). The task and
   Notes file pickers no longer limit types (`accept` removed; a task also takes audio now), and a
   chat file row shows its real type (`fileTypeLabel`: "XLSX", "MP4"…) instead of always "PDF".
+- **Version 2.136** (branch `v2.136-team-stats-one-table`, no DB change): Home → Team Stats →
+  Individual showed the same people twice (the day's numbers, then a separate "Leads" table).
+  Now one table in one bordered box (`team-stats-card.tsx`): group headings "Leads (all days)"
+  (`stats.leadsGroup`) and the chosen period, Days on leave last, a Total row for every column
+  (period totals from `consolidated`), name column pinned when swiping sideways on phones.
+  Owner, 2026-12-14: "why 2 times its appering... proper rows and proper box."
 
 ## How to work in this repo
 
