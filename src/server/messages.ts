@@ -274,11 +274,13 @@ export async function conversationGroupName(
 }
 
 /**
- * Who hears about a new chat message (like WhatsApp):
- * every message rings everyone in the chat who has not muted it — direct messages,
- * announcements, team and group chats alike (owner, 2026-12-16: "chat notifications not
- * coming"; before, a group message rang only @mentions and replies). In a group an
- * @mention or a reply to you rings as such (and also goes to the Inbox), even if muted.
+ * Who hears about a new chat message:
+ * direct messages and announcements ring everyone in them; in team and group chats
+ * only people who were @mentioned or replied to are told (owner, 2026-12-16: "if
+ * someone mentions someone else why am I seeing their notification" — a short try of
+ * ringing everyone for every group message was taken back the same day).
+ * Each message is its own phone alert (a unique tag), so Windows/Android pop a new
+ * banner every time instead of quietly replacing the last one from that chat.
  */
 export async function alertChat(
   actor: CurrentEmployee,
@@ -304,7 +306,7 @@ export async function alertChat(
     .gt("muted_until", new Date().toISOString());
   const muted = new Set((mutedRows ?? []).map((r) => r.employee_id as string));
   memberIds = memberIds.filter((id) => !muted.has(id));
-  const tag = `chat-${conversationId}`;
+  const tag = `chat-${conversationId}-${Date.now().toString(36)}`;
   const alerts: Alert[] = [];
   if (kind === "dm" || kind === "announcement") {
     const everyone = kind === "dm" ? "new_message" : "announcement";
@@ -318,14 +320,6 @@ export async function alertChat(
     const author = kind === "announcement" ? null : repliedTo?.sender_id;
     if (author && !mentioned.includes(author)) {
       alerts.push({ to: author, kind: "reply", link, params: mentionParams, tag });
-    }
-    // Team and group chats: everyone else (not muted) gets an ordinary message alert.
-    if (kind !== "announcement") {
-      for (const to of memberIds) {
-        if (!mentioned.includes(to) && to !== author) {
-          alerts.push({ to, kind: "group_message", link, params: mentionParams, tag });
-        }
-      }
     }
   }
   await notify(db, actor.id, alerts);

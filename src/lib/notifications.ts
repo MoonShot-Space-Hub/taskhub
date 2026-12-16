@@ -17,7 +17,6 @@ export const ALERT_KINDS = [
   "added_to_group",
   "removed_from_group",
   "new_message",
-  "group_message",
   "news_digest",
   "mention",
   "reply",
@@ -64,7 +63,6 @@ export type AlertKind = (typeof ALERT_KINDS)[number];
  */
 const PUSH_ONLY: ReadonlySet<AlertKind> = new Set([
   "new_message",
-  "group_message",
   "meeting_soon",
   "routine_morning",
   "routine_evening",

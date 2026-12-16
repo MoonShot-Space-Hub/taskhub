@@ -16,8 +16,8 @@ const Ctx = createContext(0);
 /**
  * Keeps the bell count live (Supabase Realtime, own rows only through Row Level
  * Security), shows a small pop-up when something new arrives while the app is open,
- * plays a short sound for a new alert or chat message (src/lib/alert-sound.ts — not for
- * a muted chat), puts the count on the app icon, and registers the service worker that
+ * plays a short sound for a new alert or a personal chat message (src/lib/alert-sound.ts —
+ * not for a muted chat), puts the count on the app icon, and registers the service worker that
  * receives phone alerts.
  */
 export function AlertsProvider({
@@ -90,6 +90,63 @@ export function AlertsProvider({
         .is("read_at", null);
       if (typeof fresh === "number") setCount(fresh);
     };
+    // Which chats ring in the app (same rule as phone alerts, src/server/messages.ts
+    // alertChat): personal chats and announcements. A group message rings only when I am
+    // @mentioned or replied to — those arrive as bell alerts above, with their own sound
+    // and pop-up (owner, 2026-12-16: "if someone mentions someone else why am I seeing
+    // their notification"). Kinds and names are read once and kept.
+    const chatKinds = new Map<string, string>();
+    const kindOf = async (conversationId: string) => {
+      const hit = chatKinds.get(conversationId);
+      if (hit) return hit;
+      const { data } = await supabase
+        .from("conversations")
+        .select("kind")
+        .eq("id", conversationId)
+        .maybeSingle();
+      const kind = (data as { kind?: string } | null)?.kind ?? "";
+      if (kind) chatKinds.set(conversationId, kind);
+      return kind;
+    };
+    const names = new Map<string, string>();
+    const nameOf = async (employeeId: string) => {
+      const hit = names.get(employeeId);
+      if (hit) return hit;
+      const { data } = await supabase
+        .from("employees")
+        .select("name")
+        .eq("id", employeeId)
+        .maybeSingle();
+      const name = (data as { name?: string } | null)?.name ?? "";
+      if (name) names.set(employeeId, name);
+      return name;
+    };
+    const onChatMessage = async (m: {
+      conversation_id: string;
+      sender_id: string;
+      body?: string | null;
+      kind?: string | null;
+    }) => {
+      const [kind, muted] = await Promise.all([
+        kindOf(m.conversation_id),
+        isMuted(m.conversation_id),
+      ]);
+      if (muted || (kind !== "dm" && kind !== "announcement")) return;
+      playAlertSound();
+      // A personal message while I am somewhere else in the app (not in that chat): a
+      // small pop-up too, like WhatsApp Web. Hidden tabs get the phone/desktop alert.
+      const here = window.location.pathname === `/messages/${m.conversation_id}`;
+      if (kind !== "dm" || here || document.visibilityState !== "visible") return;
+      const from = await nameOf(m.sender_id);
+      const text = m.kind === "text" && m.body ? m.body.slice(0, 140) : t("newMessage");
+      toast(from || t("newMessage"), {
+        description: text,
+        action: {
+          label: t("open"),
+          onClick: () => router.push(`/messages/${m.conversation_id}`),
+        },
+      });
+    };
     const channel = supabase
       .channel(`bell:${meId}`)
       .on(
@@ -133,12 +190,22 @@ export function AlertsProvider({
         // either firing (or both) is harmless.
         { event: "INSERT", schema: "public", table: "messages" },
         (payload) => {
-          const m = payload.new as { conversation_id?: string; sender_id?: string | null };
+          const m = payload.new as {
+            conversation_id?: string;
+            sender_id?: string | null;
+            body?: string | null;
+            kind?: string | null;
+          };
           if (m.conversation_id && m.sender_id && m.sender_id !== meId) {
             void markDeliveredAction(m.conversation_id);
-            void isMuted(m.conversation_id).then((muted) => {
-              if (!muted) playAlertSound();
-            });
+            if (m.kind !== "system") {
+              void onChatMessage({
+                conversation_id: m.conversation_id,
+                sender_id: m.sender_id,
+                body: m.body,
+                kind: m.kind,
+              });
+            }
           }
         },
       )

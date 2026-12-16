@@ -914,6 +914,7 @@
     "askAssistant": "Ask assistant"
   },
   "alerts": {
+    "newMessage": "New message",
     "title": "Inbox",
     "empty": "Nothing here yet. When someone gives you a task, mentions you or replies, it shows here.",
     "emptyFilter": "Nothing here.",
@@ -1054,10 +1055,6 @@
     },
     "new_message": {
       "title": "{from}",
-      "body": "{text}"
-    },
-    "group_message": {
-      "title": "{from} · {group}",
       "body": "{text}"
     },
     "news_digest": {
