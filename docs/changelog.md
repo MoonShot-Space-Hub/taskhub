@@ -2,7 +2,7 @@
 
 Plain-words list of what changed in each version. Newest first.
 
-## Version 2.138 — "Install app" button on computers (2026-12-16)
+## Version 2.139 — "Install app" button on computers (2026-12-16)
 
 - A blue **Install app** button at the bottom of the side menu. In Edge or Chrome, one click
   opens the browser's own "Install MV Connect?" window; click **Install** and MV Connect gets
