@@ -10,6 +10,10 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    // Computer app: no title bar with "Uninstall" / extension buttons — the page fills the
+    // window and only minimise / maximise / close float at the top right (owner,
+    // 2026-12-16: "make it full screen by default"). Phones ignore this and stay standalone.
+    display_override: ["window-controls-overlay", "standalone"],
     background_color: "#F7F8FA",
     theme_color: "#213880",
     icons: [

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isStaleNews, newsDepartments, researchNewsRow, topNews } from "./research-news";
+import {
+  isStaleNews,
+  NEWS_DEPARTMENT_TEAMS,
+  newsDepartments,
+  newsDigests,
+  researchNewsRow,
+  topNews,
+} from "./research-news";
 
 const teams = new Map([
   ["sales", "t-sales"],
@@ -104,5 +111,40 @@ describe("newsDepartments", () => {
         { department: "Marketing" },
       ]),
     ).toEqual(["AI & Automation", "Marketing", "Sales"]);
+  });
+});
+
+describe("NEWS_DEPARTMENT_TEAMS", () => {
+  it("gives Management the trading and AI news", () => {
+    expect(NEWS_DEPARTMENT_TEAMS["Stock Market Research & Trading Education"]).toContain(
+      "management",
+    );
+    expect(NEWS_DEPARTMENT_TEAMS["AI & Automation"]).toContain("management");
+  });
+});
+
+describe("newsDigests", () => {
+  const now = new Date().toISOString();
+  const stories = [
+    { title: "Sales A", teamIds: ["sales"], relevance: 20, publishedAt: now },
+    { title: "Sales B", teamIds: ["sales"], relevance: 80, publishedAt: now },
+    { title: "Trading", teamIds: ["trading", "mgmt"], relevance: 50, publishedAt: now },
+  ];
+
+  it("counts only the stories each person can read, with their best headline", () => {
+    const out = newsDigests(
+      [
+        { id: "s", superAdmin: false, teamIds: ["sales"] },
+        { id: "m", superAdmin: false, teamIds: ["mgmt"] },
+        { id: "boss", superAdmin: true, teamIds: [] },
+        { id: "none", superAdmin: false, teamIds: ["support"] },
+      ],
+      stories,
+    );
+    expect(out).toEqual([
+      { to: "s", count: 2, top: "Sales B" },
+      { to: "m", count: 1, top: "Trading" },
+      { to: "boss", count: 3, top: "Sales B" },
+    ]);
   });
 });

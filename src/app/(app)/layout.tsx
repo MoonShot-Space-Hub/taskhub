@@ -139,7 +139,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                     enabled={canSwitchAccount(me)}
                     candidates={switchCandidates}
                   >
-                    <div className="flex min-h-dvh">
+                    <div className="app-shell flex min-h-dvh">
                       <SideNav
                         name={me.name}
                         email={me.email}

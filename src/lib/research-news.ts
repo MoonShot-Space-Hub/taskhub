@@ -19,11 +19,14 @@ export const NEWS_TOP = 10;
  * here is seen by the Super Admin only.
  */
 export const NEWS_DEPARTMENT_TEAMS: Record<string, string[]> = {
-  "AI & Automation": ["ai-automation"],
+  // Management also gets AI news, for the business side (owner, 2026-12-16).
+  "AI & Automation": ["ai-automation", "management"],
   "Technology & Development": ["ai-automation"],
   "Social Media & Marketing": ["social-media", "ads", "pages", "content"],
   "Video Editing & Creative": ["av-team", "studio", "content"],
-  "Stock Market Research & Trading Education": ["trading-sales"],
+  // Management sees trading news too (owner, 2026-12-16: "Vishal sir can't see the
+  // updates, enable trading updates to him" → the whole Management team).
+  "Stock Market Research & Trading Education": ["trading-sales", "management"],
   "Sales & Lead Generation": ["sales"],
   "Student Support": ["support"],
   "Business Growth & Competitor Research": ["management"],
@@ -129,4 +132,41 @@ export function newsDepartments(items: Pick<NewsItem, "department">[]): string[]
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([d]) => d);
+}
+
+/** One person, as the daily Updates summary needs them. */
+export type DigestPerson = {
+  id: string;
+  superAdmin: boolean;
+  /** Teams they belong to or lead (same as `can_read_research_news`). */
+  teamIds: string[];
+};
+export type DigestStory = {
+  title: string;
+  teamIds: string[];
+  relevance: number;
+  publishedAt: string;
+};
+
+/**
+ * The daily "N new updates for you" alert (owner, 2026-12-16: one summary a day, not a
+ * ring per headline). Each person counts only the stories they can read — the same rule
+ * as the database (`can_read_research_news`): Super Admin all, everyone else stories for
+ * a team they are in or lead. `top` is their most relevant headline. People with
+ * nothing new get nothing.
+ */
+export function newsDigests(
+  people: DigestPerson[],
+  stories: DigestStory[],
+): { to: string; count: number; top: string }[] {
+  const out: { to: string; count: number; top: string }[] = [];
+  for (const person of people) {
+    const mine = person.superAdmin
+      ? stories
+      : stories.filter((s) => s.teamIds.some((t) => person.teamIds.includes(t)));
+    if (mine.length === 0) continue;
+    const [best] = topNews(mine, 1);
+    out.push({ to: person.id, count: mine.length, top: best!.title });
+  }
+  return out;
 }

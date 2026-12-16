@@ -920,7 +920,7 @@ legend {
   .messages-shell-grid {
     /* Matches <main>'s own lg:pt-4 + lg:pb-4 = 2rem total (owner, 2026-12-12: tightened
        a further notch, "most of the space is wasted... tighten it up"). */
-    height: calc(100dvh - 2rem);
+    height: calc(100dvh - 2rem - var(--wco-top, 0px));
   }
 }
 
@@ -960,5 +960,43 @@ legend {
   select option {
     background-color: var(--surface);
     color: var(--text);
+  }
+}
+
+/* Installed computer app, title bar hidden (manifest display_override
+   "window-controls-overlay"): the page starts below the floating minimise / maximise /
+   close buttons, and a strip as tall as them lets people drag the window. --wco-top is
+   0 everywhere else (normal browser tabs, phones), so nothing changes there. */
+:root {
+  --wco-top: 0px;
+}
+.wco-drag {
+  display: none;
+}
+@media (display-mode: window-controls-overlay) {
+  :root {
+    --wco-top: env(titlebar-area-height, 32px);
+  }
+  .wco-drag {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    height: var(--wco-top);
+    background: var(--paper);
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+  body {
+    padding-top: var(--wco-top);
+  }
+  .app-shell {
+    min-height: calc(100dvh - var(--wco-top));
+  }
+  .app-side-nav {
+    top: var(--wco-top);
+    height: calc(100dvh - var(--wco-top));
   }
 }

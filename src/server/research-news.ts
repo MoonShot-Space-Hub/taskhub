@@ -4,12 +4,14 @@ import { ZodError } from "zod";
 import {
   isStaleNews,
   NEWS_KEEP_HOURS,
+  newsDigests,
   type NewsItem,
   researchNewsRow,
   type ResearchNewsRow,
 } from "@/lib/research-news";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
+import { notify } from "./notify";
 
 /**
  * Knowledge → News. The MV Research Lab connector pushes headlines in through
@@ -151,4 +153,69 @@ export async function loadResearchNews(): Promise<NewsItem[]> {
       relevance: (r.relevance as number | null) ?? 0,
     }))
     .filter((n) => !isStaleNews(n.publishedAt));
+}
+
+/**
+ * Once a day (the 5-minute tick, morning window): "N new updates for you" to everyone
+ * with something new in the last 24 hours, in the bell and as a phone alert. Returns
+ * how many people were told.
+ */
+export async function sendNewsDigest(db: Db): Promise<number> {
+  const since = new Date(Date.now() - NEWS_KEEP_HOURS * 3_600_000).toISOString();
+  const [news, people, extra, leads] = await Promise.all([
+    db
+      .from("research_news")
+      .select("title, team_ids, relevance, published_at, received_at")
+      .is("archived_at", null)
+      .gte("received_at", since)
+      .limit(1000),
+    db.from("employees").select("id, access_level, main_team_id").eq("active", true),
+    db.from("employee_teams").select("employee_id, team_id").is("removed_at", null),
+    db.from("team_leads").select("employee_id, team_id").is("removed_at", null),
+  ]);
+  const failed = news.error ?? people.error ?? extra.error ?? leads.error;
+  if (failed) throw new Error(`news digest load failed: ${failed.message}`);
+
+  const teams = new Map<string, Set<string>>();
+  const add = (id: string, team: string | null) => {
+    if (!team) return;
+    if (!teams.has(id)) teams.set(id, new Set());
+    teams.get(id)!.add(team);
+  };
+  for (const p of people.data ?? []) add(p.id as string, p.main_team_id as string | null);
+  for (const r of [...(extra.data ?? []), ...(leads.data ?? [])]) {
+    add(r.employee_id as string, r.team_id as string);
+  }
+
+  const stories = (news.data ?? [])
+    .map((r) => ({
+      title: r.title as string,
+      teamIds: (r.team_ids as string[] | null) ?? [],
+      relevance: (r.relevance as number | null) ?? 0,
+      publishedAt: (r.published_at ?? r.received_at) as string,
+    }))
+    .filter((s) => !isStaleNews(s.publishedAt));
+
+  const digests = newsDigests(
+    (people.data ?? [])
+      .filter((p) => p.access_level !== "SYSTEM")
+      .map((p) => ({
+        id: p.id as string,
+        superAdmin: p.access_level === "SUPER_ADMIN",
+        teamIds: [...(teams.get(p.id as string) ?? [])],
+      })),
+    stories,
+  );
+  await notify(
+    db,
+    "system",
+    digests.map((d) => ({
+      to: d.to,
+      kind: "news_digest" as const,
+      link: "/news",
+      params: { count: String(d.count), top: d.top.slice(0, 160) },
+      tag: "news-digest",
+    })),
+  );
+  return digests.length;
 }

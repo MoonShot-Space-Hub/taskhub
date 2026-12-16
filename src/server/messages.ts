@@ -274,10 +274,11 @@ export async function conversationGroupName(
 }
 
 /**
- * Who hears about a new chat message:
- * direct messages and announcements ring everyone in them; in team and group chats
- * only people who were @mentioned or replied to are told (43 phones ringing for
- * every team message would be too much).
+ * Who hears about a new chat message (like WhatsApp):
+ * every message rings everyone in the chat who has not muted it — direct messages,
+ * announcements, team and group chats alike (owner, 2026-12-16: "chat notifications not
+ * coming"; before, a group message rang only @mentions and replies). In a group an
+ * @mention or a reply to you rings as such (and also goes to the Inbox), even if muted.
  */
 export async function alertChat(
   actor: CurrentEmployee,
@@ -317,6 +318,14 @@ export async function alertChat(
     const author = kind === "announcement" ? null : repliedTo?.sender_id;
     if (author && !mentioned.includes(author)) {
       alerts.push({ to: author, kind: "reply", link, params: mentionParams, tag });
+    }
+    // Team and group chats: everyone else (not muted) gets an ordinary message alert.
+    if (kind !== "announcement") {
+      for (const to of memberIds) {
+        if (!mentioned.includes(to) && to !== author) {
+          alerts.push({ to, kind: "group_message", link, params: mentionParams, tag });
+        }
+      }
     }
   }
   await notify(db, actor.id, alerts);

@@ -1056,6 +1056,14 @@
       "title": "{from}",
       "body": "{text}"
     },
+    "group_message": {
+      "title": "{from} · {group}",
+      "body": "{text}"
+    },
+    "news_digest": {
+      "title": "{count} new updates for you",
+      "body": "Today's headlines from MV Research Lab: {top}"
+    },
     "announcement": {
       "title": "📢 {from}",
       "body": "{text}"
