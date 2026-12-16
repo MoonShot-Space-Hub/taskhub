@@ -2217,6 +2217,15 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   choose the push sound file. Me → Phone alerts: "Alert sound" on/off per device
   (localStorage `mv-alert-sound`) + Play. Also confirmed: web-push encrypts correctly on
   Cloudflare Workers (`nodejs_compat`) and live pushes are being delivered from there.
+- **Version 2.142** (branch `v2.142-blocked-alerts-help`, no DB change): blocked alerts
+  (owner, 2026-12-16: "notification is the main thing"). Once someone taps "Block", a site can
+  never ask again, so `NotificationPrompt` now shows a red "Notifications are blocked" banner on
+  every page (✕ hides it one day only, localStorage `mv-alerts-blocked-snoozed-until`) with
+  "Show me how" → `BlockedAlertsHelp` (`src/components/notifications/blocked-alerts-help.tsx`):
+  3 steps for this device (computer / Android browser / Android installed app / iPhone,
+  `alerts.blockedSteps.*`) + "I've allowed it – check again". The Me card shows the same steps.
+  `usePhoneAlerts` re-checks on `permissions.query("notifications").onchange` and when the page
+  becomes visible, and finishes subscribing on its own when permission is already granted.
 - **Version 2.139** (branch `v2.138-install-app-button`, no DB change): **"Install app"** at the
   bottom of the computer side menu (owner, 2026-12-16: "a simple button which will do all the
   work so people can just download the app" — the owner chose the installed web app over a
