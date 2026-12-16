@@ -2185,6 +2185,21 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   (`TemplateHistory`), and Home → Team Stats → **Generate report** (`StatsReportButton`,
   `GET /api/stats/report`, `loadStatsReport` = `loadTeamStats` with range `"all"` and every
   field) share one `StatsReportView`; `CenterPopup` gained `wide`.
+- **Version 2.138** (branch `v2.138-install-app-button`, no DB change): **"Install app"** at the
+  bottom of the computer side menu (owner, 2026-12-16: "a simple button which will do all the
+  work so people can just download the app" — the owner chose the installed web app over a
+  wrapped .exe because a WebView2 wrapper has no Web Push, so alerts would stop).
+  `InstallAppButton` (`src/components/layout/install-app-button.tsx`): one click shows
+  Chrome / Edge's own install window; where that isn't offered (Safari, Firefox, browser not
+  ready) the click shows 3 steps for that browser (`installApp.steps.*`). The install event
+  is now caught once, app-wide, in `src/lib/use-install-app.ts` (module-level listener, so it
+  isn't missed before React starts); the Me screen's install card (`usePhoneAlerts`) reads the
+  same store instead of its own listener, so the two never race for the one event. Hidden
+  once installed: in the app window (`display-mode: standalone`) and also in plain browser
+  tabs on that device, via localStorage `mv-app-installed` (shared by the app window and the
+  browser), cleared again if the browser later offers to install (it only does when the app
+  is gone). Alerts are unchanged: the installed app uses the same browser profile, so the
+  existing push subscription keeps working.
 
 ## How to work in this repo
 

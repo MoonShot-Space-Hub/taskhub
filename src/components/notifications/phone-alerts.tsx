@@ -10,7 +10,7 @@ import { usePhoneAlerts } from "@/lib/use-phone-alerts";
 /** Me page: turn phone alerts on/off for this device, and how to put the app on the home screen. */
 export function PhoneAlerts({ publicKey }: { publicKey: string }) {
   const t = useTranslations("alerts");
-  const { state, installed, ios, installEvent, pending, turnOn, turnOff, test, install } =
+  const { state, installed, ios, canInstall, pending, turnOn, turnOff, test, install } =
     usePhoneAlerts(publicKey);
 
   return (
@@ -80,7 +80,7 @@ export function PhoneAlerts({ publicKey }: { publicKey: string }) {
         ) : (
           <>
             <p className="text-muted">{t("installHint")}</p>
-            {installEvent && (
+            {canInstall && (
               <Button onClick={install} size="lg" block>
                 <Download />
                 {t("installButton")}

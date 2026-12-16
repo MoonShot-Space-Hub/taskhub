@@ -66,6 +66,27 @@
     "expandMenu": "Show full menu",
     "trainings": "Trainings"
   },
+  "installApp": {
+    "button": "Install app",
+    "hint": "Put MV Connect on this computer as its own app",
+    "done": "MV Connect is installed. Open it from your desktop, Start menu or taskbar.",
+    "stepsTitle": "Install MV Connect",
+    "after": "You only do this once. The app updates itself.",
+    "steps": {
+      "edge1": "Click the ⋯ menu at the top right of Edge.",
+      "edge2": "Choose “Apps”, then “Install this site as an app”.",
+      "edge3": "Click “Install”. MV Connect opens in its own window.",
+      "chrome1": "Click the ⋮ menu at the top right of Chrome.",
+      "chrome2": "Choose “Cast, save and share”, then “Install page as app”.",
+      "chrome3": "Click “Install”. MV Connect opens in its own window.",
+      "safari1": "In Safari, open the File menu at the top of the screen.",
+      "safari2": "Choose “Add to Dock”.",
+      "safari3": "Click “Add”. MV Connect now opens from the Dock like any other app.",
+      "other1": "This browser can’t install apps. Open Microsoft Edge or Google Chrome.",
+      "other2": "Go to MV Connect there and sign in.",
+      "other3": "Click “Install app” at the bottom of the side menu."
+    }
+  },
   "search": {
     "title": "Search",
     "open": "Search",

@@ -6,6 +6,9 @@ import {
   saveDeviceAction,
   sendTestAlertAction,
 } from "@/app/(app)/notifications/actions";
+import { isInstalled, isIos, promptInstall, useInstallApp } from "@/lib/use-install-app";
+
+export { isInstalled, isIos };
 
 export type AlertState =
   | "checking"
@@ -15,22 +18,6 @@ export type AlertState =
   | "blocked" // the person said "Block" earlier
   | "off"
   | "on";
-
-export type InstallEvent = Event & { prompt: () => Promise<void> };
-
-export function isIos() {
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-  );
-}
-
-export function isInstalled() {
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
 
 function keyBytes(base64: string) {
   const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4))
@@ -47,9 +34,9 @@ function keyBytes(base64: string) {
  */
 export function usePhoneAlerts(publicKey: string) {
   const [state, setState] = useState<AlertState>("checking");
-  const [installed, setInstalled] = useState(false);
-  const [ios, setIos] = useState(false);
-  const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
+  // Install state is shared app-wide (src/lib/use-install-app.ts), so this card and the
+  // side menu's "Install app" button never compete for the browser's one install event.
+  const { installed, ios, canPrompt } = useInstallApp();
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -71,26 +58,10 @@ export function usePhoneAlerts(publicKey: string) {
       return "off";
     };
     void check().then((s) => {
-      if (cancelled) return;
-      setState(s);
-      setInstalled(isInstalled());
-      setIos(isIos());
+      if (!cancelled) setState(s);
     });
-
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setInstallEvent(e as InstallEvent);
-    };
-    const onInstalled = () => {
-      setInstalled(true);
-      setInstallEvent(null);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
     return () => {
       cancelled = true;
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
     };
   }, [publicKey]);
 
@@ -140,10 +111,8 @@ export function usePhoneAlerts(publicKey: string) {
   }
 
   function install() {
-    if (!installEvent) return;
-    void installEvent.prompt();
-    setInstallEvent(null);
+    void promptInstall();
   }
 
-  return { state, installed, ios, installEvent, pending, turnOn, turnOff, test, install };
+  return { state, installed, ios, canInstall: canPrompt, pending, turnOn, turnOff, test, install };
 }
