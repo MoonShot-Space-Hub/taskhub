@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { alertSoundOn, playAlertSound, setAlertSoundOn } from "@/lib/alert-sound";
 import { usePhoneAlerts } from "@/lib/use-phone-alerts";
+import { BlockedAlertsHelp } from "./blocked-alerts-help";
 
 /** Me page: turn phone alerts on/off for this device, and how to put the app on the home screen. */
 export function PhoneAlerts({ publicKey }: { publicKey: string }) {
@@ -28,7 +29,12 @@ export function PhoneAlerts({ publicKey }: { publicKey: string }) {
         {state === "notSetUp" && <p className="text-muted">{t("notSetUp")}</p>}
         {state === "unsupported" && <p className="text-muted">{t("unsupported")}</p>}
         {state === "needsInstall" && <p className="font-medium">{t("iosInstallFirst")}</p>}
-        {state === "blocked" && <p className="font-medium text-red">{t("blocked")}</p>}
+        {state === "blocked" && (
+          <div className="flex flex-col gap-2">
+            <p className="font-medium text-red">{t("blocked")}</p>
+            <BlockedAlertsHelp />
+          </div>
+        )}
         {state === "off" && (
           <Button
             onClick={() =>
