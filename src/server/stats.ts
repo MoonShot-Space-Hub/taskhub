@@ -6,6 +6,7 @@ import type { WorkCalendar } from "@/lib/workdays";
 import {
   aggregateMyStats,
   canManageStatsTemplate,
+  effectiveLeadFields,
   canReviewStats,
   inStatsEvent,
   isStatsAskDay,
@@ -30,6 +31,7 @@ import {
   validateStatsRules,
   type MyStatsCampaignSummary,
   type StatsField,
+  type StatsLeadFields,
   type StatsLeadSummary,
   type StatsTemplate,
   type StatsTemplateVersionSummary,
@@ -394,10 +396,8 @@ export async function loadMyStats(
         .eq("employee_id", actor.id)
         .eq("template_id", template.id)
         .lte("reporting_date", today);
-      const keys = [
-        template.leadFields.callsField ?? "calls_done",
-        template.leadFields.convertedField ?? "paid",
-      ];
+      const mine = effectiveLeadFields(template);
+      const keys = [mine.callsField ?? "calls_done", mine.convertedField ?? "paid"];
       // A field the template really has starts at 0 ("nothing sent yet" = 0 calls).
       const totals: Record<string, number> = Object.fromEntries(
         keys.filter((k) => template.fields.some((f) => f.key === k)).map((k) => [k, 0]),
@@ -408,7 +408,7 @@ export async function loadMyStats(
           if (r.values[k] !== undefined && Number.isFinite(v)) totals[k] = (totals[k] ?? 0) + v;
         }
       }
-      lead = leadSummary(leads, totals, template.leadFields);
+      lead = leadSummary(leads, totals, mine);
     }
 
     results.push({
@@ -473,6 +473,8 @@ export type TeamStats = {
   event: { startDate: string | null; endDate: string | null } | null;
   /** The whole team's (or the one picked person's) leads picture, all days so far. */
   lead: StatsLeadSummary | null;
+  /** Which fields count calls made / converted (`effectiveLeadFields`). */
+  leadFields: StatsLeadFields;
   /** The days counted (India dates) and how many of them had stats sent. */
   from: string;
   to: string;
@@ -576,10 +578,8 @@ export async function loadTeamStats(
   }
 
   // Lead totals: plain sums of the "calls made" / "converted" fields over every day.
-  const leadKeys = [
-    template.leadFields.callsField ?? "calls_done",
-    template.leadFields.convertedField ?? "paid",
-  ];
+  const leadFields = effectiveLeadFields(template);
+  const leadKeys = [leadFields.callsField ?? "calls_done", leadFields.convertedField ?? "paid"];
   // A lead field the template really has starts at 0, so "nothing sent yet" shows
   // as 0 calls / all leads pending, not as unknown.
   const startTotals = () =>
@@ -603,7 +603,7 @@ export async function loadTeamStats(
     return leadSummary(
       leads,
       leadTotals(everyRow.filter((r) => idSet.has(r.employee_id))),
-      template.leadFields,
+      leadFields,
     );
   };
 
@@ -653,6 +653,7 @@ export async function loadTeamStats(
     lead: leadFor(
       employeeId ? [employeeId] : [...new Set([...rosterIds, ...Object.keys(allotments)])],
     ),
+    leadFields,
     // A whole-run report of a template without dates starts at its first day sent.
     from:
       rangeInput.range === "all" && !template.startDate && allRows.length > 0

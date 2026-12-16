@@ -285,6 +285,28 @@ export type StatsLeadSummary = {
 
 /** One caller's (or the whole team's) leads picture, like Sagar's call report: leads
  * given, calls made, calls pending (never below 0) and lead-to-conversion ratio. */
+/**
+ * Which fields count "calls made" and "converted": the ones the template names, else
+ * the usual keys ("calls_done", "paid"), else a field labelled like them ("Calls Done",
+ * "Dialled Calls"; "Paid", "Converted") — so a template that never set them still gets
+ * Pending and Conversion, like the Excel call report (owner, 2026-12-16).
+ */
+export function effectiveLeadFields(template: {
+  fields: Pick<StatsField, "key" | "label">[];
+  leadFields: StatsLeadFields;
+}): StatsLeadFields {
+  const has = (k: string) => template.fields.some((f) => f.key === k);
+  const byLabel = (re: RegExp) => template.fields.find((f) => re.test(f.label.trim()))?.key ?? null;
+  return {
+    callsField:
+      template.leadFields.callsField ??
+      (has("calls_done") ? "calls_done" : byLabel(/^(calls? done|dial+ed( calls)?|total calls)$/i)),
+    convertedField:
+      template.leadFields.convertedField ??
+      (has("paid") ? "paid" : byLabel(/^(paid|converted|converted \(paid\))$/i)),
+  };
+}
+
 export function leadSummary(
   leads: number,
   totals: Record<string, number | string>,

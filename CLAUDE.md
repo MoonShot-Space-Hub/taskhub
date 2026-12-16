@@ -2185,6 +2185,17 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   (`TemplateHistory`), and Home → Team Stats → **Generate report** (`StatsReportButton`,
   `GET /api/stats/report`, `loadStatsReport` = `loadTeamStats` with range `"all"` and every
   field) share one `StatsReportView`; `CenterPopup` gained `wide`.
+- **Version 2.138** (branch `v2.138-stats-report-summary-detailed`, no DB change): the stats
+  report pop-up / Template history has two tabs, from Sales' Excel "TIM 2.7 Call Report" but
+  in plain words and with no sideways scrolling (owner, 2026-12-16): **Summary** (big boxes
+  Leads given / Calls made / Still to call / Paid / Paid out of leads, a "Called X of Y"
+  bar, Call results with "% of leads" — Connected / Not connected "% of calls" — and a
+  5-column "Each caller" table) and **Detailed** (Whole team box + one card per caller).
+  Formulas as the sheet: still to call = leads − calls made, paid out of leads = paid ÷
+  leads, 2-decimal %. `effectiveLeadFields()` (src/lib/stats.ts) finds the calls-made /
+  paid fields by key or label when a template didn't set them (INTERESTED STATS's
+  Conversion was blank). Also fixed: 2.137's `stats.status` object overwrote the Review
+  screen's "Status" heading — renamed `stats.templateStatus`.
 
 ## How to work in this repo
 
