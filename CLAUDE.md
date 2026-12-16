@@ -2196,6 +2196,18 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   paid fields by key or label when a template didn't set them (INTERESTED STATS's
   Conversion was blank). Also fixed: 2.137's `stats.status` object overwrote the Review
   screen's "Status" heading — renamed `stats.templateStatus`.
+- **Version 2.140** (branch `v2.140-dropdowns-people-me-admin`, no DB change): owner's UI pass,
+  2026-12-16. **Dropdowns:** the shared `Select` (`src/components/ui/select.tsx`, re-exported
+  from `field.tsx`) is now a Radix Select styled like the app (rounded card, tick on the chosen
+  line, 44px rows) instead of the browser's grey list — same API as a native `<select>`
+  (`value`, `onChange(e.target.value)`, `<option>` children; `<option value="" disabled>` =
+  placeholder; a `""` item travels as `__empty__`). `Field` passes its label down
+  (`FieldLabelProvider`) so the dropdown is announced by it. Other `<select>`s get one arrow
+  style in `globals.css`. **People:** Me → People directory and Admin → Members (renamed from
+  "People directory") are one A–Z list each, team names as coloured tags (`TeamTag`), with
+  Department/Team and Role dropdowns (All roles, Employee … Super Admin); team rename moved
+  next to the Team dropdown. **Me / Admin:** shortcuts are a 2–3 column grid of `LinkTile`s
+  in each page's colour; Admin lost the "Later updates" card. `EmptyState` is full width.
 - **Version 2.139** (branch `v2.138-install-app-button`, no DB change): **"Install app"** at the
   bottom of the computer side menu (owner, 2026-12-16: "a simple button which will do all the
   work so people can just download the app" — the owner chose the installed web app over a

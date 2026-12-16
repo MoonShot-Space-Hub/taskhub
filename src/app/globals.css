@@ -923,3 +923,42 @@ legend {
     height: calc(100dvh - 2rem);
   }
 }
+
+/* Dropdowns (owner, 2026-12-16: "improve all the drop down"): every <select> in the
+   app gets the same clean look — no browser-default arrow, one chevron in the muted
+   text colour (lighter in dark mode), room for it on the right, a pointer cursor and a
+   hover edge. In one place so a hand-made <select> can't look different. */
+:root {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3acbd' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+:root[data-theme="dark"] {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3acbd' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+@layer base {
+  select:not([multiple]) {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: var(--select-arrow);
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2.25rem !important;
+    cursor: pointer;
+    text-overflow: ellipsis;
+  }
+  select:not([multiple]):hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--ink) 35%, var(--line));
+  }
+  select:disabled {
+    cursor: not-allowed;
+  }
+  select option {
+    background-color: var(--surface);
+    color: var(--text);
+  }
+}

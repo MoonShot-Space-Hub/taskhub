@@ -17,7 +17,7 @@ export function EmptyState({
   hint?: string;
 }) {
   return (
-    <div className="mx-auto flex max-w-sm animate-fade-in flex-col items-center gap-3 rounded-2xl border border-line bg-surface px-6 py-10 text-center shadow-lg">
+    <div className="glass flex w-full animate-fade-in flex-col items-center gap-3 rounded-2xl border border-dashed border-line px-6 py-14 text-center">
       <span
         className="flex size-14 items-center justify-center rounded-2xl"
         style={{ backgroundColor: "color-mix(in srgb, var(--surface) 80%, var(--focus) 20%)" }}

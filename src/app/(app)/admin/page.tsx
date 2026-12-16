@@ -1,7 +1,6 @@
 import {
   Activity,
   ArrowLeft,
-  ChevronRight,
   FileUp,
   GraduationCap,
   HardDrive,
@@ -14,7 +13,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Card } from "@/components/ui/card";
+import { LinkTile } from "@/components/ui/link-tile";
+import type { PageKey } from "@/lib/page-theme";
 import { getCurrentEmployee } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,9 +24,27 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AdminPage() {
   const t = await getTranslations("admin");
   const tc = await getTranslations("common");
-  const items = [
-    { href: "/admin/people", icon: <Users />, title: t("people"), hint: t("peopleHint") },
-    { href: "/admin/import", icon: <FileUp />, title: t("import"), hint: t("importHint") },
+  const items: {
+    href: string;
+    icon: React.ReactNode;
+    title: string;
+    hint: string;
+    page: PageKey;
+  }[] = [
+    {
+      href: "/admin/people",
+      page: "adminPeople" as const,
+      icon: <Users />,
+      title: t("people"),
+      hint: t("peopleHint"),
+    },
+    {
+      href: "/admin/import",
+      page: "adminImport" as const,
+      icon: <FileUp />,
+      title: t("import"),
+      hint: t("importHint"),
+    },
     // The Super Admin account is a pure admin portal, not used day to day, so
     // it gets every remaining administrative screen here in one place rather
     // than scattered across Me — Tools & Credentials included now, and AI
@@ -37,26 +55,42 @@ export default async function AdminPage() {
       ? [
           {
             href: "/admin/access",
+            page: "adminAccess" as const,
             icon: <KeyRound />,
             title: t("access"),
             hint: t("accessHint"),
           },
-          { href: "/admin/usage", icon: <Activity />, title: t("usage"), hint: t("usageHint") },
+          {
+            href: "/admin/usage",
+            page: "adminUsage" as const,
+            icon: <Activity />,
+            title: t("usage"),
+            hint: t("usageHint"),
+          },
           {
             href: "/admin/announcements",
+            page: "adminAnnouncements" as const,
             icon: <Megaphone />,
             title: t("announcements"),
             hint: t("announcementsHint"),
           },
           {
             href: "/admin/storage",
+            page: "adminStorage" as const,
             icon: <HardDrive />,
             title: t("storage"),
             hint: t("storageHint"),
           },
-          { href: "/tools", icon: <Wrench />, title: t("tools"), hint: t("toolsHint") },
+          {
+            href: "/tools",
+            page: "tools" as const,
+            icon: <Wrench />,
+            title: t("tools"),
+            hint: t("toolsHint"),
+          },
           {
             href: "/trainings/tracker",
+            page: "adminTrainings" as const,
             icon: <GraduationCap />,
             title: t("trainingTracker"),
             hint: t("trainingTrackerHint"),
@@ -70,24 +104,13 @@ export default async function AdminPage() {
       <Link href="/me" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
-      <PageHeader page="admin" title={t("title")} className="mb-4" />
-      <nav className="flex flex-col gap-3">
+      <PageHeader page="admin" title={t("title")} subtitle={t("subtitle")} className="mb-4" />
+      {/* Two columns on computers so the list fills the width (owner, 2026-12-16). */}
+      <nav className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {items.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="glass flex min-h-16 items-center gap-4 rounded-2xl border border-line px-4 py-3 hover:bg-sunken [&>svg]:size-6"
-          >
-            {item.icon}
-            <span className="flex flex-1 flex-col">
-              <span className="font-semibold">{item.title}</span>
-              <span className="text-sm text-muted">{item.hint}</span>
-            </span>
-            <ChevronRight className="text-muted" aria-hidden />
-          </Link>
+          <LinkTile key={item.href} {...item} />
         ))}
       </nav>
-      <Card className="mt-4 text-muted">{t("laterHint")}</Card>
     </>
   );
 }
