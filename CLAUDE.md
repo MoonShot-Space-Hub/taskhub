@@ -2208,6 +2208,15 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   Department/Team and Role dropdowns (All roles, Employee … Super Admin); team rename moved
   next to the Team dropdown. **Me / Admin:** shortcuts are a 2–3 column grid of `LinkTile`s
   in each page's colour; Admin lost the "Later updates" card. `EmptyState` is full width.
+- **Version 2.141** (branch `v2.141-alert-sound`, no DB change): WhatsApp-style alert sound
+  (owner, 2026-12-16). `src/lib/alert-sound.ts` makes a short two-note "pop" with the Web
+  Audio API (no audio file, nothing copied); `AlertsProvider` plays it for a new bell alert and
+  for a chat message from someone else (not for a chat I muted — `muted_until`, read from my own
+  membership row, cached 60 s), only while the page is visible, at most once per 1.5 s. Push
+  alerts (`public/sw.js`) are `silent: false` with a double vibrate; browsers do not let a site
+  choose the push sound file. Me → Phone alerts: "Alert sound" on/off per device
+  (localStorage `mv-alert-sound`) + Play. Also confirmed: web-push encrypts correctly on
+  Cloudflare Workers (`nodejs_compat`) and live pushes are being delivered from there.
 - **Version 2.139** (branch `v2.138-install-app-button`, no DB change): **"Install app"** at the
   bottom of the computer side menu (owner, 2026-12-16: "a simple button which will do all the
   work so people can just download the app" — the owner chose the installed web app over a

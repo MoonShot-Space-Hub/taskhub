@@ -99,6 +99,10 @@ self.addEventListener("push", (event) => {
     badge: "/icons/badge-96.png",
     tag: data.tag || undefined,
     renotify: Boolean(data.tag),
+    // Always with the phone's own notification sound and a short double buzz (Android),
+    // like a WhatsApp message. A website cannot pick the sound file itself.
+    silent: false,
+    vibrate: [120, 60, 120],
     data: { url: data.url || "/" },
   });
   // A push means something new arrived, so never clear the badge here (a chat message

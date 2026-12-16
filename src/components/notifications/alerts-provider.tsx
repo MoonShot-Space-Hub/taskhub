@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { markDeliveredAction } from "@/app/(app)/messages/actions";
+import { playAlertSound, unlockAlertSound } from "@/lib/alert-sound";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +16,9 @@ const Ctx = createContext(0);
 /**
  * Keeps the bell count live (Supabase Realtime, own rows only through Row Level
  * Security), shows a small pop-up when something new arrives while the app is open,
- * puts the count on the app icon, and registers the service worker that receives
- * phone alerts.
+ * plays a short sound for a new alert or chat message (src/lib/alert-sound.ts — not for
+ * a muted chat), puts the count on the app icon, and registers the service worker that
+ * receives phone alerts.
  */
 export function AlertsProvider({
   meId,
@@ -41,6 +43,8 @@ export function AlertsProvider({
     setCount(initialCount);
   }
 
+  useEffect(() => unlockAlertSound(), []);
+
   useEffect(() => {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
@@ -61,6 +65,24 @@ export function AlertsProvider({
 
   useEffect(() => {
     const supabase = createBrowserSupabase();
+    // Chats I have muted make no sound. Read my own membership row (RLS) once a minute
+    // at most per chat, only when a message from someone else actually arrives.
+    const mutedCache = new Map<string, { muted: boolean; at: number }>();
+    const isMuted = async (conversationId: string) => {
+      const hit = mutedCache.get(conversationId);
+      if (hit && Date.now() - hit.at < 60_000) return hit.muted;
+      const { data } = await supabase
+        .from("conversation_members")
+        .select("muted_until")
+        .eq("conversation_id", conversationId)
+        .eq("employee_id", meId)
+        .is("left_at", null)
+        .maybeSingle();
+      const until = (data as { muted_until?: string | null } | null)?.muted_until;
+      const muted = Boolean(until && new Date(until).getTime() > Date.now());
+      mutedCache.set(conversationId, { muted, at: Date.now() });
+      return muted;
+    };
     const recount = async () => {
       const { count: fresh } = await supabase
         .from("notifications")
@@ -81,6 +103,7 @@ export function AlertsProvider({
         (payload) => {
           const n = payload.new as { title: string; body: string; link: string };
           setCount((c) => c + 1);
+          playAlertSound();
           toast(n.title, {
             description: n.body || undefined,
             action: n.link ? { label: t("open"), onClick: () => router.push(n.link) } : undefined,
@@ -111,8 +134,12 @@ export function AlertsProvider({
         { event: "INSERT", schema: "public", table: "messages" },
         (payload) => {
           const m = payload.new as { conversation_id?: string; sender_id?: string | null };
-          if (m.conversation_id && m.sender_id !== meId)
+          if (m.conversation_id && m.sender_id && m.sender_id !== meId) {
             void markDeliveredAction(m.conversation_id);
+            void isMuted(m.conversation_id).then((muted) => {
+              if (!muted) playAlertSound();
+            });
+          }
         },
       )
       .subscribe();
