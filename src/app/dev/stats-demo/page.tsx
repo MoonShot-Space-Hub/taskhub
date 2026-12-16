@@ -103,6 +103,7 @@ function teamData(reviewer: boolean): TeamStatsCardData {
     waitingDates: reviewer ? ["2026-12-12"] : [],
     event: EVENT,
     lead: leadSummary(all.leads, { calls_done: all.made, paid: all.paid }, LEAD_FIELDS),
+    leadFields: LEAD_FIELDS,
     from: EVENT.startDate,
     to: "2026-12-12",
     daysReported: 3,

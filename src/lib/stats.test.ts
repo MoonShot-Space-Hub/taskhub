@@ -11,6 +11,7 @@ import {
   cardFieldsFor,
   cleanStatsValues,
   connectionRate,
+  effectiveLeadFields,
   inStatsEvent,
   isStatsAskDay,
   isStatsCaller,
@@ -603,5 +604,31 @@ describe("which days ask for stats", () => {
     expect(isStatsAskDay({ ...plain, frequency: "monthly" }, "2026-12-01")).toBe(true); // Tue
     expect(isStatsAskDay({ ...plain, frequency: "monthly" }, "2026-12-02")).toBe(false);
     expect(isStatsAskDay({ ...plain, frequency: "monthly" }, "2026-11-02")).toBe(true); // Nov 1 is Sun
+  });
+});
+
+describe("which fields count calls made and paid", () => {
+  const none = { callsField: null, convertedField: null };
+  it("uses the template's own choice first", () => {
+    const fields = [
+      { key: "a", label: "Calls Done" },
+      { key: "b", label: "Paid" },
+    ];
+    expect(
+      effectiveLeadFields({ fields, leadFields: { callsField: "x", convertedField: "y" } }),
+    ).toEqual({ callsField: "x", convertedField: "y" });
+  });
+  it("then the usual keys, then a field named like them", () => {
+    const fields = [
+      { key: "calls_done", label: "Calls Done" },
+      { key: "new_field_2", label: "Paid" },
+    ];
+    expect(effectiveLeadFields({ fields, leadFields: none })).toEqual({
+      callsField: "calls_done",
+      convertedField: "new_field_2",
+    });
+    expect(
+      effectiveLeadFields({ fields: [{ key: "d", label: "Dialled Calls" }], leadFields: none }),
+    ).toEqual({ callsField: "d", convertedField: null });
   });
 });
