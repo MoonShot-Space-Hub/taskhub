@@ -1,0 +1,288 @@
+<meta name="claude:viewport-fit-sides" content="cover" />
+<title>MV Connect role audit table</title>
+<style>
+  /* Layout: one wide table, horizontally scrollable on phones, sticky first column + header. */
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --ink: #213880;
+    --focus: #0277c5;
+    --text: #111827;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --green: #047857;
+    --red: #dc2626;
+    --haldi: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1420;
+      --surface: #171e2e;
+      --ink: #7cb6f5;
+      --focus: #4db8ff;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --line: #2a3344;
+      --green: #34d399;
+      --red: #f87171;
+      --haldi: #fbbf24;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1420;
+    --surface: #171e2e;
+    --ink: #7cb6f5;
+    --focus: #4db8ff;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --line: #2a3344;
+    --green: #34d399;
+    --red: #f87171;
+    --haldi: #fbbf24;
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family:
+      Inter,
+      system-ui,
+      -apple-system,
+      sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding-block: 1.5rem 3rem;
+  }
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin: 0 0 0.3rem;
+    color: var(--ink);
+  }
+  p.sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0 0 1.25rem;
+    max-width: 70ch;
+  }
+
+  .scroller {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 1100px;
+    font-size: 0.88rem;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--ink);
+    color: #fff;
+    text-align: left;
+    padding: 0.8rem 0.9rem;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    z-index: 2;
+  }
+  thead th:first-child {
+    border-top-left-radius: 14px;
+  }
+  thead th:last-child {
+    border-top-right-radius: 14px;
+  }
+  tbody td {
+    vertical-align: top;
+    padding: 0.9rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    line-height: 1.5;
+  }
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+  tbody tr:nth-child(even) td {
+    background: color-mix(in srgb, var(--focus) 4%, transparent);
+  }
+  td.role {
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+    z-index: 1;
+    border-right: 1px solid var(--line);
+  }
+  tbody tr:nth-child(even) td.role {
+    background: color-mix(in srgb, var(--focus) 7%, var(--surface));
+  }
+  td.remove {
+    color: var(--muted);
+  }
+  td.remove b {
+    color: var(--red);
+    font-weight: 700;
+  }
+  td.after b {
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  .pill {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    margin-left: 0.3rem;
+  }
+  .pill.new {
+    background: color-mix(in srgb, var(--haldi) 18%, transparent);
+    color: var(--haldi);
+  }
+  .pill.q {
+    background: color-mix(in srgb, var(--red) 15%, transparent);
+    color: var(--red);
+  }
+
+  footer {
+    margin-top: 1.25rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    max-width: 90ch;
+  }
+  footer b {
+    color: var(--text);
+  }
+</style>
+
+<div class="wrap">
+  <h1>MV Connect role audit table</h1>
+  <p class="sub">
+    Current state, what you don't want, and what each screen looks like once the approved changes
+    land &mdash; for every access level, Employee through Super Admin. Nothing in the app has
+    changed yet.
+  </p>
+
+  <div class="scroller">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 9%">Role</th>
+          <th style="width: 28%">There now</th>
+          <th style="width: 28%">Don&rsquo;t want (removed)</th>
+          <th style="width: 35%">After update</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    <p>
+      <b>Every role:</b> SOPs and Trainings stay exactly as they are &mdash; nobody loses those.
+      Messages gets its own layout pass (resizable panel, long group names, less empty space),
+      separate from any one role.
+    </p>
+    <p>
+      <b>Still your call:</b> leave Inbox/Analytics alone for Founder &amp; Super Admin? Hide AI
+      reports/Trackers/Automations but keep the underlying data? Give Founder the same Admin screens
+      as Super Admin?
+    </p>
+  </footer>
+</div>
+
+<script>
+  (function () {
+    "use strict";
+    var ROWS = [
+      {
+        role: "Employee",
+        there:
+          "Bottom bar: Home, Tasks, Messages, Notes, Me.<br>Side menu: Home, Tasks, Calendar, Messages, Notes, SOPs, Trainings, Me, Guide, + Trackers if assigned one.<br>Home: Due/Overdue/Done tiles, Add task, Ask another team, Message lead, Today card, My Notes card, “My work today” list, “My team” snapshot, SOPs card, Projects (3 latest).<br>Tasks: 4 separate tabs.",
+        remove:
+          "My Notes card &middot; “My work today” list &middot; “My team” snapshot &middot; <b>separate task tabs</b> &middot; Trackers entry",
+        after:
+          "Bottom bar unchanged.<br>Side menu: same, minus Trackers.<br>Home: tiles, Add task, Ask another team, Message lead, Today card, SOPs card, Projects (3 latest).<br>Tasks: <b>one dropdown</b> (For me/Given/My team/All) beside the existing status dropdown.",
+      },
+      {
+        role: "HOD",
+        there:
+          "Same bottom bar + side menu as Employee.<br>Home: tiles, Add/Assign task, Ask another team, Message lead, Today card, My Notes card, “My work today”, Approvals waiting, Needs attention, Team progress, Team routine, SOPs card, Projects (3 latest).",
+        remove:
+          "Ask another team &middot; Message lead &middot; Today card &middot; My Notes card &middot; “My work today” &middot; Approvals waiting &middot; Needs attention &middot; Team progress &middot; Team routine &middot; Trackers entry",
+        after:
+          "Same bottom bar + side menu as Employee&rsquo;s after-state (minus Trackers).<br>Home: tiles, Add/Assign task button, SOPs card, Projects (3 latest) &mdash; nothing else.<br><i>Note: Ask-team/Message-lead currently look identical for Employee and HOD in the code — splitting them is a real change, not yet built.</i>",
+      },
+      {
+        role: "HR Admin",
+        there:
+          "Bottom bar: 5 standard.<br>Side menu: Home, Tasks, Calendar, Messages, Notes, Docs, SOPs, Trainings, Me, Guide, Analytics, AI reports, + Trackers if assigned.<br>Home: tiles, Add task, Today card, My Notes card, “My work today”, Approvals section, SOPs card, Projects (3 latest).<br>Me: Guide, People, Work calendar, Trainings, Analytics, AI reports, Tools, Change password, Admin (People + Import).",
+        remove:
+          "Today card &middot; My Notes card &middot; “My work today” &middot; Approvals section &middot; Docs (side menu) &middot; AI reports &middot; Trackers entry",
+        after:
+          "Side menu: Home, Tasks, Calendar, Messages, Notes, SOPs, Trainings, Me, Guide, <b>Analytics</b> (no Docs, no AI reports, no Trackers).<br>Home: tiles, Add task, SOPs card, Projects (3 latest).<br>Me: Guide, People, Work calendar, Trainings, Analytics, Tools, Change password, Admin &mdash; no AI reports link.",
+      },
+      {
+        role: "Manager",
+        there:
+          "Bottom bar: Home, Messages, Me (3).<br>Flat menu: Home, Messages, SOPs, Trainings, Me, Guide.<br>Home: Add/Assign task, SOPs card, “All teams” + “Workload by person”.<br>Me: Guide, People, Work calendar, Trainings, Change password.<br>No way to assign a training to a team directly.",
+        remove: "Nothing &mdash; already minimal, left untouched per your instruction",
+        after:
+          'Unchanged, <b>plus one new thing</b><span class="pill new">new</span>: assign a training straight to a team from the Trainings screen &mdash; not built yet.',
+      },
+      {
+        role: "Admin (Founder)",
+        there:
+          "Full side menu: Home, Tasks, Inbox, Calendar, Trainings, Messages, Notes, Docs, SOPs, Me, Guide, Analytics, AI reports, Automations, + Trackers if assigned.<br>Home: company dashboard (All teams, Workload), Add/Assign task, SOPs card, Approvals, Team requests.<br>Me: Guide, People, Work calendar, Trainings, Analytics, AI reports, Tools, Automations, Change password, Admin &mdash; today only People + Import, missing Access/Usage/AI/Announcements/Storage.",
+        remove:
+          'AI reports &middot; <b>Automations</b> (Founder still has this today) &middot; Trackers entry<span class="pill q">decision</span> Inbox/Analytics and the missing Admin screens are still open questions.',
+        after:
+          "Side menu: same list minus AI reports, Automations, Trackers.<br>Home: unchanged.<br>Me: Guide, People, Work calendar, Trainings, Analytics, Tools, Change password, Admin &mdash; still just People + Import until you decide on the Access/Usage/AI/Announcements/Storage gap.",
+      },
+      {
+        role: "Super Admin",
+        there:
+          "Everything: full side menu, Inbox, Docs, Calendar, Analytics, AI reports, Automations, Trackers if assigned.<br>Home: full KPI dashboard (company KPIs, all teams, routine-by-team, top risks, workload).<br>Admin: 7 cards &mdash; People, Import, Access, Usage, AI, Announcements, Storage.<br>Me: everything.",
+        remove:
+          "AI reports &middot; <b>Automations</b> (also still shown today) &middot; Trackers entry &middot; the duplication inside <code>/admin/access</code> (repeats People &amp; AI screens) &middot; the “Members” label used twice",
+        after:
+          "Side menu: same list minus AI reports, Automations, Trackers.<br>Home: unchanged, full dashboard.<br>Admin: People, Import, Usage, Announcements, Storage &mdash; Access folded away or trimmed to only what isn&rsquo;t shown elsewhere.<br>Me: same list minus AI reports and Automations; People/Members labeled distinctly.",
+      },
+    ];
+
+    var tbody = document.getElementById("rows");
+    ROWS.forEach(function (r) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td class="role">' +
+        r.role +
+        "</td>" +
+        "<td>" +
+        r.there +
+        "</td>" +
+        '<td class="remove">' +
+        r.remove +
+        "</td>" +
+        '<td class="after">' +
+        r.after +
+        "</td>";
+      tbody.appendChild(tr);
+    });
+  })();
+</script>

@@ -68,14 +68,50 @@ export function usePhoneAlerts(publicKey: string) {
         await saveDeviceAction(existing.toJSON());
         return "on";
       }
+      if (Notification.permission === "granted") {
+        // Allowed (e.g. just unblocked in the browser's settings) but this device isn't
+        // subscribed yet: no dialog is needed any more, so finish turning alerts on.
+        try {
+          const subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: keyBytes(publicKey),
+          });
+          if (await saveDeviceAction(subscription.toJSON())) return "on";
+        } catch {
+          // Fall through: the "Turn on alerts" button can try again.
+        }
+      }
       return "off";
     };
-    void check().then((s) => {
-      if (cancelled) return;
-      setState(s);
-      setInstalled(isInstalled());
-      setIos(isIos());
-    });
+    const refresh = () =>
+      void check()
+        .then((s) => {
+          if (cancelled) return;
+          setState(s);
+          setInstalled(isInstalled());
+          setIos(isIos());
+        })
+        .catch(() => {});
+    refresh();
+
+    // Someone who blocked alerts has to allow them in the browser's own settings; pick
+    // that change up the moment it happens (or when they come back to the app), with
+    // no reload needed.
+    let status: PermissionStatus | null = null;
+    if (publicKey && navigator.permissions?.query) {
+      void navigator.permissions
+        .query({ name: "notifications" })
+        .then((s) => {
+          if (cancelled) return;
+          status = s;
+          s.onchange = refresh;
+        })
+        .catch(() => {});
+    }
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
 
     const onPrompt = (e: Event) => {
       e.preventDefault();
@@ -89,6 +125,8 @@ export function usePhoneAlerts(publicKey: string) {
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       cancelled = true;
+      if (status) status.onchange = null;
+      document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };

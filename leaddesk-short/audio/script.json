@@ -1,0 +1,8 @@
+[
+ {"scene": "hook", "lines": ["Here is Lead Desk, in simple words."]},
+ {"scene": "data", "lines": ["All our WhatsApp chats come through Watti, into our central database.", "And this is where that data shows up."]},
+ {"scene": "leads", "lines": ["From here, the leads come in.", "Every new person who messages us appears in this list, automatically."]},
+ {"scene": "temp", "lines": ["Each lead is then sorted into hot, warm or cold.", "Hot leads are the ones to call first."]},
+ {"scene": "assign", "lines": ["New leads are not assigned automatically.", "Sagar will assign them to the team."]},
+ {"scene": "close", "lines": ["That is it: the data comes in, the leads are sorted, and Sagar assigns them."]}
+]

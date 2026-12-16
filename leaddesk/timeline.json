@@ -1,0 +1,253 @@
+{
+ "duration": 161.5,
+ "scenes": [
+  {
+   "scene": "hook",
+   "start": 1.0,
+   "lines": [
+    {
+     "text": "This is Lead Desk.",
+     "start": 1.0,
+     "end": 2.119
+    },
+    {
+     "text": "It is where every WhatsApp lead now shows up for our team, automatically.",
+     "start": 2.499,
+     "end": 6.822
+    }
+   ],
+   "end": 6.822,
+   "until": 7.872
+  },
+  {
+   "scene": "problem",
+   "start": 7.872,
+   "lines": [
+    {
+     "text": "Before, we had a problem.",
+     "start": 7.872,
+     "end": 9.817
+    },
+    {
+     "text": "Our WhatsApp chats stayed inside Watti, and were not tracked anywhere.",
+     "start": 10.197,
+     "end": 14.195
+    },
+    {
+     "text": "We had no central database, so leads never reached one place where the team could work on them.",
+     "start": 14.575,
+     "end": 20.0
+    },
+    {
+     "text": "We could not see who was interested, who had already paid, or who wanted a call.",
+     "start": 20.38,
+     "end": 25.191
+    }
+   ],
+   "end": 25.191,
+   "until": 26.241
+  },
+  {
+   "scene": "fix",
+   "start": 26.241,
+   "lines": [
+    {
+     "text": "Now, every WhatsApp message comes through Watti, straight into our own central database.",
+     "start": 26.241,
+     "end": 31.658
+    },
+    {
+     "text": "One place, for the whole team.",
+     "start": 32.038,
+     "end": 34.219
+    },
+    {
+     "text": "New leads land on the dashboard every minute, and past chats were fetched back to the thirteenth of November.",
+     "start": 34.599,
+     "end": 40.288
+    }
+   ],
+   "end": 40.288,
+   "until": 41.338
+  },
+  {
+   "scene": "dashboard",
+   "start": 41.338,
+   "lines": [
+    {
+     "text": "The dashboard shows the big picture: WhatsApp users, enrolled students, open prospects and conversions.",
+     "start": 41.338,
+     "end": 47.984
+    },
+    {
+     "text": "The colour bar shows how many leads are hot, warm or cold.",
+     "start": 48.364,
+     "end": 51.967
+    },
+    {
+     "text": "And the charts show new leads every day, and by program.",
+     "start": 52.347,
+     "end": 55.755
+    }
+   ],
+   "end": 55.755,
+   "until": 56.805
+  },
+  {
+   "scene": "filter",
+   "start": 56.805,
+   "lines": [
+    {
+     "text": "Not every chat is a lead.",
+     "start": 56.805,
+     "end": 58.269
+    },
+    {
+     "text": "Students who already paid, payment receipts and support questions are filtered out, so the list only shows people who are still deciding.",
+     "start": 58.649,
+     "end": 66.581
+    }
+   ],
+   "end": 66.581,
+   "until": 67.631
+  },
+  {
+   "scene": "ai",
+   "start": 67.631,
+   "lines": [
+    {
+     "text": "This is where the A I comes in.",
+     "start": 67.631,
+     "end": 69.254
+    },
+    {
+     "text": "Natural language processing reads every chat and tags it: sales enquiry, support, refund, complaint, and which program they asked about.",
+     "start": 69.634,
+     "end": 78.265
+    },
+    {
+     "text": "A machine learning model then predicts how likely each person is to buy.",
+     "start": 78.645,
+     "end": 82.462
+    },
+    {
+     "text": "Together they give every lead a score from zero to one hundred, and a temperature: hot, warm or cold.",
+     "start": 82.842,
+     "end": 89.169
+    },
+    {
+     "text": "You can sort by date, score or temperature.",
+     "start": 89.549,
+     "end": 92.253
+    }
+   ],
+   "end": 92.253,
+   "until": 93.303
+  },
+  {
+   "scene": "drawer",
+   "start": 93.303,
+   "lines": [
+    {
+     "text": "Open any lead to see the whole chat, and exactly why it got its score: every signal, with the words from the chat that triggered it.",
+     "start": 93.303,
+     "end": 100.972
+    },
+    {
+     "text": "Thumbs up or down teaches the model what a real lead looks like.",
+     "start": 101.352,
+     "end": 104.716
+    }
+   ],
+   "end": 104.716,
+   "until": 105.766
+  },
+  {
+   "scene": "bot",
+   "start": 105.766,
+   "lines": [
+    {
+     "text": "Customers can now book a call themselves.",
+     "start": 105.766,
+     "end": 108.103
+    },
+    {
+     "text": "In the WhatsApp menu, they tap Book a call.",
+     "start": 108.483,
+     "end": 111.329
+    },
+    {
+     "text": "Our bot asks their name, the topic, the program, what they do, their trading experience, and a day and time.",
+     "start": 111.709,
+     "end": 119.347
+    },
+    {
+     "text": "Calls are booked from tomorrow onwards, and our team decides who will call.",
+     "start": 119.727,
+     "end": 123.885
+    }
+   ],
+   "end": 123.885,
+   "until": 124.935
+  },
+  {
+   "scene": "calls",
+   "start": 124.935,
+   "lines": [
+    {
+     "text": "Every booking lands on the Calls page, with the right team, the preferred time, and tags like student or working professional.",
+     "start": 124.935,
+     "end": 132.482
+    },
+    {
+     "text": "Even if someone stops halfway, they still show up, so nobody is missed.",
+     "start": 132.862,
+     "end": 137.754
+    }
+   ],
+   "end": 137.754,
+   "until": 138.804
+  },
+  {
+   "scene": "routine",
+   "start": 138.804,
+   "lines": [
+    {
+     "text": "Lead Desk updates itself every morning at seven, and the Refresh button updates it any time.",
+     "start": 138.804,
+     "end": 144.045
+    },
+    {
+     "text": "Daily Excel sheets can be downloaded.",
+     "start": 144.425,
+     "end": 146.583
+    },
+    {
+     "text": "The super admin manages the team, and admins get everything else.",
+     "start": 146.963,
+     "end": 150.925
+    }
+   ],
+   "end": 150.925,
+   "until": 151.975
+  },
+  {
+   "scene": "close",
+   "start": 151.975,
+   "lines": [
+    {
+     "text": "Start each day with the hot leads and the Calls page.",
+     "start": 151.975,
+     "end": 154.786
+    },
+    {
+     "text": "Every chat, every lead, every call, in one place.",
+     "start": 155.166,
+     "end": 159.296
+    }
+   ],
+   "end": 159.296,
+   "until": 161.5
+  }
+ ]
+}

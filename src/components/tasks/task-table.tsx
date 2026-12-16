@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/field";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -75,14 +76,14 @@ export function TaskTable({ tasks }: { tasks: TaskRow[] }) {
       <div className="lg:hidden">
         <label className="mb-3 flex items-center gap-2 text-sm font-semibold">
           {t("sortBy")}
-          <select
+          <Select
             value={`${key}:${ascending ? "up" : "down"}`}
             onChange={(e) => {
               const [k, dir] = e.target.value.split(":");
               setKey(k as SortKey);
               setAscending(dir === "up");
             }}
-            className="min-h-11 flex-1 rounded-xl border border-line bg-surface px-3 text-base font-normal"
+            className="min-h-11 flex-1 font-normal"
           >
             {SORT_KEYS.flatMap((k) => [
               <option key={`${k}:up`} value={`${k}:up`}>
@@ -92,7 +93,7 @@ export function TaskTable({ tasks }: { tasks: TaskRow[] }) {
                 {t(`columns.${k}`)} ↓
               </option>,
             ])}
-          </select>
+          </Select>
         </label>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {rows.map((task) => (

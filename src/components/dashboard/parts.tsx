@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ProjectCountCell } from "@/components/dashboard/project-count-cell";
+import { TeamProjectsCell } from "@/components/dashboard/team-projects-cell";
 import { Card } from "@/components/ui/card";
 import { seedColorIndex } from "@/lib/color-seed";
 import { cn } from "@/lib/utils";
@@ -140,6 +141,7 @@ export function TeamTable({
     todo?: string;
     inProgress?: string;
     doneTotal?: string;
+    noProjectsYet?: string;
   };
   /** "manager": Total / To do / In progress / Done / Overdue (each counting the
    * team's own projects), instead of the usual Open/Overdue/Blocked/Done this
@@ -183,21 +185,33 @@ export function TeamTable({
               )}
             >
               <td className="px-4 py-2">
-                <Link
-                  href={`/tasks?view=all&team=${r.slug}`}
-                  className="flex items-center gap-2 font-semibold text-ink underline-offset-2 hover:underline"
-                >
-                  {/* A small per-team colour dot (owner: make the overall look more
-                      catchy) — same deterministic palette as a chat's own avatar
-                      colour in Messages, so each team reads as its own distinct row
-                      at a glance instead of a column of identical blue links. */}
-                  <span
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: `var(--chat-sender-${seedColorIndex(r.id)})` }}
-                    aria-hidden
+                {variant === "manager" ? (
+                  <TeamProjectsCell
+                    teamId={r.id}
+                    teamName={r.name}
+                    hodLabel={labels.hod}
+                    hod={r.hod}
+                    noHodLabel={labels.noHod}
+                    noProjectsLabel={labels.noProjectsYet ?? ""}
+                    projects={r.projects ?? []}
                   />
-                  {r.name}
-                </Link>
+                ) : (
+                  <Link
+                    href={`/tasks?view=all&team=${r.slug}`}
+                    className="flex items-center gap-2 font-semibold text-ink underline-offset-2 hover:underline"
+                  >
+                    {/* A small per-team colour dot (owner: make the overall look more
+                        catchy) — same deterministic palette as a chat's own avatar
+                        colour in Messages, so each team reads as its own distinct row
+                        at a glance instead of a column of identical blue links. */}
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: `var(--chat-sender-${seedColorIndex(r.id)})` }}
+                      aria-hidden
+                    />
+                    {r.name}
+                  </Link>
+                )}
               </td>
               <td className={cn("px-2 py-2", !r.hod && "text-muted")}>{r.hod || labels.noHod}</td>
               {variant === "manager" ? (

@@ -1,0 +1,103 @@
+{
+ "duration": 38.9,
+ "scenes": [
+  {
+   "scene": "hook",
+   "start": 1.0,
+   "lines": [
+    {
+     "text": "Here is Lead Desk, in simple words.",
+     "start": 1.0,
+     "end": 3.607
+    }
+   ],
+   "end": 3.607,
+   "until": 4.657
+  },
+  {
+   "scene": "data",
+   "start": 4.657,
+   "lines": [
+    {
+     "text": "All our WhatsApp chats come through Watti, into our central database.",
+     "start": 4.657,
+     "end": 8.73
+    },
+    {
+     "text": "And this is where that data shows up.",
+     "start": 9.11,
+     "end": 10.942
+    }
+   ],
+   "end": 10.942,
+   "until": 11.992
+  },
+  {
+   "scene": "leads",
+   "start": 11.992,
+   "lines": [
+    {
+     "text": "From here, the leads come in.",
+     "start": 11.992,
+     "end": 13.946
+    },
+    {
+     "text": "Every new person who messages us appears in this list, automatically.",
+     "start": 14.326,
+     "end": 18.454
+    }
+   ],
+   "end": 18.454,
+   "until": 19.504
+  },
+  {
+   "scene": "temp",
+   "start": 19.504,
+   "lines": [
+    {
+     "text": "Each lead is then sorted into hot, warm or cold.",
+     "start": 19.504,
+     "end": 22.682
+    },
+    {
+     "text": "Hot leads are the ones to call first.",
+     "start": 23.062,
+     "end": 25.178
+    }
+   ],
+   "end": 25.178,
+   "until": 26.228
+  },
+  {
+   "scene": "assign",
+   "start": 26.228,
+   "lines": [
+    {
+     "text": "New leads are not assigned automatically.",
+     "start": 26.228,
+     "end": 28.336
+    },
+    {
+     "text": "Sagar will assign them to the team.",
+     "start": 28.716,
+     "end": 30.618
+    }
+   ],
+   "end": 30.618,
+   "until": 31.668
+  },
+  {
+   "scene": "close",
+   "start": 31.668,
+   "lines": [
+    {
+     "text": "That is it: the data comes in, the leads are sorted, and Sagar assigns them.",
+     "start": 31.668,
+     "end": 36.702
+    }
+   ],
+   "end": 36.702,
+   "until": 38.9
+  }
+ ]
+}

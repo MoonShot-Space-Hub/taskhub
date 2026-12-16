@@ -1,0 +1,21 @@
+# Lead Desk walkthrough – script and shot list
+
+16:9, about 3 minutes, simple English, Windows voice (Zira or David), soft music bed under the voice.
+Real Lead Desk screens only. Every customer name, phone number and chat message is blurred.
+The picture follows the voice: each scene starts when its first sentence starts.
+
+| # | Scene (≈ time) | Narration | On screen |
+|---|---|---|---|
+| 1 | Hook (0:00–0:10) | "This is Lead Desk. It is where every WhatsApp lead now shows up for our team, automatically." | Lead Desk dashboard slides in; title "Lead Desk" + "Every WhatsApp lead, in one place". |
+| 2 | The problem (0:10–0:32) | "Before, we had a problem. Our WhatsApp chats stayed inside WATI, and were not tracked anywhere. We had no central database, so leads never reached one place where the team could work on them. We could not see who was interested, who had already paid, or who wanted a call." | Three problem points build one by one. Flow WhatsApp chats → WATI only → (no central database) → Dashboard, the last link breaks. |
+| 3 | The fix (0:32–0:48) | "Now, every WhatsApp message comes through WATI, straight into our own central database. One place, for the whole team. New leads land on the dashboard every minute, and past chats were fetched back to the thirteenth of November." | Flow: WhatsApp → WATI → our database → Lead Desk, each step lighting up. Chips "One central database", "Every minute". |
+| 4 | Dashboard (0:48–1:05) | "The dashboard shows the big picture: WhatsApp users, enrolled students, open prospects and conversions. The colour bar shows how many leads are hot, warm or cold, and the charts show new leads every day and by program." | Dashboard screenshot; camera moves over the four totals, the hot/warm/cold bar, then the two charts. |
+| 5 | Only real leads (1:05–1:20) | "Not every chat is a lead. Students who already paid, payment receipts and support questions are filtered out, so the list only shows people who are still deciding." | Leads list, blurred names; tags "Paid → not a lead", "Support → not a lead" strike through. |
+| 6 | ML and NLP (1:20–1:50) | "This is where the AI comes in. Natural language processing reads every chat and tags it: sales enquiry, support, refund, complaint, and which program they asked about. A machine learning model then predicts how likely each person is to buy. Together they give every lead a score from zero to one hundred, and a temperature: hot, warm or cold. You can sort by date, score or temperature." | Leads page close-ups: intent tags, AI %, score and temperature badges popping in as they are named. |
+| 7 | One lead up close (1:50–2:05) | "Open any lead to see the whole chat, and exactly why it got its score: every signal, with the words from the chat that triggered it. Thumbs up or down teaches the model what a real lead looks like." | Lead drawer; name, number and chat blurred; "Why this score" list and 👍/👎 highlighted. (AI summaries need an Anthropic key, not set yet, so they are not shown.) |
+| 8 | Book a call on WhatsApp (2:05–2:30) | "Customers can now book a call themselves. In the WhatsApp menu they tap Book a call. Our bot asks their name, the topic, the program, what they do, their trading experience, and a day and time. Calls are booked from tomorrow onwards, and our team decides who will call." | WATI menu with "Book a call"; the bot's questions appear one by one as chat bubbles (test chat, number blurred). |
+| 9 | Calls page (2:30–2:45) | "Every booking lands on the Calls page with the right team, the preferred time, and tags like student or working professional. Even if someone stops halfway, they still show up, so nobody is missed." | Calls page; tags and "Didn't finish booking" highlighted; status dropdown "To call → Scheduled → Done". |
+| 10 | Daily routine and access (2:45–2:58) | "Lead Desk updates itself every morning at seven, and the Refresh button updates it any time. Daily Excel sheets can be downloaded. The super admin manages the team, and admins get everything else." | Refresh button, Daily sheets page, Team page (roles). |
+| 11 | Close (2:58–3:08) | "Start each day with the hot leads and the Calls page. Every chat, every lead, every call, in one place." | End card: "Lead Desk" + the dashboard address. |
+
+Word count ≈ 420 → about 3 minutes at the voice's normal speed.

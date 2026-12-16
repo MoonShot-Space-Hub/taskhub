@@ -1,0 +1,588 @@
+<meta name="claude:viewport-fit-sides" content="cover" />
+<title>MV Connect Cleanup Checklist</title>
+<style>
+  /* Layout: a single scrolling list of sections, each a card of checkbox rows;
+     a sticky progress bar up top tracks total ticked vs total items. */
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --ink: #213880;
+    --focus: #0277c5;
+    --text: #111827;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --green: #047857;
+    --red: #dc2626;
+    --haldi: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1420;
+      --surface: #171e2e;
+      --ink: #7cb6f5;
+      --focus: #4db8ff;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --line: #2a3344;
+      --green: #34d399;
+      --red: #f87171;
+      --haldi: #fbbf24;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1420;
+    --surface: #171e2e;
+    --ink: #7cb6f5;
+    --focus: #4db8ff;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --line: #2a3344;
+    --green: #34d399;
+    --red: #f87171;
+    --haldi: #fbbf24;
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family:
+      Inter,
+      system-ui,
+      -apple-system,
+      sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding-block: 1.5rem 4rem;
+  }
+
+  header.top {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    background: var(--bg);
+    padding-block: 0.75rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin: 0 0 0.15rem;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0;
+  }
+
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.6rem;
+  }
+  .bar {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+    min-width: 0;
+  }
+  .bar > span {
+    display: block;
+    height: 100%;
+    background: var(--focus);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+  .count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  section.group {
+    margin-bottom: 1.75rem;
+  }
+  .group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .group-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .group-note {
+    font-size: 0.8rem;
+    color: var(--muted);
+    max-width: 60ch;
+  }
+  .group-count {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.8rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .row:last-child {
+    border-bottom: none;
+  }
+  .row:hover {
+    background: color-mix(in srgb, var(--focus) 6%, transparent);
+  }
+
+  .row input[type="checkbox"] {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--line);
+    background: var(--surface);
+    display: grid;
+    place-content: center;
+    cursor: pointer;
+    margin-top: 0.1rem;
+  }
+  .row input[type="checkbox"]::after {
+    content: "";
+    width: 12px;
+    height: 12px;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 45% 62%);
+    transform: scale(0);
+    background: #fff;
+    transition: transform 0.12s ease;
+  }
+  .row input[type="checkbox"]:checked {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .row input[type="checkbox"]:checked::after {
+    transform: scale(1);
+  }
+
+  .row-body {
+    min-width: 0;
+    flex: 1;
+  }
+  .row-title {
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .row.checked .row-title {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--line);
+  }
+  .row-hint {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 0.15rem;
+    line-height: 1.4;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    margin-left: 0.4rem;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .tag.new {
+    background: color-mix(in srgb, var(--haldi) 18%, transparent);
+    color: var(--haldi);
+  }
+  .tag.question {
+    background: color-mix(in srgb, var(--red) 15%, transparent);
+    color: var(--red);
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 90px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    padding: 0.7rem 0.8rem;
+    resize: vertical;
+  }
+  textarea:focus-visible,
+  .row input:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .save-state {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    min-height: 1.2em;
+  }
+  footer.note {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>MV Connect cleanup checklist</h1>
+    <p class="sub">
+      Tick what you want built. Nothing here changes the app — I only build once you confirm.
+    </p>
+    <div class="progress-row">
+      <div class="bar"><span id="bar-fill" style="width: 0%"></span></div>
+      <span class="count" id="count-label">0 / 0</span>
+    </div>
+  </header>
+
+  <main id="groups"></main>
+
+  <section class="group">
+    <div class="group-head">
+      <span class="group-title">Anything else?</span>
+    </div>
+    <div class="card" style="padding: 0.8rem 0.9rem">
+      <textarea
+        id="notes"
+        placeholder="Add a note here if something's missing, or you want a different answer than what's listed above…"
+      ></textarea>
+      <div class="save-state" id="notes-state"></div>
+    </div>
+  </section>
+
+  <footer class="note">
+    Saved automatically as you tick. <span class="tag new">NEW</span> = a feature addition, not a
+    removal. <span class="tag question">DECISION</span> = needs a yes/no, not just a tick.
+  </footer>
+</div>
+
+<script>
+  (function () {
+    "use strict";
+
+    var DATA = [
+      {
+        key: "cross",
+        title: "Everyone — cross-cutting",
+        note: "Applies to every role, Founder and Super Admin included.",
+        items: [
+          {
+            id: "a1",
+            title: "Remove “AI reports” (/reports) everywhere",
+            hint: "Currently still shown to Founder, HR Admin and Super Admin.",
+          },
+          {
+            id: "a2",
+            title: "Remove “Team Trackers” (/trackers) everywhere",
+            hint: "Currently has no role gate at all — shows for anyone actually assigned to a tracker, any level.",
+          },
+          {
+            id: "a3",
+            title: "Remove “Automations” everywhere",
+            hint: "Currently still shown to Founder and Super Admin. Existing automations already set up for a team would keep firing — nothing deleted, just the screens.",
+          },
+          {
+            id: "a4",
+            title: "Fix: “Trainings” shown twice on desktop",
+            hint: "It's in the side menu and again as its own card on the Me screen, at the same time.",
+          },
+          {
+            id: "a5",
+            title: "Fix: “Members” labeled identically in two places",
+            hint: "Me screen's own People link and Admin → People are both literally titled “Members” — one's read-only, one's the manage screen.",
+          },
+          {
+            id: "a6",
+            title: "Messages layout pass",
+            hint: "Resizable/collapsible chat panel, fix long group names getting cut off, reduce empty space.",
+          },
+          {
+            id: "a7",
+            title: "SOPs and Trainings stay fixed for every role",
+            hint: "Confirmed: not touched by any of the removals below — every role (Employee through Super Admin) keeps SOPs and Trainings exactly as they are today.",
+          },
+        ],
+      },
+      {
+        key: "employee",
+        title: "Employee",
+        items: [
+          { id: "b1", title: "Home: remove “My Notes” card" },
+          { id: "b2", title: "Home: remove “My work today” section" },
+          { id: "b3", title: "Home: remove “My team” snapshot section" },
+          {
+            id: "b4",
+            title: "Tasks: turn For me / Given / My team / All into one dropdown",
+            hint: "Same style as the Open/Overdue/Blocked/Finished dropdown already shipped.",
+          },
+        ],
+      },
+      {
+        key: "hod",
+        title: "HOD",
+        note: "Strips Home down to just the task tiles and Add/Assign task.",
+        items: [
+          { id: "c1", title: "Home: remove “Ask another team” button" },
+          { id: "c2", title: "Home: remove “Message [lead]” button" },
+          { id: "c3", title: "Home: remove Today card" },
+          { id: "c4", title: "Home: remove My Notes card" },
+          { id: "c5", title: "Home: remove My work (today) section" },
+          { id: "c6", title: "Home: remove Approvals waiting section" },
+          { id: "c7", title: "Home: remove Needs attention section" },
+          { id: "c8", title: "Home: remove Team progress section" },
+          { id: "c9", title: "Home: remove Team routine section" },
+        ],
+      },
+      {
+        key: "hradmin",
+        title: "HR Admin",
+        items: [
+          { id: "d1", title: "Home: remove Today card" },
+          { id: "d2", title: "Home: remove My Notes card" },
+          { id: "d3", title: "Home: remove My work section" },
+          { id: "d4", title: "Home: remove Approvals section" },
+          { id: "d5", title: "Side menu: remove Docs" },
+        ],
+      },
+      {
+        key: "manager",
+        title: "Manager",
+        note: "Nothing else touched here — you said this one's already right.",
+        items: [
+          {
+            id: "e1",
+            title: "Trainings: let a Manager assign a training to their team directly",
+            tag: "new",
+          },
+        ],
+      },
+      {
+        key: "admin",
+        title: "Admin (Founder) / Super Admin",
+        items: [
+          {
+            id: "f1",
+            title: "Give Founder the same Admin screens Super Admin has",
+            hint: "Right now Founder only sees People + Import (2 cards); Super Admin also gets Access, Usage, AI, Announcements, Storage. Your own spec says Founder should have nearly everything Super Admin does.",
+            tag: "question",
+          },
+        ],
+      },
+      {
+        key: "decisions",
+        title: "Needs your decision, not just a tick",
+        items: [
+          {
+            id: "g1",
+            title: "Leave Inbox and Analytics alone for Founder / Super Admin?",
+            hint: "Not mentioned in anything you've said so far — only called out for Employee/HOD/HR Admin/Manager.",
+            tag: "question",
+          },
+          {
+            id: "g2",
+            title:
+              "Hide AI reports / Trackers / Automations everywhere, but keep the data (nothing deleted)?",
+            hint: "Matches the app's own “nothing is ever deleted” rule. Tick if that's right; note below if you want something more drastic.",
+            tag: "question",
+          },
+        ],
+      },
+    ];
+
+    var state = {};
+    var docRef = null;
+    var pending = Promise.resolve();
+    var notesEl = document.getElementById("notes");
+    var notesStateEl = document.getElementById("notes-state");
+
+    function render() {
+      var groupsEl = document.getElementById("groups");
+      groupsEl.innerHTML = "";
+      var totalItems = 0,
+        totalChecked = 0;
+
+      DATA.forEach(function (group) {
+        var section = document.createElement("section");
+        section.className = "group";
+
+        var head = document.createElement("div");
+        head.className = "group-head";
+        var titleWrap = document.createElement("div");
+        var title = document.createElement("span");
+        title.className = "group-title";
+        title.textContent = group.title;
+        titleWrap.appendChild(title);
+        if (group.note) {
+          var note = document.createElement("div");
+          note.className = "group-note";
+          note.textContent = group.note;
+          titleWrap.appendChild(note);
+        }
+        head.appendChild(titleWrap);
+        var countEl = document.createElement("span");
+        countEl.className = "group-count";
+        head.appendChild(countEl);
+        section.appendChild(head);
+
+        var card = document.createElement("div");
+        card.className = "card";
+
+        var groupChecked = 0;
+        group.items.forEach(function (item) {
+          totalItems++;
+          var checked = Boolean(state[item.id]);
+          if (checked) {
+            totalChecked++;
+            groupChecked++;
+          }
+
+          var row = document.createElement("label");
+          row.className = "row" + (checked ? " checked" : "");
+
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = checked;
+          cb.id = "cb-" + item.id;
+          cb.addEventListener("change", function () {
+            toggle(item.id, cb.checked);
+          });
+
+          var body = document.createElement("div");
+          body.className = "row-body";
+          var t = document.createElement("div");
+          t.className = "row-title";
+          t.textContent = item.title;
+          if (item.tag) {
+            var tag = document.createElement("span");
+            tag.className = "tag " + item.tag;
+            tag.textContent = item.tag === "new" ? "NEW" : "DECISION";
+            t.appendChild(tag);
+          }
+          body.appendChild(t);
+          if (item.hint) {
+            var h = document.createElement("div");
+            h.className = "row-hint";
+            h.textContent = item.hint;
+            body.appendChild(h);
+          }
+
+          row.appendChild(cb);
+          row.appendChild(body);
+          card.appendChild(row);
+        });
+
+        countEl.textContent = groupChecked + " / " + group.items.length;
+        section.appendChild(card);
+        groupsEl.appendChild(section);
+      });
+
+      document.getElementById("count-label").textContent = totalChecked + " / " + totalItems;
+      var pct = totalItems ? Math.round((totalChecked / totalItems) * 100) : 0;
+      document.getElementById("bar-fill").style.width = pct + "%";
+    }
+
+    function toggle(id, checked) {
+      state[id] = checked;
+      render();
+      save();
+    }
+
+    function save() {
+      if (!docRef) return;
+      var snapshot = Object.assign({}, state, { notes: notesEl.value });
+      pending = pending
+        .then(function () {
+          return docRef.set(snapshot);
+        })
+        .catch(function () {
+          /* a dropped write just means it'll catch up on the next toggle */
+        });
+    }
+
+    var notesTimer = null;
+    notesEl.addEventListener("input", function () {
+      notesStateEl.textContent = "Saving…";
+      clearTimeout(notesTimer);
+      notesTimer = setTimeout(function () {
+        save();
+        notesStateEl.textContent = "Saved";
+        setTimeout(function () {
+          notesStateEl.textContent = "";
+        }, 1500);
+      }, 600);
+    });
+
+    render();
+
+    claude
+      .use("db")
+      .then(function (db) {
+        if (!db) return;
+        docRef = db.doc("state/checklist");
+        docRef.onSnapshot(
+          function (snap) {
+            if (snap.exists) {
+              var data = snap.data() || {};
+              state = {};
+              Object.keys(data).forEach(function (k) {
+                if (k !== "notes") state[k] = Boolean(data[k]);
+              });
+              if (typeof data.notes === "string" && document.activeElement !== notesEl) {
+                notesEl.value = data.notes;
+              }
+              render();
+            }
+          },
+          function () {
+            /* db unreachable: page still works locally, just unsynced */
+          },
+        );
+      })
+      .catch(function () {});
+  })();
+</script>

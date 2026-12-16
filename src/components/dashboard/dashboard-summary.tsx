@@ -83,6 +83,7 @@ export function DashboardSummarySection({
     todo: d("todo"),
     inProgress: d("inProgress"),
     doneTotal: d("doneTotal"),
+    noProjectsYet: d("noProjectsYet"),
   };
   const loadLabels = { open: d("open"), overdue: d("overdue"), doneWeek: d("doneWeek") };
 

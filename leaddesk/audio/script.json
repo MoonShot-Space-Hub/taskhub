@@ -1,0 +1,89 @@
+[
+ {
+  "scene": "hook",
+  "lines": [
+   "This is Lead Desk.",
+   "It is where every WhatsApp lead now shows up for our team, automatically."
+  ]
+ },
+ {
+  "scene": "problem",
+  "lines": [
+   "Before, we had a problem.",
+   "Our WhatsApp chats stayed inside Watti, and were not tracked anywhere.",
+   "We had no central database, so leads never reached one place where the team could work on them.",
+   "We could not see who was interested, who had already paid, or who wanted a call."
+  ]
+ },
+ {
+  "scene": "fix",
+  "lines": [
+   "Now, every WhatsApp message comes through Watti, straight into our own central database.",
+   "One place, for the whole team.",
+   "New leads land on the dashboard every minute, and past chats were fetched back to the thirteenth of November."
+  ]
+ },
+ {
+  "scene": "dashboard",
+  "lines": [
+   "The dashboard shows the big picture: WhatsApp users, enrolled students, open prospects and conversions.",
+   "The colour bar shows how many leads are hot, warm or cold.",
+   "And the charts show new leads every day, and by program."
+  ]
+ },
+ {
+  "scene": "filter",
+  "lines": [
+   "Not every chat is a lead.",
+   "Students who already paid, payment receipts and support questions are filtered out, so the list only shows people who are still deciding."
+  ]
+ },
+ {
+  "scene": "ai",
+  "lines": [
+   "This is where the A I comes in.",
+   "Natural language processing reads every chat and tags it: sales enquiry, support, refund, complaint, and which program they asked about.",
+   "A machine learning model then predicts how likely each person is to buy.",
+   "Together they give every lead a score from zero to one hundred, and a temperature: hot, warm or cold.",
+   "You can sort by date, score or temperature."
+  ]
+ },
+ {
+  "scene": "drawer",
+  "lines": [
+   "Open any lead to see the whole chat, and exactly why it got its score: every signal, with the words from the chat that triggered it.",
+   "Thumbs up or down teaches the model what a real lead looks like."
+  ]
+ },
+ {
+  "scene": "bot",
+  "lines": [
+   "Customers can now book a call themselves.",
+   "In the WhatsApp menu, they tap Book a call.",
+   "Our bot asks their name, the topic, the program, what they do, their trading experience, and a day and time.",
+   "Calls are booked from tomorrow onwards, and our team decides who will call."
+  ]
+ },
+ {
+  "scene": "calls",
+  "lines": [
+   "Every booking lands on the Calls page, with the right team, the preferred time, and tags like student or working professional.",
+   "Even if someone stops halfway, they still show up, so nobody is missed."
+  ]
+ },
+ {
+  "scene": "routine",
+  "lines": [
+   "Lead Desk updates itself every morning at seven, and the Refresh button updates it any time.",
+   "Daily Excel sheets can be downloaded.",
+   "The super admin manages the team, and admins get everything else."
+  ]
+ },
+ {
+  "scene": "close",
+  "lines": [
+   "Start each day with the hot leads and the Calls page.",
+   "Every chat, every lead, every call, in one place."
+  ]
+ }
+]
