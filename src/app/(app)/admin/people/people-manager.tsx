@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox, ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import {
@@ -17,7 +16,7 @@ import {
   type AccessLevel,
   type EffectiveLevel,
 } from "@/lib/permissions";
-import { cn } from "@/lib/utils";
+import { TeamTag } from "@/components/ui/team-tag";
 import { setRoleGrantsAction } from "@/app/actions/role-grants";
 import type { DirectoryPerson, Team } from "@/server/directory";
 import { renameTeamAction, savePersonAction } from "./actions";
@@ -46,7 +45,8 @@ export function PeopleManager({
   const tc = useTranslations("common");
   const te = useTranslations("errors");
   const [query, setQuery] = useState("");
-  const [levels, setLevels] = useState<Set<EffectiveLevel>>(new Set());
+  const [teamFilter, setTeamFilter] = useState("");
+  const [role, setRole] = useState<EffectiveLevel | "">("");
   const [editing, setEditing] = useState<Person | "new" | null>(null);
   const [renamingTeamId, setRenamingTeamId] = useState<string | null>(null);
   const [teamNameDraft, setTeamNameDraft] = useState("");
@@ -73,22 +73,17 @@ export function PeopleManager({
     });
   }
 
-  const toggleLevel = (level: EffectiveLevel) =>
-    setLevels((prev) => {
-      const next = new Set(prev);
-      if (next.has(level)) next.delete(level);
-      else next.add(level);
-      return next;
-    });
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return people.filter(
       (p) =>
         (!q || p.name.toLowerCase().includes(q) || p.email.includes(q)) &&
-        (levels.size === 0 || levels.has(effectiveLevel(p))),
+        (!teamFilter || p.mainTeamId === teamFilter || p.extraTeamIds.includes(teamFilter)) &&
+        (!role || effectiveLevel(p) === role),
     );
-  }, [people, query, levels]);
+  }, [people, query, teamFilter, role]);
+  const teamName = useMemo(() => new Map(teams.map((x) => [x.id, x.name])), [teams]);
+  const pickedTeam = teams.find((x) => x.id === teamFilter);
 
   return (
     <>
@@ -104,148 +99,147 @@ export function PeopleManager({
         }
       />
 
-      <label className="relative mb-3 block">
-        <span className="sr-only">{t("searchPlaceholder")}</span>
-        <Search className="absolute top-3.5 left-3 size-5 text-muted" aria-hidden />
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("searchPlaceholder")}
-          className="pl-10"
-        />
-      </label>
-
-      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t("filterByLevel")}>
-        {LEVEL_DISPLAY_ORDER.map((level) => (
-          <button
-            key={level}
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <label className="relative block flex-1">
+          <span className="sr-only">{t("searchPlaceholder")}</span>
+          <Search className="absolute top-3.5 left-3 size-5 text-muted" aria-hidden />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("searchPlaceholder")}
+            className="pl-10"
+          />
+        </label>
+        <Select
+          value={teamFilter}
+          onChange={(e) => {
+            setTeamFilter(e.target.value);
+            setRenamingTeamId(null);
+          }}
+          aria-label={t("filterByTeam")}
+          className="sm:w-56"
+        >
+          <option value="">{t("allTeams")}</option>
+          {teams.map((team) => (
+            <option key={team.id} value={team.id}>
+              {team.name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          value={role}
+          onChange={(e) => setRole(e.target.value as EffectiveLevel | "")}
+          aria-label={t("filterByRole")}
+          className="sm:w-44"
+        >
+          <option value="">{t("allRoles")}</option>
+          {LEVEL_DISPLAY_ORDER.map((level) => (
+            <option key={level} value={level}>
+              {tl(level)}
+            </option>
+          ))}
+        </Select>
+        {pickedTeam && canRenameTeams && renamingTeamId !== pickedTeam.id && (
+          <Button
             type="button"
-            aria-pressed={levels.has(level)}
-            onClick={() => toggleLevel(level)}
-            className={cn(
-              "min-h-9 rounded-full border px-3 text-sm font-semibold",
-              levels.has(level)
-                ? "border-ink bg-ink text-ink-foreground"
-                : "border-line bg-surface text-text hover:bg-sunken",
-            )}
+            variant="secondary"
+            onClick={() => startRenamingTeam(pickedTeam.id, pickedTeam.name)}
           >
-            {tl(level)}
-          </button>
-        ))}
+            <Pencil aria-hidden /> {t("renameTeamShort")}
+          </Button>
+        )}
       </div>
+      {pickedTeam && renamingTeamId === pickedTeam.id && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveTeamName();
+          }}
+          className="mb-3 flex items-center gap-1.5"
+        >
+          <Input
+            autoFocus
+            value={teamNameDraft}
+            onChange={(e) => setTeamNameDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setRenamingTeamId(null);
+            }}
+            maxLength={60}
+            aria-label={t("renameTeam", { name: pickedTeam.name })}
+            className="min-w-0 flex-1 sm:max-w-sm"
+          />
+          <Button type="submit" disabled={teamPending || !teamNameDraft.trim()}>
+            <Check aria-hidden />
+            <span className="sr-only">{tc("save")}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={teamPending}
+            onClick={() => setRenamingTeamId(null)}
+          >
+            <X aria-hidden />
+            <span className="sr-only">{tc("cancel")}</span>
+          </Button>
+        </form>
+      )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
-        {[
-          // Owners get their own section at the top.
-          {
-            id: "owners",
-            name: tc("owners"),
-            isTeam: false,
-            members: filtered.filter(
-              (p) => p.accessLevel === "FOUNDER" || p.accessLevel === "SUPER_ADMIN",
-            ),
-          },
-          ...teams.map((team) => ({
-            id: team.id,
-            name: team.name,
-            isTeam: true,
-            members: filtered.filter(
-              (p) =>
-                (p.mainTeamId === team.id || p.extraTeamIds.includes(team.id)) &&
-                p.accessLevel !== "FOUNDER" &&
-                p.accessLevel !== "SUPER_ADMIN",
-            ),
-          })),
-        ].map(({ id, name, isTeam, members }) => {
-          if (members.length === 0) return null;
-          const isRenaming = isTeam && renamingTeamId === id;
-          return (
-            <Card key={id} className={id === "owners" ? "border-ink/40 p-0" : "p-0"}>
-              {isRenaming ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    saveTeamName();
-                  }}
-                  className="flex items-center gap-1.5 border-b border-line p-3"
-                >
-                  <Input
-                    autoFocus
-                    value={teamNameDraft}
-                    onChange={(e) => setTeamNameDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") setRenamingTeamId(null);
-                    }}
-                    maxLength={60}
-                    aria-label={t("renameTeam", { name })}
-                    className="h-11 min-w-0 flex-1"
-                  />
-                  <Button type="submit" disabled={teamPending || !teamNameDraft.trim()}>
-                    <Check aria-hidden />
-                    <span className="sr-only">{tc("save")}</span>
-                  </Button>
-                  <Button
+      {/* Everyone in one A–Z list, each person once, their team(s) as tags (owner,
+          2026-12-16: "i dont want team wise… one session all the employees and their
+          tag must be team name"). */}
+      <p className="mb-2 text-sm text-muted" aria-live="polite">
+        {t("shownCount", { count: filtered.length })}
+      </p>
+      {filtered.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-muted">
+          {t("noMatches")}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {[...filtered]
+            .sort((x, y) => x.name.localeCompare(y.name))
+            .map((p) => {
+              const teamIds = [
+                p.mainTeamId,
+                ...p.extraTeamIds.filter((id) => id !== p.mainTeamId),
+              ].filter((id) => teamName.has(id));
+              return (
+                <li key={p.id}>
+                  <button
                     type="button"
-                    variant="ghost"
-                    disabled={teamPending}
-                    onClick={() => setRenamingTeamId(null)}
+                    onClick={() => setEditing(p)}
+                    className="glass flex h-full w-full items-start gap-3 rounded-2xl border border-line px-3 py-3 text-left transition-colors hover:border-ink/40 hover:bg-sunken"
                   >
-                    <X aria-hidden />
-                    <span className="sr-only">{tc("cancel")}</span>
-                  </Button>
-                </form>
-              ) : (
-                <h2 className="flex items-center gap-2 border-b border-line px-4 py-3 text-lg font-semibold">
-                  {name}
-                  {isTeam && canRenameTeams && (
-                    <button
-                      type="button"
-                      onClick={() => startRenamingTeam(id, name)}
-                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-sunken"
-                      aria-label={t("renameTeam", { name })}
-                    >
-                      <Pencil className="size-4" aria-hidden />
-                    </button>
-                  )}
-                </h2>
-              )}
-              <ul className="divide-y divide-line">
-                {members.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      onClick={() => setEditing(p)}
-                      className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-sunken"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={
-                            p.active
-                              ? "block font-medium"
-                              : "block font-medium text-muted line-through"
-                          }
-                        >
-                          {p.name}
-                        </span>
-                        <span className="block truncate text-sm text-muted">{p.email}</span>
-                        <span className="mt-1 flex flex-wrap gap-1.5 text-xs">
-                          <Badge>{tl(effectiveLevel(p))}</Badge>
-                          {!p.active && <Badge tone="red">{t("switchedOff")}</Badge>}
-                          {p.active && !p.signedUp && (
-                            <Badge tone="haldi">{t("neverSignedIn")}</Badge>
-                          )}
-                          {p.isHidden && <Badge>{t("hidden")}</Badge>}
-                        </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={
+                          p.active
+                            ? "block truncate font-semibold"
+                            : "block truncate font-semibold text-muted line-through"
+                        }
+                      >
+                        {p.name}
                       </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          );
-        })}
-      </div>
+                      <span className="block truncate text-sm text-muted">{p.email}</span>
+                      <span className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                        {teamIds.map((id) => (
+                          <TeamTag key={id} id={id} name={teamName.get(id) ?? ""} />
+                        ))}
+                        <Badge>{tl(effectiveLevel(p))}</Badge>
+                        {!p.active && <Badge tone="red">{t("switchedOff")}</Badge>}
+                        {p.active && !p.signedUp && (
+                          <Badge tone="haldi">{t("neverSignedIn")}</Badge>
+                        )}
+                        {p.isHidden && <Badge>{t("hidden")}</Badge>}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+        </ul>
+      )}
 
       {editing && (
         <PersonSheet
