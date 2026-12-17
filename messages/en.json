@@ -36,6 +36,7 @@
     "aiLabel": "AI",
     "aiLabelTitle": "Written by AI",
     "cantPlayDownload": "Can't play here — tap to download",
+    "playbackSpeed": "Play speed {speed}× — tap to change",
     "tryAgain": "Try again"
   },
   "nav": {
@@ -191,7 +192,7 @@
     "noChats": "No chats yet.",
     "noMessagesYet": "No messages yet",
     "pickChatHeading": "Your messages",
-    "pickChat": "Pick a chat on the left.",
+    "pickChat": "Pick a chat on the left to start talking, or start a new one.",
     "backToChats": "Back to chats",
     "you": "You",
     "system": "MV Connect",
@@ -304,6 +305,28 @@
     },
     "unmute": "Unmute",
     "muted": "Muted",
+    "markUnread": "Mark as unread",
+    "markRead": "Mark as read",
+    "markedUnread": "Marked as unread",
+    "draft": "Draft:",
+    "newMessagesCount": "{count, plural, one {# new message} other {# new messages}}",
+    "goToNewest": "Go to the newest message",
+    "unreadMessages": "{count, plural, one {# unread message} other {# unread messages}}",
+    "moreEmojis": "More emojis",
+    "emojiGroups": {
+      "smileys": "Smileys",
+      "gestures": "Hands",
+      "hearts": "Hearts",
+      "work": "Work",
+      "symbols": "Symbols"
+    },
+    "pinMessage": "Pin message",
+    "unpinMessage": "Unpin message",
+    "pinnedMessage": "Pinned message",
+    "goToPinned": "Go to the pinned message",
+    "call": "Call {name}",
+    "adminsOnlyNotice": "Only admins can send messages in this group.",
+    "formatHint": "*bold*  _italic_  ~strike~  ```code```",
     "archive": "Archive",
     "unarchive": "Unarchive",
     "companyArchived": "Archived group — only you (and other leaders) see it here",
@@ -334,7 +357,14 @@
       "personal": "Personal",
       "group": "Groups"
     },
-    "noChatsInFilter": "No chats here. Tap \"All\" to see every chat."
+    "noChatsInFilter": "No chats here. Tap \"All\" to see every chat.",
+    "homeTipsTitle": "Good to know",
+    "homeTips": {
+      "pin": "Pin a message or a set of photos so everyone sees it at the top of the chat.",
+      "esc": "Press Esc to close the chat you have open.",
+      "format": "Write *bold*, _italic_ or ~strike~ in a message.",
+      "unread": "Mark a chat as unread from its ⋮ menu to come back to it later."
+    }
   },
   "askTeam": {
     "title": "Ask another team",
@@ -1802,8 +1832,16 @@
       "removedAdmin": "{by} removed {who} as admin",
       "renamed": "{by} changed the group name to \"{title}\"",
       "archived": "{by} archived this group",
-      "unarchived": "{by} restored this group"
+      "unarchived": "{by} restored this group",
+      "adminsOnlyOn": "{by} changed this group so only admins can send messages",
+      "adminsOnlyOff": "{by} changed this group so everyone can send messages",
+      "pinnedMessage": "{by} pinned a message",
+      "unpinnedMessage": "{by} unpinned a message"
     },
+    "adminsOnlyTitle": "Only admins can send messages",
+    "adminsOnlyHint": "Everyone can still read and react. Admins can turn this off at any time.",
+    "adminsOnlyOnDone": "Only admins can send messages now",
+    "adminsOnlyOffDone": "Everyone can send messages now",
     "mediaTitle": "Media, docs and links",
     "tabs": {
       "media": "Photos",

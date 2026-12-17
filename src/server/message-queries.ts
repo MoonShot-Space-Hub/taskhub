@@ -35,6 +35,8 @@ export type ConversationSummary = {
   /** `removed` was someone else's doing (an explicit "Remove"), not my own "Leave"
    *  or a silent team-sync change. */
   removedBySomeone: boolean;
+  /** I marked it "unread" as a reminder (cleared when I open it). */
+  markedUnread: boolean;
 };
 
 export async function loadMyConversations(): Promise<ConversationSummary[]> {
@@ -75,6 +77,7 @@ export async function loadMyConversations(): Promise<ConversationSummary[]> {
     isChannel: channelIds.has(r.id as string),
     removed: Boolean(r.removed),
     removedBySomeone: Boolean(r.removed_by_someone),
+    markedUnread: Boolean(r.marked_unread),
   }));
 }
 
@@ -366,20 +369,35 @@ export async function loadMessagesPage(
   };
 }
 
+type ConversationRow = {
+  id: string;
+  kind: ConversationSummary["kind"];
+  title: string;
+  team_id: string | null;
+  photo_file_id: string | null;
+  admins_only?: boolean;
+  pinned_message_id?: string | null;
+};
+
 export async function loadConversation(conversationId: string) {
   const supabase = await createSessionClient();
   const [conversation, members, page] = await Promise.all([
     supabase
       .from("conversations")
-      .select("id, kind, title, team_id, photo_file_id")
+      .select("id, kind, title, team_id, photo_file_id, admins_only, pinned_message_id")
       .eq("id", conversationId)
-      .maybeSingle<{
-        id: string;
-        kind: ConversationSummary["kind"];
-        title: string;
-        team_id: string | null;
-        photo_file_id: string | null;
-      }>(),
+      .maybeSingle<ConversationRow>()
+      .then((r) =>
+        // Before migration 9200 is applied these two columns don't exist yet (42703):
+        // open the chat without them rather than failing.
+        r.error?.code === "42703"
+          ? supabase
+              .from("conversations")
+              .select("id, kind, title, team_id, photo_file_id")
+              .eq("id", conversationId)
+              .maybeSingle<ConversationRow>()
+          : r,
+      ),
     supabase
       .from("conversation_members")
       .select(
@@ -397,6 +415,10 @@ export async function loadConversation(conversationId: string) {
     title: conversation.data.title,
     teamId: conversation.data.team_id,
     photoFileId: conversation.data.photo_file_id,
+    /** "Only admins can send messages" is on. */
+    adminsOnly: conversation.data.admins_only ?? false,
+    /** The message pinned at the top of the chat, if any. */
+    pinnedMessageId: conversation.data.pinned_message_id ?? null,
     memberIds: (members.data ?? []).map((m) => m.employee_id as string),
     /** Super Admins in a group / team group: there to see everything, so ✓✓ doesn't wait for them. */
     tickObserverIds:

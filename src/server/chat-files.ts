@@ -9,6 +9,7 @@ import {
   safeFileName,
 } from "@/lib/chat-files";
 import { mayPostAnnouncement } from "./announcements";
+import { adminsOnlyBlocks } from "./groups";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 
@@ -47,7 +48,8 @@ export async function canPostInChat(actor: CurrentEmployee, conversationId: stri
       .maybeSingle(),
   ]);
   if (!conversation || !member) return false;
-  return conversation.kind !== "announcement" || mayPostAnnouncement(db, actor);
+  if (conversation.kind === "announcement") return mayPostAnnouncement(db, actor);
+  return !(await adminsOnlyBlocks(actor, conversationId));
 }
 
 export async function prepareChatUpload(

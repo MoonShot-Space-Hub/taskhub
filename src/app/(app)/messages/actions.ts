@@ -10,6 +10,7 @@ import {
   declineRequest,
   markDelivered,
   markRead,
+  pinChatMessage,
   sendMessage,
   setPinned,
   toggleReaction,
@@ -24,6 +25,7 @@ import {
   deleteChatForMe,
   setArchived,
   setGroupPhoto,
+  setMarkedUnread,
   setMuted,
   toggleStar,
 } from "@/server/chat-extras";
@@ -41,6 +43,7 @@ import {
   leaveGroup,
   removeGroupMember,
   setGroupAdmin,
+  setGroupAdminsOnly,
   setGroupArchived,
   updateGroupInfo,
 } from "@/server/groups";
@@ -184,6 +187,30 @@ export async function updateGroupInfoAction(
 export async function leaveGroupAction(conversationId: string) {
   const result = await leaveGroup(await getCurrentEmployee(), conversationId);
   if (result.ok) revalidatePath("/messages", "layout");
+  return result;
+}
+
+/** Pin one message at the top of the chat for everyone (or take the pin away). */
+export async function pinChatMessageAction(conversationId: string, messageId: string | null) {
+  const result = await pinChatMessage(await getCurrentEmployee(), conversationId, messageId);
+  if (result.ok) revalidatePath(`/messages/${conversationId}`);
+  return result;
+}
+
+/** "Mark as unread" in my chat list (or mark it read again). */
+export async function setMarkedUnreadAction(conversationId: string, on: boolean) {
+  const employee = await getCurrentEmployee();
+  const result = on
+    ? await setMarkedUnread(employee, conversationId, true)
+    : await markRead(employee, conversationId).then(() => ({ ok: true as const }));
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+/** "Only admins can send messages" in a group. */
+export async function setGroupAdminsOnlyAction(conversationId: string, on: boolean) {
+  const result = await setGroupAdminsOnly(await getCurrentEmployee(), conversationId, on);
+  if (result.ok) revalidatePath(`/messages/${conversationId}`, "layout");
   return result;
 }
 

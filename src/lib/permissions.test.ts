@@ -26,6 +26,8 @@ import {
   effectiveLevel,
   grantableLevels,
   groupPowers,
+  canSendWhenAdminsOnly,
+  canSetAdminsOnly,
   SWITCHABLE_LEVELS,
   type AccessLevel,
   type Directory,
@@ -343,6 +345,16 @@ describe("tools & credentials", () => {
 describe("groups", () => {
   const custom = (myRole: "admin" | "member" | null) =>
     ({ kind: "group", systemKey: null, teamId: null, myRole }) as const;
+  it("admins-only groups: admins and leaders send, members only read", () => {
+    expect(canSendWhenAdminsOnly(member, custom("admin"))).toBe(true);
+    expect(canSendWhenAdminsOnly(member, custom("member"))).toBe(false);
+    expect(canSendWhenAdminsOnly(manager, custom("member"))).toBe(true);
+    expect(canSendWhenAdminsOnly(manager, custom(null))).toBe(false);
+    expect(canSetAdminsOnly(member, custom("admin"))).toBe(true);
+    expect(canSetAdminsOnly(member, custom("member"))).toBe(false);
+    const dm = { kind: "dm", systemKey: null, teamId: null, myRole: "member" } as const;
+    expect(canSetAdminsOnly(manager, dm)).toBe(false);
+  });
   it("a group's admin and leaders manage it; members only leave", () => {
     expect(groupPowers(member, custom("admin")).manageMembers).toBe(true);
     expect(groupPowers(member, custom("member")).manageMembers).toBe(false);

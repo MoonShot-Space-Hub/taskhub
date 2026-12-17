@@ -1,12 +1,13 @@
 "use client";
 
-import { Download, FileText, Link2, Mic } from "lucide-react";
+import { Download, Link2, Mic } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { AudioPlayer } from "@/components/audio-player";
 import { ChatPhoto } from "@/components/ui/chat-photo";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
-import { fileKind, humanSize } from "@/lib/chat-files";
+import { fileKind, fileTypeLabel, humanSize } from "@/lib/chat-files";
+import { FileTypeIcon } from "@/components/ui/file-type-icon";
 import { openFileInNewTab } from "@/lib/open-file";
 import { cn } from "@/lib/utils";
 import type { ChatMedia } from "@/server/chat-extras";
@@ -91,7 +92,7 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
           {(tab === "docs" ? docs : voice).map((f) => (
             <li key={f.id} className="flex items-center gap-3 py-2">
               {tab === "docs" ? (
-                <FileText className="size-6 shrink-0 text-red" aria-hidden />
+                <FileTypeIcon name={f.name} mime={f.mime} className="size-6" />
               ) : (
                 <Mic className="size-6 shrink-0 text-wa-green" aria-hidden />
               )}
@@ -117,6 +118,7 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
                   </a>
                 )}
                 <span className="block text-xs text-muted">
+                  {tab === "docs" && `${fileTypeLabel(f.name, f.mime)} · `}
                   {humanSize(f.size)} · {date(f.createdAt)}
                 </span>
               </span>

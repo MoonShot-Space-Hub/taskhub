@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { mayPostAnnouncement } from "./announcements";
+import { adminsOnlyBlocks } from "./groups";
 import { alertChat, markRead, type ChatError } from "./messages";
 
 /** A quick vote inside a chat, like WhatsApp's poll. */
@@ -56,7 +57,10 @@ export async function createPoll(
   if (!conversation || !(await isMember(db, conversationId, actor.id))) {
     return { ok: false, error: "notFound" };
   }
-  if (conversation.kind === "announcement" && !(await mayPostAnnouncement(db, actor))) {
+  if (
+    (conversation.kind === "announcement" && !(await mayPostAnnouncement(db, actor))) ||
+    (await adminsOnlyBlocks(actor, conversationId))
+  ) {
     return { ok: false, error: "notAllowed" };
   }
 

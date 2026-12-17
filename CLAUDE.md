@@ -2242,6 +2242,29 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   is gone). Alerts are unchanged: the installed app uses the same browser profile, so the
   existing push subscription keeps working.
 
+- **Version 2.143** (branch `v2.143-whatsapp-chat-features`, migration 9200 — **apply it before
+  merging**, the code writes its columns): WhatsApp-style chat extras (owner, 2026-12-17, from a
+  WhatsApp vs MV Connect comparison). `conversations.admins_only` ("Only admins can send
+  messages", switch in group info, `canSetAdminsOnly` / `canSendWhenAdminsOnly` in
+  permissions.ts, enforced by `adminsOnlyBlocks` in `sendMessage`, `canPostInChat` (files,
+  forwards) and `createPoll`; stats submissions are exempt); `conversations.pinned_message_*`
+  (plain uuids, **no FK** — a second FK to `messages` would make embeds ambiguous, see 2.116;
+  `pinChatMessage`, pinned bar under the chat header, Pin in the ⋯ menu, on a photo bundle and
+  in the photo viewer); `conversation_members.marked_unread_at` ("Mark as unread" in the chat
+  list ⋮ menu, cleared by `markRead`; `my_conversations()` gained `marked_unread`); reactions
+  take any emoji (`message_reactions_emoji_check` widened, `isReactionEmoji`, "+" opens
+  `EMOJI_GROUPS` in src/lib/emoji.ts). No DB: Esc closes what's open, then the chat; **bare
+  `/messages` no longer opens MV Announcements by itself** (owner: "I don't want to open any
+  msg" — replaces the 2026-12-03 auto-open; `MessagesHome` is a welcome panel with tips);
+  ↓ jump button with a new-message count; "N unread messages" line; drafts per chat in
+  localStorage (`src/lib/chat-draft.ts`, "Draft: …" in the list); `*bold* _italic_ ~strike~
+```mono``` ` (`src/lib/chat-format.ts`); swipe right to reply, double-click for 👍, ↑ edits my
+  last message (15 min); voice-note speed 1/1.5/2×; Call button (`tel:`) in a DM from
+  `loadPhoneOf` (employees.phone, read by the server); Docs tab and chat bubbles show the file
+  type (`FileTypeIcon`, `docType()`). Esc/↑/double-click bring back some keyboard use after
+  Version 2.57 — Esc was the owner's own ask. `loadConversation` and the group info page fall
+  back if migration 9200's columns are missing (42703), so chats still open before it runs.
+
 ## How to work in this repo
 
 - Node 24. `npm run check` = lint + typecheck + format check + unit tests. `npm run test:e2e` =

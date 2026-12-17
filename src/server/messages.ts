@@ -1,14 +1,15 @@
 import "server-only";
 import { z } from "zod";
 import { istDate } from "@/lib/dates";
+import { isReactionEmoji } from "@/lib/emoji";
 import { hasCompanyView, isTopLevel } from "@/lib/permissions";
 import { mayPostAnnouncement } from "./announcements";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { taskLink } from "@/lib/notifications";
 import { filePreview } from "@/lib/chat-files";
-import { recordChatFile } from "./chat-files";
-import { markGroupCreated } from "./groups";
+import { canPostInChat, recordChatFile } from "./chat-files";
+import { adminsOnlyBlocks, markGroupCreated } from "./groups";
 import { notify, type Alert } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
 import { createTask, newTaskInput, type TaskResult } from "./tasks";
@@ -24,7 +25,6 @@ export type ChatError =
   | "teamRequired"
   | "reasonRequired"
   | "generic";
-export const REACTIONS = ["👍", "✅", "🙏", "❤️", "😂"] as const;
 
 export type ChatResult = { ok: true; id?: string } | { ok: false; error: ChatError };
 
@@ -173,6 +173,9 @@ export async function sendMessage(
     return { ok: false, error: "notFound" };
   }
   if (conversation.kind === "announcement" && !(await mayPostAnnouncement(db, actor))) {
+    return { ok: false, error: "notAllowed" };
+  }
+  if (!silent && (await adminsOnlyBlocks(actor, conversationId))) {
     return { ok: false, error: "notAllowed" };
   }
   const groupName = await conversationGroupName(db, conversation);
@@ -328,8 +331,7 @@ export async function toggleReaction(
   messageId: string,
   emoji: string,
 ): Promise<ChatResult> {
-  if (!REACTIONS.includes(emoji as (typeof REACTIONS)[number]))
-    return { ok: false, error: "generic" };
+  if (!isReactionEmoji(emoji)) return { ok: false, error: "generic" };
   if (!z.uuid().safeParse(messageId).success) return { ok: false, error: "notFound" };
   const db = createServiceClient(actor.id);
   const { data: message } = await db
@@ -354,6 +356,58 @@ export async function toggleReaction(
         .match(key)
     : await db.from("message_reactions").insert(key);
   return error ? fail("react", error.message) : { ok: true };
+}
+
+/**
+ * Pin one message at the top of a chat, for everyone in it (WhatsApp's "Pin"), or
+ * take the pin away (messageId null). Anyone who may send in the chat may pin;
+ * a new pin replaces the old one.
+ */
+export async function pinChatMessage(
+  actor: CurrentEmployee,
+  conversationId: string,
+  messageId: string | null,
+): Promise<ChatResult> {
+  if (!z.uuid().safeParse(conversationId).success) return { ok: false, error: "notFound" };
+  if (messageId !== null && !z.uuid().safeParse(messageId).success)
+    return { ok: false, error: "notFound" };
+  if (!(await canPostInChat(actor, conversationId))) return { ok: false, error: "notAllowed" };
+  const db = createServiceClient(actor.id);
+  if (messageId) {
+    const { data: message } = await db
+      .from("messages")
+      .select("id, conversation_id, kind, deleted_at")
+      .eq("id", messageId)
+      .maybeSingle<{
+        id: string;
+        conversation_id: string;
+        kind: string;
+        deleted_at: string | null;
+      }>();
+    if (
+      !message ||
+      message.conversation_id !== conversationId ||
+      message.kind === "system" ||
+      message.deleted_at
+    )
+      return { ok: false, error: "notFound" };
+  }
+  const { error } = await db
+    .from("conversations")
+    .update({
+      pinned_message_id: messageId,
+      pinned_message_at: messageId ? new Date().toISOString() : null,
+      pinned_message_by: messageId ? actor.id : null,
+    })
+    .eq("id", conversationId);
+  if (error) return fail("pin message", error.message);
+  await db.from("messages").insert({
+    conversation_id: conversationId,
+    sender_id: actor.id,
+    kind: "system",
+    body: JSON.stringify({ e: "pinned", by: actor.id, on: messageId !== null }),
+  });
+  return { ok: true };
 }
 
 /** Pin / unpin a chat for myself (pinned chats stay on top, like WhatsApp). */
@@ -399,6 +453,13 @@ export async function markRead(actor: CurrentEmployee, conversationId: string) {
       .eq("employee_id", actor.id)
       .or(`last_read_at.is.null,last_read_at.lt."${newest.created_at}"`);
   }
+  // Opening a chat I marked as unread takes the mark away, like WhatsApp.
+  await db
+    .from("conversation_members")
+    .update({ marked_unread_at: null })
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", actor.id)
+    .not("marked_unread_at", "is", null);
   // Alerts about this chat (mentions, replies, announcements) are done once it is read.
   await db
     .from("notifications")
