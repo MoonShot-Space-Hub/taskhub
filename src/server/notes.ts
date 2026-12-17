@@ -1,12 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { CHAT_BUCKET, baseMime, isAllowedMime, safeFileName } from "@/lib/chat-files";
+import { baseMime, isAllowedMime, safeFileName } from "@/lib/chat-files";
 import { MAX_NOTE_FILE_BYTES, MAX_RECORDING_SECONDS, cleanUrl } from "@/lib/notes";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 import { canPostInChat } from "./chat-files";
+import { fileExists, prepareUpload, type PreparedUpload } from "./storage";
 import { sendMessage } from "./messages";
 
 /**
@@ -210,7 +211,7 @@ export async function prepareNoteUpload(
   actor: CurrentEmployee,
   noteId: string,
   raw: unknown,
-): Promise<NoteResult<{ path: string; token: string }>> {
+): Promise<NoteResult<PreparedUpload>> {
   const parsed = uploadInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "generic" };
   if (parsed.data.size > MAX_NOTE_FILE_BYTES) return { ok: false, error: "fileTooBig" };
@@ -219,12 +220,12 @@ export async function prepareNoteUpload(
   if (!(await myNote(db, actor, noteId))) return { ok: false, error: "notFound" };
 
   const path = `notes/${actor.id}/${noteId}/${randomUUID()}-${safeFileName(parsed.data.name)}`;
-  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
-  if (error || !data) {
-    console.error("Could not prepare note upload:", error?.message);
-    return { ok: false, error: "generic" };
-  }
-  return { ok: true, path: data.path, token: data.token };
+  const prepared = await prepareUpload(db, path, {
+    maxBytes: MAX_NOTE_FILE_BYTES,
+    mime: baseMime(parsed.data.mime),
+  });
+  if (!prepared) return { ok: false, error: "generic" };
+  return { ok: true, ...prepared };
 }
 
 const attachInput = z.object({
@@ -250,11 +251,8 @@ export async function attachNoteFile(
   const db = createServiceClient(actor.id);
   if (!(await myNote(db, actor, noteId))) return { ok: false, error: "notFound" };
 
-  const objectName = file.path.slice(prefix.length);
-  const { data: found } = await db.storage
-    .from(CHAT_BUCKET)
-    .list(prefix.slice(0, -1), { search: objectName, limit: 1 });
-  if (!found?.some((o) => o.name === objectName)) return { ok: false, error: "generic" };
+  if (file.path.slice(prefix.length).includes("/") || !(await fileExists(db, file.path)))
+    return { ok: false, error: "generic" };
 
   const { data, error } = await db
     .from("note_files")

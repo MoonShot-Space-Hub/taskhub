@@ -61,6 +61,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={locale} data-theme={theme} className={`h-full antialiased ${lora.variable}`}>
       <body className="min-h-full">
+        {/* Installed computer app without a title bar: a thin strip to drag the window by. */}
+        <div className="wco-drag" aria-hidden />
         <NextIntlClientProvider messages={messages}>
           {children}
           <Toaster position="top-center" richColors closeButton />

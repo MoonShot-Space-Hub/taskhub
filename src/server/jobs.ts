@@ -10,6 +10,7 @@ import { notify } from "./notify";
 import { toolsHousekeeping } from "./tools";
 import { statsAskReminders, statsAutoApprove, statsDueReminders } from "./stats";
 import { sendTrainingDueReminders } from "./trainings";
+import { sendNewsDigest } from "./research-news";
 
 /**
  * The 5-minute timer (Supabase pg_cron → /api/cron/tick). Every step "claims" its
@@ -55,6 +56,12 @@ export async function runTick(now = new Date()) {
     report.trainingsDue =
       (await runDaily(db, "training_due", date, () => sendTrainingDueReminders(db, date))) ??
       "already sent";
+  }
+  // Updates (MV Research Lab): one "N new updates for you" a day, every day, from 10:00
+  // (owner, 2026-12-16: "updates should be displayed to notifications too").
+  if (time >= "10:00" && time < "13:00") {
+    report.newsDigest =
+      (await runDaily(db, "news_digest", date, () => sendNewsDigest(db))) ?? "already sent";
   }
   // Event stats (owner, 2026-12-12): once an event's send-by time passes each of its
   // days, one reminder to every picked caller who hasn't sent yet (and isn't on leave).

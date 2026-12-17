@@ -10,6 +10,7 @@ import { LiveRefresh } from "@/components/live/live-refresh";
 import { PollRefresh } from "@/components/live/poll-refresh";
 import { PullToRefresh } from "@/components/live/pull-to-refresh";
 import { PresenceProvider } from "@/components/messages/presence-provider";
+import { PeoplePhotosProvider } from "@/components/people-photos-provider";
 import { SearchProvider } from "@/components/search/search-dialog";
 import { SwitchAccountProvider } from "@/components/admin/switch-account-provider";
 import { AlertsProvider } from "@/components/notifications/alerts-provider";
@@ -112,6 +113,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // server pages read (the Guide alone is ~19 KB) stay on the server: this object is
   // serialized into every signed-in page and every background refresh, which is real
   // CPU on the Cloudflare Worker (2026-12-01).
+  const photos = Object.fromEntries(
+    people.filter((p) => p.photoUrl).map((p) => [p.id, p.photoUrl as string]),
+  );
   const messages = Object.fromEntries(
     Object.entries(await getMessages()).filter(([ns]) => !SERVER_ONLY_MESSAGES.has(ns)),
   );
@@ -120,67 +124,74 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <NextIntlClientProvider messages={messages}>
       <AlertsProvider meId={me.id} initialCount={bell} chatUnread={unread}>
         <PresenceProvider meId={me.id}>
-          <WorkCalendarProvider calendar={calendar}>
-            <TaskSheetProvider
-              names={names}
-              meId={me.id}
-              askTeams={askTeams}
-              contacts={contacts}
-              aiReady={aiConfigured() && aiAccess.ai}
-              isManager={isManager}
-            >
-              <SearchProvider>
-                <SwitchAccountProvider enabled={canSwitchAccount(me)} candidates={switchCandidates}>
-                  <div className="flex min-h-dvh">
-                    <SideNav
-                      name={me.name}
-                      email={me.email}
-                      unread={unread}
-                      initiallyCollapsed={isSideNavCollapsed(
-                        (await cookies()).get(SIDENAV_COOKIE)?.value,
-                      )}
-                      showTrackers={showTrackers}
-                      showAutomations={showAutomations}
-                      showAnalytics={showAnalytics}
-                      showAssistant={showAssistant}
-                      showAiReports={showAiReports}
-                      showInbox={showInbox}
-                      showCalendar={showCalendar}
-                      showDocs={showDocs}
-                      showTasks={showTasks}
-                      showNotes={showNotes}
-                      flatMenu={isManager}
-                    />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      {me.actingSuperAdmin && (
-                        <ImpersonationBanner
-                          actingAsName={me.name}
-                          superAdminName={me.actingSuperAdmin.name}
-                        />
-                      )}
-                      {!me.actingSuperAdmin &&
-                        me.homeAccessLevel &&
-                        me.homeAccessLevel !== me.accessLevel && (
-                          <RoleSwitchBanner
-                            currentLevel={me.accessLevel}
-                            homeLevel={me.homeAccessLevel}
+          <PeoplePhotosProvider photos={photos}>
+            <WorkCalendarProvider calendar={calendar}>
+              <TaskSheetProvider
+                names={names}
+                meId={me.id}
+                askTeams={askTeams}
+                contacts={contacts}
+                aiReady={aiConfigured() && aiAccess.ai}
+                isManager={isManager}
+              >
+                <SearchProvider>
+                  <SwitchAccountProvider
+                    enabled={canSwitchAccount(me)}
+                    candidates={switchCandidates}
+                  >
+                    <div className="app-shell flex min-h-dvh">
+                      <SideNav
+                        name={me.name}
+                        email={me.email}
+                        unread={unread}
+                        initiallyCollapsed={isSideNavCollapsed(
+                          (await cookies()).get(SIDENAV_COOKIE)?.value,
+                        )}
+                        showTrackers={showTrackers}
+                        showAutomations={showAutomations}
+                        showAnalytics={showAnalytics}
+                        showAssistant={showAssistant}
+                        showAiReports={showAiReports}
+                        showInbox={showInbox}
+                        showCalendar={showCalendar}
+                        showDocs={showDocs}
+                        showTasks={showTasks}
+                        showNotes={showNotes}
+                        flatMenu={isManager}
+                      />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        {me.actingSuperAdmin && (
+                          <ImpersonationBanner
+                            actingAsName={me.name}
+                            superAdminName={me.actingSuperAdmin.name}
                           />
                         )}
-                      {!me.actingSuperAdmin && <NotificationPrompt publicKey={vapidPublicKey()} />}
-                      <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-4 lg:pt-4 lg:pb-4 2xl:px-6">
-                        {children}
-                      </main>
+                        {!me.actingSuperAdmin &&
+                          me.homeAccessLevel &&
+                          me.homeAccessLevel !== me.accessLevel && (
+                            <RoleSwitchBanner
+                              currentLevel={me.accessLevel}
+                              homeLevel={me.homeAccessLevel}
+                            />
+                          )}
+                        {!me.actingSuperAdmin && (
+                          <NotificationPrompt publicKey={vapidPublicKey()} />
+                        )}
+                        <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pt-6 pb-28 lg:max-w-none lg:px-4 lg:pt-4 lg:pb-4 2xl:px-6">
+                          {children}
+                        </main>
+                      </div>
+                      <BottomNav unread={unread} hideTabs={isManager ? ["tasks", "notes"] : []} />
+                      <LiveRefresh meId={me.id} />
+                      <PollRefresh />
+                      <PullToRefresh />
+                      <AppInstallBeacon />
                     </div>
-                    <BottomNav unread={unread} hideTabs={isManager ? ["tasks", "notes"] : []} />
-                    <LiveRefresh meId={me.id} />
-                    <PollRefresh />
-                    <PullToRefresh />
-                    <AppInstallBeacon />
-                  </div>
-                </SwitchAccountProvider>
-              </SearchProvider>
-            </TaskSheetProvider>
-          </WorkCalendarProvider>
+                  </SwitchAccountProvider>
+                </SearchProvider>
+              </TaskSheetProvider>
+            </WorkCalendarProvider>
+          </PeoplePhotosProvider>
         </PresenceProvider>
       </AlertsProvider>
     </NextIntlClientProvider>

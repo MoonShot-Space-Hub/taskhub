@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import type { GroupPowers } from "@/lib/permissions";
 import { shrinkImage } from "@/lib/shrink-image";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { uploadPrepared } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 import type { ChatMedia } from "@/server/chat-extras";
 import { ConversationAvatar } from "./conversation-avatar";
@@ -116,9 +116,7 @@ export function GroupInfo({
         size: blob.size,
       });
       if (!prepared.ok) throw new Error(prepared.error);
-      const { error } = await createBrowserSupabase()
-        .storage.from("chat-files")
-        .uploadToSignedUrl(prepared.path, prepared.token, blob, { contentType: mime });
+      const { error } = await uploadPrepared(prepared, blob, mime);
       if (error) throw error;
       const result = await setGroupPhotoAction(conversationId, {
         path: prepared.path,

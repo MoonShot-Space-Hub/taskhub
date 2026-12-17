@@ -34,6 +34,7 @@ export const PAGE_COLORS = {
   adminTrainings: "#059669", // jade
   adminUsage: "#7e22ce", // grape
   adminPeople: "#9f1239", // wine
+  news: "#b91c1c", // newsprint red
 } as const;
 
 export type PageKey = keyof typeof PAGE_COLORS;
@@ -53,6 +54,7 @@ export const NAV_PAGE: Record<string, PageKey> = {
   sops: "sops",
   me: "me",
   guide: "guide",
+  news: "news",
 };
 
 /** `hex` mixed toward white (amount > 0) or black (amount < 0), 0..1. */

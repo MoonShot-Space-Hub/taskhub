@@ -7,7 +7,7 @@ import {
   isAllowedAttachment,
   type AttachmentReceipt,
 } from "@/lib/attachments";
-import { CHAT_BUCKET, safeFileName } from "@/lib/chat-files";
+import { safeFileName } from "@/lib/chat-files";
 import {
   DOC_HTML_MAX_CHARS,
   DOC_IMAGE_MAX_BYTES,
@@ -27,6 +27,7 @@ import {
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
+import { fileExists, prepareUpload, type PreparedUpload } from "./storage";
 
 /** SOP library by department. Writes: zod → canEditSop (AI Automation team + Super Admin) → service-role client. */
 
@@ -167,7 +168,7 @@ export async function prepareSopPdf(
   actor: CurrentEmployee,
   id: string,
   file: { name: string; size: number; mime: string },
-): Promise<{ ok: true; path: string; token: string } | { ok: false; error: SopError }> {
+): Promise<({ ok: true } & PreparedUpload) | { ok: false; error: SopError }> {
   if (file.mime !== "application/pdf") return { ok: false, error: "fileType" };
   if (!(file.size > 0) || file.size > SOP_PDF_MAX_BYTES) return { ok: false, error: "fileTooBig" };
   const db = createServiceClient(actor.id);
@@ -175,10 +176,11 @@ export async function prepareSopPdf(
   if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
   if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
   const path = `sops/${id}/${randomUUID()}-${safeFileName(file.name)}`;
-  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
-  return error || !data
-    ? fail("prepare SOP PDF", error?.message)
-    : { ok: true, path: data.path, token: data.token };
+  const prepared = await prepareUpload(db, path, {
+    maxBytes: SOP_PDF_MAX_BYTES,
+    mime: "application/pdf",
+  });
+  return prepared ? { ok: true, ...prepared } : fail("prepare SOP PDF");
 }
 
 export async function attachSopPdf(
@@ -193,11 +195,8 @@ export async function attachSopPdf(
   const prefix = `sops/${id}/`;
   if (!file.path.startsWith(prefix) || file.path.includes(".."))
     return { ok: false, error: "notAllowed" };
-  const objectName = file.path.slice(prefix.length);
-  const { data: found } = await db.storage
-    .from(CHAT_BUCKET)
-    .list(prefix.slice(0, -1), { search: objectName, limit: 1 });
-  if (!found?.some((o) => o.name === objectName)) return { ok: false, error: "generic" };
+  if (file.path.slice(prefix.length).includes("/") || !(await fileExists(db, file.path)))
+    return { ok: false, error: "generic" };
   const { error } = await db
     .from("sops")
     .update({
@@ -238,7 +237,7 @@ export async function prepareSopAttachment(
   actor: CurrentEmployee,
   id: string,
   file: { name: string; size: number; mime: string },
-): Promise<{ ok: true; path: string; token: string } | { ok: false; error: SopError }> {
+): Promise<({ ok: true } & PreparedUpload) | { ok: false; error: SopError }> {
   if (!isAllowedAttachment(file.name, file.mime)) return { ok: false, error: "fileType" };
   if (!(file.size > 0) || file.size > attachmentMaxBytes(file.mime))
     return { ok: false, error: "fileTooBig" };
@@ -247,10 +246,12 @@ export async function prepareSopAttachment(
   if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
   if (!canEditSop(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
   const path = `sops/${id}/files/${randomUUID()}-${safeFileName(file.name)}`;
-  const { data, error } = await db.storage.from(ATTACHMENT_BUCKET).createSignedUploadUrl(path);
-  return error || !data
-    ? fail("prepare SOP attachment", error?.message)
-    : { ok: true, path: data.path, token: data.token };
+  const prepared = await prepareUpload(db, path, {
+    maxBytes: attachmentMaxBytes(file.mime),
+    mime: file.mime,
+    bucket: ATTACHMENT_BUCKET,
+  });
+  return prepared ? { ok: true, ...prepared } : fail("prepare SOP attachment");
 }
 
 /** The live attachments of one SOP, freshest copy — handed back on every mutation so
@@ -289,11 +290,11 @@ export async function attachSopFile(
   const prefix = `sops/${id}/files/`;
   if (!file.path.startsWith(prefix) || file.path.includes(".."))
     return { ok: false, error: "notAllowed" };
-  const objectName = file.path.slice(prefix.length);
-  const { data: found } = await db.storage
-    .from(ATTACHMENT_BUCKET)
-    .list(prefix.slice(0, -1), { search: objectName, limit: 1 });
-  if (!found?.some((o) => o.name === objectName)) return { ok: false, error: "generic" };
+  if (
+    file.path.slice(prefix.length).includes("/") ||
+    !(await fileExists(db, file.path, { bucket: ATTACHMENT_BUCKET }))
+  )
+    return { ok: false, error: "generic" };
   const { error } = await db.from("sop_attachments").insert({
     sop_id: id,
     kind: "file",
@@ -399,9 +400,12 @@ export async function prepareSopDocImage(
   if (!canEditSop(actor, await aiTeamId(db)))
     return { ok: false as const, error: "notAllowed" as const };
   const path = `sops/${id}/doc/${docImageName(file.name)}`;
-  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
-  if (error || !data) return fail("prepare SOP doc image", error?.message);
-  return { ok: true as const, path: data.path, token: data.token, name: path.split("/").pop()! };
+  const prepared = await prepareUpload(db, path, {
+    maxBytes: DOC_IMAGE_MAX_BYTES,
+    mime: file.mime,
+  });
+  if (!prepared) return fail("prepare SOP doc image");
+  return { ok: true as const, ...prepared, name: path.split("/").pop()! };
 }
 
 const docImageFileName = /^[0-9a-f-]{10,80}\.(jpg|jpeg|png|webp)$/;

@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { CHAT_BUCKET } from "@/lib/chat-files";
 import { getCurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
+import { fileLink } from "@/server/storage";
 import { readTrainingSections } from "@/lib/trainings";
 
 /** Shows a box's picture to someone allowed to read that training (Row Level Security). */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: RouteContext<"/api/trainings/[id]/steps/[n]/[m]">,
 ) {
   const { id, n, m } = await params;
@@ -35,11 +35,9 @@ export async function GET(
   const image = readTrainingSections(training?.steps)[sectionIndex]?.[index]?.image;
   if (!image || !image.startsWith(`trainings/${id}/steps/`))
     return new NextResponse(null, { status: 404 });
-  const { data } = await createServiceClient(me.id)
-    .storage.from(CHAT_BUCKET)
-    .createSignedUrl(image, 300);
-  if (!data) return new NextResponse(null, { status: 404 });
-  return NextResponse.redirect(data.signedUrl, {
+  const link = await fileLink(createServiceClient(me.id), image);
+  if (!link) return new NextResponse(null, { status: 404 });
+  return NextResponse.redirect(new URL(link, request.url), {
     status: 302,
     headers: { "Cache-Control": "private, max-age=240" },
   });

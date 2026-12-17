@@ -156,7 +156,7 @@ describe("resolveDocImages (uploads what's still local, then rewrites src)", () 
       html: `<p>before</p><img data-temp-id="${tempId}" src="/api/trainings/t1/doc-images/real.jpg">`,
     });
     expect(prepare).toHaveBeenCalledWith({ name: "a.jpg", size: 1, mime: "image/jpeg" });
-    expect(upload).toHaveBeenCalledWith("p", "t", file);
+    expect(upload).toHaveBeenCalledWith(expect.objectContaining({ path: "p", token: "t" }), file);
   });
 
   it("skips a temp id whose file is gone (the picture was removed before saving)", async () => {

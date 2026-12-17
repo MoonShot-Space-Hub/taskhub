@@ -8,11 +8,13 @@ import {
   KanbanSquare,
   KeyRound,
   LogOut,
+  Newspaper,
   Shield,
   Users,
   Wrench,
   Zap,
 } from "lucide-react";
+import { ProfilePhotoEditor } from "@/components/me/profile-photo-editor";
 import { LinkTile } from "@/components/ui/link-tile";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
@@ -124,18 +126,13 @@ export default async function MePage() {
           fills the width instead of one long column (owner, 2026-12-16). */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <Card>
-          <div className="flex items-center gap-3">
-            <span
-              className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--ink)_14%,var(--surface))] text-xl font-bold text-ink"
-              aria-hidden
-            >
-              {initials(me.name)}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xl font-semibold break-words">{me.name}</span>
-              <span className="block break-all text-muted">{me.email}</span>
-            </span>
-          </div>
+          <ProfilePhotoEditor
+            meId={me.id}
+            hasPhoto={Boolean(people.find((p) => p.id === me.id)?.photoUrl)}
+            disabled={Boolean(me.actingSuperAdmin)}
+          />
+          <p className="mt-3 text-xl font-semibold break-words">{me.name}</p>
+          <p className="break-all text-muted">{me.email}</p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
             {rows.map(([label, value]) => (
               <div key={label} className="contents">
@@ -211,6 +208,13 @@ export default async function MePage() {
           icon={<CalendarDays />}
           title={t("workCalendar")}
           hint={t("workCalendarHint")}
+        />
+        <LinkTile
+          href="/news"
+          page="news"
+          icon={<Newspaper />}
+          title={t("news")}
+          hint={t("newsHint")}
         />
         {showAssistant && (
           <LinkTile
@@ -307,13 +311,4 @@ export default async function MePage() {
       </form>
     </>
   );
-}
-
-/** "Vishal B Malkan" → "VM": first and last word. */
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "?";
-  const first = words[0]?.[0] ?? "";
-  const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? "") : "";
-  return (first + last).toUpperCase();
 }

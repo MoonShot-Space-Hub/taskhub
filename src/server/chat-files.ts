@@ -1,15 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import {
-  CHAT_BUCKET,
-  MAX_FILE_BYTES,
-  baseMime,
-  isAllowedMime,
-  safeFileName,
-} from "@/lib/chat-files";
+import { MAX_FILE_BYTES, baseMime, isAllowedMime, safeFileName } from "@/lib/chat-files";
 import { mayPostAnnouncement } from "./announcements";
 import { adminsOnlyBlocks } from "./groups";
+import { fileExists, prepareUpload, type PreparedUpload } from "./storage";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 
@@ -26,7 +21,7 @@ export const uploadInput = z.object({
 });
 
 export type UploadResult =
-  | { ok: true; path: string; token: string }
+  | ({ ok: true } & PreparedUpload)
   | { ok: false; error: "notAllowed" | "fileTooBig" | "fileType" | "generic" };
 
 /** Member of this chat and allowed to post in it (announcements: leaders only). */
@@ -66,12 +61,12 @@ export async function prepareChatUpload(
 
   const path = `${conversationId}/${randomUUID()}-${safeFileName(parsed.data.name)}`;
   const db = createServiceClient(actor.id);
-  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
-  if (error || !data) {
-    console.error("Could not prepare upload:", error?.message);
-    return { ok: false, error: "generic" };
-  }
-  return { ok: true, path: data.path, token: data.token };
+  const prepared = await prepareUpload(db, path, {
+    maxBytes: MAX_FILE_BYTES,
+    mime: baseMime(parsed.data.mime),
+  });
+  if (!prepared) return { ok: false, error: "generic" };
+  return { ok: true, ...prepared };
 }
 
 export const attachedFile = z.object({
@@ -94,12 +89,7 @@ export async function recordChatFile(
   if (!file.path.startsWith(`${conversationId}/`) || file.path.includes("..")) return null;
 
   const db = createServiceClient(actor.id);
-  const folder = file.path.slice(0, file.path.lastIndexOf("/"));
-  const objectName = file.path.slice(file.path.lastIndexOf("/") + 1);
-  const { data: found } = await db.storage
-    .from(CHAT_BUCKET)
-    .list(folder, { search: objectName, limit: 1 });
-  if (!found?.some((o) => o.name === objectName)) return null;
+  if (!(await fileExists(db, file.path))) return null;
 
   const { data, error } = await db
     .from("files")

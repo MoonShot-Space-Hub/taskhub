@@ -1,13 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import {
-  CHAT_BUCKET,
-  MAX_FILE_BYTES,
-  baseMime,
-  isAllowedMime,
-  safeFileName,
-} from "@/lib/chat-files";
+import { MAX_FILE_BYTES, baseMime, isAllowedMime, safeFileName } from "@/lib/chat-files";
 import { addDays, earliestNewTaskDate, istDate } from "@/lib/dates";
 import {
   canAskMoreTime,
@@ -27,6 +21,7 @@ import { REPEATS, nextDueDate, type Repeat } from "@/lib/tasks/repeat";
 import { taskLink } from "@/lib/notifications";
 import { STATUS_WORDS, runAutomations } from "./automations";
 import { attachedFile, uploadInput, type UploadResult } from "./chat-files";
+import { fileExists, prepareUpload } from "./storage";
 import { loadDirectory } from "./directory";
 import { notify, type Alert } from "./notify";
 import { loadPeopleFacts } from "./people-facts";
@@ -774,12 +769,12 @@ export async function prepareTaskUpload(
     return { ok: false, error: "notAllowed" };
   }
   const path = `tasks/${taskId}/${randomUUID()}-${safeFileName(parsed.data.name)}`;
-  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
-  if (error || !data) {
-    console.error("Could not prepare task upload:", error?.message);
-    return { ok: false, error: "generic" };
-  }
-  return { ok: true, path: data.path, token: data.token };
+  const prepared = await prepareUpload(db, path, {
+    maxBytes: MAX_FILE_BYTES,
+    mime: baseMime(parsed.data.mime),
+  });
+  if (!prepared) return { ok: false, error: "generic" };
+  return { ok: true, ...prepared };
 }
 
 export async function attachTaskFile(
@@ -799,12 +794,7 @@ export async function attachTaskFile(
   if (!task) return { ok: false, error: "notFound" };
   if (!canComment(actor, task, await loadSettings(db))) return { ok: false, error: "notAllowed" };
 
-  const folder = file.path.slice(0, file.path.lastIndexOf("/"));
-  const objectName = file.path.slice(file.path.lastIndexOf("/") + 1);
-  const { data: found } = await db.storage
-    .from(CHAT_BUCKET)
-    .list(folder, { search: objectName, limit: 1 });
-  if (!found?.some((o) => o.name === objectName)) return { ok: false, error: "generic" };
+  if (!(await fileExists(db, file.path))) return { ok: false, error: "generic" };
 
   const { data: row, error } = await db
     .from("files")

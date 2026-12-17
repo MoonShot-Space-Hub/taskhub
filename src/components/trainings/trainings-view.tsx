@@ -67,7 +67,7 @@ import {
   resolveDocImages,
   trainingSectionsToHtml,
 } from "@/lib/rich-doc";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { uploadPrepared, type PreparedUpload } from "@/lib/upload";
 import {
   inTrainingAudience,
   myTrainingState,
@@ -1050,10 +1050,8 @@ function TrainingForm({
   const [hasPdf, setHasPdf] = useState(Boolean(training?.hasPdf));
   const [pdfName, setPdfName] = useState(training?.pdfName ?? null);
 
-  async function upload(path: string, token: string, file: File) {
-    const { error: e } = await createBrowserSupabase()
-      .storage.from("chat-files")
-      .uploadToSignedUrl(path, token, file, { contentType: file.type });
+  async function upload(prepared: PreparedUpload, file: File) {
+    const { error: e } = await uploadPrepared(prepared, file, file.type);
     return !e;
   }
 

@@ -1,11 +1,11 @@
 import "server-only";
 import { mayPostAnnouncement } from "./announcements";
 import { z } from "zod";
-import { CHAT_BUCKET } from "@/lib/chat-files";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 import { canPostInChat, recordChatFile } from "./chat-files";
+import { removeFiles } from "./storage";
 import { loadGroup } from "./groups";
 import { sendMessage, type ChatResult } from "./messages";
 
@@ -13,7 +13,7 @@ import { sendMessage, type ChatResult } from "./messages";
 
 type Db = ReturnType<typeof createServiceClient>;
 const uuid = z.uuid();
-export const EDIT_MINUTES = 15;
+export const EDIT_MINUTES = 60;
 
 async function membership(db: Db, conversationId: string, employeeId: string) {
   const { data } = await db
@@ -132,7 +132,7 @@ export async function toggleStar(actor: CurrentEmployee, messageId: string): Pro
   return error ? { ok: false, error: "generic" } : { ok: true };
 }
 
-/** My own text message, within 15 minutes. The original stays in the records. */
+/** My own text message, within 1 hour. The original stays in the records. */
 export async function editMessage(
   actor: CurrentEmployee,
   messageId: string,
@@ -155,8 +155,8 @@ export async function editMessage(
 
 /**
  * "Delete for everyone", like WhatsApp: only my own messages. It stays in its place as
- * "This message was deleted" for everyone; the original is kept in message_deletions
- * (Super Admin only) and its file stays (delete_my_message, migration 4700).
+ * "This message was deleted" for everyone. No copy of the text is kept, not even for the
+ * Super Admin (owner, 2026-12-15); an attached file stays in storage (migration 9600).
  */
 export async function deleteForEveryone(
   actor: CurrentEmployee,
@@ -179,8 +179,8 @@ export async function deleteForEveryone(
     .map((r) => (typeof r === "string" ? r : Object.values(r)[0]))
     .filter((p): p is string => Boolean(p));
   if (paths.length) {
-    const { error: storageError } = await db.storage.from(CHAT_BUCKET).remove(paths);
-    if (storageError) console.error("Could not remove stored files:", storageError.message);
+    const { error: storageError } = await removeFiles(db, paths);
+    if (storageError) console.error("Could not remove stored files:", storageError);
   }
   return { ok: true };
 }

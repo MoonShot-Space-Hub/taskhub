@@ -407,7 +407,7 @@ export function MessageInfoSheet({
             {read.map((id) => (
               <li key={id} className="flex items-center justify-between gap-3 text-sm">
                 <span className="flex items-center gap-2">
-                  <ConversationAvatar kind="dm" photoUrl={null} size={24} />
+                  <ConversationAvatar kind="dm" personId={id} size={24} />
                   {nameOf(id)}
                 </span>
                 <span className="text-muted">{when(readAt[id]!)}</span>
@@ -424,7 +424,7 @@ export function MessageInfoSheet({
               {deliveredNotRead.map((id) => (
                 <li key={id} className="flex items-center justify-between gap-3 text-sm">
                   <span className="flex items-center gap-2">
-                    <ConversationAvatar kind="dm" photoUrl={null} size={24} />
+                    <ConversationAvatar kind="dm" personId={id} size={24} />
                     {nameOf(id)}
                   </span>
                   <span className="text-muted">{when(deliveredAt[id]!)}</span>

@@ -120,6 +120,37 @@ describe("alertChat — naming the group in mention/reply alerts", () => {
     expect(reply?.params.group).toBe("Sales");
   });
 
+  it("in a group chat rings only the people mentioned or replied to", async () => {
+    await alertChat(
+      actor,
+      "team",
+      "conv-1",
+      "hello team",
+      ["actor-1", "member-2", "member-3", "member-4"],
+      ["member-3"],
+      { sender_id: "member-2" },
+      "Sales",
+    );
+
+    const alerts = notifyMock.mock.calls[0]![2] as { to: string; kind: string }[];
+    const byPerson = (to: string) => alerts.filter((a) => a.to === to).map((a) => a.kind);
+    expect(byPerson("member-2")).toEqual(["reply"]);
+    expect(byPerson("member-3")).toEqual(["mention"]);
+    expect(byPerson("member-4")).toEqual([]);
+  });
+
+  it("gives every direct message its own phone alert (a new tag each time)", async () => {
+    await alertChat(actor, "dm", "conv-1", "one", ["actor-1", "member-2"], [], null, null);
+    await new Promise((r) => setTimeout(r, 2));
+    await alertChat(actor, "dm", "conv-1", "two", ["actor-1", "member-2"], [], null, null);
+    const tagOf = (call: number) =>
+      (notifyMock.mock.calls[call]![2] as { to: string; tag?: string }[]).find(
+        (a) => a.to === "member-2",
+      )?.tag;
+    expect(tagOf(0)).toMatch(/^chat-conv-1-/);
+    expect(tagOf(0)).not.toBe(tagOf(1));
+  });
+
   it("leaves group out of the shared new_message/announcement alerts (they're for everyone, not a mention)", async () => {
     await alertChat(actor, "dm", "conv-1", "hi", ["actor-1", "member-2"], [], null, null);
 

@@ -7,7 +7,7 @@ import { attachNoteFileAction, prepareNoteUploadAction } from "@/app/(app)/notes
 import { baseMime, isAllowedMime, pickRecordingType, recordingExt } from "@/lib/chat-files";
 import { MAX_NOTE_FILE_BYTES, MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { uploadPrepared } from "@/lib/upload";
 
 export type UploadError = "fileTooBig" | "fileType" | "generic";
 
@@ -37,9 +37,7 @@ export async function uploadToNote(
             : "generic",
       };
     }
-    const { error } = await createBrowserSupabase()
-      .storage.from("chat-files")
-      .uploadToSignedUrl(prepared.path, prepared.token, blob, { contentType: mime });
+    const { error } = await uploadPrepared(prepared, blob, mime);
     if (error) return { ok: false, error: "generic" };
     const result = await attachNoteFileAction(noteId, {
       path: prepared.path,

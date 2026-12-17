@@ -2,6 +2,7 @@ import "server-only";
 import { canManagePeople, type AccessLevel } from "@/lib/permissions";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { profilePhotoUrl } from "@/lib/profile-photo";
 import { createSessionClient } from "@/lib/supabase/server";
 
 export type Team = { id: string; slug: string; name: string; isHidden: boolean; sortOrder: number };
@@ -22,6 +23,8 @@ export type DirectoryPerson = {
   isHidden: boolean;
   signedUp: boolean;
   lastSeenAt: string | null;
+  /** Profile photo address (changes with each new photo), or null for the icon. */
+  photoUrl: string | null;
 };
 
 type EmployeeRow = {
@@ -37,6 +40,8 @@ type EmployeeRow = {
   is_hidden: boolean;
   auth_user_id: string | null;
   last_seen_at: string | null;
+  photo_path: string | null;
+  photo_updated_at: string | null;
 };
 
 /**
@@ -66,7 +71,7 @@ async function loadDirectoryOnce(): Promise<{ teams: Team[]; people: DirectoryPe
     supabase
       .from("employees")
       .select(
-        "id, employee_code, name, title, email, access_level, main_team_id, reports_to, active, is_hidden, auth_user_id, last_seen_at",
+        "id, employee_code, name, title, email, access_level, main_team_id, reports_to, active, is_hidden, auth_user_id, last_seen_at, photo_path, photo_updated_at",
       )
       .order("name"),
     supabase.from("employee_teams").select("employee_id, team_id").is("removed_at", null),
@@ -107,6 +112,7 @@ async function loadDirectoryOnce(): Promise<{ teams: Team[]; people: DirectoryPe
       isHidden: e.is_hidden,
       signedUp: e.auth_user_id !== null,
       lastSeenAt: e.last_seen_at,
+      photoUrl: profilePhotoUrl(e.id, e.photo_path, e.photo_updated_at),
     })),
   };
 }

@@ -33,7 +33,7 @@ import {
 } from "@/lib/attachments";
 import { openFileInNewTab } from "@/lib/open-file";
 import { isValidDocLink } from "@/lib/rich-doc";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { uploadPrepared } from "@/lib/upload";
 
 export type ExistingAttachment = {
   id: string;
@@ -175,9 +175,11 @@ export function AttachmentsControl({
         mime: file.type || "application/octet-stream",
       });
       if (!prepared.ok) throw new Error(t(`errors.${prepared.error}`));
-      const { error } = await createBrowserSupabase()
-        .storage.from(ATTACHMENT_BUCKET)
-        .uploadToSignedUrl(prepared.path, prepared.token, file, { contentType: file.type });
+      const { error } = await uploadPrepared(
+        { bucket: ATTACHMENT_BUCKET, ...prepared },
+        file,
+        file.type || "application/octet-stream",
+      );
       if (error) throw new Error(te("generic"));
       const attached = await attachFile(id, {
         path: prepared.path,

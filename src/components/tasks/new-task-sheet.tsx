@@ -26,13 +26,13 @@ import { Button } from "@/components/ui/button";
 import { ErrorText, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { useWorkCalendar } from "@/components/work-calendar-provider";
-import { baseMime, CHAT_BUCKET } from "@/lib/chat-files";
+import { baseMime } from "@/lib/chat-files";
 import { dueDateChips, earliestNewTaskDate } from "@/lib/dates";
 import { clockTime, MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { workingDueChips } from "@/lib/workdays";
 import { PRIORITIES, TASK_KINDS, type Priority, type TaskKind } from "@/lib/tasks/model";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { uploadPrepared } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 import { SmartFillBox } from "./smart-fill";
 import { useTaskSheet, type NewTaskOptions } from "./task-sheet-provider";
@@ -162,11 +162,7 @@ export function NewTaskSheet({
             size: recording.blob.size,
           });
           if (prepared.ok) {
-            const { error: uploadError } = await createBrowserSupabase()
-              .storage.from(CHAT_BUCKET)
-              .uploadToSignedUrl(prepared.path, prepared.token, recording.blob, {
-                contentType: mime,
-              });
+            const { error: uploadError } = await uploadPrepared(prepared, recording.blob, mime);
             if (!uploadError) {
               await attachTaskFileAction(saved.id, {
                 path: prepared.path,

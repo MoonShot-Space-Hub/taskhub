@@ -8,11 +8,13 @@ import { MediaGallery } from "./media-gallery";
 /** Contact info for a one-to-one chat: who it is, and everything shared between us. */
 export async function ContactInfo({
   conversationId,
+  personId,
   name,
   team,
   media,
 }: {
   conversationId: string;
+  personId: string | null;
   name: string;
   team: string;
   media: ChatMedia;
@@ -29,7 +31,7 @@ export async function ContactInfo({
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
-          <ConversationAvatar kind="dm" photoUrl={null} size={96} />
+          <ConversationAvatar kind="dm" personId={personId} size={96} />
           <h1 className="text-2xl font-bold break-words">{name}</h1>
           {team && <p className="text-sm text-muted">{team}</p>}
         </div>

@@ -65,7 +65,8 @@
     "reports": "AI reports",
     "hideMenu": "Hide menu (icons only)",
     "expandMenu": "Show full menu",
-    "trainings": "Trainings"
+    "trainings": "Trainings",
+    "news": "Updates"
   },
   "installApp": {
     "button": "Install app",
@@ -282,7 +283,7 @@
     "edited": "edited",
     "editing": "Editing message",
     "cancelEdit": "Stop editing",
-    "editTooLate": "Can't edit — messages can be edited only within 15 minutes",
+    "editTooLate": "Can't edit — messages can be edited only within 1 hour",
     "info": "Message info",
     "readBy": "{count, plural, =0 {Read by nobody yet} one {Read by # person} other {Read by # people}}",
     "notReadYet": "{count, plural, one {# person has not read it} other {# people have not read it}}",
@@ -381,6 +382,12 @@
   "me": {
     "title": "Me",
     "profile": "Profile",
+    "addPhoto": "Add photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove",
+    "photoSaved": "Profile photo updated",
+    "photoRemoved": "Profile photo removed",
+    "photoFailed": "Could not update the photo. Please try again.",
     "accessLevel": "Access",
     "mainTeam": "Main team",
     "extraTeams": "Also works with",
@@ -420,6 +427,8 @@
     "sopsHint": "How we do things, by department",
     "workCalendar": "Work calendar",
     "workCalendarHint": "Working Saturdays and holidays",
+    "news": "Updates",
+    "newsHint": "Today's headlines for your department",
     "automations": "Automations",
     "automationsHint": "When something happens, tell the right person",
     "guide": "How to use MV Connect",
@@ -935,6 +944,7 @@
     "askAssistant": "Ask assistant"
   },
   "alerts": {
+    "newMessage": "New message",
     "title": "Inbox",
     "empty": "Nothing here yet. When someone gives you a task, mentions you or replies, it shows here.",
     "emptyFilter": "Nothing here.",
@@ -1076,6 +1086,10 @@
     "new_message": {
       "title": "{from}",
       "body": "{text}"
+    },
+    "news_digest": {
+      "title": "{count} new updates for you",
+      "body": "Today's headlines from MV Research Lab: {top}"
     },
     "announcement": {
       "title": "📢 {from}",
@@ -2608,6 +2622,15 @@
     "leadsGivenBy": "given by {name}",
     "cantDeleteHasStats": "Stats were sent with this template, so it can't be deleted — it stays archived to keep those numbers."
   },
+  "news": {
+    "title": "Updates",
+    "intro": "Today's headlines for your department, from MV Research Lab.",
+    "search": "Search updates",
+    "all": "All departments",
+    "none": "No headlines for your department in the last 24 hours.",
+    "noMatch": "No updates match this search.",
+    "read": "Read full story"
+  },
   "docs": {
     "title": "Docs",
     "intro": "Shared pages: how we work, guides, checklists, meeting notes. Company-wide and for each team.",
@@ -2964,7 +2987,7 @@
           "Your team group and “MV announcements” are there already. Only leaders can post announcements.",
           "Send text, photos, any file or a voice message (tap the mic). Type @ to mention someone.",
           "To send photos or files (any type — Excel, video, ZIP…): tap 📎 (pick several at once), paste a copied photo or screenshot (Ctrl + V), or drag files onto the chat on a computer. They wait above the box — add a message, then tap Send.",
-          "On a message: Reply, Copy, React, or More → Forward, Star, Edit (within 15 minutes), Delete.",
+          "On a message: Reply, Copy, React, or More → Forward, Star, Edit (within 1 hour), Delete.",
           "“Make task” on any message turns it into a task.",
           "Tap ⋮ next to a chat to Pin, Mute, Archive or “Delete chat” (for you only).",
           "📢 at the top opens \"MV announcements\". Only the Super Admin and people they pick can post there; everyone reads.",

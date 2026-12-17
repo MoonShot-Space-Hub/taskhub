@@ -108,6 +108,7 @@ import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
+import { uploadPrepared } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 import type { ChatFile, ChatMessage, QuotedMessage, Reaction } from "@/server/message-queries";
 import { useOnline } from "./presence-provider";
@@ -446,7 +447,7 @@ function PhotoGroup({
       <div className={cn("flex items-end justify-start gap-2", mine && "flex-row-reverse")}>
         {avatarColumn && (
           <div className="w-7 shrink-0 self-end">
-            {showName && <ConversationAvatar kind="dm" photoUrl={null} size={28} />}
+            {showName && <ConversationAvatar kind="dm" personId={lead.senderId} size={28} />}
           </div>
         )}
         <div
@@ -952,7 +953,7 @@ export function ChatView({
     };
   }, [conversationId, meId, router]);
 
-  // Clock for "typing…", the recording timer and "edit within 15 minutes": every
+  // Clock for "typing…", the recording timer and "edit within 1 hour": every
   // second only while someone types or a voice note records, else once a minute.
   const fastClock = recording !== null || Object.values(typing).some((at) => now - at < 4000);
   useEffect(() => {
@@ -1410,10 +1411,7 @@ export function ChatView({
         );
         return false;
       }
-      const supabase = createBrowserSupabase();
-      const { error: uploadError } = await supabase.storage
-        .from("chat-files")
-        .uploadToSignedUrl(prepared.path, prepared.token, blob, { contentType: mime });
+      const { error: uploadError } = await uploadPrepared(prepared, blob, mime);
       if (uploadError) throw uploadError;
       const result = await sendMessageAction(conversationId, caption, {
         replyTo: reply?.id ?? null,
@@ -2057,6 +2055,7 @@ export function ChatView({
             <ConversationAvatar
               kind={kind}
               photoUrl={photoFileId ? `/api/files/${photoFileId}` : null}
+              personId={kind === "dm" ? otherId : null}
               colorSeed={conversationId}
             />
             {kind === "dm" && otherId && online.has(otherId) && (
@@ -2390,7 +2389,7 @@ export function ChatView({
                               {!mine && kind !== "dm" && (
                                 <div className="w-7 shrink-0 self-end">
                                   {showName && (
-                                    <ConversationAvatar kind="dm" photoUrl={null} size={28} />
+                                    <ConversationAvatar kind="dm" personId={m.senderId} size={28} />
                                   )}
                                 </div>
                               )}
@@ -2683,7 +2682,7 @@ export function ChatView({
                                           canPost &&
                                           m.kind === "text" &&
                                           !!m.body &&
-                                          now - new Date(m.createdAt).getTime() < 15 * 60_000
+                                          now - new Date(m.createdAt).getTime() < 60 * 60_000
                                         }
                                         onCopy={() =>
                                           copyText(
@@ -3071,7 +3070,7 @@ export function ChatView({
                     return;
                   }
                   if (e.key === "ArrowUp" && !text && !editing && outbox.length === 0) {
-                    // ↑ in an empty box edits my last message (within 15 minutes).
+                    // ↑ in an empty box edits my last message (within 1 hour).
                     const last = [...messages]
                       .reverse()
                       .find(
@@ -3081,7 +3080,7 @@ export function ChatView({
                           !!x.body &&
                           !x.deleted &&
                           !x.id.startsWith("tmp-") &&
-                          Date.now() - new Date(x.createdAt).getTime() < 15 * 60_000,
+                          Date.now() - new Date(x.createdAt).getTime() < 60 * 60_000,
                       );
                     if (last) {
                       e.preventDefault();

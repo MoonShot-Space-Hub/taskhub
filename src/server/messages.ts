@@ -279,8 +279,11 @@ export async function conversationGroupName(
 /**
  * Who hears about a new chat message:
  * direct messages and announcements ring everyone in them; in team and group chats
- * only people who were @mentioned or replied to are told (43 phones ringing for
- * every team message would be too much).
+ * only people who were @mentioned or replied to are told (owner, 2026-12-16: "if
+ * someone mentions someone else why am I seeing their notification" — a short try of
+ * ringing everyone for every group message was taken back the same day).
+ * Each message is its own phone alert (a unique tag), so Windows/Android pop a new
+ * banner every time instead of quietly replacing the last one from that chat.
  */
 export async function alertChat(
   actor: CurrentEmployee,
@@ -306,7 +309,7 @@ export async function alertChat(
     .gt("muted_until", new Date().toISOString());
   const muted = new Set((mutedRows ?? []).map((r) => r.employee_id as string));
   memberIds = memberIds.filter((id) => !muted.has(id));
-  const tag = `chat-${conversationId}`;
+  const tag = `chat-${conversationId}-${Date.now().toString(36)}`;
   const alerts: Alert[] = [];
   if (kind === "dm" || kind === "announcement") {
     const everyone = kind === "dm" ? "new_message" : "announcement";

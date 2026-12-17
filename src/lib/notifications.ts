@@ -17,6 +17,7 @@ export const ALERT_KINDS = [
   "added_to_group",
   "removed_from_group",
   "new_message",
+  "news_digest",
   "mention",
   "reply",
   "announcement",

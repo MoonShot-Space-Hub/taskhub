@@ -291,6 +291,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                   <ConversationAvatar
                     kind={c.kind}
                     photoUrl={c.photoFileId ? `/api/files/${c.photoFileId}` : null}
+                    personId={c.kind === "dm" ? c.otherEmployeeId : null}
                     colorSeed={c.id}
                   />
                 </span>
@@ -325,6 +326,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                   <ConversationAvatar
                     kind={c.kind}
                     photoUrl={c.photoFileId ? `/api/files/${c.photoFileId}` : null}
+                    personId={c.kind === "dm" ? c.otherEmployeeId : null}
                     colorSeed={c.id}
                   />
                   {c.kind === "dm" && c.otherEmployeeId && online.has(c.otherEmployeeId) && (

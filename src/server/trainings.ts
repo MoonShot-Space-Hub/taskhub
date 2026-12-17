@@ -7,7 +7,7 @@ import {
   isAllowedAttachment,
   type AttachmentReceipt,
 } from "@/lib/attachments";
-import { CHAT_BUCKET, safeFileName } from "@/lib/chat-files";
+import { safeFileName } from "@/lib/chat-files";
 import { istDate } from "@/lib/dates";
 import type { Alert } from "@/lib/notifications";
 import {
@@ -42,6 +42,7 @@ import {
 } from "@/lib/trainings";
 import { notify } from "./notify";
 import { loadPeopleGroups, type PeopleGroup } from "./people-groups";
+import { fileExists, prepareUpload as prepareStored, type PreparedUpload } from "./storage";
 
 /**
  * Trainings (Version 2.20 → 2.21, free sections from 2026-11-28): documents, not
@@ -420,17 +421,16 @@ async function prepareUpload(
   actor: CurrentEmployee,
   id: string,
   folder: string,
-  name: string,
-): Promise<{ ok: true; path: string; token: string } | { ok: false; error: TrainingError }> {
+  file: { name: string; mime: string },
+  maxBytes: number,
+): Promise<({ ok: true } & PreparedUpload) | { ok: false; error: TrainingError }> {
   const db = createServiceClient(actor.id);
   const existing = await loadTraining(db, id);
   if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
   if (!canEditTraining(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
-  const path = `${folder}${randomUUID()}-${safeFileName(name)}`;
-  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
-  return error || !data
-    ? fail("prepare training upload", error?.message)
-    : { ok: true, path: data.path, token: data.token };
+  const path = `${folder}${randomUUID()}-${safeFileName(file.name)}`;
+  const prepared = await prepareStored(db, path, { maxBytes, mime: file.mime });
+  return prepared ? { ok: true, ...prepared } : fail("prepare training upload");
 }
 
 /** Did the upload really land in this folder? */
@@ -438,10 +438,7 @@ async function uploaded(db: Db, path: string, folder: string): Promise<boolean> 
   if (!path.startsWith(folder) || path.includes("..")) return false;
   const objectName = path.slice(folder.length);
   if (!objectName || objectName.includes("/")) return false;
-  const { data: found } = await db.storage
-    .from(CHAT_BUCKET)
-    .list(folder.slice(0, -1), { search: objectName, limit: 1 });
-  return Boolean(found?.some((o) => o.name === objectName));
+  return fileExists(db, path);
 }
 
 /** A one-time upload link for the training's PDF. */
@@ -453,7 +450,7 @@ export async function prepareTrainingPdf(
   if (file.mime !== "application/pdf") return { ok: false as const, error: "fileType" as const };
   if (!(file.size > 0) || file.size > TRAINING_PDF_MAX_BYTES)
     return { ok: false as const, error: "fileTooBig" as const };
-  return prepareUpload(actor, id, `trainings/${id}/`, file.name);
+  return prepareUpload(actor, id, `trainings/${id}/`, file, TRAINING_PDF_MAX_BYTES);
 }
 
 export async function attachTrainingPdf(
@@ -504,7 +501,7 @@ export async function prepareTrainingAttachment(
   actor: CurrentEmployee,
   id: string,
   file: { name: string; size: number; mime: string },
-): Promise<{ ok: true; path: string; token: string } | { ok: false; error: TrainingError }> {
+): Promise<({ ok: true } & PreparedUpload) | { ok: false; error: TrainingError }> {
   if (!isAllowedAttachment(file.name, file.mime)) return { ok: false, error: "fileType" };
   if (!(file.size > 0) || file.size > attachmentMaxBytes(file.mime))
     return { ok: false, error: "fileTooBig" };
@@ -513,10 +510,12 @@ export async function prepareTrainingAttachment(
   if (!existing || existing.archived_at) return { ok: false, error: "notFound" };
   if (!canEditTraining(actor, await aiTeamId(db))) return { ok: false, error: "notAllowed" };
   const path = `trainings/${id}/files/${randomUUID()}-${safeFileName(file.name)}`;
-  const { data, error } = await db.storage.from(ATTACHMENT_BUCKET).createSignedUploadUrl(path);
-  return error || !data
-    ? fail("prepare training attachment", error?.message)
-    : { ok: true, path: data.path, token: data.token };
+  const prepared = await prepareStored(db, path, {
+    maxBytes: attachmentMaxBytes(file.mime),
+    mime: file.mime,
+    bucket: ATTACHMENT_BUCKET,
+  });
+  return prepared ? { ok: true, ...prepared } : fail("prepare training attachment");
 }
 
 /** The live attachments of one training, freshest copy — handed back on every
@@ -555,11 +554,11 @@ export async function attachTrainingFile(
   const prefix = `trainings/${id}/files/`;
   if (!file.path.startsWith(prefix) || file.path.includes(".."))
     return { ok: false, error: "notAllowed" };
-  const objectName = file.path.slice(prefix.length);
-  const { data: found } = await db.storage
-    .from(ATTACHMENT_BUCKET)
-    .list(prefix.slice(0, -1), { search: objectName, limit: 1 });
-  if (!found?.some((o) => o.name === objectName)) return { ok: false, error: "generic" };
+  if (
+    file.path.slice(prefix.length).includes("/") ||
+    !(await fileExists(db, file.path, { bucket: ATTACHMENT_BUCKET }))
+  )
+    return { ok: false, error: "generic" };
   const { error } = await db.from("training_attachments").insert({
     training_id: id,
     kind: "file",
@@ -657,7 +656,7 @@ export async function prepareStepImage(
     return { ok: false as const, error: "fileType" as const };
   if (!(file.size > 0) || file.size > TRAINING_IMAGE_MAX_BYTES)
     return { ok: false as const, error: "fileTooBig" as const };
-  return prepareUpload(actor, id, `trainings/${id}/steps/`, file.name);
+  return prepareUpload(actor, id, `trainings/${id}/steps/`, file, TRAINING_IMAGE_MAX_BYTES);
 }
 
 /** Puts uploaded pictures on their boxes (same version: part of the same save). */
@@ -709,9 +708,12 @@ export async function prepareDocImage(
   if (!canEditTraining(actor, await aiTeamId(db)))
     return { ok: false as const, error: "notAllowed" as const };
   const path = `trainings/${id}/doc/${docImageName(file.name)}`;
-  const { data, error } = await db.storage.from(CHAT_BUCKET).createSignedUploadUrl(path);
-  if (error || !data) return fail("prepare training doc image", error?.message);
-  return { ok: true as const, path: data.path, token: data.token, name: path.split("/").pop()! };
+  const prepared = await prepareStored(db, path, {
+    maxBytes: DOC_IMAGE_MAX_BYTES,
+    mime: file.mime,
+  });
+  if (!prepared) return fail("prepare training doc image");
+  return { ok: true as const, ...prepared, name: path.split("/").pop()! };
 }
 
 const docImageFileName = /^[0-9a-f-]{10,80}\.(jpg|jpeg|png|webp)$/;

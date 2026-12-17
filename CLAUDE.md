@@ -1679,7 +1679,8 @@ row"` on `conversation_members` (`employee_id = current_employee_id()`,
   `tool_access` (until taken back); every showing → `tool_reveals.account_id`.
 - **Timer:** Supabase pg_cron `taskhub-tick` every 5 min → `public.call_app_tick()` →
   `POST /api/cron/tick` (Bearer secret from Vault `cron_secret`; `npm run set-cron-secret`).
-- **Chat files:** private bucket `chat-files`, opened via `/api/files/<id>` (5-minute links).
+- **Chat files:** new ones in R2 `mv-connect-files`, older ones in Supabase `chat-files`
+  (Version 2.137), opened via `/api/files/<id>` (5-minute links).
 - **Groups:** rules in `groupPowers()` (permissions.ts); group changes are `kind = 'system'` messages
   with JSON bodies (`src/lib/system-event.ts`); "All HODs" = `conversations.system_key = 'hods'`.
 - **Then:** department trackers — the owner is collecting each team's choices with a form
@@ -2241,6 +2242,55 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   browser), cleared again if the browser later offers to install (it only does when the app
   is gone). Alerts are unchanged: the installed app uses the same browser profile, so the
   existing push subscription keeps working.
+- **Merged with main, 2026-12-16** (branch `knowledge-news`): the News/Updates, R2 file
+  storage, profile photo and chat-edit entries below were built on a branch that started
+  before PRs #242–#248; they were merged on top of main so one build has everyone's work.
+  **Rule: before any build or deploy, `git fetch upstream` and merge `upstream/main` first —
+  a deploy from a branch without the latest main removes other people's live features.**
+- **Version 2.136-news** (branch `knowledge-news`, migration 9200): **Knowledge → News**, fed by
+  the owner's **MV Research Lab** connector (a separate Python service, `mv research lab/
+mv-research-connector` on the owner's Desktop). Owner, 2026-12-15: "its a news based which
+  gives latest news as per department add news section as per mv connect theme add in the
+  knowledge section . its just news make it a connecter ... do not change other ui". The
+  connector **pushes** (its "Option B") to `/api/integrations/research/{health, news,
+news/batch, news/<external_id>}` — exactly the paths its own `mv_connect_contract.yaml`
+  proposed — with `Authorization: Bearer RESEARCH_CONNECTOR_TOKEN` (Worker secret, ≥ 32 chars,
+  constant-time check like `/api/cron/tick`; `/api/integrations/` is in `PUBLIC_PATHS` because
+  the token, not a sign-in, guards it). Writes: service client into `research_news`
+  (`external_id` primary key = the connector's sha256 of the URL; create → 409 if present,
+  PUT updates, batch upserts ≤ 25 and answers `{results:[{external_id,id,ok}]}`; nothing
+  deleted, `archived_at` to hide). Payload checked by `researchNewsSchema`
+  (`src/lib/research-news.ts`: http(s) links only, id `[A-Za-z0-9_-]{8,80}`); the full payload
+  is kept in `payload`. Read: everyone signed in (RLS), `/news` = `NewsView` (department chips
+  in story-count order, search, 30 at a time, plain text only, "Read full story" opens the
+  source in a new tab). Menu: Knowledge group (`sideGroups()`), plus a Me-screen link for
+  phones; page colour `news` (#b91c1c) and its own clay icon. The Manager's flat menu is
+  unchanged on purpose. Connector side (not in this repo): `SYNC_PLAIN_NEWS=true` sends news
+  that has no AI analysis yet (`ai_generated: false`; the AI key is not set there) for the last
+  `PLAIN_NEWS_MAX_AGE_DAYS` (30); `digest` endpoint set to null (no digests in MV Connect).
+- **Version 2.137** (same branch `knowledge-news`, no DB change): **Cloudflare R2 storage
+  brought onto `main`.** It was built 2026-12-05 on branch `r2-storage-on-main` (commit
+  cc1315e) and deployed, but never merged, so the 2026-12-14 deploys from `main` dropped it —
+  11 chat/task files uploaded to R2 in between could not be opened until this. Owner,
+  2026-12-05: "leave what already had in supabase all the new images files voice notes even
+  some videos will come to r2 only" — files from before stay in Supabase (`chat-files`,
+  `training-sop-files`) for good, never copied. Private bucket `mv-connect-files`, binding
+  `FILES` (`wrangler.jsonc`). `src/server/storage.ts`: `prepareUpload` / `fileExists` /
+  `fileLink` / `removeFiles` (pass `{ bucket: ATTACHMENT_BUCKET }` for Training/SOP
+  attachments; R2 when the binding exists, else Supabase — Vercel and plain `next dev`
+  unchanged). Opening looks in R2 first, then Supabase. R2 files go through `/api/blob?t=`
+  with short signed tokens (`src/server/file-token.ts`, HMAC key derived from
+  `SUPABASE_SECRET_KEY`); download links are on `FILES_ORIGIN` (the Worker's workers.dev
+  address). Browser side: `uploadPrepared` (`src/lib/upload.ts`). **Any new upload or file
+  link must go through these helpers, not `supabase.storage` directly** — and a deploy from a
+  branch without them strands every R2 file again.
+  Deployed with Version 2.136 on 2026-12-15 (Cloudflare version `5528f7c4`; undo point
+  `17f77723`). **Building on this Windows PC:** Smart App Control blocks
+  `@ast-grep/napi`'s native file, which `opennextjs-cloudflare` needs, so the build ran in
+  WSL Ubuntu (Node 24 in `~/node24`, a fresh `git clone` of the branch + `.env.local`, `npm ci`,
+  `npm run build:cloudflare`), `.open-next` copied back, then deployed from Windows with
+  `OPEN_NEXT_DEPLOY=true npx wrangler deploy` (stops wrangler handing off to OpenNext, which
+  only adds a cache step this project does not use — `open-next.config.ts` is the default).
 
 - **Version 2.143** (branch `v2.143-whatsapp-chat-features`, migration 9200 — **apply it before
   merging**, the code writes its columns): WhatsApp-style chat extras (owner, 2026-12-17, from a
@@ -2259,11 +2309,22 @@ templateId | null, raw)` (null = new); `setStatsTemplateArchived`; `submitStats`
   ↓ jump button with a new-message count; "N unread messages" line; drafts per chat in
   localStorage (`src/lib/chat-draft.ts`, "Draft: …" in the list); `*bold* _italic_ ~strike~
 ```mono``` ` (`src/lib/chat-format.ts`); swipe right to reply, double-click for 👍, ↑ edits my
-  last message (15 min); voice-note speed 1/1.5/2×; Call button (`tel:`) in a DM from
+  last message (1 hour, same as Edit); voice-note speed 1/1.5/2×; Call button (`tel:`) in a DM from
   `loadPhoneOf` (employees.phone, read by the server); Docs tab and chat bubbles show the file
   type (`FileTypeIcon`, `docType()`). Esc/↑/double-click bring back some keyboard use after
   Version 2.57 — Esc was the owner's own ask. `loadConversation` and the group info page fall
   back if migration 9200's columns are missing (42703), so chats still open before it runs.
+
+- **Version 2.144** (branch `v2.144-news-plus-chat`, no new migration): Version 2.143's own
+  Cloudflare deploy (built from `main`) replaced the live build 1a4ed97e, which was Sidhartha's
+  PR #241 (`knowledge-news`: Knowledge → News, R2 file storage, profile photos, chat alerts —
+  migrations 9200–9600 already live) and had never been merged. Rolled Cloudflare back to
+  1a4ed97e, then this branch = PR #241's code + 2.143 merged on top (chat-view.tsx: kept
+  their R2 `uploadPrepared`, `personId` avatars and 1-hour edit window; ↑-to-edit follows it).
+  **Standing rule (owner, 2026-12-17): before any deploy, check what is live (`npx wrangler
+deployments list`) and whether it was built from code not on `main` (open PRs, other
+  people's branches). Always build on top of the live build's code so nobody's work is
+  removed** — never deploy `main` over a newer unmerged build.
 
 ## How to work in this repo
 
