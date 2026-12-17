@@ -8,7 +8,7 @@ import { useState, type CSSProperties } from "react";
 import { istDate } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { statsDayLabel } from "@/lib/stats";
+import { statsDayLabel } from "@/lib/stats-dates";
 import type { MyStatsCampaignSummary, StatsField, StatsLeadSummary } from "@/lib/stats";
 import type { MyStatsRange, TeamStats } from "@/server/stats";
 import { StatsReportButton } from "./stats-report";

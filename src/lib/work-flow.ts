@@ -2,14 +2,14 @@
  * "Our way of working" for a project (owner, 2026-10-30): Goal → Plan → Select tool →
  * Execute → Verify → Deliver. Optional — a project can start without it — and a project
  * can also follow an existing SOP. Stored as projects.flow (JSON), only the filled steps.
+ * The steps and zod-free helpers live in work-flow-stages.ts (browser screens import
+ * those directly); everything is re-exported here unchanged.
  */
 import { z } from "zod";
+import { FLOW_STAGES, MAX_STAGE_TEXT, type WorkFlow } from "./work-flow-stages";
 
-export const FLOW_STAGES = ["goal", "plan", "tool", "execute", "verify", "deliver"] as const;
-export type FlowStage = (typeof FLOW_STAGES)[number];
-export type WorkFlow = Partial<Record<FlowStage, string>>;
-
-export const MAX_STAGE_TEXT = 2000;
+export { FLOW_STAGES, MAX_STAGE_TEXT, hasFlow } from "./work-flow-stages";
+export type { FlowStage, WorkFlow } from "./work-flow-stages";
 
 /** Keeps only the six steps, trimmed, without empty ones. */
 export function cleanFlow(raw: unknown): WorkFlow {
@@ -24,5 +24,3 @@ export function cleanFlow(raw: unknown): WorkFlow {
   }
   return out;
 }
-
-export const hasFlow = (flow: WorkFlow) => FLOW_STAGES.some((s) => Boolean(flow[s]));

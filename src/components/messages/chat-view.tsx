@@ -57,16 +57,11 @@ import {
   votePollAction,
   loadQuotedMessagesAction,
 } from "@/app/(app)/messages/actions";
+import dynamic from "next/dynamic";
 import { AnnouncementWelcome } from "./announcement-welcome";
 import { ConversationAvatar, seedColorIndex } from "./conversation-avatar";
 import { EmptyChatState } from "./empty-chat-state";
-import {
-  CreatePollSheet,
-  ForwardSheet,
-  MessageInfoSheet,
-  MessageMoreMenu,
-  SubmitStatsSheet,
-} from "./chat-extras";
+import { CreatePollSheet, ForwardSheet, MessageInfoSheet, MessageMoreMenu } from "./chat-extras";
 import { LinkPreviewCard } from "./link-preview-card";
 import { PollMessage } from "./poll-message";
 import { formatStatsAsText, StatsMessage } from "./stats-message";
@@ -112,6 +107,12 @@ import { uploadPrepared } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 import type { ChatFile, ChatMessage, QuotedMessage, Reaction } from "@/server/message-queries";
 import { useOnline } from "./presence-provider";
+
+// Submit Stats (and the stats validation code it needs) loads only when someone opens it.
+const SubmitStatsSheet = dynamic(
+  () => import("./submit-stats-sheet").then((m) => m.SubmitStatsSheet),
+  { ssr: false },
+);
 
 /** Formatted message text (*bold* _italic_ ~strike~ ```mono```); `leaf` draws plain text. */
 function renderSegments(

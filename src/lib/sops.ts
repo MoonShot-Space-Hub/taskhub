@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { Person } from "./permissions";
 
+export { SOP_VISIBILITY_FLOORS } from "./sop-floors";
+export type { SopVisibilityFloor } from "./sop-floors";
+
 /**
  * SOP library (owner, 2026-10-22). Read: own departments' SOPs + company-wide ones
  * (leaders read all) — enforced by can_read_sop_for() in the database. Write: only the
@@ -67,12 +70,3 @@ export function readSopGroups(raw: unknown): SopGroup[] {
     return boxes.length ? [boxes] : [];
   });
 }
-
-/**
- * SOP visibility floor (owner, 2026-11-24): whoever can edit an SOP may narrow a
- * sensitive one further, on top of today's department rule. Null = no floor (today's
- * behaviour). Enforced in the database (the "Read SOPs" RLS policy); whoever may edit
- * the SOP always reads it too, even below the floor.
- */
-export const SOP_VISIBILITY_FLOORS = ["HOD", "MANAGER", "ADMIN"] as const;
-export type SopVisibilityFloor = (typeof SOP_VISIBILITY_FLOORS)[number];

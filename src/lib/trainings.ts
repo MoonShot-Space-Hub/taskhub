@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { Person } from "./permissions";
+import type { TeamMember } from "./training-state";
+
+export { inTrainingAudience, myTrainingState } from "./training-state";
+export type { MyTrainingState, TeamMember } from "./training-state";
 
 /**
  * Trainings (owner, 2026-11-23): documents, not meetings — a free list of headed
@@ -133,34 +137,6 @@ export type Assignment = {
   dueDate: string | null;
 };
 
-export type TeamMember = {
-  id: string;
-  active: boolean;
-  isHidden: boolean;
-  mainTeamId: string;
-  extraTeamIds: readonly string[];
-};
-
-/**
- * Whether a training's audience (its own departments, plus any individually added
- * people — owner, 2026-12-08: "add + button... i can select any employ hod manger
- * any one") reaches this person. No departments and no named people at all means
- * company-wide, same meaning `team_id is null` always had.
- */
-export function inTrainingAudience(
-  employeeId: string,
-  members: TeamMember[],
-  teamIds: readonly string[],
-  peopleIds: readonly string[],
-): boolean {
-  if (teamIds.length === 0 && peopleIds.length === 0) return true;
-  if (peopleIds.includes(employeeId)) return true;
-  const person = members.find((p) => p.id === employeeId);
-  return Boolean(
-    person && teamIds.some((t) => person.mainTeamId === t || person.extraTeamIds.includes(t)),
-  );
-}
-
 /**
  * Every active person a training's audience actually reaches — the reverse of
  * `inTrainingAudience`, computed as a whole set instead of tested one person at
@@ -211,20 +187,6 @@ export function assigneesOf(
     }
   }
   return out;
-}
-
-export type MyTrainingState = "done" | "late" | "dueToday" | "todo";
-
-/** One person's state on an assigned training (India dates "YYYY-MM-DD"). */
-export function myTrainingState(
-  dueDate: string | null,
-  completed: boolean,
-  today: string,
-): MyTrainingState {
-  if (completed) return "done";
-  if (dueDate && dueDate < today) return "late";
-  if (dueDate === today) return "dueToday";
-  return "todo";
 }
 
 export type TeamProgress = {

@@ -3,12 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Select } from "@/components/ui/field";
-import {
-  statsDayLabel,
-  type MyStatsCampaignSummary,
-  type StatsField,
-  type StatsLeadSummary,
-} from "@/lib/stats";
+import { statsDayLabel } from "@/lib/stats-dates";
+import type { MyStatsCampaignSummary, StatsField, StatsLeadSummary } from "@/lib/stats";
 import type { MyStatsRange } from "@/server/stats";
 import { StatsRow } from "./stats-row";
 

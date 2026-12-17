@@ -43,7 +43,7 @@ import { DeleteForever } from "@/components/delete-forever";
 import { AttachmentsControl, AttachmentsReadList } from "@/components/editor/attachments-control";
 import { DocumentModal } from "@/components/editor/document-modal";
 import { RichDocBody } from "@/components/editor/rich-doc-body";
-import { RichTextEditor } from "@/components/editor/rich-text-editor";
+import { RichTextEditor } from "@/components/editor/rich-text-editor-lazy";
 import {
   createLibraryViewPreference,
   DeptBadge,
@@ -68,13 +68,8 @@ import {
   trainingSectionsToHtml,
 } from "@/lib/rich-doc";
 import { uploadPrepared, type PreparedUpload } from "@/lib/upload";
-import {
-  inTrainingAudience,
-  myTrainingState,
-  type Assignment,
-  type MyTrainingState,
-  type TeamProgress,
-} from "@/lib/trainings";
+import { inTrainingAudience, myTrainingState } from "@/lib/training-state";
+import type { Assignment, MyTrainingState, TeamProgress } from "@/lib/trainings";
 import { cn } from "@/lib/utils";
 import type { PeopleGroup } from "@/server/people-groups";
 import type { Training, TrainingsPage } from "@/server/trainings";

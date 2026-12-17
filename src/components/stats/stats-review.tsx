@@ -14,7 +14,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
-import { STATS_APPROVAL_FROM, statsDayLabel, type StatsField } from "@/lib/stats";
+import { STATS_APPROVAL_FROM, statsDayLabel } from "@/lib/stats-dates";
+import type { StatsField } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import type { StatsDayReview, StatsDayReviewRow } from "@/server/stats";
 
