@@ -183,6 +183,7 @@ function sideGroups(
     // SOPs stays (owner, 2026-11-26: "let sop and traning session be there for
     // manager level people" — a correction to an earlier follow-up that had
     // dropped it). Trainings and Guide are gone again since (owner, 2026-11-27).
+    // Updates too (owner, 2026-12-17: "the management can't see Updates").
     return [
       {
         key: "",
@@ -191,6 +192,7 @@ function sideGroups(
           { href: "/messages", key: "messages", Icon: MessageCircle },
           { href: "/sops", key: "sops", Icon: BookOpen },
           { href: "/trainings", key: "trainings", Icon: GraduationCap },
+          { href: "/news", key: "news", Icon: Newspaper },
           { href: "/me", key: "me", Icon: UserRound },
         ],
       },
