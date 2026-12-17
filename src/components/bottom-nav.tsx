@@ -14,6 +14,7 @@ import {
   Inbox,
   KanbanSquare,
   MessageCircle,
+  Mic,
   Newspaper,
   NotebookPen,
   PanelLeftClose,
@@ -24,7 +25,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, Fragment, useState } from "react";
 import { AnnouncementsLink } from "@/components/announcements/announcements-link";
 import { InstallAppButton } from "@/components/layout/install-app-button";
 import { BellLink, useBellCount } from "@/components/notifications/alerts-provider";
@@ -56,7 +57,8 @@ function useActiveTab() {
       ? pathname === "/" || pathname.startsWith("/notifications")
       : pathname === href ||
         pathname.startsWith(`${href}/`) ||
-        (key === "notes" && pathname.startsWith("/routine")) ||
+        (key === "notes" &&
+          (pathname.startsWith("/routine") || pathname.startsWith("/recordings"))) ||
         (key === "me" &&
           (pathname.startsWith("/admin") ||
             pathname.startsWith("/tools") ||
@@ -93,53 +95,76 @@ export function BottomNav({
       className="glass fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul
-        className={cn("mx-auto grid max-w-[560px] grid-cols-5", tabs.length === 3 && "grid-cols-3")}
+        className={cn("mx-auto grid max-w-[560px] grid-cols-6", tabs.length === 3 && "grid-cols-4")}
       >
-        {tabs.map(({ href, key, Icon }) => {
+        {tabs.map(({ href, key, Icon }, index) => {
           const active = isActive(href, key);
           return (
-            <li key={href}>
-              <Link
-                href={href}
-                // No prefetch: every refresh (live update, 15/45 s check, save) clears
-                // Next's prefetch cache, which re-prefetched every visible menu page —
-                // one full Worker render per link, each time (2026-12-01).
-                prefetch={false}
-                aria-current={active ? "page" : undefined}
-                style={tabColor(key)}
-                className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold sm:text-sm",
-                  active
-                    ? "text-[color-mix(in_srgb,var(--tab)_var(--tint-text),var(--text))]"
-                    : "text-muted hover:text-text",
-                )}
-              >
-                <span className="relative">
-                  <Icon
-                    className="size-6 text-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
-                    strokeWidth={active ? 2.5 : 2}
+            <Fragment key={href}>
+              {/* Record a meeting in one tap: a big red mic in the middle (owner,
+                  2026-12-17: "highlight that section in navbar in mobile phone"). */}
+              {index === Math.floor(tabs.length / 2) && (
+                <li className="flex items-start justify-center">
+                  <Link
+                    href="/recordings?start=1"
+                    prefetch={false}
+                    aria-label={t("recordMeeting")}
+                    className="-mt-5 flex flex-col items-center gap-1 text-xs font-semibold text-red sm:text-sm"
+                  >
+                    <span className="flex size-14 items-center justify-center rounded-full border-4 border-paper bg-red text-white shadow-lg active:scale-95">
+                      <Mic className="size-7" aria-hidden />
+                    </span>
+                    {t("record")}
+                  </Link>
+                </li>
+              )}
+              <li>
+                <Link
+                  href={href}
+                  // No prefetch: every refresh (live update, 15/45 s check, save) clears
+                  // Next's prefetch cache, which re-prefetched every visible menu page —
+                  // one full Worker render per link, each time (2026-12-01).
+                  prefetch={false}
+                  aria-current={active ? "page" : undefined}
+                  style={tabColor(key)}
+                  className={cn(
+                    "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold sm:text-sm",
+                    active
+                      ? "text-[color-mix(in_srgb,var(--tab)_var(--tint-text),var(--text))]"
+                      : "text-muted hover:text-text",
+                  )}
+                >
+                  <span className="relative">
+                    <Icon
+                      className="size-6 text-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
+                      strokeWidth={active ? 2.5 : 2}
+                      aria-hidden
+                    />
+                    {key === "messages" && (
+                      <UnreadBadge count={unread} className="absolute -top-2 -right-3" />
+                    )}
+                    {key === "home" && (
+                      <UnreadBadge
+                        count={bell}
+                        kind="alerts"
+                        className="absolute -top-2 -right-3"
+                      />
+                    )}
+                  </span>
+                  {t(key)}
+                  {/* Underline so the current tab is not shown by colour alone. */}
+                  <span
+                    className={cn(
+                      "h-1 w-8 rounded-full",
+                      active
+                        ? "bg-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
+                        : "bg-transparent",
+                    )}
                     aria-hidden
                   />
-                  {key === "messages" && (
-                    <UnreadBadge count={unread} className="absolute -top-2 -right-3" />
-                  )}
-                  {key === "home" && (
-                    <UnreadBadge count={bell} kind="alerts" className="absolute -top-2 -right-3" />
-                  )}
-                </span>
-                {t(key)}
-                {/* Underline so the current tab is not shown by colour alone. */}
-                <span
-                  className={cn(
-                    "h-1 w-8 rounded-full",
-                    active
-                      ? "bg-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
-                      : "bg-transparent",
-                  )}
-                  aria-hidden
-                />
-              </Link>
-            </li>
+                </Link>
+              </li>
+            </Fragment>
           );
         })}
       </ul>
@@ -193,6 +218,7 @@ function sideGroups(
           { href: "/sops", key: "sops", Icon: BookOpen },
           { href: "/trainings", key: "trainings", Icon: GraduationCap },
           { href: "/news", key: "news", Icon: Newspaper },
+          { href: "/recordings", key: "recordings", Icon: Mic },
           { href: "/me", key: "me", Icon: UserRound },
         ],
       },
@@ -220,6 +246,7 @@ function sideGroups(
       key: "knowledge",
       items: [
         ...(show.notes ? [{ href: "/notes", key: "notes", Icon: NotebookPen }] : []),
+        { href: "/recordings", key: "recordings", Icon: Mic },
         ...(show.docs ? [{ href: "/docs", key: "docs", Icon: FileText }] : []),
         { href: "/sops", key: "sops", Icon: BookOpen },
         { href: "/news", key: "news", Icon: Newspaper },

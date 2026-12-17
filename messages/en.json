@@ -66,7 +66,10 @@
     "hideMenu": "Hide menu (icons only)",
     "expandMenu": "Show full menu",
     "trainings": "Trainings",
-    "news": "Updates"
+    "news": "Updates",
+    "recordings": "Recordings",
+    "record": "Record",
+    "recordMeeting": "Record a meeting"
   },
   "installApp": {
     "button": "Install app",
@@ -3494,5 +3497,48 @@
       "notExcel": "This isn't an Excel (.xlsx) file. Download the sample, fill it and upload that.",
       "tooBig": "The file is too big (max 1 MB)."
     }
+  },
+  "recordings": {
+    "title": "Meeting recordings",
+    "subtitle": "Record a meeting on your phone. It is saved for your department and turned into text automatically.",
+    "folders": "Folders",
+    "recordings": "Recordings",
+    "transcripts": "Transcripts",
+    "start": "Record",
+    "stop": "Stop",
+    "tapToRecord": "Tap to record a meeting",
+    "titlePlaceholder": "What is this meeting about? (optional)",
+    "recordingHint": "Keep MV Connect open with the screen on. Saved every few seconds; stops by itself after {max} hours.",
+    "saving": "Saving…",
+    "saved": "Recording saved. The transcript is on its way.",
+    "piecesWaiting": "{count, plural, one {# piece} other {# pieces}} still to send — keep the app open, it sends when there is signal",
+    "openLast": "Open the recording",
+    "notSupported": "This phone or browser cannot record. Try Chrome.",
+    "micBlocked": "Allow the microphone for MV Connect to record.",
+    "couldNotStart": "Could not start the recording. Check your connection and try again.",
+    "limitReached": "Reached the 3-hour limit — the recording was saved.",
+    "phoneStorageFull": "Could not save on this phone (storage full?).",
+    "empty": "No recordings yet",
+    "emptyHint": "Tap the red mic to record your next meeting.",
+    "untitled": "Meeting · {when}",
+    "back": "All recordings",
+    "state": {
+      "empty": "No audio yet",
+      "working": "Transcribing…",
+      "done": "Transcript ready",
+      "partial": "Transcript incomplete"
+    },
+    "transcriptWorking": "Turning the recording into text. This page updates by itself.",
+    "transcriptNone": "No transcript.",
+    "audioMissing": "Audio not available.",
+    "copy": "Copy transcript",
+    "copied": "Transcript copied",
+    "rename": "Rename",
+    "renamePrompt": "Name of this meeting",
+    "retry": "Try again",
+    "retrying": "Transcribing again — check back in a few minutes.",
+    "remove": "Remove",
+    "removeConfirm": "Remove this recording from the list? It is kept safely and can be brought back by the Super Admin.",
+    "recordMeeting": "Record a meeting"
   }
 }

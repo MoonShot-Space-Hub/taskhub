@@ -21,5 +21,23 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
+    // Long-press the app icon → "Record a meeting" starts recording at once; on Android
+    // it can be dragged onto the home screen as its own icon. Every installed copy of
+    // the app picks this up by itself — nothing to set up on each phone (owner,
+    // 2026-12-17: "a widget… without going to each and everyone's phone").
+    shortcuts: [
+      {
+        name: "Record a meeting",
+        short_name: "Record",
+        url: "/recordings?start=1",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
+      {
+        name: "Meeting transcripts",
+        short_name: "Transcripts",
+        url: "/recordings?tab=transcripts",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
+    ],
   };
 }

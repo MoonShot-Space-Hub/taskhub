@@ -11,6 +11,7 @@ import { toolsHousekeeping } from "./tools";
 import { statsAskReminders, statsAutoApprove, statsDueReminders } from "./stats";
 import { sendTrainingDueReminders } from "./trainings";
 import { sendNewsDigest } from "./research-news";
+import { transcribeWaiting } from "./recordings";
 
 /**
  * The 5-minute timer (Supabase pg_cron → /api/cron/tick). Every step "claims" its
@@ -40,6 +41,8 @@ export async function runTick(now = new Date()) {
   const tools = await step("tools", () => toolsHousekeeping(db, now));
   report.toolsRevoked = tools === "failed" ? tools : tools.revoked;
   report.toolRenewals = tools === "failed" ? tools : tools.renewals;
+  // Meeting pieces the phone could not get transcribed (no signal, AI busy): retry.
+  report.transcribed = await step("transcribe", () => transcribeWaiting(db, 35_000));
 
   const { date, time } = isoToIst(now.toISOString());
   // Working day from the work calendar (Mon–Fri + working Saturdays, minus holidays).
