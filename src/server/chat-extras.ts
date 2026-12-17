@@ -224,6 +224,23 @@ export async function setMuted(
   return data?.length ? { ok: true } : { ok: false, error: "notFound" };
 }
 
+/** "Mark as unread" (or read again) for myself — a reminder dot in my chat list. */
+export async function setMarkedUnread(
+  actor: CurrentEmployee,
+  conversationId: string,
+  on: boolean,
+): Promise<ChatResult> {
+  if (!uuid.safeParse(conversationId).success) return { ok: false, error: "notFound" };
+  const { data } = await createServiceClient(actor.id)
+    .from("conversation_members")
+    .update({ marked_unread_at: on ? new Date().toISOString() : null })
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", actor.id)
+    .is("left_at", null)
+    .select("employee_id");
+  return data?.length ? { ok: true } : { ok: false, error: "notFound" };
+}
+
 export async function setArchived(
   actor: CurrentEmployee,
   conversationId: string,

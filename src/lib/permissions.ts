@@ -510,3 +510,27 @@ export function groupPowers(
     archive: leader,
   };
 }
+
+/**
+ * "Only admins can send messages" (WhatsApp's group setting): only for a custom group
+ * or a team group — never a DM, and "MV announcements" keeps its own poster rule.
+ * Turned on / off by whoever may make admins there.
+ */
+export function canSetAdminsOnly(
+  actor: Person,
+  group: GroupFacts,
+  aiTeamId: string | null = null,
+): boolean {
+  if (group.kind !== "group" && group.kind !== "team") return false;
+  return groupPowers(actor, group, aiTeamId).makeAdmin;
+}
+
+/** While a group is admins-only: its admins, and anyone who may make admins, still send. */
+export function canSendWhenAdminsOnly(
+  actor: Person,
+  group: GroupFacts,
+  aiTeamId: string | null = null,
+): boolean {
+  if (!actor.active || group.myRole === null) return false;
+  return group.myRole === "admin" || groupPowers(actor, group, aiTeamId).makeAdmin;
+}

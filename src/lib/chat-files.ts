@@ -89,3 +89,33 @@ export function pickRecordingType() {
 export function recordingExt(mime: string) {
   return mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
 }
+
+/** What kind of document a file is, for its icon and colour in chat (Excel green, Word blue…). */
+export type DocType = "pdf" | "sheet" | "doc" | "slides" | "archive" | "video" | "other";
+
+export function docType(name: string, mime: string | null = ""): DocType {
+  const ext = /\.([a-z0-9]{1,8})$/i.exec(name.trim())?.[1]?.toLowerCase() ?? "";
+  const m = mime ? baseMime(mime) : "";
+  if (ext === "pdf" || m === "application/pdf") return "pdf";
+  if (
+    ["xls", "xlsx", "xlsm", "csv", "ods"].includes(ext) ||
+    m.includes("spreadsheet") ||
+    m === "text/csv"
+  )
+    return "sheet";
+  if (
+    ["doc", "docx", "odt", "rtf", "txt"].includes(ext) ||
+    m.includes("wordprocessing") ||
+    m === "text/plain"
+  )
+    return "doc";
+  if (["ppt", "pptx", "odp", "key"].includes(ext) || m.includes("presentation")) return "slides";
+  if (
+    ["zip", "rar", "7z", "tar", "gz"].includes(ext) ||
+    m.includes("zip") ||
+    m.includes("compressed")
+  )
+    return "archive";
+  if (m.startsWith("video/") || ["mp4", "mov", "avi", "mkv", "webm"].includes(ext)) return "video";
+  return "other";
+}

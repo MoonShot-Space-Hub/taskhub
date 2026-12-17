@@ -7,7 +7,9 @@ export type SystemEvent =
   | { e: "admin"; by: string; who: string; on: boolean }
   | { e: "renamed"; by: string; title: string }
   | { e: "archived"; by: string }
-  | { e: "unarchived"; by: string };
+  | { e: "unarchived"; by: string }
+  | { e: "adminsOnly"; by: string; on: boolean }
+  | { e: "pinned"; by: string; on: boolean };
 
 export function parseSystemEvent(body: string | null): SystemEvent | null {
   if (!body || !body.startsWith('{"e":')) return null;
@@ -45,5 +47,9 @@ export function systemEventText(
       return t("sys.archived", { by: name(event.by) });
     case "unarchived":
       return t("sys.unarchived", { by: name(event.by) });
+    case "adminsOnly":
+      return t(event.on ? "sys.adminsOnlyOn" : "sys.adminsOnlyOff", { by: name(event.by) });
+    case "pinned":
+      return t(event.on ? "sys.pinnedMessage" : "sys.unpinnedMessage", { by: name(event.by) });
   }
 }
