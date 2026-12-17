@@ -1,6 +1,11 @@
 import "server-only";
 import { z } from "zod";
-import { groupPowers, type GroupFacts } from "@/lib/permissions";
+import {
+  canSendWhenAdminsOnly,
+  canSetAdminsOnly,
+  groupPowers,
+  type GroupFacts,
+} from "@/lib/permissions";
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import type { SystemEvent } from "@/lib/system-event";
@@ -67,7 +72,47 @@ export async function loadGroup(db: Db, actor: CurrentEmployee, conversationId: 
     teamId: conversation.team_id,
     myRole: me && !me.left_at ? me.role : null,
   };
-  return { conversation, facts, powers: groupPowers(actor, facts, aiTeam) };
+  return { conversation, facts, aiTeam, powers: groupPowers(actor, facts, aiTeam) };
+}
+
+/**
+ * True when this chat is "Only admins can send messages" and I am not allowed to send
+ * there. Every way into a chat (typing, files, forwards, polls) asks this first.
+ */
+export async function adminsOnlyBlocks(
+  actor: CurrentEmployee,
+  conversationId: string,
+): Promise<boolean> {
+  if (!uuid.safeParse(conversationId).success) return false;
+  const db = createServiceClient(actor.id);
+  const { data } = await db
+    .from("conversations")
+    .select("admins_only")
+    .eq("id", conversationId)
+    .maybeSingle<{ admins_only: boolean }>();
+  if (!data?.admins_only) return false;
+  const group = await loadGroup(db, actor, conversationId);
+  return !group || !canSendWhenAdminsOnly(actor, group.facts, group.aiTeam);
+}
+
+/** Turns "Only admins can send messages" on or off (WhatsApp's group setting). */
+export async function setGroupAdminsOnly(
+  actor: CurrentEmployee,
+  conversationId: string,
+  on: boolean,
+): Promise<GroupResult> {
+  const db = createServiceClient(actor.id);
+  const group = await loadGroup(db, actor, conversationId);
+  if (!group) return { ok: false, error: "notFound" };
+  if (!canSetAdminsOnly(actor, group.facts, group.aiTeam))
+    return { ok: false, error: "notAllowed" };
+  const { error } = await db
+    .from("conversations")
+    .update({ admins_only: on })
+    .eq("id", conversationId);
+  if (error) return fail("admins only", error.message);
+  await systemMessage(db, conversationId, actor.id, { e: "adminsOnly", by: actor.id, on });
+  return { ok: true };
 }
 
 async function teamMemberIds(db: Db, teamId: string) {

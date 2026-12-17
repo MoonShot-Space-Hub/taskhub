@@ -25,6 +25,7 @@ import {
   prepareUploadAction,
   removeGroupMemberAction,
   setGroupAdminAction,
+  setGroupAdminsOnlyAction,
   setGroupArchivedAction,
   setGroupPhotoAction,
   updateGroupInfoAction,
@@ -64,6 +65,8 @@ export function GroupInfo({
   photoFileId,
   canSetPhoto,
   media,
+  adminsOnly = false,
+  canSetAdminsOnly = false,
 }: {
   conversationId: string;
   kind: "group" | "team" | "announcement" | "assistant";
@@ -78,6 +81,10 @@ export function GroupInfo({
   photoFileId: string | null;
   canSetPhoto: boolean;
   media: ChatMedia;
+  /** "Only admins can send messages" is on. */
+  adminsOnly?: boolean;
+  /** I may turn "Only admins can send messages" on / off. */
+  canSetAdminsOnly?: boolean;
 }) {
   const t = useTranslations("groups");
   const te = useTranslations("errors");
@@ -446,6 +453,42 @@ export function GroupInfo({
           })}
         </ul>
       </section>
+
+      {(canSetAdminsOnly || adminsOnly) && (
+        <section className="glass flex items-start gap-3 rounded-2xl border border-line p-4">
+          <span className="min-w-0 flex-1">
+            <span id="admins-only-label" className="block font-semibold">
+              {t("adminsOnlyTitle")}
+            </span>
+            <span className="block text-sm text-muted">{t("adminsOnlyHint")}</span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={adminsOnly}
+            aria-labelledby="admins-only-label"
+            disabled={!canSetAdminsOnly || pending}
+            onClick={() =>
+              run(
+                () => setGroupAdminsOnlyAction(conversationId, !adminsOnly),
+                adminsOnly ? t("adminsOnlyOffDone") : t("adminsOnlyOnDone"),
+                () => router.refresh(),
+              )
+            }
+            className={cn(
+              "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-transparent transition-colors disabled:opacity-60",
+              adminsOnly ? "bg-wa-green" : "bg-line",
+            )}
+          >
+            <span
+              className={cn(
+                "inline-block size-6 rounded-full bg-white shadow transition-transform motion-reduce:transition-none",
+                adminsOnly ? "translate-x-5" : "translate-x-0",
+              )}
+            />
+          </button>
+        </section>
+      )}
 
       {powers.archive &&
         (archived ? (

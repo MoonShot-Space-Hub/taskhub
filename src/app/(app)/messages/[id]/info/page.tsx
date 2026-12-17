@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ContactInfo } from "@/components/messages/contact-info";
 import { GroupInfo, type GroupMember } from "@/components/messages/group-info";
-import { groupPowers } from "@/lib/permissions";
+import { canSetAdminsOnly, groupPowers } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { loadChatMedia } from "@/server/chat-extras";
@@ -15,6 +15,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Group info, like WhatsApp: name, about, members (admins first), add / remove / leave. */
+type InfoRow = {
+  id: string;
+  kind: "dm" | "group" | "team" | "announcement" | "assistant";
+  title: string;
+  description: string;
+  team_id: string | null;
+  system_key: string | null;
+  created_at: string;
+  photo_file_id: string | null;
+  archived_at: string | null;
+  admins_only?: boolean;
+};
+
 export default async function GroupInfoPage({ params }: PageProps<"/messages/[id]/info">) {
   const { id } = await params;
   const me = await getCurrentEmployee();
@@ -24,20 +37,22 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
       supabase
         .from("conversations")
         .select(
-          "id, kind, title, description, team_id, system_key, created_at, photo_file_id, archived_at",
+          "id, kind, title, description, team_id, system_key, created_at, photo_file_id, archived_at, admins_only",
         )
         .eq("id", id)
-        .maybeSingle<{
-          id: string;
-          kind: "dm" | "group" | "team" | "announcement" | "assistant";
-          title: string;
-          description: string;
-          team_id: string | null;
-          system_key: string | null;
-          created_at: string;
-          photo_file_id: string | null;
-          archived_at: string | null;
-        }>(),
+        .maybeSingle<InfoRow>()
+        .then((r) =>
+          // Before migration 9200 the admins_only column doesn't exist yet (42703).
+          r.error?.code === "42703"
+            ? supabase
+                .from("conversations")
+                .select(
+                  "id, kind, title, description, team_id, system_key, created_at, photo_file_id, archived_at",
+                )
+                .eq("id", id)
+                .maybeSingle<InfoRow>()
+            : r,
+        ),
       supabase
         .from("conversation_members")
         .select("employee_id, role, is_guest, joined_at")
@@ -79,16 +94,13 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
       : (rows ?? []).some((r) => r.employee_id === me.id)
         ? "member"
         : null;
-  const powers = groupPowers(
-    me,
-    {
-      kind: conversation.kind,
-      systemKey: conversation.system_key,
-      teamId: conversation.team_id,
-      myRole,
-    },
-    aiTeamId,
-  );
+  const facts = {
+    kind: conversation.kind,
+    systemKey: conversation.system_key,
+    teamId: conversation.team_id,
+    myRole,
+  } as const;
+  const powers = groupPowers(me, facts, aiTeamId);
 
   const members: GroupMember[] = (rows ?? [])
     .map((r) => {
@@ -131,6 +143,8 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
           ((conversation.kind === "team" || !!conversation.system_key) && powers.manageMembers))
       }
       media={media}
+      adminsOnly={conversation.admins_only ?? false}
+      canSetAdminsOnly={canSetAdminsOnly(me, facts, aiTeamId)}
     />
   );
 }

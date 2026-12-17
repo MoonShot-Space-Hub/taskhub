@@ -136,6 +136,27 @@ export async function loadPeopleNotes(actor: {
 }
 
 /**
+ * The phone number of the other person in my one-to-one chat, for its Call button
+ * (owner, 2026-12-17). Read by the server only (`employees.phone` stays closed to
+ * signed-in sessions); null when none is saved. Ten digits get +91, like WhatsApp
+ * alerts (src/lib/wati.ts).
+ */
+export async function loadPhoneOf(
+  actor: { id: string; active: boolean },
+  employeeId: string,
+): Promise<string | null> {
+  if (!actor.active || employeeId === actor.id) return null;
+  const { data } = await createServiceClient(actor.id)
+    .from("employees")
+    .select("phone, active")
+    .eq("id", employeeId)
+    .maybeSingle<{ phone: string | null; active: boolean }>();
+  const digits = (data?.active && data.phone ? data.phone : "").replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  return digits.length === 10 ? `+91${digits}` : `+${digits}`;
+}
+
+/**
  * Each person's WhatsApp number, for Admin → People only (and for sending WhatsApp
  * alerts, read separately in src/server/notify.ts). Same restricted-column shape as
  * `employees.notes` — a signed-in session can never read `employees.phone` itself.

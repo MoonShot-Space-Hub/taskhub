@@ -7,6 +7,7 @@ import {
   BellOff,
   Check,
   CheckCheck,
+  CircleDot,
   MoreVertical,
   Star,
   MessageCirclePlus,
@@ -18,17 +19,27 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState, useTransition, type CSSProperties } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type CSSProperties,
+} from "react";
 import {
   searchMessagesAction,
   deleteChatForMeAction,
   setArchivedAction,
+  setMarkedUnreadAction,
   setMutedAction,
   setPinnedAction,
 } from "@/app/(app)/messages/actions";
 import type { SearchHit } from "@/server/chat-extras";
 import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { fileKind } from "@/lib/chat-files";
+import { readDraftsSnapshot, subscribeDrafts } from "@/lib/chat-draft";
+import { stripFormatting } from "@/lib/chat-format";
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { cn } from "@/lib/utils";
@@ -74,6 +85,9 @@ export function ConversationList({ conversations }: { conversations: Conversatio
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [, startTransition] = useTransition();
+  // Half-typed messages on this device ("Draft: …"), like WhatsApp.
+  const draftsJson = useSyncExternalStore(subscribeDrafts, readDraftsSnapshot, () => "{}");
+  const drafts = useMemo(() => JSON.parse(draftsJson) as Record<string, string>, [draftsJson]);
 
   // Search inside messages too (2+ letters), after a short pause in typing.
   useEffect(() => {
@@ -254,7 +268,11 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                 (id) => (id === meId ? t("you") : (names.people[id] ?? "—")),
                 (key, values) => tg(key as "sys.created", values),
               )
-            : c.lastBody || filePart || (c.lastMessageAt ? `🚫 ${t("deletedMessage")}` : "");
+            : (c.lastBody && stripFormatting(c.lastBody)) ||
+              filePart ||
+              (c.lastMessageAt ? `🚫 ${t("deletedMessage")}` : "");
+          const draft = !active ? drafts[c.id]?.trim() : "";
+          const showsUnread = c.unread > 0 || c.markedUnread;
           const who =
             !event && !mineLast && c.kind !== "dm" && c.lastSenderId
               ? `${(names.people[c.lastSenderId] ?? "").split(" ")[0]}: `
@@ -322,7 +340,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                       <span
                         className={cn(
                           "shrink-0 text-xs",
-                          c.unread > 0 ? "font-semibold text-wa-green" : "text-muted",
+                          showsUnread ? "font-semibold text-wa-green" : "text-muted",
                         )}
                       >
                         {when(c.lastMessageAt)}
@@ -331,7 +349,8 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                   </span>
                   <span className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1 text-sm text-muted">
-                      {mineLast &&
+                      {!draft &&
+                        mineLast &&
                         (read ? (
                           <CheckCheck
                             className="size-4 shrink-0 text-tick-read"
@@ -342,9 +361,16 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                         ) : (
                           <Check className="size-4 shrink-0" aria-label={t("sent")} />
                         ))}
-                      <span className="truncate">
-                        {text ? `${who}${text}` : t("noMessagesYet")}
-                      </span>
+                      {draft ? (
+                        <span className="truncate">
+                          <span className="font-semibold text-wa-green">{t("draft")}</span>{" "}
+                          {stripFormatting(draft)}
+                        </span>
+                      ) : (
+                        <span className="truncate">
+                          {text ? `${who}${text}` : t("noMessagesYet")}
+                        </span>
+                      )}
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
                       {c.companyArchived && (
@@ -357,6 +383,13 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                         <BellOff className="size-3.5 text-muted" aria-label={t("muted")} />
                       )}
                       {c.pinned && <Pin className="size-3.5 text-muted" aria-label={t("pinned")} />}
+                      {c.markedUnread && c.unread === 0 && (
+                        <span
+                          className="inline-block size-3 rounded-full bg-wa-green"
+                          role="img"
+                          aria-label={t("markedUnread")}
+                        />
+                      )}
                       {c.unread > 0 && (
                         <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-wa-green px-1.5 text-xs leading-5 font-bold text-white">
                           {c.unread}
@@ -393,6 +426,19 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                       <Pin className="size-4" aria-hidden />
                     )}
                     {c.pinned ? t("unpin") : t("pin")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={menuItem}
+                    onClick={() => act(() => setMarkedUnreadAction(c.id, !showsUnread))}
+                  >
+                    {showsUnread ? (
+                      <CheckCheck className="size-4" aria-hidden />
+                    ) : (
+                      <CircleDot className="size-4" aria-hidden />
+                    )}
+                    {showsUnread ? t("markRead") : t("markUnread")}
                   </button>
                   {c.muted ? (
                     <button

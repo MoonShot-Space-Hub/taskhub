@@ -10,10 +10,12 @@ import {
   ChevronDown,
   Clock3,
   Copy,
-  FileText,
   Forward,
   Mic,
   Paperclip,
+  Phone,
+  Pin,
+  PinOff,
   Plus,
   Reply,
   Search,
@@ -24,12 +26,14 @@ import {
   Trash2,
   Upload,
   X,
+  ArrowDown,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   Fragment,
+  type ReactNode,
   useEffect,
   useMemo,
   useRef,
@@ -42,6 +46,7 @@ import {
   editMessageAction,
   deleteForEveryoneAction,
   hideForMeAction,
+  pinChatMessageAction,
   markDeliveredAction,
   markReadAction,
   prepareUploadAction,
@@ -89,6 +94,11 @@ import {
   sortMessages,
 } from "@/lib/chat-merge";
 import { relativeDay } from "@/lib/dates";
+import { DRAFT_EVENT, DRAFT_PREFIX } from "@/lib/chat-draft";
+import { formatSegments, stripFormatting, type FormatSegment } from "@/lib/chat-format";
+import { EMOJI_GROUPS, QUICK_REACTIONS } from "@/lib/emoji";
+import { CenterPopup } from "@/components/ui/center-popup";
+import { FileTypeIcon } from "@/components/ui/file-type-icon";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { isUserIdle } from "@/lib/user-activity";
 import { openFileInNewTab } from "@/lib/open-file";
@@ -103,7 +113,35 @@ import { cn } from "@/lib/utils";
 import type { ChatFile, ChatMessage, QuotedMessage, Reaction } from "@/server/message-queries";
 import { useOnline } from "./presence-provider";
 
-const EMOJIS = ["👍", "✅", "🙏", "❤️", "😂"] as const;
+/** Formatted message text (*bold* _italic_ ~strike~ ```mono```); `leaf` draws plain text. */
+function renderSegments(
+  segs: FormatSegment[],
+  leaf: (text: string, key: string) => ReactNode,
+  prefix = "",
+): ReactNode[] {
+  return segs.map((seg, i) => {
+    const key = `${prefix}${i}`;
+    if (typeof seg === "string") return <Fragment key={key}>{leaf(seg, key)}</Fragment>;
+    if (seg.style === "mono")
+      return (
+        <code
+          key={key}
+          className="rounded bg-black/5 px-1 font-mono text-[0.92em] dark:bg-white/10"
+        >
+          {seg.children.join("")}
+        </code>
+      );
+    const inner = renderSegments(seg.children, leaf, `${key}.`);
+    if (seg.style === "bold")
+      return (
+        <strong key={key} className="font-bold">
+          {inner}
+        </strong>
+      );
+    if (seg.style === "italic") return <em key={key}>{inner}</em>;
+    return <s key={key}>{inner}</s>;
+  });
+}
 
 /** A message from another chat, shaped like one of this chat's own so it can be
  *  quoted with the same code. */
@@ -160,6 +198,12 @@ type Props = {
   /** Teams I may submit stats for, when this chat isn't tied to one (a custom group,
    * "All HODs") — empty for a team's own chat, which always uses its own team. */
   statsTeamChoices?: { id: string; name: string }[];
+  /** "Only admins can send messages" is on in this group. */
+  adminsOnly?: boolean;
+  /** The message pinned at the top of this chat, if any. */
+  pinnedMessage?: QuotedMessage | null;
+  /** One-to-one chat: the other person's phone number, for the Call button. */
+  callNumber?: string | null;
 };
 
 type DbMessage = {
@@ -175,12 +219,16 @@ type DbMessage = {
 };
 
 function applyReaction(reactions: Reaction[], emoji: string, who: string, on: boolean): Reaction[] {
-  return EMOJIS.map((e) => {
-    const by = reactions.find((r) => r.emoji === e)?.by ?? [];
-    if (e !== emoji) return { emoji: e, by };
-    const rest = by.filter((x) => x !== who);
-    return { emoji: e, by: on ? [...rest, who] : rest };
-  }).filter((r) => r.by.length > 0);
+  const list = reactions.some((r) => r.emoji === emoji)
+    ? reactions
+    : [...reactions, { emoji, by: [] as string[] }];
+  return list
+    .map((r) => {
+      if (r.emoji !== emoji) return r;
+      const rest = r.by.filter((x) => x !== who);
+      return { emoji, by: on ? [...rest, who] : rest };
+    })
+    .filter((r) => r.by.length > 0);
 }
 
 /** How a message looks after "Delete for everyone". */
@@ -357,6 +405,8 @@ function PhotoGroup({
   time,
   tickState,
   onOpen,
+  pinned = false,
+  onPin,
 }: {
   messages: ChatMessage[];
   mine: boolean;
@@ -371,6 +421,10 @@ function PhotoGroup({
   time: (iso: string) => string;
   tickState: (m: ChatMessage) => "read" | "delivered" | "sent" | "none";
   onOpen: (file: ChatFile) => void;
+  /** One of these photos is the chat's pinned message. */
+  pinned?: boolean;
+  /** Pin the whole bundle (its first photo) at the top of the chat, or unpin it. */
+  onPin?: () => void;
 }) {
   const t = useTranslations("messages");
   const lead = messages[0]!;
@@ -380,7 +434,11 @@ function PhotoGroup({
   const extra = messages.length - shown.length;
   const tick = mine ? tickState(last) : "none";
   return (
-    <li className={cn("flex scroll-mt-4 flex-col", firstOfRun ? "mt-3" : "mt-1")}>
+    <li
+      id={`msg-${lead.id}`}
+      data-msg-ids={messages.map((m) => m.id).join(" ")}
+      className={cn("group/photos flex scroll-mt-4 flex-col", firstOfRun ? "mt-3" : "mt-1")}
+    >
       {dayLabel && (
         <p className="my-2 self-center rounded-lg border border-line bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
           {dayLabel}
@@ -398,6 +456,11 @@ function PhotoGroup({
             mine ? "items-end" : "items-start",
           )}
         >
+          {pinned && (
+            <span className="mb-0.5 inline-flex items-center gap-1 px-1 text-[11px] font-semibold text-wa-green">
+              <Pin className="size-3" aria-hidden /> {t("pinnedMessage")}
+            </span>
+          )}
           <div
             className={cn(
               "overflow-hidden rounded-xl border border-black/15 p-1 shadow-xs dark:border-white/15",
@@ -457,6 +520,21 @@ function PhotoGroup({
             </div>
           </div>
         </div>
+        {onPin && (
+          <button
+            type="button"
+            onClick={onPin}
+            aria-label={pinned ? t("unpinMessage") : t("pinMessage")}
+            title={pinned ? t("unpinMessage") : t("pinMessage")}
+            className="flex size-9 shrink-0 items-center justify-center self-center rounded-full border border-line bg-surface text-muted opacity-0 shadow-xs transition-opacity group-hover/photos:opacity-100 hover:bg-sunken focus-visible:opacity-100 pointer-coarse:opacity-100"
+          >
+            {pinned ? (
+              <PinOff className="size-4" aria-hidden />
+            ) : (
+              <Pin className="size-4" aria-hidden />
+            )}
+          </button>
+        )}
       </div>
     </li>
   );
@@ -488,6 +566,9 @@ export function ChatView({
   statsTemplates = [],
   statsTeamName = "",
   statsTeamChoices = [],
+  adminsOnly = false,
+  pinnedMessage = null,
+  callNumber = null,
 }: Props) {
   const t = useTranslations("messages");
   const tg = useTranslations("groups");
@@ -532,6 +613,24 @@ export function ChatView({
   const [picked, setPicked] = useState<{ id: string; name: string }[]>([]);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [reactFor, setReactFor] = useState<string | null>(null);
+  /** The full emoji list for this message ("+" after the five quick ones). */
+  const [emojiFor, setEmojiFor] = useState<ChatMessage | null>(null);
+  /** The message pinned at the top of the chat (kept in step with the page). */
+  const [pinned, setPinned] = useState<ChatMessage | null>(() =>
+    pinnedMessage ? quoteToMessage(pinnedMessage) : null,
+  );
+  const [seenPinned, setSeenPinned] = useState(pinnedMessage);
+  if (seenPinned !== pinnedMessage) {
+    setSeenPinned(pinnedMessage);
+    setPinned(pinnedMessage ? quoteToMessage(pinnedMessage) : null);
+  }
+  /** Swipe right on a message (phones) to reply, like WhatsApp. */
+  const [swipe, setSwipe] = useState<{ id: string; dx: number } | null>(null);
+  /** Is the reader at the newest message? If not, new ones don't pull them down. */
+  const [atBottom, setAtBottom] = useState(true);
+  const atBottomRef = useRef(true);
+  /** New messages that came while the reader was scrolled up (the "↓ 3" button). */
+  const [newBelow, setNewBelow] = useState(0);
   const [moreFor, setMoreFor] = useState<string | null>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [forwarding, setForwarding] = useState<string[] | null>(null);
@@ -613,6 +712,19 @@ export function ChatView({
   const lastPoll = useRef(0);
 
   const nameOf = (id: string | null) => (id ? (names.people[id] ?? "—") : t("system"));
+
+  // "Unread messages" line: where new messages started when this chat was opened
+  // (my last read time before opening), like WhatsApp. Fixed for this visit; it goes
+  // away once I send something.
+  const [firstUnread] = useState(() => {
+    const since = initialReadAt[meId];
+    if (!since) return null;
+    const unread = initialMessages.filter(
+      (m) => m.senderId !== meId && m.kind !== "system" && !m.deleted && m.createdAt > since,
+    );
+    return unread.length > 0 ? { id: unread[0]!.id, count: unread.length } : null;
+  });
+  const [showUnreadLine, setShowUnreadLine] = useState(true);
   /** WhatsApp's "Reply privately": open my personal chat with the sender, with this
    *  group message quoted above the typing box. */
   const replyPrivately = (senderId: string, messageId: string) => {
@@ -687,6 +799,8 @@ export function ChatView({
         },
         async (payload) => {
           const m = payload.new as DbMessage;
+          // A pin or "only admins can send" changed: reload this chat's settings.
+          if (m.kind === "system" && /^\{"e":"(pinned|adminsOnly)"/.test(m.body)) router.refresh();
           const file = m.file_id ? await loadFile(m.file_id) : null;
           if (hiddenIds.current.has(m.id)) return;
           setMessages((list) =>
@@ -837,7 +951,7 @@ export function ChatView({
       void supabase.removeChannel(typingCh);
       typingChannel.current = null;
     };
-  }, [conversationId, meId]);
+  }, [conversationId, meId, router]);
 
   // Clock for "typing…", the recording timer and "edit within 1 hour": every
   // second only while someone types or a voice note records, else once a minute.
@@ -957,11 +1071,75 @@ export function ChatView({
     };
   }, [conversationId, meId]);
 
-  // Scroll down when a newer message arrives (not when older ones are loaded above).
+  // Scroll down when a newer message arrives (not when older ones are loaded above) —
+  // unless I scrolled up to read: then a "↓ N" button counts them instead, like
+  // WhatsApp. On opening, an "Unread messages" line is shown first if there is one.
   const lastId = messages[messages.length - 1]?.id;
+  const didFirstScroll = useRef(false);
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [lastId]);
+    if (!lastId) return;
+    if (!didFirstScroll.current) {
+      didFirstScroll.current = true;
+      const line = document.getElementById("unread-line");
+      if (line) line.scrollIntoView({ block: "start" });
+      else bottomRef.current?.scrollIntoView({ block: "end" });
+      return;
+    }
+    const last = messagesRef.current[messagesRef.current.length - 1];
+    if (atBottomRef.current || last?.senderId === meId) {
+      bottomRef.current?.scrollIntoView({ block: "end" });
+    } else if (last && last.kind !== "system") {
+      setNewBelow((n) => n + 1);
+    }
+  }, [lastId, meId]);
+
+  function onListScroll() {
+    const box = scrollRef.current;
+    if (!box) return;
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+    if (near !== atBottomRef.current) {
+      atBottomRef.current = near;
+      setAtBottom(near);
+    }
+    if (near) setNewBelow(0);
+  }
+
+  function goToNewest() {
+    bottomRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    setNewBelow(0);
+  }
+
+  /** Scroll to a message and mark it for a moment (search results, the pinned bar). */
+  function flashMessage(id: string) {
+    const el =
+      document.getElementById(`msg-${id}`) ??
+      document.querySelector<HTMLElement>(`[data-msg-ids~="${CSS.escape(id)}"]`);
+    if (!el) return false;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.classList.add("bg-ink/15");
+    setTimeout(() => el.classList.remove("bg-ink/15"), 2000);
+    return true;
+  }
+
+  // Draft: what I half-typed stays when I switch chats (this device only).
+  const draftKey = `${DRAFT_PREFIX}${conversationId}`;
+  useEffect(() => {
+    if (privateReply) return;
+    const saved = window.localStorage.getItem(draftKey);
+    if (!saved) return;
+    // After the first paint, so the server-drawn page and the browser agree first.
+    const id = requestAnimationFrame(() => setText((now) => now || saved));
+    return () => cancelAnimationFrame(id);
+  }, [draftKey, privateReply]);
+  useEffect(() => {
+    if (editing) return;
+    const value = text.trim() ? text : "";
+    const before = window.localStorage.getItem(draftKey) ?? "";
+    if (value === before) return;
+    if (value) window.localStorage.setItem(draftKey, value);
+    else window.localStorage.removeItem(draftKey);
+    window.dispatchEvent(new Event(DRAFT_EVENT));
+  }, [text, editing, draftKey]);
 
   /** "Load earlier messages": the page before the oldest one, keeping the reader's place. */
   async function loadOlder() {
@@ -1165,6 +1343,7 @@ export function ChatView({
     }
     const mentions = resolveMentions(body);
     const reply = replyTo;
+    setShowUnreadLine(false);
     setError(null);
     setText("");
     setReplyTo(null);
@@ -1319,6 +1498,37 @@ export function ChatView({
       .catch(() => toast.error(t("copyFailed")));
   }
 
+  /** Pin (or unpin, with null) a message at the top of the chat for everyone. */
+  function pinMessage(m: ChatMessage | null) {
+    const before = pinned;
+    setPinned(m);
+    void pinChatMessageAction(conversationId, m?.id ?? null).then((r) => {
+      if (r.ok) return;
+      setPinned(before);
+      toast.error(te("generic"));
+    });
+  }
+
+  /** Swipe right on a message to reply (phones). */
+  function swipeMove(m: ChatMessage, e: React.TouchEvent) {
+    moveCancelsLongPress(e);
+    const touch = e.touches[0];
+    const start = touchStart.current;
+    if (!touch || !start || !canPost || selectMode || m.deleted || m.id.startsWith("tmp-")) return;
+    const dx = touch.clientX - start.x;
+    const dy = Math.abs(touch.clientY - start.y);
+    if (dx > 8 && dy < 30) setSwipe({ id: m.id, dx: Math.min(dx, 90) });
+    else if (swipe?.id === m.id) setSwipe(null);
+  }
+  function swipeEnd(m: ChatMessage) {
+    endLongPressTimer();
+    if (swipe?.id === m.id && swipe.dx >= 60) {
+      setReplyTo(m);
+      inputRef.current?.focus();
+    }
+    setSwipe(null);
+  }
+
   async function startRecording() {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       toast.error(t("voiceNotSupported"));
@@ -1466,17 +1676,23 @@ export function ChatView({
     const tokens = /(^|\s)@all(?=$|[^a-zA-Z0-9_])/i.test(m.body)
       ? [...mentionNames, ALL_MENTION.name]
       : mentionNames;
-    if (tokens.length === 0) return m.body;
-    const pattern = new RegExp(`(${tokens.map((n) => escapeRegExp(`@${n}`)).join("|")})`, "gi");
-    return m.body.split(pattern).map((part, i) =>
-      i % 2 === 1 ? (
-        <strong key={i} className="font-semibold text-tick-read">
-          {part}
-        </strong>
-      ) : (
-        <Fragment key={i}>{part}</Fragment>
-      ),
-    );
+    const pattern =
+      tokens.length === 0
+        ? null
+        : new RegExp(`(${tokens.map((n) => escapeRegExp(`@${n}`)).join("|")})`, "gi");
+    const leaf = (text: string, key: string): ReactNode =>
+      !pattern
+        ? text
+        : text.split(pattern).map((part, i) =>
+            i % 2 === 1 ? (
+              <strong key={`${key}-${i}`} className="font-semibold text-tick-read">
+                {part}
+              </strong>
+            ) : (
+              <Fragment key={`${key}-${i}`}>{part}</Fragment>
+            ),
+          );
+    return renderSegments(formatSegments(m.body), leaf);
   }
 
   function renderFile(f: ChatFile) {
@@ -1520,7 +1736,7 @@ export function ChatView({
         }}
         className="mb-1 flex min-h-12 items-center gap-2 rounded-lg bg-black/5 px-2 py-2 dark:bg-white/10"
       >
-        <FileText className="size-6 shrink-0 text-red" aria-hidden />
+        <FileTypeIcon name={f.name} mime={f.mime} className="size-7" />
         <span className="min-w-0">
           <span className="block truncate font-medium">{f.name}</span>
           <span className="block text-xs opacity-70">
@@ -1534,7 +1750,7 @@ export function ChatView({
   const snippet = (m: ChatMessage) => {
     if (m.deleted) return t("deletedMessage");
     const base =
-      m.body ||
+      stripFormatting(m.body) ||
       (m.file
         ? fileKind(m.file.mime) === "image"
           ? `📷 ${t("photo")}`
@@ -1654,6 +1870,35 @@ export function ChatView({
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [reactFor]);
+  // Esc, like WhatsApp Web: first closes whatever is open in the chat (the "+" menu,
+  // selecting, search, editing, a reply), and when nothing is, closes the chat itself.
+  // Pop-ups (sheets, the photo viewer, menus) close themselves and are left alone.
+  const onEscape = useRef<() => void>(() => {});
+  useEffect(() => {
+    onEscape.current = () => {
+      if (attachMenuOpen) return setAttachMenuOpen(false);
+      if (reactFor || mentionQuery !== null || recording) return;
+      if (selectMode) return exitSelectMode();
+      if (searchOpen) return setSearchOpen(false);
+      if (editing) {
+        setEditing(null);
+        setText("");
+        return;
+      }
+      if (replyTo) return setReplyTo(null);
+      router.push("/messages");
+    };
+  });
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [data-radix-popper-content-wrapper]')) return;
+      onEscape.current();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   // Any open per-message menu also closes on scrolling the conversation or resizing
   // the window (closing it when the conversation itself changes is handled above,
   // during render, since that doesn't need a browser event to react to).
@@ -1839,6 +2084,16 @@ export function ChatView({
               </p>
             )}
           </div>
+          {kind === "dm" && callNumber && (
+            <a
+              href={`tel:${callNumber}`}
+              className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+              aria-label={t("call", { name: title })}
+              title={t("call", { name: title })}
+            >
+              <Phone className="size-5" aria-hidden />
+            </a>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -1846,7 +2101,10 @@ export function ChatView({
               setSearchText("");
             }}
             aria-expanded={searchOpen}
-            className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+            className={cn(
+              "flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken",
+              !(kind === "dm" && callNumber) && "ml-auto",
+            )}
             aria-label={t("searchInChat")}
           >
             <Search className="size-5" aria-hidden />
@@ -1907,7 +2165,7 @@ export function ChatView({
                       type="button"
                       onClick={() => {
                         setSearchOpen(false);
-                        document.getElementById(`msg-${m.id}`)?.scrollIntoView({ block: "center" });
+                        flashMessage(m.id);
                       }}
                       className="flex min-h-11 w-full flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-sunken"
                     >
@@ -1923,509 +2181,651 @@ export function ChatView({
         </div>
       )}
 
-      <div
-        ref={scrollRef}
-        data-no-pull
-        className="chat-watermark min-h-0 chat-scrollbar flex-1 overflow-y-auto overscroll-contain px-3 py-4 lg:px-8"
-        style={{
-          // A flat --chat-bg fill read as dull (owner, 2026-12-12: "the background in
-          // the message section is also looking like dull") — a faint top-to-bottom
-          // wash toward the app's own accent gives it a little life without fighting
-          // the watermark pattern layered on top of this same element.
-          background: `linear-gradient(180deg, var(--chat-bg) 0%, color-mix(in srgb, var(--chat-bg) 90%, var(--focus) 10%) 100%)`,
-        }}
-      >
-        {/* A short thread hugs the bottom, right above the composer, like WhatsApp —
+      {pinned && !selectMode && (
+        <div className="flex items-center gap-1 border-b border-line bg-surface px-2 py-1 lg:px-4">
+          <button
+            type="button"
+            onClick={() => {
+              if (!flashMessage(pinned.id))
+                toast(t("pinnedMessage"), { description: snippet(pinned) });
+            }}
+            aria-label={t("goToPinned")}
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-1 text-left hover:bg-sunken"
+          >
+            <Pin className="size-4 shrink-0 text-wa-green" aria-hidden />
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold text-wa-green">
+                {t("pinnedMessage")}
+              </span>
+              <span className="block truncate text-sm">{snippet(pinned)}</span>
+            </span>
+          </button>
+          {canPost && (
+            <button
+              type="button"
+              onClick={() => pinMessage(null)}
+              aria-label={t("unpinMessage")}
+              title={t("unpinMessage")}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={scrollRef}
+          onScroll={onListScroll}
+          data-no-pull
+          className="chat-watermark min-h-0 chat-scrollbar flex-1 overflow-y-auto overscroll-contain px-3 py-4 lg:px-8"
+          style={{
+            // A flat --chat-bg fill read as dull (owner, 2026-12-12: "the background in
+            // the message section is also looking like dull") — a faint top-to-bottom
+            // wash toward the app's own accent gives it a little life without fighting
+            // the watermark pattern layered on top of this same element.
+            background: `linear-gradient(180deg, var(--chat-bg) 0%, color-mix(in srgb, var(--chat-bg) 90%, var(--focus) 10%) 100%)`,
+          }}
+        >
+          {/* A short thread hugs the bottom, right above the composer, like WhatsApp —
             not stranded at the top with empty space below it. `justify-end` only
             changes anything while the thread is shorter than the scroll box: once it
             grows past that, this box scrolls exactly as it did before (loadOlder's own
             scroll-position math above is unaffected either way, and the mount/new-
             message "jump to bottom" is still the explicit scrollIntoView on bottomRef,
             not this). */}
-        <div className="flex min-h-full flex-col justify-end">
-          {loadFailed && (
-            <p
-              role="alert"
-              className="mx-auto mb-3 max-w-sm rounded-lg border border-red/40 bg-surface px-3 py-2 text-center text-sm text-red"
-            >
-              {t("loadFailed")}
-            </p>
-          )}
-          {!loadFailed && isEmptyAnnouncement ? (
-            <AnnouncementWelcome />
-          ) : (
-            <>
-              {hasOlder && (
-                <div className="mb-3 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => void loadOlder()}
-                    disabled={loadingOlder}
-                    className="min-h-11 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink shadow-xs hover:bg-sunken disabled:opacity-60"
-                  >
-                    {loadingOlder ? t("loadingOlder") : t("loadOlder")}
-                  </button>
-                </div>
-              )}
-              {messages.length === 0 && !loadFailed && <EmptyChatState kind={kind} />}
-              <ol className="flex flex-col">
-                {messages.map((m, i) => {
-                  if (systemGroups.hidden.has(m.id)) return null;
-                  if (photoGroups.hidden.has(m.id)) return null;
-                  const groupRun = systemGroups.runs.get(m.id);
-                  if (groupRun) {
-                    return (
-                      <SystemActivityGroup
-                        key={m.id}
-                        messages={groupRun}
-                        meId={meId}
-                        nameOf={nameOf}
-                      />
-                    );
-                  }
-                  const event = m.kind === "system" ? parseSystemEvent(m.body) : null;
-                  if (event) {
-                    return (
-                      <li key={m.id} id={`msg-${m.id}`} className="my-1 flex justify-center">
-                        <p className="max-w-[85%] rounded-lg border border-line bg-surface/90 px-3 py-1 text-center text-xs text-muted shadow-xs">
-                          {systemEventText(
-                            event,
-                            (id) => (id === meId ? t("you") : nameOf(id)),
-                            (key, values) => tg(key as "sys.created", values),
-                          )}
-                        </p>
-                      </li>
-                    );
-                  }
-                  const mine = m.senderId === meId;
-                  const prev = messages[i - 1];
-                  const newDay =
-                    !prev ||
-                    new Date(prev.createdAt).toDateString() !==
-                      new Date(m.createdAt).toDateString();
-                  const firstOfRun = !prev || prev.senderId !== m.senderId || newDay;
-                  const showName = !mine && kind !== "dm" && firstOfRun;
-                  const photoRun = photoGroups.runs.get(m.id);
-                  if (photoRun) {
-                    return (
-                      <PhotoGroup
-                        key={m.id}
-                        messages={photoRun}
-                        mine={mine}
-                        showName={showName}
-                        avatarColumn={!mine && kind !== "dm"}
-                        firstOfRun={firstOfRun}
-                        dayLabel={newDay ? day(m.createdAt) : null}
-                        nameOf={nameOf}
-                        time={time}
-                        tickState={tickState}
-                        onOpen={(f) => openPhoto(f.id)}
-                      />
-                    );
-                  }
-                  const { quoted, fromChat } = quoteFor(m.replyTo);
-                  const mentionsMe = m.mentions.includes(meId);
-                  const tick = mine ? tickState(m) : "none";
-                  const linkUrl = !m.deleted && m.kind === "text" ? firstUrl(m.body) : null;
-                  return (
-                    <li
-                      key={m.id}
-                      id={`msg-${m.id}`}
-                      className={cn("flex scroll-mt-4 flex-col", firstOfRun ? "mt-3" : "mt-1")}
+          <div className="flex min-h-full flex-col justify-end">
+            {loadFailed && (
+              <p
+                role="alert"
+                className="mx-auto mb-3 max-w-sm rounded-lg border border-red/40 bg-surface px-3 py-2 text-center text-sm text-red"
+              >
+                {t("loadFailed")}
+              </p>
+            )}
+            {!loadFailed && isEmptyAnnouncement ? (
+              <AnnouncementWelcome />
+            ) : (
+              <>
+                {hasOlder && (
+                  <div className="mb-3 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => void loadOlder()}
+                      disabled={loadingOlder}
+                      className="min-h-11 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink shadow-xs hover:bg-sunken disabled:opacity-60"
                     >
-                      {newDay && (
-                        <p className="my-2 self-center rounded-lg border border-line bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
-                          {day(m.createdAt)}
-                        </p>
+                      {loadingOlder ? t("loadingOlder") : t("loadOlder")}
+                    </button>
+                  </div>
+                )}
+                {messages.length === 0 && !loadFailed && <EmptyChatState kind={kind} />}
+                <ol className="flex flex-col">
+                  {messages.map((m, i) => (
+                    <Fragment key={m.id}>
+                      {showUnreadLine && firstUnread?.id === m.id && (
+                        <li id="unread-line" className="my-3 flex scroll-mt-4 justify-center">
+                          <p className="rounded-lg border border-line bg-surface/95 px-3 py-1 text-xs font-semibold text-wa-green shadow-xs">
+                            {t("unreadMessages", { count: firstUnread.count })}
+                          </p>
+                        </li>
                       )}
-                      <div
-                        className={cn(
-                          // justify-start (not self-end/self-start) on purpose: aligning
-                          // this row itself via align-self made Chromium miscompute a
-                          // short message's own width two flex levels down, wrapping
-                          // "Hi" and its time onto their own line even with room to
-                          // spare. Keeping the row stretched and only pushing its
-                          // children with justify-content avoids that bug entirely.
-                          "flex items-end justify-start gap-2",
-                          mine && "flex-row-reverse",
-                        )}
-                      >
-                        {selectMode && !m.id.startsWith("tmp-") && (
-                          <button
-                            type="button"
-                            onClick={() => toggleSelected(m.id)}
-                            aria-pressed={selected.has(m.id)}
-                            aria-label={t("select")}
+                      {(() => {
+                        if (systemGroups.hidden.has(m.id)) return null;
+                        if (photoGroups.hidden.has(m.id)) return null;
+                        const groupRun = systemGroups.runs.get(m.id);
+                        if (groupRun) {
+                          return (
+                            <SystemActivityGroup
+                              key={m.id}
+                              messages={groupRun}
+                              meId={meId}
+                              nameOf={nameOf}
+                            />
+                          );
+                        }
+                        const event = m.kind === "system" ? parseSystemEvent(m.body) : null;
+                        if (event) {
+                          return (
+                            <li key={m.id} id={`msg-${m.id}`} className="my-1 flex justify-center">
+                              <p className="max-w-[85%] rounded-lg border border-line bg-surface/90 px-3 py-1 text-center text-xs text-muted shadow-xs">
+                                {systemEventText(
+                                  event,
+                                  (id) => (id === meId ? t("you") : nameOf(id)),
+                                  (key, values) => tg(key as "sys.created", values),
+                                )}
+                              </p>
+                            </li>
+                          );
+                        }
+                        const mine = m.senderId === meId;
+                        const prev = messages[i - 1];
+                        const newDay =
+                          !prev ||
+                          new Date(prev.createdAt).toDateString() !==
+                            new Date(m.createdAt).toDateString();
+                        const firstOfRun = !prev || prev.senderId !== m.senderId || newDay;
+                        const showName = !mine && kind !== "dm" && firstOfRun;
+                        const photoRun = photoGroups.runs.get(m.id);
+                        if (photoRun) {
+                          return (
+                            <PhotoGroup
+                              key={m.id}
+                              messages={photoRun}
+                              mine={mine}
+                              showName={showName}
+                              avatarColumn={!mine && kind !== "dm"}
+                              firstOfRun={firstOfRun}
+                              dayLabel={newDay ? day(m.createdAt) : null}
+                              nameOf={nameOf}
+                              time={time}
+                              tickState={tickState}
+                              onOpen={(f) => openPhoto(f.id)}
+                              pinned={!!pinned && photoRun.some((x) => x.id === pinned.id)}
+                              onPin={
+                                canPost && !selectMode
+                                  ? () =>
+                                      pinMessage(
+                                        pinned && photoRun.some((x) => x.id === pinned.id)
+                                          ? null
+                                          : photoRun[0]!,
+                                      )
+                                  : undefined
+                              }
+                            />
+                          );
+                        }
+                        const { quoted, fromChat } = quoteFor(m.replyTo);
+                        const mentionsMe = m.mentions.includes(meId);
+                        const tick = mine ? tickState(m) : "none";
+                        const linkUrl = !m.deleted && m.kind === "text" ? firstUrl(m.body) : null;
+                        return (
+                          <li
+                            key={m.id}
+                            id={`msg-${m.id}`}
                             className={cn(
-                              "mb-1 flex size-7 shrink-0 items-center justify-center rounded-full border-2",
-                              selected.has(m.id)
-                                ? "border-wa-green bg-wa-green text-white"
-                                : "border-line bg-surface",
+                              "flex scroll-mt-4 flex-col",
+                              firstOfRun ? "mt-3" : "mt-1",
                             )}
                           >
-                            {selected.has(m.id) && <Check className="size-4" aria-hidden />}
-                          </button>
-                        )}
-                        {/* A sender's picture, once per run of their messages in a group chat
+                            {newDay && (
+                              <p className="my-2 self-center rounded-lg border border-line bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
+                                {day(m.createdAt)}
+                              </p>
+                            )}
+                            <div
+                              className={cn(
+                                // justify-start (not self-end/self-start) on purpose: aligning
+                                // this row itself via align-self made Chromium miscompute a
+                                // short message's own width two flex levels down, wrapping
+                                // "Hi" and its time onto their own line even with room to
+                                // spare. Keeping the row stretched and only pushing its
+                                // children with justify-content avoids that bug entirely.
+                                "flex items-end justify-start gap-2",
+                                mine && "flex-row-reverse",
+                              )}
+                            >
+                              {selectMode && !m.id.startsWith("tmp-") && (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleSelected(m.id)}
+                                  aria-pressed={selected.has(m.id)}
+                                  aria-label={t("select")}
+                                  className={cn(
+                                    "mb-1 flex size-7 shrink-0 items-center justify-center rounded-full border-2",
+                                    selected.has(m.id)
+                                      ? "border-wa-green bg-wa-green text-white"
+                                      : "border-line bg-surface",
+                                  )}
+                                >
+                                  {selected.has(m.id) && <Check className="size-4" aria-hidden />}
+                                </button>
+                              )}
+                              {/* A sender's picture, once per run of their messages in a group chat
                           (never a DM — the header already says who that is). A fixed-width
                           spacer on every other message in the run keeps bubbles aligned
                           under it, shown or not. */}
-                        {!mine && kind !== "dm" && (
-                          <div className="w-7 shrink-0 self-end">
-                            {showName && (
-                              <ConversationAvatar kind="dm" personId={m.senderId} size={28} />
-                            )}
-                          </div>
-                        )}
-                        <div
-                          data-toolbar-msg={m.id}
-                          className={cn(
-                            "group relative flex max-w-[85%] flex-col md:max-w-[75%] lg:max-w-[65%]",
-                            mine ? "items-end" : "items-start",
-                            selectMode && !m.id.startsWith("tmp-") && "cursor-pointer",
-                          )}
-                          onClick={
-                            selectMode && !m.id.startsWith("tmp-")
-                              ? () => toggleSelected(m.id)
-                              : undefined
-                          }
-                          onTouchStart={(e) => startLongPress(m.id, e)}
-                          onTouchMove={moveCancelsLongPress}
-                          onTouchEnd={endLongPressTimer}
-                          onTouchCancel={endLongPressTimer}
-                        >
-                          <div
-                            className={cn(
-                              "relative rounded-xl border border-black/15 px-3 py-2.5 text-sm leading-[1.5] text-bubble-text shadow-xs dark:border-white/15",
-                              mine ? "bg-bubble-mine" : "bg-bubble-other",
-                              firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
-                              mentionsMe && !mine && "ring-2 ring-haldi",
-                            )}
-                          >
-                            {showName && (
-                              <span
-                                className="block text-xs font-semibold"
-                                style={{ color: senderColorVar(m.senderId ?? "") }}
-                              >
-                                {nameOf(m.senderId)}
-                              </span>
-                            )}
-                            {m.forwarded && (
-                              <span className="mb-0.5 flex items-center gap-1 text-xs italic opacity-70">
-                                <Forward className="size-3" aria-hidden /> {t("forwardedLabel")}
-                              </span>
-                            )}
-                            {m.replyTo && (
-                              <a
-                                href={
-                                  fromChat
-                                    ? `/messages/${fromChat.conversationId}#msg-${fromChat.id}`
-                                    : quoted
-                                      ? `#msg-${quoted.id}`
-                                      : undefined
-                                }
-                                className="mb-1 flex items-stretch gap-2 overflow-hidden rounded-md border-l-4 border-wa-green bg-black/5 text-sm dark:bg-white/10"
-                              >
-                                <span className="min-w-0 flex-1 px-2 py-1">
-                                  <span className="block truncate font-semibold text-wa-green">
-                                    {quoted
-                                      ? fromChat
-                                        ? `${quoted.senderId === meId ? t("you") : nameOf(quoted.senderId)} · ${chatNameOf(fromChat)}`
-                                        : nameOf(quoted.senderId)
-                                      : t("reply")}
-                                  </span>
-                                  <span className="line-clamp-2 opacity-80">
-                                    {quoted ? snippet(quoted) : t("olderMessage")}
-                                  </span>
-                                </span>
-                                {quoted?.file && fileKind(quoted.file.mime) === "image" && (
-                                  <ChatPhoto
-                                    src={fileUrl(quoted.file)}
-                                    alt={quoted.file.name}
-                                    className="size-14 shrink-0 object-cover"
-                                  />
+                              {!mine && kind !== "dm" && (
+                                <div className="w-7 shrink-0 self-end">
+                                  {showName && (
+                                    <ConversationAvatar kind="dm" personId={m.senderId} size={28} />
+                                  )}
+                                </div>
+                              )}
+                              <div
+                                data-toolbar-msg={m.id}
+                                className={cn(
+                                  "group relative flex max-w-[85%] flex-col md:max-w-[75%] lg:max-w-[65%]",
+                                  mine ? "items-end" : "items-start",
+                                  selectMode && !m.id.startsWith("tmp-") && "cursor-pointer",
                                 )}
-                              </a>
-                            )}
-                            {m.deleted && (
-                              <span className="inline-flex items-center gap-1.5 italic opacity-70">
-                                <Ban className="size-4" aria-hidden />
-                                {mine ? t("youDeleted") : t("deletedMessage")}
-                                <span className="inline-block w-12" aria-hidden />
-                              </span>
-                            )}
-                            {m.file && renderFile(m.file)}
-                            {/* The stats card below already shows everything this
+                                onClick={
+                                  selectMode && !m.id.startsWith("tmp-")
+                                    ? () => toggleSelected(m.id)
+                                    : undefined
+                                }
+                                onTouchStart={(e) => startLongPress(m.id, e)}
+                                onTouchMove={(e) => swipeMove(m, e)}
+                                onTouchEnd={() => swipeEnd(m)}
+                                onTouchCancel={() => swipeEnd(m)}
+                                style={
+                                  swipe?.id === m.id
+                                    ? { transform: `translateX(${swipe.dx}px)` }
+                                    : undefined
+                                }
+                              >
+                                {swipe?.id === m.id && (
+                                  <span
+                                    className="absolute top-1/2 -left-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-surface text-wa-green shadow-xs"
+                                    style={{ opacity: Math.min(1, swipe.dx / 60) }}
+                                    aria-hidden
+                                  >
+                                    <Reply className="size-4" />
+                                  </span>
+                                )}
+                                <div
+                                  className={cn(
+                                    "relative rounded-xl border border-black/15 px-3 py-2.5 text-sm leading-[1.5] text-bubble-text shadow-xs dark:border-white/15",
+                                    mine ? "bg-bubble-mine" : "bg-bubble-other",
+                                    firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
+                                    mentionsMe && !mine && "ring-2 ring-haldi",
+                                  )}
+                                  onDoubleClick={(e) => {
+                                    // Double-click a message (mouse) for a quick 👍, like a tap-to-like.
+                                    if (selectMode || m.deleted || m.id.startsWith("tmp-")) return;
+                                    if (
+                                      (e.target as HTMLElement).closest("a, button, audio, input")
+                                    )
+                                      return;
+                                    window.getSelection()?.removeAllRanges();
+                                    react(m, QUICK_REACTIONS[0]);
+                                  }}
+                                >
+                                  {showName && (
+                                    <span
+                                      className="block text-xs font-semibold"
+                                      style={{ color: senderColorVar(m.senderId ?? "") }}
+                                    >
+                                      {nameOf(m.senderId)}
+                                    </span>
+                                  )}
+                                  {m.forwarded && (
+                                    <span className="mb-0.5 flex items-center gap-1 text-xs italic opacity-70">
+                                      <Forward className="size-3" aria-hidden />{" "}
+                                      {t("forwardedLabel")}
+                                    </span>
+                                  )}
+                                  {m.replyTo && (
+                                    <a
+                                      href={
+                                        fromChat
+                                          ? `/messages/${fromChat.conversationId}#msg-${fromChat.id}`
+                                          : quoted
+                                            ? `#msg-${quoted.id}`
+                                            : undefined
+                                      }
+                                      className="mb-1 flex items-stretch gap-2 overflow-hidden rounded-md border-l-4 border-wa-green bg-black/5 text-sm dark:bg-white/10"
+                                    >
+                                      <span className="min-w-0 flex-1 px-2 py-1">
+                                        <span className="block truncate font-semibold text-wa-green">
+                                          {quoted
+                                            ? fromChat
+                                              ? `${quoted.senderId === meId ? t("you") : nameOf(quoted.senderId)} · ${chatNameOf(fromChat)}`
+                                              : nameOf(quoted.senderId)
+                                            : t("reply")}
+                                        </span>
+                                        <span className="line-clamp-2 opacity-80">
+                                          {quoted ? snippet(quoted) : t("olderMessage")}
+                                        </span>
+                                      </span>
+                                      {quoted?.file && fileKind(quoted.file.mime) === "image" && (
+                                        <ChatPhoto
+                                          src={fileUrl(quoted.file)}
+                                          alt={quoted.file.name}
+                                          className="size-14 shrink-0 object-cover"
+                                        />
+                                      )}
+                                    </a>
+                                  )}
+                                  {m.deleted && (
+                                    <span className="inline-flex items-center gap-1.5 italic opacity-70">
+                                      <Ban className="size-4" aria-hidden />
+                                      {mine ? t("youDeleted") : t("deletedMessage")}
+                                      <span className="inline-block w-12" aria-hidden />
+                                    </span>
+                                  )}
+                                  {m.file && renderFile(m.file)}
+                                  {/* The stats card below already shows everything this
                               message is about — its own `body` only backs the chat
                               list's preview line, search and notifications, never
                               shown twice here. */}
-                            {m.body && m.kind !== "stats" && (
-                              <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
-                                {renderBody(m)}
-                                {/* space so the time never covers the last word */}
-                                <span className="inline-block w-16" aria-hidden />
-                              </span>
-                            )}
-                            <span
-                              className={cn(
-                                "float-right -mb-0.5 ml-2 flex items-center gap-0.5 text-[11px] opacity-70",
-                                (!m.body || m.kind === "stats") && "mt-0.5",
-                              )}
-                            >
-                              {m.starred && (
-                                <Star className="size-3 fill-current" aria-label={t("starred")} />
-                              )}
-                              {m.edited && <span className="italic">{t("edited")}</span>}
-                              {time(m.createdAt)}
-                              {mine && failed.has(m.id) ? (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    deliver(m.id, m.body, quoteFor(m.replyTo).quoted, m.mentions)
-                                  }
-                                  className="flex items-center gap-0.5 font-semibold text-red underline"
-                                >
-                                  <AlertCircle className="size-3.5" aria-hidden />
-                                  {t("notSentRetry")}
-                                </button>
-                              ) : mine && m.id.startsWith("tmp-") ? (
-                                <Clock3 className="size-3.5" aria-label={t("sending")} />
-                              ) : tick === "read" ? (
-                                <CheckCheck
-                                  className="size-4 text-tick-read opacity-100"
-                                  aria-label={t("read")}
-                                />
-                              ) : tick === "delivered" ? (
-                                <CheckCheck className="size-4" aria-label={t("delivered")} />
-                              ) : tick === "sent" ? (
-                                <Check className="size-4" aria-label={t("sent")} />
-                              ) : null}
-                            </span>
-                            {linkUrl && <LinkPreviewCard url={linkUrl} />}
-                            {m.kind === "poll" && m.poll && (
-                              <PollMessage
-                                poll={m.poll}
-                                onVote={(optionId) => votePollOption(m, optionId)}
-                              />
-                            )}
-                            {m.kind === "stats" && m.stats && <StatsMessage stats={m.stats} />}
-                          </div>
-
-                          {m.reactions.length > 0 && (
-                            <div className="-mt-1 flex flex-wrap gap-1 px-1">
-                              {m.reactions.map((r) => {
-                                const byMe = r.by.includes(meId);
-                                const who = r.by
-                                  .map((id) => (id === meId ? t("you") : nameOf(id)))
-                                  .join(", ");
-                                return (
-                                  <button
-                                    key={r.emoji}
-                                    type="button"
-                                    onClick={() => react(m, r.emoji)}
-                                    aria-pressed={byMe}
-                                    aria-label={t("reactedBy", { emoji: r.emoji, names: who })}
-                                    title={who}
+                                  {m.body && m.kind !== "stats" && (
+                                    <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                                      {renderBody(m)}
+                                      {/* space so the time never covers the last word */}
+                                      <span className="inline-block w-16" aria-hidden />
+                                    </span>
+                                  )}
+                                  <span
                                     className={cn(
-                                      "inline-flex min-h-7 items-center gap-1 rounded-full border bg-surface px-1.5 text-xs shadow-xs pointer-coarse:min-h-9 pointer-coarse:px-2",
-                                      byMe ? "border-wa-green font-semibold" : "border-line",
+                                      "float-right -mb-0.5 ml-2 flex items-center gap-0.5 text-[11px] opacity-70",
+                                      (!m.body || m.kind === "stats") && "mt-0.5",
                                     )}
                                   >
-                                    {r.emoji} {r.by.length > 1 && r.by.length}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
+                                    {m.starred && (
+                                      <Star
+                                        className="size-3 fill-current"
+                                        aria-label={t("starred")}
+                                      />
+                                    )}
+                                    {m.edited && <span className="italic">{t("edited")}</span>}
+                                    {time(m.createdAt)}
+                                    {mine && failed.has(m.id) ? (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          deliver(
+                                            m.id,
+                                            m.body,
+                                            quoteFor(m.replyTo).quoted,
+                                            m.mentions,
+                                          )
+                                        }
+                                        className="flex items-center gap-0.5 font-semibold text-red underline"
+                                      >
+                                        <AlertCircle className="size-3.5" aria-hidden />
+                                        {t("notSentRetry")}
+                                      </button>
+                                    ) : mine && m.id.startsWith("tmp-") ? (
+                                      <Clock3 className="size-3.5" aria-label={t("sending")} />
+                                    ) : tick === "read" ? (
+                                      <CheckCheck
+                                        className="size-4 text-tick-read opacity-100"
+                                        aria-label={t("read")}
+                                      />
+                                    ) : tick === "delivered" ? (
+                                      <CheckCheck className="size-4" aria-label={t("delivered")} />
+                                    ) : tick === "sent" ? (
+                                      <Check className="size-4" aria-label={t("sent")} />
+                                    ) : null}
+                                  </span>
+                                  {linkUrl && <LinkPreviewCard url={linkUrl} />}
+                                  {m.kind === "poll" && m.poll && (
+                                    <PollMessage
+                                      poll={m.poll}
+                                      onVote={(optionId) => votePollOption(m, optionId)}
+                                    />
+                                  )}
+                                  {m.kind === "stats" && m.stats && (
+                                    <StatsMessage stats={m.stats} />
+                                  )}
+                                </div>
 
-                          {/* The message toolbar: floats above the bubble so it never pushes
+                                {m.reactions.length > 0 && (
+                                  <div className="-mt-1 flex flex-wrap gap-1 px-1">
+                                    {m.reactions.map((r) => {
+                                      const byMe = r.by.includes(meId);
+                                      const who = r.by
+                                        .map((id) => (id === meId ? t("you") : nameOf(id)))
+                                        .join(", ");
+                                      return (
+                                        <button
+                                          key={r.emoji}
+                                          type="button"
+                                          onClick={() => react(m, r.emoji)}
+                                          aria-pressed={byMe}
+                                          aria-label={t("reactedBy", {
+                                            emoji: r.emoji,
+                                            names: who,
+                                          })}
+                                          title={who}
+                                          className={cn(
+                                            "inline-flex min-h-7 items-center gap-1 rounded-full border bg-surface px-1.5 text-xs shadow-xs pointer-coarse:min-h-9 pointer-coarse:px-2",
+                                            byMe ? "border-wa-green font-semibold" : "border-line",
+                                          )}
+                                        >
+                                          {r.emoji} {r.by.length > 1 && r.by.length}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {/* The message toolbar: floats above the bubble so it never pushes
                             later messages down. Revealed by :hover on a mouse (pointer-fine),
                             by keyboard focus (any device), a long press on touch (sets
                             longPressId, see startLongPress above), or while its own Reaction
                             or More menu is open — otherwise it would fade out the moment the
                             pointer leaves the bubble for a portaled dropdown that isn't a DOM
                             descendant of this :hover/focus-within group. */}
-                          {!selectMode && (
-                            <div
-                              role="group"
-                              aria-label={t("more")}
-                              className={cn(
-                                "glass pointer-events-none absolute -top-4 z-10 flex items-center gap-0.5 rounded-full border border-line p-0.5 opacity-0 shadow-md transition-opacity duration-150 motion-reduce:transition-none",
-                                mine ? "right-1" : "left-1",
-                                "group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100",
-                                (longPressId === m.id || reactFor === m.id || moreFor === m.id) &&
-                                  "pointer-events-auto opacity-100",
-                              )}
-                            >
-                              {!m.deleted && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setMoreFor(null);
-                                    setReactFor(reactFor === m.id ? null : m.id);
-                                  }}
-                                  aria-expanded={reactFor === m.id}
-                                  aria-label={t("react")}
-                                  className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                                >
-                                  <SmilePlus className="size-4" aria-hidden />
-                                </button>
-                              )}
-                              {canPost && !m.deleted && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setLongPressId(null);
-                                    setReplyTo(m);
-                                    inputRef.current?.focus();
-                                  }}
-                                  aria-label={t("reply")}
-                                  className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                                >
-                                  <Reply className="size-4" aria-hidden />
-                                </button>
-                              )}
-                              {!m.id.startsWith("tmp-") && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setLongPressId(null);
-                                    setForwarding([m.id]);
-                                  }}
-                                  aria-label={t("forward")}
-                                  className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                                >
-                                  <Forward className="size-4" aria-hidden />
-                                </button>
-                              )}
-                              {!m.deleted && m.body.trim() !== "" && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setLongPressId(null);
-                                    copyText(m.body);
-                                  }}
-                                  aria-label={t("copy")}
-                                  className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                                >
-                                  <Copy className="size-4" aria-hidden />
-                                </button>
-                              )}
-                              {!m.id.startsWith("tmp-") && (
-                                <MessageMoreMenu
-                                  message={m}
-                                  mine={mine}
-                                  open={moreFor === m.id}
-                                  onOpenChange={(o) => {
-                                    setLongPressId(null);
-                                    setReactFor(null);
-                                    setMoreFor(o ? m.id : null);
-                                  }}
-                                  canEdit={
-                                    mine &&
-                                    canPost &&
-                                    m.kind === "text" &&
-                                    !!m.body &&
-                                    now - new Date(m.createdAt).getTime() < 60 * 60_000
-                                  }
-                                  onCopy={() =>
-                                    copyText(
-                                      m.kind === "stats" && m.stats
-                                        ? formatStatsAsText(m.stats)
-                                        : m.body,
-                                    )
-                                  }
-                                  onForward={() => setForwarding([m.id])}
-                                  onReplyPrivately={
-                                    kind !== "dm" && !mine && m.senderId && !m.id.startsWith("tmp-")
-                                      ? () => replyPrivately(m.senderId!, m.id)
-                                      : undefined
-                                  }
-                                  onSelect={() => startSelecting(m.id)}
-                                  onStar={() => {
-                                    noteMyChange(myChanges.current, m.id);
-                                    setMessages((list) =>
-                                      list.map((x) =>
-                                        x.id === m.id ? { ...x, starred: !x.starred } : x,
-                                      ),
-                                    );
-                                    void toggleStarAction(m.id);
-                                  }}
-                                  onEdit={() => {
-                                    setEditing(m);
-                                    setReplyTo(null);
-                                    setText(m.body);
-                                    inputRef.current?.focus();
-                                  }}
-                                  onInfo={() => setInfoFor(m)}
-                                  onMakeTask={() =>
-                                    openNewTask({
-                                      title: (m.body || m.file?.name || "").slice(0, 300),
-                                      from: { kind: "message", id: m.id },
-                                    })
-                                  }
-                                  onHide={() => {
-                                    hiddenIds.current.add(m.id);
-                                    setMessages((list) => list.filter((x) => x.id !== m.id));
-                                    void hideForMeAction(m.id);
-                                  }}
-                                  onDeleteForEveryone={
-                                    mine && m.kind === "text"
-                                      ? () => {
-                                          const before = m;
+                                {!selectMode && (
+                                  <div
+                                    role="group"
+                                    aria-label={t("more")}
+                                    className={cn(
+                                      "glass pointer-events-none absolute -top-4 z-10 flex items-center gap-0.5 rounded-full border border-line p-0.5 opacity-0 shadow-md transition-opacity duration-150 motion-reduce:transition-none",
+                                      mine ? "right-1" : "left-1",
+                                      "group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100",
+                                      (longPressId === m.id ||
+                                        reactFor === m.id ||
+                                        moreFor === m.id) &&
+                                        "pointer-events-auto opacity-100",
+                                    )}
+                                  >
+                                    {!m.deleted && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setMoreFor(null);
+                                          setReactFor(reactFor === m.id ? null : m.id);
+                                        }}
+                                        aria-expanded={reactFor === m.id}
+                                        aria-label={t("react")}
+                                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                                      >
+                                        <SmilePlus className="size-4" aria-hidden />
+                                      </button>
+                                    )}
+                                    {canPost && !m.deleted && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setLongPressId(null);
+                                          setReplyTo(m);
+                                          inputRef.current?.focus();
+                                        }}
+                                        aria-label={t("reply")}
+                                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                                      >
+                                        <Reply className="size-4" aria-hidden />
+                                      </button>
+                                    )}
+                                    {!m.id.startsWith("tmp-") && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setLongPressId(null);
+                                          setForwarding([m.id]);
+                                        }}
+                                        aria-label={t("forward")}
+                                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                                      >
+                                        <Forward className="size-4" aria-hidden />
+                                      </button>
+                                    )}
+                                    {!m.deleted && m.body.trim() !== "" && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setLongPressId(null);
+                                          copyText(m.body);
+                                        }}
+                                        aria-label={t("copy")}
+                                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                                      >
+                                        <Copy className="size-4" aria-hidden />
+                                      </button>
+                                    )}
+                                    {!m.id.startsWith("tmp-") && (
+                                      <MessageMoreMenu
+                                        message={m}
+                                        mine={mine}
+                                        open={moreFor === m.id}
+                                        onOpenChange={(o) => {
+                                          setLongPressId(null);
+                                          setReactFor(null);
+                                          setMoreFor(o ? m.id : null);
+                                        }}
+                                        canEdit={
+                                          mine &&
+                                          canPost &&
+                                          m.kind === "text" &&
+                                          !!m.body &&
+                                          now - new Date(m.createdAt).getTime() < 60 * 60_000
+                                        }
+                                        onCopy={() =>
+                                          copyText(
+                                            m.kind === "stats" && m.stats
+                                              ? formatStatsAsText(m.stats)
+                                              : m.body,
+                                          )
+                                        }
+                                        onForward={() => setForwarding([m.id])}
+                                        onReplyPrivately={
+                                          kind !== "dm" &&
+                                          !mine &&
+                                          m.senderId &&
+                                          !m.id.startsWith("tmp-")
+                                            ? () => replyPrivately(m.senderId!, m.id)
+                                            : undefined
+                                        }
+                                        onSelect={() => startSelecting(m.id)}
+                                        pinned={pinned?.id === m.id}
+                                        onPin={
+                                          canPost && !m.deleted && m.kind !== "system"
+                                            ? () => pinMessage(pinned?.id === m.id ? null : m)
+                                            : undefined
+                                        }
+                                        onStar={() => {
                                           noteMyChange(myChanges.current, m.id);
                                           setMessages((list) =>
-                                            list.map((x) => (x.id === m.id ? asDeleted(x) : x)),
+                                            list.map((x) =>
+                                              x.id === m.id ? { ...x, starred: !x.starred } : x,
+                                            ),
                                           );
-                                          void deleteForEveryoneAction(m.id).then((r) => {
-                                            if (r.ok) return;
-                                            toast.error(te("generic"));
-                                            setMessages((list) =>
-                                              list.map((x) => (x.id === before.id ? before : x)),
-                                            );
-                                          });
+                                          void toggleStarAction(m.id);
+                                        }}
+                                        onEdit={() => {
+                                          setEditing(m);
+                                          setReplyTo(null);
+                                          setText(m.body);
+                                          inputRef.current?.focus();
+                                        }}
+                                        onInfo={() => setInfoFor(m)}
+                                        onMakeTask={() =>
+                                          openNewTask({
+                                            title: (m.body || m.file?.name || "").slice(0, 300),
+                                            from: { kind: "message", id: m.id },
+                                          })
                                         }
-                                      : undefined
-                                  }
-                                />
-                              )}
-                            </div>
-                          )}
+                                        onHide={() => {
+                                          hiddenIds.current.add(m.id);
+                                          setMessages((list) => list.filter((x) => x.id !== m.id));
+                                          void hideForMeAction(m.id);
+                                        }}
+                                        onDeleteForEveryone={
+                                          mine && m.kind === "text"
+                                            ? () => {
+                                                const before = m;
+                                                noteMyChange(myChanges.current, m.id);
+                                                setMessages((list) =>
+                                                  list.map((x) =>
+                                                    x.id === m.id ? asDeleted(x) : x,
+                                                  ),
+                                                );
+                                                void deleteForEveryoneAction(m.id).then((r) => {
+                                                  if (r.ok) return;
+                                                  toast.error(te("generic"));
+                                                  setMessages((list) =>
+                                                    list.map((x) =>
+                                                      x.id === before.id ? before : x,
+                                                    ),
+                                                  );
+                                                });
+                                              }
+                                            : undefined
+                                        }
+                                      />
+                                    )}
+                                  </div>
+                                )}
 
-                          {reactFor === m.id && (
-                            <div
-                              role="group"
-                              aria-label={t("react")}
-                              className={cn(
-                                "glass absolute -top-16 z-20 flex gap-1 rounded-full border border-line p-1 shadow-md",
-                                mine ? "right-1" : "left-1",
-                              )}
-                            >
-                              {EMOJIS.map((emoji) => (
-                                <button
-                                  key={emoji}
-                                  type="button"
-                                  onClick={() => {
-                                    setReactFor(null);
-                                    react(m, emoji);
-                                  }}
-                                  className="flex size-11 items-center justify-center rounded-full text-xl hover:bg-sunken"
-                                >
-                                  {emoji}
-                                </button>
-                              ))}
+                                {reactFor === m.id && (
+                                  <div
+                                    role="group"
+                                    aria-label={t("react")}
+                                    className={cn(
+                                      "glass absolute -top-16 z-20 flex gap-1 rounded-full border border-line p-1 shadow-md",
+                                      mine ? "right-1" : "left-1",
+                                    )}
+                                  >
+                                    {QUICK_REACTIONS.map((emoji) => (
+                                      <button
+                                        key={emoji}
+                                        type="button"
+                                        onClick={() => {
+                                          setReactFor(null);
+                                          react(m, emoji);
+                                        }}
+                                        className="flex size-11 items-center justify-center rounded-full text-xl hover:bg-sunken"
+                                      >
+                                        {emoji}
+                                      </button>
+                                    ))}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReactFor(null);
+                                        setEmojiFor(m);
+                                      }}
+                                      aria-label={t("moreEmojis")}
+                                      title={t("moreEmojis")}
+                                      className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                                    >
+                                      <Plus className="size-5" aria-hidden />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                          )}
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-              <div ref={bottomRef} />
-            </>
-          )}
+                          </li>
+                        );
+                      })()}
+                    </Fragment>
+                  ))}
+                </ol>
+                <div ref={bottomRef} />
+              </>
+            )}
+          </div>
         </div>
+        {!atBottom && (
+          <button
+            type="button"
+            onClick={goToNewest}
+            aria-label={newBelow > 0 ? t("newMessagesCount", { count: newBelow }) : t("goToNewest")}
+            title={t("goToNewest")}
+            className="absolute right-3 bottom-3 z-10 flex size-11 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-md hover:bg-sunken lg:right-6"
+          >
+            <ArrowDown className="size-5" aria-hidden />
+            {newBelow > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-wa-green px-1 text-[11px] font-bold text-white">
+                {newBelow > 99 ? "99+" : newBelow}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       {canPost ? (
@@ -2521,7 +2921,11 @@ export function ChatView({
                       />
                     ) : (
                       <span className="flex size-16 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-sunken px-1 text-center">
-                        <FileText className="size-6 text-red" aria-hidden />
+                        <FileTypeIcon
+                          name={item.file.name}
+                          mime={item.file.type}
+                          className="size-6"
+                        />
                         <span className="w-full truncate text-[10px]">{item.file.name}</span>
                       </span>
                     )}
@@ -2665,6 +3069,27 @@ export function ChatView({
                     setMentionQuery(null);
                     return;
                   }
+                  if (e.key === "ArrowUp" && !text && !editing && outbox.length === 0) {
+                    // ↑ in an empty box edits my last message (within 1 hour).
+                    const last = [...messages]
+                      .reverse()
+                      .find(
+                        (x) =>
+                          x.senderId === meId &&
+                          x.kind === "text" &&
+                          !!x.body &&
+                          !x.deleted &&
+                          !x.id.startsWith("tmp-") &&
+                          Date.now() - new Date(x.createdAt).getTime() < 60 * 60_000,
+                      );
+                    if (last) {
+                      e.preventDefault();
+                      setEditing(last);
+                      setReplyTo(null);
+                      setText(last.body);
+                    }
+                    return;
+                  }
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
                     if (suggestions[0]) pickMention(suggestions[0]);
@@ -2712,9 +3137,40 @@ export function ChatView({
         </div>
       ) : (
         <p className="border-t border-line px-4 py-3 text-center text-sm text-muted">
-          {t("announcementsOnly")}
+          {kind === "announcement" || !adminsOnly ? t("announcementsOnly") : t("adminsOnlyNotice")}
         </p>
       )}
+      <CenterPopup
+        open={emojiFor !== null}
+        onOpenChange={(open) => !open && setEmojiFor(null)}
+        title={t("moreEmojis")}
+      >
+        <div className="max-h-[60dvh] overflow-y-auto">
+          {EMOJI_GROUPS.map((group) => (
+            <section key={group.key} className="mb-3">
+              <h3 className="mb-1 text-xs font-semibold text-muted">
+                {t(`emojiGroups.${group.key}`)}
+              </h3>
+              <div className="grid grid-cols-8 gap-0.5">
+                {group.emojis.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => {
+                      const target = emojiFor;
+                      setEmojiFor(null);
+                      if (target) react(target, emoji);
+                    }}
+                    className="flex aspect-square min-h-10 items-center justify-center rounded-lg text-2xl hover:bg-sunken"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </CenterPopup>
       {creatingPoll && (
         <CreatePollSheet conversationId={conversationId} onClose={() => setCreatingPoll(false)} />
       )}
@@ -2766,6 +3222,17 @@ export function ChatView({
             setLightboxIndex(null);
             setForwarding([photo.messageId]);
           }}
+          onPin={
+            canPost
+              ? (i) => {
+                  const photo = allPhotos[i];
+                  const msg = photo && messages.find((x) => x.id === photo.messageId);
+                  if (!msg || msg.id.startsWith("tmp-")) return;
+                  pinMessage(pinned?.id === msg.id ? null : msg);
+                }
+              : undefined
+          }
+          isPinned={(i) => !!pinned && allPhotos[i]?.messageId === pinned.id}
           onMessageSender={(i) => {
             const photo = allPhotos[i];
             if (!photo?.senderId) return;

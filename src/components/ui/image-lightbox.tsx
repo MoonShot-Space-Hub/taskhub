@@ -1,6 +1,15 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download, Forward, MessageCircle, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Forward,
+  MessageCircle,
+  Pin,
+  PinOff,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -51,6 +60,8 @@ export function ImageLightbox({
   onClose,
   onForward,
   onMessageSender,
+  onPin,
+  isPinned,
 }: {
   images: LightboxImage[];
   index: number;
@@ -60,6 +71,10 @@ export function ImageLightbox({
   onForward?: (index: number) => void;
   /** Open a personal chat with whoever sent the photo showing. */
   onMessageSender?: (index: number) => void;
+  /** Pin (or unpin) the photo showing at the top of the chat. */
+  onPin?: (index: number) => void;
+  /** Is the photo at this index the chat's pinned message? */
+  isPinned?: (index: number) => boolean;
 }) {
   const t = useTranslations("common");
   const tm = useTranslations("messages");
@@ -192,15 +207,15 @@ export function ImageLightbox({
         )}
       </div>
 
-      {(current.caption || images.length > 1 || onForward || canMessage) && (
+      {(current.caption || images.length > 1 || onForward || onPin || canMessage) && (
         <footer className="shrink-0 border-t border-white/15 bg-black">
           {current.caption && (
             <p className="mx-auto max-w-3xl px-4 pt-3 text-center text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">
               {current.caption}
             </p>
           )}
-          {(onForward || canMessage) && (
-            <div className="flex justify-center gap-2 px-3 pt-3">
+          {(onForward || onPin || canMessage) && (
+            <div className="flex flex-wrap justify-center gap-2 px-3 pt-3">
               {onForward && (
                 <button
                   type="button"
@@ -209,6 +224,21 @@ export function ImageLightbox({
                 >
                   <Forward className="size-4" aria-hidden />
                   {tm("forward")}
+                </button>
+              )}
+              {onPin && (
+                <button
+                  type="button"
+                  onClick={() => onPin(index)}
+                  aria-pressed={isPinned?.(index) ?? false}
+                  className="flex min-h-11 items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold hover:bg-white/15"
+                >
+                  {isPinned?.(index) ? (
+                    <PinOff className="size-4" aria-hidden />
+                  ) : (
+                    <Pin className="size-4" aria-hidden />
+                  )}
+                  {isPinned?.(index) ? tm("unpinMessage") : tm("pinMessage")}
                 </button>
               )}
               {canMessage && onMessageSender && (

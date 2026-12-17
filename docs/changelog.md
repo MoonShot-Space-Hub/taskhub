@@ -2,6 +2,23 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.143 — Chats work more like WhatsApp (2026-12-17)
+
+- **Pin a message** (or a set of photos) at the top of any chat, for everyone in it.
+- **Only admins can send messages**: a switch in group info. Everyone can still read and react.
+- **Mark as unread** from a chat's ⋮ menu; a green dot reminds you to come back.
+- **React with any emoji**: "+" after the five quick ones opens the full list.
+- **Esc** closes what's open, then the chat. Messages no longer opens a chat by itself.
+- **↓ button** with the number of new messages when you've scrolled up, and an
+  "unread messages" line where you left off.
+- **Drafts** stay when you switch chats ("Draft: …" in the list).
+- Write **\*bold\***, **\_italic\_**, **\~strike\~** or **\`\`\`code\`\`\`** in a message.
+- Swipe right on a message (phone) to reply; double-click (computer) for a quick 👍;
+  ↑ in an empty box edits your last message.
+- Voice notes play at 1×, 1.5× or 2×.
+- **Call** button in a one-to-one chat, for people with a number saved.
+- Documents show their type (Excel, Word, PowerPoint, PDF…) with their own icon.
+
 ## Version 2.139 — "Install app" button on computers (2026-12-16)
 
 - A blue **Install app** button at the bottom of the side menu. In Edge or Chrome, one click

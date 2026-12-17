@@ -13,7 +13,9 @@ import {
   MessageCircle,
   MoreHorizontal,
   Pencil,
+  ListTodo,
   Pin,
+  PinOff,
   Plus,
   Search,
   Send,
@@ -87,6 +89,8 @@ export function MessageMoreMenu({
   onDeleteForEveryone,
   onSelect,
   onReplyPrivately,
+  pinned = false,
+  onPin,
 }: {
   message: ChatMessage;
   mine: boolean;
@@ -107,6 +111,10 @@ export function MessageMoreMenu({
   /** Group chats, someone else's message: answer them in a personal chat with this
    *  message quoted (WhatsApp's "Reply privately"). */
   onReplyPrivately?: () => void;
+  /** This message is the chat's pinned one. */
+  pinned?: boolean;
+  /** Pin it at the top of the chat for everyone (or unpin) — when I may send here. */
+  onPin?: () => void;
 }) {
   const t = useTranslations("messages");
   const [askDelete, setAskDelete] = useState(false);
@@ -196,8 +204,18 @@ export function MessageMoreMenu({
                   <Info className="size-4 shrink-0" aria-hidden /> {t("info")}
                 </DropdownMenu.Item>
               )}
+              {onPin && (
+                <DropdownMenu.Item onSelect={onPin} className={itemClass}>
+                  {pinned ? (
+                    <PinOff className="size-4 shrink-0" aria-hidden />
+                  ) : (
+                    <Pin className="size-4 shrink-0" aria-hidden />
+                  )}
+                  {pinned ? t("unpinMessage") : t("pinMessage")}
+                </DropdownMenu.Item>
+              )}
               <DropdownMenu.Item onSelect={onMakeTask} className={itemClass}>
-                <Pin className="size-4 shrink-0" aria-hidden /> {t("makeTask")}
+                <ListTodo className="size-4 shrink-0" aria-hidden /> {t("makeTask")}
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 onSelect={(e) => {

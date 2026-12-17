@@ -5,7 +5,8 @@ import { ChatView } from "@/components/messages/chat-view";
 import { canIPostAnnouncement } from "@/server/announcements";
 import { getCurrentEmployee } from "@/lib/session";
 import { canSubmitStats, submittableTeamIds } from "@/lib/stats";
-import { loadDirectory } from "@/server/directory";
+import { loadDirectory, loadPhoneOf } from "@/server/directory";
+import { adminsOnlyBlocks } from "@/server/groups";
 import { markRead } from "@/server/messages";
 import { loadConversation, loadQuotedMessages, wasEverMember } from "@/server/message-queries";
 import { loadSubmittableStatsTemplates } from "@/server/stats";
@@ -72,6 +73,21 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
       ? ((await loadQuotedMessages([replyTo])).find((q) => q.conversationId !== id) ?? null)
       : null;
 
+  // Who may send here: "MV announcements" has its own posters; any other group may be
+  // "Only admins can send messages".
+  const canPost =
+    conversation.kind === "announcement"
+      ? await canIPostAnnouncement(me)
+      : !(conversation.adminsOnly && (await adminsOnlyBlocks(me, id)));
+  const [pinnedMessage, otherPhone] = await Promise.all([
+    conversation.pinnedMessageId
+      ? loadQuotedMessages([conversation.pinnedMessageId]).then(
+          (list) => list.find((q) => q.conversationId === id && !q.deleted) ?? null,
+        )
+      : null,
+    conversation.kind === "dm" && other ? loadPhoneOf(me, other) : null,
+  ]);
+
   return (
     <ChatView
       privateReply={privateReply}
@@ -93,7 +109,10 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
         .filter((m) => m !== me.id)
         .map((m) => ({ id: m, name: nameOf(m) }))
         .filter((m) => m.name !== "—")}
-      canPost={conversation.kind !== "announcement" || (await canIPostAnnouncement(me))}
+      canPost={canPost}
+      adminsOnly={conversation.adminsOnly}
+      pinnedMessage={pinnedMessage}
+      callNumber={otherPhone}
       canSubmitStats={iCanSubmitStats}
       statsTemplates={statsTemplates}
       statsTeamName={statsTeamName}
