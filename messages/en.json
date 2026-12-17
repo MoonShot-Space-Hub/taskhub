@@ -633,6 +633,7 @@
     "notAllowedPerson": "You may not change {name}."
   },
   "taskList": {
+    "phoneProjectTasks": "My project tasks",
     "add": "Add task",
     "views": {
       "mine": "For me",

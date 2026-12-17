@@ -9,6 +9,7 @@ import { BoardRangeSelect } from "@/components/tasks/board-range-select";
 import { ShowFilterSelect } from "@/components/tasks/show-filter-select";
 import { ViewFilterSelect } from "@/components/tasks/view-filter-select";
 import { ManagerTeamBreakdown } from "@/components/tasks/manager-team-breakdown";
+import { ProjectTaskCard } from "@/components/tasks/project-task-card";
 import { TaskBoard } from "@/components/tasks/task-board";
 import { AddTaskButton, TaskGroups } from "@/components/tasks/task-list";
 import { TaskTable } from "@/components/tasks/task-table";
@@ -309,12 +310,42 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       )}
 
       {layout === "board" ? (
-        <TaskBoard
-          tasks={onBoard ?? list}
-          today={today}
-          showOwner={!isManager}
-          projectTasks={onBoardProjects}
-        />
+        <>
+          {/* Phones get a plain list instead of the Board (owner, 2026-12-17: "for mobile
+              view remove the kanban board, make like a simple task view so that it's
+              easier to access"); computers and tablets keep the Board. */}
+          <div className="hidden md:block">
+            <TaskBoard
+              tasks={onBoard ?? list}
+              today={today}
+              showOwner={!isManager}
+              projectTasks={onBoardProjects}
+            />
+          </div>
+          <div className="flex flex-col gap-8 md:hidden">
+            <TaskGroups groups={groupTasks(list, today)} />
+            {onBoardProjects.some(isOpen) && (
+              <section aria-labelledby="phone-project-tasks">
+                <h2
+                  id="phone-project-tasks"
+                  className="mb-3 flex items-center gap-2 text-sm font-bold tracking-wide text-muted uppercase"
+                >
+                  {t("phoneProjectTasks")}
+                  <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted tabular-nums">
+                    {onBoardProjects.filter(isOpen).length}
+                  </span>
+                </h2>
+                <ul className="grid grid-cols-1 gap-3">
+                  {onBoardProjects.filter(isOpen).map((pt) => (
+                    <li key={pt.id}>
+                      <ProjectTaskCard task={pt} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        </>
       ) : layout === "table" ? (
         <TaskTable tasks={list} />
       ) : isManager ? (
