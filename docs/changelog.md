@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Faster pages (2026-12-17)
+
+- **SOPs and Trainings open about a quarter faster**: the editor (bold, lists, pictures) now
+  loads only when someone presses Edit or New, not for everyone who just reads.
+- **Home, Messages, Notes, News and Stats review** each download about 33 KB less: the
+  form-checking code now loads only with **Submit Stats**, not every time a chat opens.
+- Nothing looks or works differently.
+
 ## Version 2.143 — Chats work more like WhatsApp (2026-12-17)
 
 - **Pin a message** (or a set of photos) at the top of any chat, for everyone in it.

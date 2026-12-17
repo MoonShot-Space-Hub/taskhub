@@ -32,7 +32,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AttachmentsControl, AttachmentsReadList } from "@/components/editor/attachments-control";
 import { DocumentModal } from "@/components/editor/document-modal";
 import { RichDocBody } from "@/components/editor/rich-doc-body";
-import { RichTextEditor } from "@/components/editor/rich-text-editor";
+import { RichTextEditor } from "@/components/editor/rich-text-editor-lazy";
 import {
   createLibraryViewPreference,
   DeptBadge,
@@ -53,7 +53,8 @@ import {
   resolveDocImages,
   sopGroupsToHtml,
 } from "@/lib/rich-doc";
-import { SOP_VISIBILITY_FLOORS, type SopVisibilityFloor } from "@/lib/sops";
+import { SOP_VISIBILITY_FLOORS } from "@/lib/sop-floors";
+import type { SopVisibilityFloor } from "@/lib/sops";
 import { uploadPrepared, type PreparedUpload } from "@/lib/upload";
 import type { Sop } from "@/server/sops";
 

@@ -10,6 +10,9 @@ import { z } from "zod";
 import { hasCompanyView, type Person } from "./permissions.ts";
 import { startOfWeek } from "./dates.ts";
 import { isWorkingDay, nextWorkingDay, type WorkCalendar } from "./workdays.ts";
+import { STATS_APPROVAL_FROM } from "./stats-dates";
+
+export { STATS_APPROVAL_FROM, statsDayLabel } from "./stats-dates";
 
 export const STATS_FIELD_TYPES = ["number", "duration", "money", "text", "choice"] as const;
 export type StatsFieldType = (typeof STATS_FIELD_TYPES)[number];
@@ -204,15 +207,6 @@ export function inStatsEvent(
   );
 }
 
-/** "10 Dec" for a "2026-12-10" India date — the same on the server and in the browser. */
-export function statsDayLabel(date: string): string {
-  return new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-  });
-}
-
 export type StatsWindow = {
   startDate: string | null;
   endDate: string | null;
@@ -264,10 +258,6 @@ export function isStatsAskDay(
 export function statsTemplateOpen(template: StatsWindow, today: string, time: string): boolean {
   return statsTemplateStatus(template, today, time) === "running";
 }
-
-/** Days before this were reported before approvals existed: they count as approved, so
- * nothing already shared disappears from anyone's view (owner, 2026-12-12). */
-export const STATS_APPROVAL_FROM = "2026-12-12";
 
 export function isStatsDayApproved(date: string, approvedDates: ReadonlySet<string>): boolean {
   return date < STATS_APPROVAL_FROM || approvedDates.has(date);

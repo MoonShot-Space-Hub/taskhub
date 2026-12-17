@@ -5,7 +5,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
-import { type NewsItem, newsDepartments, topNews } from "@/lib/research-news";
+import { newsDepartments, topNews } from "@/lib/research-news-view";
+import type { NewsItem } from "@/lib/research-news";
 import { cn } from "@/lib/utils";
 
 const ALL = "all";

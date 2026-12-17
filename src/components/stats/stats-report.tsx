@@ -5,12 +5,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CenterPopup } from "@/components/ui/center-popup";
-import {
-  statsDayLabel,
-  type MyStatsCampaignSummary,
-  type StatsField,
-  type StatsTemplateStatus,
-} from "@/lib/stats";
+import { statsDayLabel } from "@/lib/stats-dates";
+import type { MyStatsCampaignSummary, StatsField, StatsTemplateStatus } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import type { StatsReport } from "@/server/stats";
 

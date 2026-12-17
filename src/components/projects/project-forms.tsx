@@ -16,7 +16,8 @@ import { Sheet } from "@/components/ui/sheet";
 import { useWorkCalendar } from "@/components/work-calendar-provider";
 import { workingDaysInclusive } from "@/lib/projects";
 import { REPEATS, type Repeat } from "@/lib/tasks/repeat";
-import { FLOW_STAGES, MAX_STAGE_TEXT, hasFlow, type WorkFlow } from "@/lib/work-flow";
+import { FLOW_STAGES, MAX_STAGE_TEXT, hasFlow } from "@/lib/work-flow-stages";
+import type { WorkFlow } from "@/lib/work-flow";
 import type { Project, ProjectStatus, ProjectTask, SubTask } from "@/server/projects";
 
 export type FormState =

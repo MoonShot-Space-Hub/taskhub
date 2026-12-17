@@ -28,7 +28,7 @@ import { ProjectForms, type FormState } from "./project-forms";
 import { ProjectsTable } from "./projects-table";
 import { Milestones } from "./milestones";
 import { ProjectsTimeline } from "./projects-timeline";
-import { FLOW_STAGES, hasFlow } from "@/lib/work-flow";
+import { FLOW_STAGES, hasFlow } from "@/lib/work-flow-stages";
 import { DatesLine, STATUS_TONE, StatusTag } from "./status-tag";
 
 /** Status in words (colour is only a help). */
