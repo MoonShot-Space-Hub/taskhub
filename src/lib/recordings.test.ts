@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canRenameRecording,
   clock,
   joinTranscript,
   looksLikeJunk,
@@ -50,5 +51,21 @@ describe("meeting recordings", () => {
     expect(looksLikeJunk("Sir ne bola ki AV team kal tak video edit karke bhej de.", 300)).toBe(
       false,
     );
+  });
+
+  it("lets the recorder, the department's HOD and the Super Admin rename", () => {
+    const av = ["team-av"];
+    const person = (id: string, accessLevel: string, leadTeamIds: string[] = []) => ({
+      id,
+      accessLevel,
+      leadTeamIds,
+    });
+    expect(canRenameRecording(person("rec", "MEMBER"), "rec", av)).toBe(true);
+    expect(canRenameRecording(person("hod", "MEMBER", ["team-av"]), "rec", av)).toBe(true);
+    expect(canRenameRecording(person("boss", "SUPER_ADMIN"), "rec", av)).toBe(true);
+    expect(canRenameRecording(person("other-hod", "MEMBER", ["team-sales"]), "rec", av)).toBe(
+      false,
+    );
+    expect(canRenameRecording(person("colleague", "MEMBER"), "rec", av)).toBe(false);
   });
 });

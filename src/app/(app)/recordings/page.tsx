@@ -1,4 +1,6 @@
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { MeetingList } from "@/components/recordings/meeting-list";
 import { MeetingRecorder } from "@/components/recordings/meeting-recorder";
@@ -16,7 +18,13 @@ export default async function RecordingsPage() {
   const t = await getTranslations("recordings");
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader page="notes" title={t("title")} subtitle={t("subtitle")} />
+      <Link
+        href="/notes"
+        className="flex items-center gap-2 font-semibold text-muted hover:text-text"
+      >
+        <ArrowLeft className="size-5" aria-hidden /> {t("backToNotes")}
+      </Link>
+      <PageHeader page="notes" title={t("meetings")} subtitle={t("subtitle")} />
       <div className="lg:hidden">
         <MeetingRecorder />
       </div>

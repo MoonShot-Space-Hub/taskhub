@@ -10,7 +10,7 @@ import { IST_TIME_ZONE } from "@/lib/dates";
 import { clock, joinTranscript, transcriptState } from "@/lib/recordings";
 import { getCurrentEmployee } from "@/lib/session";
 import { loadDirectory } from "@/server/directory";
-import { loadRecording } from "@/server/recordings";
+import { canRenameRecording, loadRecording } from "@/server/recordings";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("recordings"))("title") };
@@ -43,7 +43,7 @@ export default async function RecordingPage({ params }: PageProps<"/recordings/[
   return (
     <div className="flex flex-col gap-5">
       <Link
-        href="/notes"
+        href="/recordings"
         className="flex items-center gap-2 font-semibold text-muted hover:text-text"
       >
         <ArrowLeft className="size-5" aria-hidden /> {t("back")}
@@ -69,7 +69,7 @@ export default async function RecordingPage({ params }: PageProps<"/recordings/[
         fileTitle={recording.title || t("untitled", { when })}
         transcript={transcript}
         pieces={recording.pieces.map((p) => ({ id: p.id, partNo: p.partNo, mime: p.mime }))}
-        canRename={mine}
+        canRename={canRenameRecording(me, recording.ownerId, recording.teamIds)}
         canManage={canManage}
         canRetry={canManage && state === "partial"}
         transcribing={state === "working"}

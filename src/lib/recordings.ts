@@ -81,3 +81,19 @@ export function looksLikeJunk(text: string, seconds: number): boolean {
   if (words.length >= 12 && new Set(words).size / words.length < 0.15) return true;
   return false;
 }
+
+/**
+ * Who may rename a meeting: its recorder, the HOD of its department, and the Super
+ * Admin (owner, 2026-12-18: "all HODs… rename the meeting name, and super admin").
+ */
+export function canRenameRecording(
+  actor: { id: string; accessLevel: string; leadTeamIds: readonly string[] },
+  ownerId: string,
+  teamIds: readonly string[],
+): boolean {
+  return (
+    actor.id === ownerId ||
+    actor.accessLevel === "SUPER_ADMIN" ||
+    actor.leadTeamIds.some((id) => teamIds.includes(id))
+  );
+}

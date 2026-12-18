@@ -204,7 +204,7 @@ export function RecordingTools({
             if (!window.confirm(t("removeConfirm"))) return;
             startTransition(async () => {
               const result = await archiveRecordingAction(recordingId);
-              if (result.ok) router.push("/notes");
+              if (result.ok) router.push("/recordings");
               else toast.error(te("generic"));
             });
           }}

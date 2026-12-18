@@ -15,12 +15,12 @@ export async function MeetingList() {
   const t = await getTranslations("recordings");
   const format = await getFormatter();
   const list = await loadRecordings();
-  if (list.length === 0) return null;
+  if (list.length === 0)
+    return (
+      <p className="rounded-2xl border border-dashed border-line p-4 text-muted">{t("empty")}</p>
+    );
   return (
-    <section aria-labelledby="meetings-heading" className="mb-5 flex flex-col gap-2">
-      <h2 id="meetings-heading" className="text-sm font-bold text-muted">
-        {t("meetings")}
-      </h2>
+    <section aria-label={t("meetings")} className="flex flex-col gap-2">
       <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {list.map((r) => {
           const when = format.dateTime(new Date(r.startedAt), {

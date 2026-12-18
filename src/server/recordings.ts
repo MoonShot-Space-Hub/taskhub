@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { baseMime, recordingExt } from "@/lib/chat-files";
 import {
+  canRenameRecording,
   clock,
   joinTranscript,
   MAX_MEETING_SECONDS,
@@ -16,6 +17,7 @@ import {
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
+export { canRenameRecording } from "@/lib/recordings";
 import { canPostInChat } from "./chat-files";
 import { sendMessage } from "./messages";
 import { fileBucket, fileExists, fileLink, prepareUpload, type PreparedUpload } from "./storage";
@@ -185,8 +187,17 @@ export async function renameRecording(
   recordingId: string,
   title: string,
 ): Promise<RecordingResult> {
+  if (!uuid.safeParse(recordingId).success) return { ok: false, error: "notFound" };
   const db = createServiceClient(actor.id);
-  if (!(await myRecording(db, actor, recordingId))) return { ok: false, error: "notFound" };
+  const { data: rec } = await db
+    .from("meeting_recordings")
+    .select("owner_id, team_ids")
+    .eq("id", recordingId)
+    .is("archived_at", null)
+    .maybeSingle<{ owner_id: string; team_ids: string[] }>();
+  if (!rec) return { ok: false, error: "notFound" };
+  if (!canRenameRecording(actor, rec.owner_id, rec.team_ids))
+    return { ok: false, error: "notAllowed" };
   await db
     .from("meeting_recordings")
     .update({ title: title.trim().slice(0, 200) })

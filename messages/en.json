@@ -3500,7 +3500,7 @@
   },
   "recordings": {
     "title": "Meeting recordings",
-    "subtitle": "Record a meeting on your phone. It is saved for your department and turned into text automatically.",
+    "subtitle": "Recorded meetings of your department. Open one for its transcript, audio and zip download. Record from the red button on your phone.",
     "folders": "Folders",
     "recordings": "Recordings",
     "transcripts": "Transcripts",
@@ -3521,7 +3521,7 @@
     "empty": "No recordings yet",
     "emptyHint": "Record your next meeting with the red Record button on your phone.",
     "untitled": "Meeting · {when}",
-    "back": "Notes",
+    "back": "Meetings",
     "state": {
       "empty": "No audio yet",
       "working": "Transcribing…",
@@ -3548,6 +3548,7 @@
     "share": "Share",
     "downloadAll": "Download zip",
     "preparing": "Preparing…",
-    "meetings": "Meetings"
+    "meetings": "Meetings",
+    "backToNotes": "My Notes"
   }
 }

@@ -2,6 +2,7 @@
 
 import {
   Archive,
+  AudioLines,
   BellRing,
   Check,
   ChevronRight,
@@ -584,6 +585,7 @@ export function NotesList({
   autoRecord,
   canPurge = false,
   showReminders = true,
+  meetingsCount = null,
 }: {
   folderId: string | null;
   path: { id: string; title: string }[];
@@ -597,6 +599,8 @@ export function NotesList({
   canPurge?: boolean;
   /** Not for the Employee, HOD, Manager or HR Admin (owner, 2026-11-26). */
   showReminders?: boolean;
+  /** Recorded meetings the person may see: a "Meetings" folder at the top level. */
+  meetingsCount?: number | null;
 }) {
   const t = useTranslations("notes");
   const format = useFormatter();
@@ -604,6 +608,8 @@ export function NotesList({
   const [showArchived, setShowArchived] = useState(false);
 
   const q = query.trim().toLowerCase();
+  const tr = useTranslations("recordings");
+  const showMeetings = meetingsCount !== null && meetingsCount > 0 && !folderId && !q;
   const shownFolders = subfolders.filter((f) => !q || f.title.toLowerCase().includes(q));
   const shown = notes.filter(
     (n) =>
@@ -685,15 +691,31 @@ export function NotesList({
               />
             </label>
           )}
-          {shownFolders.length > 0 && (
+          {(shownFolders.length > 0 || showMeetings) && (
             <ul className="flex flex-col gap-2">
+              {/* Recorded meetings: one folder, opened like the others (owner, 2026-12-18:
+                  "a separate button called Meetings, inside that all will be there"). */}
+              {showMeetings && (
+                <li className="glass flex items-center gap-1 rounded-2xl border border-line pr-2">
+                  <Link
+                    href="/recordings"
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 hover:bg-sunken"
+                  >
+                    <AudioLines className="size-5 shrink-0 text-red" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate font-semibold">{tr("meetings")}</span>
+                    <span className="text-sm text-muted tabular-nums">{meetingsCount}</span>
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+                  </Link>
+                </li>
+              )}
               {shownFolders.map((f) => (
                 <FolderCard key={f.id} folder={f} />
               ))}
             </ul>
           )}
           {shown.length === 0 ? (
-            shownFolders.length === 0 && (
+            shownFolders.length === 0 &&
+            !showMeetings && (
               <EmptyState
                 icon={NotebookPen}
                 title={q ? t("noMatch") : folderId ? t("emptyFolder") : t("empty")}
