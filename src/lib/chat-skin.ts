@@ -46,6 +46,38 @@ export function setChatSkin(skin: ChatSkin) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/**
+ * The background behind a "soft" chat (owner, 2026-12-18): five options from the
+ * owner's palette (Alabaster, Half Baked, Hoki, Crayola, Lavender, Classic Rose), each
+ * with messages on solid bubbles so they stay easy to read. Kept on this device only.
+ */
+export const CHAT_BGS = ["mist", "glow", "lavender", "teal", "dots"] as const;
+export type ChatBg = (typeof CHAT_BGS)[number];
+
+const BG_KEY = "mv-chat-bg";
+
+function readBg(): ChatBg {
+  try {
+    const v = localStorage.getItem(BG_KEY);
+    return (CHAT_BGS as readonly string[]).includes(v ?? "") ? (v as ChatBg) : "dots";
+  } catch {
+    return "dots";
+  }
+}
+
+export function useChatBg(): ChatBg {
+  return useSyncExternalStore(subscribe, readBg, () => "dots");
+}
+
+export function setChatBg(bg: ChatBg) {
+  try {
+    localStorage.setItem(BG_KEY, bg);
+  } catch {
+    // Private mode: the choice just doesn't stick.
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
 /** How many photos of a bundle are shown before "+N", and in how many columns. */
 export function photoGridOf(skin: ChatSkin): { shown: number; cols: 2 | 3 } {
   return skin === "whatsapp" || skin === "telegram" ? { shown: 4, cols: 2 } : { shown: 6, cols: 3 };

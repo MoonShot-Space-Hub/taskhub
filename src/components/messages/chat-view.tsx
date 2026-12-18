@@ -104,7 +104,8 @@ import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { uploadPrepared } from "@/lib/upload";
-import { photoGridOf, useChatSkin, type ChatSkin } from "@/lib/chat-skin";
+import { shortenBody } from "@/lib/long-message";
+import { photoGridOf, useChatBg, useChatSkin, type ChatSkin } from "@/lib/chat-skin";
 import { ChatSkinPicker } from "./chat-skin-picker";
 import { cn } from "@/lib/utils";
 import type { ChatFile, ChatMessage, QuotedMessage, Reaction } from "@/server/message-queries";
@@ -653,6 +654,8 @@ export function ChatView({
   // A fresh copy from the server (after the phone wakes up, live refresh…) is merged
   // into the open chat, so messages that arrived meanwhile appear without leaving it.
   const [serverCopy, setServerCopy] = useState(initialMessages);
+  // Long messages show their start and a "Read more" button (owner, 2026-12-18).
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   if (serverCopy !== initialMessages) {
     setServerCopy(initialMessages);
     setMessages((list) => mergeIn(list, initialMessages));
@@ -1280,6 +1283,7 @@ export function ChatView({
   // identity, not "one of many groups" (owner: "improve the chat theme also and
   // overall look").
   const skin = useChatSkin();
+  const chatBg = useChatBg();
   const chatColorIndex =
     kind === "group" || kind === "team" ? seedColorIndex(conversationId) : null;
   const themeOverride: CSSProperties | undefined = chatColorIndex
@@ -1735,6 +1739,33 @@ export function ChatView({
     return format.dateTime(new Date(iso), { weekday: "long", day: "numeric", month: "long" });
   };
 
+  /** The message text, cut short with "Read more" when it is long. */
+  function renderLongBody(m: ChatMessage) {
+    const short = shortenBody(m.body);
+    if (short === null) return renderBody(m);
+    const open = expanded.has(m.id);
+    return (
+      <>
+        {open ? renderBody(m) : <>{renderBody({ ...m, body: short })}… </>}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setExpanded((prev) => {
+              const next = new Set(prev);
+              if (open) next.delete(m.id);
+              else next.add(m.id);
+              return next;
+            });
+          }}
+          className="text-focus ml-1 font-semibold hover:underline"
+        >
+          {open ? t("readLess") : t("readMore")}
+        </button>
+      </>
+    );
+  }
+
   function renderBody(m: ChatMessage) {
     const mentionNames = m.mentions.map((id) => names.people[id]).filter(Boolean) as string[];
     // "@all" tags everyone, not one stored name — highlighted whenever it's really
@@ -2049,6 +2080,7 @@ export function ChatView({
       // (px-4 pt-6 pb-28 in the app layout) so it no longer floats like a pop-up
       // card. From lg up it is the rounded panel next to the chat list again.
       data-skin={skin}
+      data-bg={chatBg}
       className="chat-skin relative -mx-4 -mt-6 -mb-28 flex h-[calc(100dvh-4.0625rem-env(safe-area-inset-bottom))] flex-col overflow-hidden border-b border-line lg:mx-0 lg:mt-0 lg:mb-0 lg:h-full lg:rounded-2xl lg:border"
       onDragEnter={(e) => {
         if (!canPost || !hasFiles(e)) return;
@@ -2642,7 +2674,7 @@ export function ChatView({
                                       className="cs-bubble cs-caption relative w-full"
                                     >
                                       <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
-                                        {renderBody(m)}
+                                        {renderLongBody(m)}
                                         <span
                                           className="invisible ml-2 inline-flex items-center gap-0.5 align-middle text-[11px] whitespace-nowrap"
                                           aria-hidden
@@ -2657,7 +2689,7 @@ export function ChatView({
                                   )}
                                   {m.body && m.kind !== "stats" && !photoMsg && (
                                     <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
-                                      {renderBody(m)}
+                                      {renderLongBody(m)}
                                       {/* Same size as the time beside it, so it never covers
                                           the last word, however long ("edited", ticks). */}
                                       {metaInline && (

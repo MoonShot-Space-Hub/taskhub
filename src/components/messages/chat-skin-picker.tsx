@@ -3,7 +3,16 @@
 import { Check, Palette } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DropdownMenu } from "radix-ui";
-import { CHAT_SKINS, setChatSkin, useChatSkin, type ChatSkin } from "@/lib/chat-skin";
+import {
+  CHAT_BGS,
+  CHAT_SKINS,
+  setChatBg,
+  setChatSkin,
+  useChatBg,
+  useChatSkin,
+  type ChatBg,
+  type ChatSkin,
+} from "@/lib/chat-skin";
 import { cn } from "@/lib/utils";
 
 /** A tiny preview of each theme: its background with one bubble from each side. */
@@ -22,10 +31,20 @@ const SWATCH: Record<ChatSkin, { bg: string; mine: string; other: string }> = {
   },
 };
 
+/** A tiny preview of each background (light mode), matching globals.css. */
+const BG_SWATCH: Record<ChatBg, string> = {
+  mist: "linear-gradient(160deg,#fbf6ef,#f3eef8 60%,#ecf4f4)",
+  glow: "radial-gradient(circle at 10% 10%,#f9ebd8,transparent 60%),radial-gradient(circle at 90% 20%,#8cc6c5,transparent 60%),radial-gradient(circle at 70% 100%,#b6b2ea,transparent 60%),radial-gradient(circle at 0% 60%,#f2c8f7,transparent 60%),#f1eef7",
+  lavender: "#efedf9",
+  teal: "#e8f3f2",
+  dots: "radial-gradient(#577f9c33 1px,transparent 1.5px) 0 0/8px 8px,#faf5ec",
+};
+
 /** The chat header's "Theme" button: pick one of four looks, kept on this device. */
 export function ChatSkinPicker() {
   const t = useTranslations("messages.skins");
   const skin = useChatSkin();
+  const bg = useChatBg();
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
@@ -42,7 +61,7 @@ export function ChatSkinPicker() {
         <DropdownMenu.Content
           align="end"
           sideOffset={6}
-          className="z-50 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
+          className="z-50 max-h-[80dvh] w-64 overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
         >
           <DropdownMenu.Label className="px-2.5 pt-1.5 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">
             {t("pick")}
@@ -74,6 +93,37 @@ export function ChatSkinPicker() {
               {s === skin && <Check className="size-4 text-ink" aria-hidden />}
             </DropdownMenu.Item>
           ))}
+          {skin === "soft" && (
+            <>
+              <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
+              <DropdownMenu.Label className="px-2.5 pt-1 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">
+                {t("background")}
+              </DropdownMenu.Label>
+              {CHAT_BGS.map((b) => (
+                <DropdownMenu.Item
+                  key={b}
+                  onSelect={() => setChatBg(b)}
+                  className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-2.5 text-sm outline-none data-[highlighted]:bg-sunken"
+                >
+                  <span
+                    aria-hidden
+                    className="flex h-9 w-12 shrink-0 flex-col justify-center gap-1 rounded-lg border border-line p-1"
+                    style={{ background: BG_SWATCH[b] }}
+                  >
+                    <span className="h-2 w-6 rounded-full border border-black/5 bg-white" />
+                    <span className="ml-auto h-2 w-6 rounded-full bg-[#e9e7fb]" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block", b === bg && "font-semibold")}>
+                      {t(`bgs.${b}.name`)}
+                    </span>
+                    <span className="block text-xs text-muted">{t(`bgs.${b}.hint`)}</span>
+                  </span>
+                  {b === bg && <Check className="size-4 text-ink" aria-hidden />}
+                </DropdownMenu.Item>
+              ))}
+            </>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

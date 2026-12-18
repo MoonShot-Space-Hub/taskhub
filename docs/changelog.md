@@ -2,6 +2,14 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.148 — Easier-to-read chats (2026-12-18)
+
+- **New chat background**: cream with a light dot pattern. Four others (soft mist, palette
+  glow, plain lavender, plain teal) are under the palette button → Background.
+- **Every message has its own bubble**, so text is easy to read on any background.
+- **Photos have a white border**, alone or in a set.
+- **Long messages** show their start with **Read more**; tap it to see all.
+
 ## Version 2.147 — Chat themes and Ads campaign stats (2026-12-18)
 
 - **Chat themes**: pick Soft (light frosted glass), WhatsApp, Telegram or Instagram style with

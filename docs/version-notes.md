@@ -2345,3 +2345,12 @@ deployments list`) and whether it was built from code not on `main` (open PRs, o
   whole team / each campaign / each person / each entry with its photos (`StatsEntries`);
   photos open via `/api/stats/photos/<id>` (`statsPhotoFile`: only for `canSeeTeamStats`, only
   a photo replying to a stats card by the person who sent the stats).
+- **Version 2.148** (branch `v2.148-chat-backgrounds-read-more`, no DB change), owner
+  2026-12-18. The "soft" chat theme gets five backgrounds from the owner's palette
+  (`CHAT_BGS` / `useChatBg` / `setChatBg` in `src/lib/chat-skin.ts`, `data-bg` on the chat,
+  CSS `.chat-skin[data-skin="soft"][data-bg=…]`, light mode only): mist, glow, lavender,
+  teal, dots — **default "dots"** (cream with dots, the owner's pick), chosen in the theme
+  menu under "Background". Readability: in "soft" others' messages now sit on white bubbles
+  and mine on light lavender (they used to be plain text on the background); every photo,
+  alone or in a set, has a 3px white frame. Long messages (over ~600 letters or 12 lines,
+  `shortenBody` in `src/lib/long-message.ts`) start folded with "Read more" / "Show less".
