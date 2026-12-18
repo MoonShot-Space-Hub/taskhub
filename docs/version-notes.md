@@ -2345,6 +2345,22 @@ deployments list`) and whether it was built from code not on `main` (open PRs, o
   whole team / each campaign / each person / each entry with its photos (`StatsEntries`);
   photos open via `/api/stats/photos/<id>` (`statsPhotoFile`: only for `canSeeTeamStats`, only
   a photo replying to a stats card by the person who sent the stats).
+- **Version 2.149** (branch `v2.149-ads-template-chat-theme`, no DB change), owner
+  2026-12-18. **Chat theme is a company setting:** `app_settings` key `chat_theme`
+  (`{skin, bg}`, `chatThemeSchema` / `readChatTheme` in `src/lib/chat-theme.ts`;
+  `loadChatTheme` / `saveChatTheme` in `src/server/chat-theme.ts`, Super Admin only;
+  `setChatThemeAction`). Default Soft + Soft mist. The chat's paintbrush button shows the
+  theme/background choices only to the Super Admin; everyone gets "Your own photo"
+  (`useMyChatPhoto` / `setMyChatPhoto` / `shrinkChatPhoto` in `src/lib/chat-skin.ts`,
+  localStorage `mv-chat-photo`, max 1600px JPEG, this device only, drawn as `--cs-bg`).
+  **Ads stats template** (team named "Ads" only): "Campaign name", "Campaign dates" +
+  a Note shown above Submit Stats (`lead_fields.note`), no leads/callers/validation blocks,
+  formulas built by tapping column names (`FormulaMaker`). Someone on two teams picks
+  "Sending stats for" in their own team chat (`submitStats` accepts their other team).
+  **Stats look:** the chat card is a label/number list (Ads: two columns, "Results" for
+  formula columns, `StatsCardField.calc`); Home Team Stats and Generate report for a
+  template with formulas use one `MetricTable` (rows = numbers, columns = campaign parts
+  or people, total last); each entry is a compact list. Sales' views are unchanged.
 - **Version 2.148** (branch `v2.148-chat-backgrounds-read-more`, no DB change), owner
   2026-12-18. The "soft" chat theme gets five backgrounds from the owner's palette
   (`CHAT_BGS` / `useChatBg` / `setChatBg` in `src/lib/chat-skin.ts`, `data-bg` on the chat,

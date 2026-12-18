@@ -15,6 +15,7 @@ import {
 } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import type { StatsReport } from "@/server/stats";
+import { MetricTable, type MetricColumn, type MetricSection } from "./metric-table";
 import { StatsEntries } from "./stats-entries";
 
 function round(value: number | string | undefined): string {
@@ -166,31 +167,43 @@ export function StatsReportView({ report, teamId }: { report: StatsReport; teamI
   );
   const shown = (f: StatsField, v: number | undefined) =>
     f.type === "money" ? formatCalculated(v ?? 0, "money") : round(v ?? 0);
-  const workedBoxes = (list: MyStatsCampaignSummary[]) => {
+  /** Every typed-in total and worked-out number for a set of campaign summaries, as text. */
+  const workedValues = (list: MyStatsCampaignSummary[]): Record<string, string> => {
     const totals: Record<string, number> = {};
     for (const f of inputFields) {
       const v = sumOf(list, f.key);
       if (typeof v === "number") totals[f.key] = v;
     }
     const answers = calculatedFieldValues(report.formulas, totals);
-    return (
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-        {inputFields.map((f) => (
-          <NumberBox key={f.key} label={f.label} value={shown(f, totals[f.key])} />
-        ))}
-        {report.formulas.map((c) => {
-          const v = answers[c.key];
-          return (
-            <NumberBox
-              key={c.key}
-              strong
-              label={c.label}
-              value={v === null || v === undefined ? "—" : formatCalculated(v, c.format)}
-            />
-          );
-        })}
-      </div>
-    );
+    const out: Record<string, string> = {};
+    for (const f of inputFields) out[f.key] = shown(f, totals[f.key]);
+    for (const c of report.formulas) {
+      const v = answers[c.key];
+      out[c.key] = v === null || v === undefined ? "—" : formatCalculated(v, c.format);
+    }
+    return out;
+  };
+  /** One table: a column per campaign part or person, the whole team last. */
+  const workedTable = (cols: { key: string; label: string; list: MyStatsCampaignSummary[] }[]) => {
+    const columns: MetricColumn[] = [
+      ...cols.map((c) => ({ key: c.key, label: c.label })),
+      { key: "_total", label: t("wholeTeamTotal"), total: true },
+    ];
+    const values: Record<string, Record<string, string>> = {
+      ...Object.fromEntries(cols.map((c) => [c.key, workedValues(c.list)])),
+      _total: workedValues(report.consolidated),
+    };
+    const rowsOf = (list: { key: string; label: string }[]) =>
+      list.map((f) => ({
+        key: f.key,
+        label: f.label,
+        values: Object.fromEntries(columns.map((c) => [c.key, values[c.key]?.[f.key] ?? "—"])),
+      }));
+    const sections: MetricSection[] = [
+      { title: t("enteredGroup"), rows: rowsOf(inputFields) },
+      { title: t("resultsGroup"), rows: rowsOf(report.formulas) },
+    ];
+    return <MetricTable corner="" columns={columns} sections={sections} />;
   };
   const campaignRows = report.consolidated.filter((c) => c.campaign !== "");
   const photoCount = report.entries.reduce((n, e) => n + e.photos.length, 0);
@@ -274,23 +287,13 @@ export function StatsReportView({ report, teamId }: { report: StatsReport; teamI
         view === "summary" ? (
           <div className="flex flex-col gap-5">
             <section className="flex flex-col gap-2">
-              <h3 className="font-semibold">{t("wholeTeamTotal")}</h3>
-              {workedBoxes(report.consolidated)}
+              <h3 className="font-semibold">{t("campaignResults")}</h3>
+              {workedTable(
+                campaignRows.length > 1
+                  ? campaignRows.map((c) => ({ key: c.campaign, label: c.campaign, list: [c] }))
+                  : [],
+              )}
             </section>
-            {campaignRows.length > 0 && (
-              <section className="flex flex-col gap-2">
-                <h3 className="font-semibold">{t("eachCampaign")}</h3>
-                {campaignRows.map((c) => (
-                  <div
-                    key={c.campaign}
-                    className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3"
-                  >
-                    <p className="font-semibold">{c.campaign}</p>
-                    {workedBoxes([c])}
-                  </div>
-                ))}
-              </section>
-            )}
             <section className="flex flex-col gap-2">
               <h3 className="font-semibold">{t("eachPerson")}</h3>
               <table className="w-full table-fixed overflow-hidden rounded-xl border border-line bg-surface text-sm">
@@ -329,26 +332,14 @@ export function StatsReportView({ report, teamId }: { report: StatsReport; teamI
             </section>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
-            <section className="flex flex-col gap-2 rounded-2xl border border-ink/20 bg-ink/5 p-3">
-              <h3 className="font-semibold">{t("wholeTeamTotal")}</h3>
-              {workedBoxes(report.consolidated)}
-            </section>
-            {report.employees
-              .filter((e) => e.daysSent > 0)
-              .map((e, index) => (
-                <section
-                  key={e.employeeId}
-                  className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3"
-                >
-                  <h3 className="font-semibold">
-                    <span className="mr-2 text-sm font-normal text-muted">{index + 1}.</span>
-                    {e.name}
-                  </h3>
-                  {workedBoxes(e.campaigns)}
-                </section>
-              ))}
-          </div>
+          <section className="flex flex-col gap-2">
+            <h3 className="font-semibold">{t("eachPerson")}</h3>
+            {workedTable(
+              report.employees
+                .filter((e) => e.daysSent > 0)
+                .map((e) => ({ key: e.employeeId, label: e.name, list: e.campaigns })),
+            )}
+          </section>
         )
       ) : view === "summary" ? (
         <div className="flex flex-col gap-5">

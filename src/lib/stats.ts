@@ -131,6 +131,9 @@ export const statsTemplateSetupSchema = z.object({
   autoApproveTime: statsTime.nullable().default(null),
   /** The people picked to call for it — only they send it. Empty = the whole team. */
   callerIds: z.array(z.uuid()).max(300).default([]),
+  /** A note for the people sending it (owner, 2026-12-18, Ads campaigns), shown in
+   * Submit Stats. Kept in the `lead_fields` JSON like the times — no database change. */
+  note: z.string().trim().max(1000).nullable().default(null),
 });
 export type StatsTemplateSetup = z.infer<typeof statsTemplateSetupSchema>;
 
@@ -423,6 +426,8 @@ export type StatsCardField = {
   label: string;
   value: string | number;
   primary?: boolean;
+  /** A worked-out number (CPL, ROAS…), shown under "Results" on the card. */
+  calc?: boolean;
 };
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -644,6 +649,8 @@ export function statsCardSnapshotFor(
       label: field.label,
       value: formatCalculated(answer, field.format),
       primary: false,
+      // Only formula columns (Ads) — Sales' older "A ÷ B" ones keep their card as it was.
+      ...(field.formula ? { calc: true } : {}),
     });
   }
   return result;

@@ -2,6 +2,17 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.149 — One chat theme, Ads campaign template, tidy stats (2026-12-18)
+
+- **Chat theme is the same for everyone.** Only the Super Admin changes it (palette button
+  in a chat); it starts as Soft with Soft mist. Everyone can add **their own photo** behind
+  their chats instead (it stays on their own phone or computer).
+- **Ads stats template**: Campaign name, Campaign dates and a Note people see when sending.
+  Worked-out numbers are made by tapping column names and signs, no typing formulas.
+  Someone in two teams chooses which team they're sending stats for.
+- **Stats look tidier**: the chat card is a short list; Home → Team Stats and Generate
+  report show Ads numbers in one clean table (Entered, then Results).
+
 ## Version 2.148 — Easier-to-read chats (2026-12-18)
 
 - **New chat background**: cream with a light dot pattern. Four others (soft mist, palette

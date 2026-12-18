@@ -105,7 +105,7 @@ import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { uploadPrepared } from "@/lib/upload";
 import { shortenBody } from "@/lib/long-message";
-import { photoGridOf, useChatBg, useChatSkin, type ChatSkin } from "@/lib/chat-skin";
+import { photoGridOf, useMyChatPhoto, type ChatSkin, type ChatTheme } from "@/lib/chat-skin";
 import { ChatSkinPicker } from "./chat-skin-picker";
 import { cn } from "@/lib/utils";
 import type { ChatFile, ChatMessage, QuotedMessage, Reaction } from "@/server/message-queries";
@@ -202,6 +202,10 @@ type Props = {
   /** Teams I may submit stats for, when this chat isn't tied to one (a custom group,
    * "All HODs") — empty for a team's own chat, which always uses its own team. */
   statsTeamChoices?: { id: string; name: string }[];
+  /** The company's chat theme (set by the Super Admin, app_settings "chat_theme"). */
+  chatTheme: ChatTheme;
+  /** The Super Admin: the theme button also changes the theme for everyone. */
+  canSetChatTheme?: boolean;
   /** "Only admins can send messages" is on in this group. */
   adminsOnly?: boolean;
   /** The message pinned at the top of this chat, if any. */
@@ -629,6 +633,8 @@ export function ChatView({
   statsTemplates = [],
   statsTeamName = "",
   statsTeamChoices = [],
+  chatTheme,
+  canSetChatTheme = false,
   adminsOnly = false,
   pinnedMessage = null,
   callNumber = null,
@@ -1282,8 +1288,11 @@ export function ChatView({
   // dedicated colour (Ocean Blue / teal) regardless, since those are a singular brand
   // identity, not "one of many groups" (owner: "improve the chat theme also and
   // overall look").
-  const skin = useChatSkin();
-  const chatBg = useChatBg();
+  // One theme for everyone (the Super Admin's pick); my own photo, if I set one, goes
+  // behind my chats only.
+  const skin = chatTheme.skin;
+  const chatBg = chatTheme.bg;
+  const myPhoto = useMyChatPhoto();
   const chatColorIndex =
     kind === "group" || kind === "team" ? seedColorIndex(conversationId) : null;
   const themeOverride: CSSProperties | undefined = chatColorIndex
@@ -2074,7 +2083,14 @@ export function ChatView({
   return (
     <div
       data-chat-theme={kind === "dm" ? "personal" : "group"}
-      style={themeOverride}
+      style={
+        myPhoto
+          ? ({
+              ...themeOverride,
+              "--cs-bg": `url("${myPhoto}") center / cover no-repeat`,
+            } as CSSProperties)
+          : themeOverride
+      }
       // On a phone the open chat fills the screen edge to edge, down to the bottom
       // menu, like WhatsApp — the negative margins cancel the page's own padding
       // (px-4 pt-6 pb-28 in the app layout) so it no longer floats like a pop-up
@@ -2222,7 +2238,7 @@ export function ChatView({
           >
             <Search className="size-5" aria-hidden />
           </button>
-          <ChatSkinPicker />
+          <ChatSkinPicker theme={chatTheme} canSetForEveryone={canSetChatTheme} />
         </header>
       )}
       {confirmBulkDelete && (

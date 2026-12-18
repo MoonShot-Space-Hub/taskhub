@@ -2,25 +2,18 @@
 
 import { useSyncExternalStore } from "react";
 
-/**
- * The open chat's look (owner, 2026-12-18): four themes to try side by side, picked
- * from the chat header and remembered on this device only. "soft" is the owner's own
- * reference screenshot (pastel wash, see-through messages, photos without frames);
- * the other three follow WhatsApp, Telegram and Instagram. Every colour and shape
- * lives in globals.css under `[data-skin="…"]` — this file only stores the choice.
- */
-export const CHAT_SKINS = ["soft", "whatsapp", "telegram", "instagram"] as const;
-export type ChatSkin = (typeof CHAT_SKINS)[number];
+export * from "./chat-theme";
 
-const KEY = "mv-chat-skin";
-const EVENT = "mv-chat-skin-change";
+// --- My own chat photo (this device only) -------------------------------------------
 
-function read(): ChatSkin {
+const PHOTO_KEY = "mv-chat-photo";
+const EVENT = "mv-chat-photo-change";
+
+function readPhoto(): string | null {
   try {
-    const v = localStorage.getItem(KEY);
-    return (CHAT_SKINS as readonly string[]).includes(v ?? "") ? (v as ChatSkin) : "soft";
+    return localStorage.getItem(PHOTO_KEY);
   } catch {
-    return "soft";
+    return null;
   }
 }
 
@@ -33,52 +26,32 @@ function subscribe(onChange: () => void) {
   };
 }
 
-export function useChatSkin(): ChatSkin {
-  return useSyncExternalStore(subscribe, read, () => "soft");
+/** My own photo behind every chat, as a data: address, or null. */
+export function useMyChatPhoto(): string | null {
+  return useSyncExternalStore(subscribe, readPhoto, () => null);
 }
 
-export function setChatSkin(skin: ChatSkin) {
+/** Saves (or with null, removes) my photo. False when the device has no room for it. */
+export function setMyChatPhoto(dataUrl: string | null): boolean {
   try {
-    localStorage.setItem(KEY, skin);
+    if (dataUrl) localStorage.setItem(PHOTO_KEY, dataUrl);
+    else localStorage.removeItem(PHOTO_KEY);
   } catch {
-    // Private mode: the choice just doesn't stick.
+    return false;
   }
   window.dispatchEvent(new Event(EVENT));
+  return true;
 }
 
-/**
- * The background behind a "soft" chat (owner, 2026-12-18): five options from the
- * owner's palette (Alabaster, Half Baked, Hoki, Crayola, Lavender, Classic Rose), each
- * with messages on solid bubbles so they stay easy to read. Kept on this device only.
- */
-export const CHAT_BGS = ["mist", "glow", "lavender", "teal", "dots"] as const;
-export type ChatBg = (typeof CHAT_BGS)[number];
-
-const BG_KEY = "mv-chat-bg";
-
-function readBg(): ChatBg {
-  try {
-    const v = localStorage.getItem(BG_KEY);
-    return (CHAT_BGS as readonly string[]).includes(v ?? "") ? (v as ChatBg) : "dots";
-  } catch {
-    return "dots";
-  }
-}
-
-export function useChatBg(): ChatBg {
-  return useSyncExternalStore(subscribe, readBg, () => "dots");
-}
-
-export function setChatBg(bg: ChatBg) {
-  try {
-    localStorage.setItem(BG_KEY, bg);
-  } catch {
-    // Private mode: the choice just doesn't stick.
-  }
-  window.dispatchEvent(new Event(EVENT));
-}
-
-/** How many photos of a bundle are shown before "+N", and in how many columns. */
-export function photoGridOf(skin: ChatSkin): { shown: number; cols: 2 | 3 } {
-  return skin === "whatsapp" || skin === "telegram" ? { shown: 4, cols: 2 } : { shown: 6, cols: 3 };
+/** Shrinks a picked photo to at most 1600px on its long side, as a JPEG, so it fits
+ *  in the browser's storage (about 200–400 KB). */
+export async function shrinkChatPhoto(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.8);
 }

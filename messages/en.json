@@ -354,19 +354,55 @@
     "loadFailed": "Couldn't load this chat. Check your internet and pull down to try again.",
     "dropToSend": "Drop to add to the chat",
     "skins": {
-      "pick": "Chat theme",
-      "soft": { "name": "Soft", "hint": "Frosted glass, like iPhone and Mac" },
-      "whatsapp": { "name": "WhatsApp style", "hint": "Green bubbles on beige" },
-      "telegram": { "name": "Telegram style", "hint": "Light green, blue accents" },
-      "instagram": { "name": "Instagram style", "hint": "Gradient bubbles on white" },
+      "pick": "Chat background",
+      "soft": {
+        "name": "Soft",
+        "hint": "Frosted glass, like iPhone and Mac"
+      },
+      "whatsapp": {
+        "name": "WhatsApp style",
+        "hint": "Green bubbles on beige"
+      },
+      "telegram": {
+        "name": "Telegram style",
+        "hint": "Light green, blue accents"
+      },
+      "instagram": {
+        "name": "Instagram style",
+        "hint": "Gradient bubbles on white"
+      },
       "background": "Background",
       "bgs": {
-        "mist": { "name": "1 · Soft mist", "hint": "Very light cream to lavender" },
-        "glow": { "name": "2 · Palette glow", "hint": "All six colours, softly" },
-        "lavender": { "name": "3 · Plain lavender", "hint": "One calm colour" },
-        "teal": { "name": "4 · Plain teal", "hint": "One calm colour" },
-        "dots": { "name": "5 · Cream with dots", "hint": "Light pattern, like WhatsApp" }
-      }
+        "mist": {
+          "name": "Soft mist",
+          "hint": "Very light cream to lavender"
+        },
+        "glow": {
+          "name": "Palette glow",
+          "hint": "All six colours, softly"
+        },
+        "lavender": {
+          "name": "Plain lavender",
+          "hint": "One calm colour"
+        },
+        "teal": {
+          "name": "Plain teal",
+          "hint": "One calm colour"
+        },
+        "dots": {
+          "name": "Cream with dots",
+          "hint": "Light pattern, like WhatsApp"
+        }
+      },
+      "forEveryone": "Chat theme for everyone",
+      "forEveryoneHint": "Only you see this. Everyone's chat changes.",
+      "savedForEveryone": "Chat theme changed for everyone",
+      "myPhoto": "Your own photo",
+      "myPhotoHint": "Only you see it, on this device.",
+      "pickPhoto": "Choose a photo",
+      "changePhoto": "Change my photo",
+      "removePhoto": "Remove my photo",
+      "photoFailed": "That photo couldn't be used. Try a smaller one."
     },
     "captionThis": "Add a note",
     "callShort": "Call",
@@ -388,7 +424,8 @@
       "esc": "Press Esc to close the chat you have open.",
       "format": "Write *bold*, _italic_ or ~strike~ in a message.",
       "unread": "Mark a chat as unread from its ⋮ menu to come back to it later."
-    }
+    },
+    "statsResults": "Results"
   },
   "askTeam": {
     "title": "Ask another team",
@@ -2504,7 +2541,7 @@
     "adsPresetHint": "Start from the Ads campaign sheet: Amount Spent, Leads and Paid as inputs; CPL, CAC, Revenue, ROAS and PNL worked out. Change anything before you save.",
     "addCalculated": "Add calculated column",
     "removeCalculated": "Remove",
-    "cardPreview": "Chat card preview",
+    "cardPreview": "How it will look in the chat",
     "save": "Save",
     "saved": "Saved — this is a new version; past submissions keep the version active when they were made.",
     "history": "Past versions",
@@ -2687,7 +2724,39 @@
     "allSentSummary": "All sent for today",
     "teamLeadsSummary": "{team} · {name}: {leads} leads · {pending} still to call",
     "leadsGivenBy": "given by {name}",
-    "cantDeleteHasStats": "Stats were sent with this template, so it can't be deleted — it stays archived to keep those numbers."
+    "cantDeleteHasStats": "Stats were sent with this template, so it can't be deleted — it stays archived to keep those numbers.",
+    "sendingFor": "Who are you sending stats for?",
+    "noteLabel": "Note",
+    "campaignName": "Campaign name",
+    "campaignNameHint": "For example: Bull Market - DS, December. Shown on every stats card.",
+    "campaignDates": "Campaign dates",
+    "campaignDatesHint": "Stats can be sent from the start date to the end date. Until the end date you can change anything here, and a day's stats can be sent again to correct them.",
+    "campaignNote": "Note (optional)",
+    "campaignNoteHint": "Anything the team should know, shown when they send stats.",
+    "campaignParts": "Parts of this campaign (optional)",
+    "campaignPartsHint": "One per line, e.g. Free Opt-in and Webinar. Leave empty if there's only one.",
+    "adsFieldsHint": "What people type in each time, e.g. Amount Spent, Leads, Paid.",
+    "adsFormulas": "Worked-out numbers",
+    "adsFormulasHint": "Make a number from the ones above: tap a name, then a sign, then another name. Example: Amount Spent ÷ Leads = cost per lead.",
+    "formulaEmpty": "Tap below to build it",
+    "formulaUses": "Tap to add",
+    "formulaSigns": "Signs",
+    "formulaNumber": "Add a number",
+    "formulaAddNumber": "Add",
+    "formulaUndo": "Undo",
+    "formulaClear": "Clear",
+    "formulaOk": "Looks good",
+    "opPlus": "+ plus",
+    "opMinus": "− minus",
+    "opTimes": "× times",
+    "opDivide": "÷ divided by",
+    "adsAddFormula": "Add a worked-out number",
+    "cardPreviewHint": "When someone sends stats with this template, the chat shows a card like this. The numbers here are only an example — the worked-out ones are calculated from them.",
+    "cardPreviewTag": "Example",
+    "sendPreviewHint": "This is how your stats will look in the chat. Check the numbers, then tap Submit Stats.",
+    "enteredGroup": "Entered",
+    "resultsGroup": "Results",
+    "campaignResults": "Campaign results"
   },
   "news": {
     "title": "Updates",

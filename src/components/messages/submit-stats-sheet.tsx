@@ -321,7 +321,7 @@ export function SubmitStatsSheet({
       <div className="flex flex-col gap-3">
         {teamChoices.length > 1 && (
           <label className="flex flex-col gap-1.5">
-            <span className="font-medium">{t("reportingTemplate")}</span>
+            <span className="font-medium">{t("sendingFor")}</span>
             <Select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
               {teamChoices.map((team) => (
                 <option key={team.id} value={team.id}>
@@ -353,10 +353,27 @@ export function SubmitStatsSheet({
             </Select>
           </label>
         )}
+        {template?.note && !previewing && (
+          <p className="border-focus/30 bg-focus/5 rounded-xl border px-3 py-2 text-sm whitespace-pre-wrap">
+            <span className="font-semibold">{t("noteLabel")}: </span>
+            {template.note}
+          </p>
+        )}
         {loadingTemplate ? null : !template ? (
           <p className="text-muted">{t("noneForTeam")}</p>
         ) : previewing && previewCard ? (
-          <StatsMessage stats={previewCard} />
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted">{t("sendPreviewHint")}</p>
+            <div
+              className="rounded-2xl border border-line p-3"
+              style={{
+                background:
+                  "radial-gradient(rgb(87 127 156 / 0.16) 1.2px, transparent 1.6px) 0 0 / 18px 18px, #faf5ec",
+              }}
+            >
+              <StatsMessage stats={previewCard} defaultExpanded />
+            </div>
+          </div>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
