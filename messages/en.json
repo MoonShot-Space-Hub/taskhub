@@ -3508,7 +3508,7 @@
     "stop": "Stop",
     "tapToRecord": "Tap to record a meeting",
     "titlePlaceholder": "What is this meeting about? (optional)",
-    "recordingHint": "Keep MV Connect open with the screen on. Saved every few seconds; stops by itself after {max} hours.",
+    "recordingHint": "Keep MV Connect open with the screen on. You'll get a buzz every 5 minutes; it stops by itself after 10 silent minutes or {max} hours.",
     "saving": "Saving…",
     "saved": "Recording saved. The transcript is on its way.",
     "piecesWaiting": "{count, plural, one {# piece} other {# pieces}} still to send — keep the app open, it sends when there is signal",
@@ -3519,7 +3519,7 @@
     "limitReached": "Reached the 3-hour limit — the recording was saved.",
     "phoneStorageFull": "Could not save on this phone (storage full?).",
     "empty": "No recordings yet",
-    "emptyHint": "Tap the red mic to record your next meeting.",
+    "emptyHint": "Record your next meeting with the red Record button on your phone.",
     "untitled": "Meeting · {when}",
     "back": "All recordings",
     "state": {
@@ -3528,7 +3528,7 @@
       "done": "Transcript ready",
       "partial": "Transcript incomplete"
     },
-    "transcriptWorking": "Turning the recording into text. This page updates by itself.",
+    "transcriptWorking": "Turning the recording into text. It appears here when ready.",
     "transcriptNone": "No transcript.",
     "audioMissing": "Audio not available.",
     "copy": "Copy transcript",
@@ -3539,6 +3539,14 @@
     "retrying": "Transcribing again — check back in a few minutes.",
     "remove": "Remove",
     "removeConfirm": "Remove this recording from the list? It is kept safely and can be brought back by the Super Admin.",
-    "recordMeeting": "Record a meeting"
+    "recordMeeting": "Record a meeting",
+    "reminderStart": "Recording a meeting. Tap Stop in MV Connect when it ends.",
+    "reminder": "Still recording · {time}. Tap Stop in MV Connect when the meeting ends.",
+    "silenceStopped": "Recording stopped and saved: no sound for 10 minutes.",
+    "shareChat": "Send to chat",
+    "sharedChat": "Sent to the chat",
+    "share": "Share",
+    "downloadAll": "Download all",
+    "preparing": "Preparing…"
   }
 }

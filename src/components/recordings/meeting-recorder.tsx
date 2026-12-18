@@ -25,7 +25,7 @@ import { allPieces, removePiece, savePiece, type StoredPiece } from "./recording
  * uploaded and transcribed straight away. Anything not yet uploaded (no signal, app
  * closed) stays on the phone and is sent the next time MV Connect opens.
  */
-export function MeetingRecorder({ autoStart = false }: { autoStart?: boolean }) {
+export function MeetingRecorder() {
   const t = useTranslations("recordings");
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -43,6 +43,9 @@ export function MeetingRecorder({ autoStart = false }: { autoStart?: boolean }) 
   const stopping = useRef(false);
   const wakeLock = useRef<{ release(): Promise<void> } | null>(null);
   const uploading = useRef(false);
+  const listener = useRef<{ ctx: AudioContext; analyser: AnalyserNode } | null>(null);
+  const lastSoundAt = useRef(0);
+  const lastReminder = useRef(0);
   const titleRef = useRef(title);
   useEffect(() => {
     titleRef.current = title;
@@ -167,6 +170,22 @@ export function MeetingRecorder({ autoStart = false }: { autoStart?: boolean }) 
     }, PART_SECONDS * 1000);
   }
 
+  /** Listens to the microphone level, to notice a recording nobody is using. */
+  function listen(mic: MediaStream | null) {
+    lastSoundAt.current = Date.now();
+    if (!mic || typeof AudioContext === "undefined") return;
+    try {
+      const ctx = new AudioContext();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      ctx.createMediaStreamSource(mic).connect(analyser);
+      listener.current = { ctx, analyser };
+      if (ctx.state !== "running") void ctx.resume().catch(() => undefined);
+    } catch {
+      listener.current = null;
+    }
+  }
+
   async function start() {
     if (state !== "idle") return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
@@ -192,6 +211,7 @@ export function MeetingRecorder({ autoStart = false }: { autoStart?: boolean }) 
       return;
     }
     recordingId.current = result.id;
+    listen(stream.current);
     partNo.current = 0;
     stopping.current = false;
     startedAt.current = Date.now();
@@ -201,11 +221,16 @@ export function MeetingRecorder({ autoStart = false }: { autoStart?: boolean }) 
     await keepAwake();
     recordPiece();
     setState("recording");
+    lastReminder.current = Date.now();
+    void remind(t("reminderStart"));
   }
 
   function stop() {
     if (state !== "recording") return;
     stopping.current = true;
+    void listener.current?.ctx.close().catch(() => undefined);
+    listener.current = null;
+    void clearReminder();
     recorder.current?.stop();
     setFinishedId(recordingId.current);
     setState("saving");
@@ -220,6 +245,20 @@ export function MeetingRecorder({ autoStart = false }: { autoStart?: boolean }) 
       if (seconds >= MAX_MEETING_SECONDS) {
         toast.info(t("limitReached"));
         stop();
+        return;
+      }
+      // Anything above a whisper counts as sound.
+      if (soundLevel(listener.current) > SOUND_LEVEL) lastSoundAt.current = Date.now();
+      if (Date.now() - lastSoundAt.current > SILENCE_STOP_MS) {
+        // Forgotten or pressed by mistake: stop and save after 10 quiet minutes.
+        toast.info(t("silenceStopped"));
+        stop();
+        void clearReminder().then(() => remind(t("silenceStopped"), true));
+        return;
+      }
+      if (Date.now() - lastReminder.current >= REMIND_EVERY_MS) {
+        lastReminder.current = Date.now();
+        void remind(t("reminder", { time: clock(seconds) }));
       }
     }, 500);
     return () => clearInterval(id);
@@ -240,15 +279,6 @@ export function MeetingRecorder({ autoStart = false }: { autoStart?: boolean }) 
     }, 1000);
     return () => clearInterval(id);
   }, [state, lastSaved, finishedId, router, t]);
-
-  // One tap from the bottom bar / app shortcut: start straight away.
-  const autoStarted = useRef(false);
-  useEffect(() => {
-    if (autoStart && !autoStarted.current) {
-      autoStarted.current = true;
-      void start();
-    }
-  });
 
   const recording = state === "recording";
   return (
@@ -331,5 +361,57 @@ async function uploadPiece(piece: StoredPiece): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Remind every 5 minutes that the phone is recording (owner: "people often forget"). */
+const REMIND_EVERY_MS = 5 * 60 * 1000;
+/** Stop and save after 10 minutes without any sound (pressed by mistake / forgotten). */
+const SILENCE_STOP_MS = 10 * 60 * 1000;
+const SOUND_LEVEL = 0.01;
+const REMINDER_TAG = "mv-recording";
+
+function soundLevel(listener: { ctx: AudioContext; analyser: AnalyserNode } | null): number {
+  // Can't listen (no audio access, or the phone paused it): never treat as silence,
+  // so a real meeting is never stopped by mistake.
+  if (!listener || listener.ctx.state !== "running") return 1;
+  const { analyser } = listener;
+  const data = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(data);
+  let sum = 0;
+  for (const v of data) sum += v * v;
+  return Math.sqrt(sum / data.length);
+}
+
+/** Buzz + a notification (shows even with the screen off or another app open). */
+async function remind(body: string, finished = false) {
+  try {
+    navigator.vibrate?.(finished ? [400] : [300, 150, 300]);
+  } catch {
+    // no vibration on this device
+  }
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.showNotification("MV Connect", {
+      body,
+      tag: REMINDER_TAG,
+      // renotify: buzz again for each reminder, not just replace silently.
+      ...({ renotify: true } as object),
+      requireInteraction: !finished,
+      icon: "/icons/icon-192.png",
+      data: { url: "/recordings" },
+    });
+  } catch {
+    // notifications not available: the buzz and the screen still show it
+  }
+}
+
+async function clearReminder() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    for (const n of (await reg?.getNotifications({ tag: REMINDER_TAG })) ?? []) n.close();
+  } catch {
+    // nothing to clear
   }
 }

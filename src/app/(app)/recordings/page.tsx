@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * Recordings and Transcripts — with everything the person's department recorded.
  */
 export default async function RecordingsPage({ searchParams }: PageProps<"/recordings">) {
-  const { tab, start } = await searchParams;
+  const { tab } = await searchParams;
   const showTranscripts = tab === "transcripts";
   const t = await getTranslations("recordings");
   const format = await getFormatter();
@@ -32,7 +32,10 @@ export default async function RecordingsPage({ searchParams }: PageProps<"/recor
   return (
     <div className="flex flex-col gap-5">
       <PageHeader page="notes" title={t("title")} subtitle={t("subtitle")} />
-      <MeetingRecorder autoStart={start === "1"} />
+      {/* Recording happens on phones only (owner, 2026-12-18); computers see the files. */}
+      <div className="lg:hidden">
+        <MeetingRecorder />
+      </div>
 
       <nav aria-label={t("folders")} className="grid grid-cols-2 gap-3">
         {[

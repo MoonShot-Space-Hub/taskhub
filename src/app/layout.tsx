@@ -35,6 +35,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // No pinch-zoom on phones: it made screens jitter (owner, 2026-12-18).
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   themeColor: "#FFFFFF",
 };

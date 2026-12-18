@@ -42,11 +42,13 @@ function tabColor(key: string): CSSProperties {
 
 // Golden rule 1 (changed by the owner 2026-10-17): five main places —
 // Home · Tasks · Messages · Notes · Me. Phones: big bottom buttons. Computers: a side menu.
+// Phones since 2026-12-18 (owner): Home · Tasks · [Record] · Messages · Me — Notes left
+// the bar ("no one will write anything in notes"); the red Record button sits exactly
+// in the middle. Computers keep Notes in the side menu.
 const TABS = [
   { href: "/", key: "home", Icon: House },
   { href: "/tasks", key: "tasks", Icon: CheckSquare },
   { href: "/messages", key: "messages", Icon: MessageCircle },
-  { href: "/notes", key: "notes", Icon: NotebookPen },
   { href: "/me", key: "me", Icon: UserRound },
 ] as const;
 
@@ -88,6 +90,9 @@ export function BottomNav({
   const isActive = useActiveTab();
   const bell = useBellCount();
   const tabs = TABS.filter((tab) => !hideTabs.includes(tab.key));
+  // Exactly in the middle needs an even number of tabs (the Manager's short bar has 3).
+  const withRecord = tabs.length % 2 === 0;
+  const recordActive = usePathname().startsWith("/recordings");
 
   return (
     <nav
@@ -95,24 +100,29 @@ export function BottomNav({
       className="glass fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul
-        className={cn("mx-auto grid max-w-[560px] grid-cols-6", tabs.length === 3 && "grid-cols-4")}
+        className={cn(
+          "mx-auto grid max-w-[560px] grid-cols-4",
+          withRecord && "grid-cols-5",
+          tabs.length === 3 && "grid-cols-3",
+        )}
       >
         {tabs.map(({ href, key, Icon }, index) => {
           const active = isActive(href, key);
           return (
             <Fragment key={href}>
-              {/* Record a meeting in one tap: a big red mic in the middle (owner,
-                  2026-12-17: "highlight that section in navbar in mobile phone"). */}
-              {index === Math.floor(tabs.length / 2) && (
-                <li className="flex items-start justify-center">
+              {/* Record a meeting: red button exactly in the middle (owner, 2026-12-18).
+                  Opens the recorder; recording starts only on its own big button. */}
+              {withRecord && index === tabs.length / 2 && (
+                <li>
                   <Link
-                    href="/recordings?start=1"
+                    href="/recordings"
                     prefetch={false}
                     aria-label={t("recordMeeting")}
-                    className="-mt-5 flex flex-col items-center gap-1 text-xs font-semibold text-red sm:text-sm"
+                    aria-current={recordActive ? "page" : undefined}
+                    className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold text-red sm:text-sm"
                   >
-                    <span className="flex size-14 items-center justify-center rounded-full border-4 border-paper bg-red text-white shadow-lg active:scale-95">
-                      <Mic className="size-7" aria-hidden />
+                    <span className="flex size-9 items-center justify-center rounded-full bg-red text-white shadow-sm active:scale-95">
+                      <Mic className="size-5" strokeWidth={2.5} aria-hidden />
                     </span>
                     {t("record")}
                   </Link>
@@ -218,7 +228,6 @@ function sideGroups(
           { href: "/sops", key: "sops", Icon: BookOpen },
           { href: "/trainings", key: "trainings", Icon: GraduationCap },
           { href: "/news", key: "news", Icon: Newspaper },
-          { href: "/recordings", key: "recordings", Icon: Mic },
           { href: "/me", key: "me", Icon: UserRound },
         ],
       },
@@ -246,7 +255,6 @@ function sideGroups(
       key: "knowledge",
       items: [
         ...(show.notes ? [{ href: "/notes", key: "notes", Icon: NotebookPen }] : []),
-        { href: "/recordings", key: "recordings", Icon: Mic },
         ...(show.docs ? [{ href: "/docs", key: "docs", Icon: FileText }] : []),
         { href: "/sops", key: "sops", Icon: BookOpen },
         { href: "/news", key: "news", Icon: Newspaper },

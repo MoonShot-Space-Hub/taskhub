@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { baseMime, recordingExt } from "@/lib/chat-files";
 import {
+  clock,
+  joinTranscript,
   MAX_MEETING_SECONDS,
   MAX_PART_BYTES,
   MAX_PARTS,
@@ -14,6 +16,8 @@ import {
 import type { CurrentEmployee } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createSessionClient } from "@/lib/supabase/server";
+import { canPostInChat } from "./chat-files";
+import { sendMessage } from "./messages";
 import { fileBucket, fileExists, fileLink, prepareUpload, type PreparedUpload } from "./storage";
 import { canTranscribe, transcribeAudio } from "./transcribe";
 
@@ -422,6 +426,7 @@ export type RecordingDetail = RecordingSummary & {
     transcript: string | null;
     durationSeconds: number;
     engine: string | null;
+    mime: string;
     url: string | null;
   }[];
 };
@@ -454,6 +459,7 @@ export async function loadRecording(id: string): Promise<RecordingDetail | null>
         duration_seconds: number;
         engine: string | null;
         storage_path: string;
+        mime: string;
       }[]
     ).map(async (p) => ({
       id: p.id,
@@ -462,8 +468,87 @@ export async function loadRecording(id: string): Promise<RecordingDetail | null>
       transcript: p.transcript,
       durationSeconds: p.duration_seconds,
       engine: p.engine,
+      mime: p.mime,
       url: await fileLink(db, p.storage_path),
     })),
   );
   return { ...summary, pieces };
+}
+
+// ---------------------------------------------------------------------------
+// Sharing into chats (owner, 2026-12-18: "share the recording in the messages")
+// ---------------------------------------------------------------------------
+
+/**
+ * Sends a recording to up to 10 chats: one message with the title and transcript,
+ * then the audio pieces as files (everyone in the chat can play and download them).
+ * Anyone who may read the recording may share it.
+ */
+export async function shareRecording(
+  actor: CurrentEmployee,
+  recordingId: string,
+  targetIds: string[],
+): Promise<RecordingResult> {
+  const recording = await loadRecording(recordingId); // RLS: only if I may read it
+  if (!recording) return { ok: false, error: "notFound" };
+  const targets = [...new Set(targetIds.filter((id) => uuid.safeParse(id).success))].slice(0, 10);
+  if (targets.length === 0) return { ok: false, error: "generic" };
+
+  const db = createServiceClient(actor.id);
+  const { data: rows } = await db
+    .from("meeting_recording_parts")
+    .select("part_no, storage_path, mime, size")
+    .eq("recording_id", recordingId)
+    .order("part_no");
+  const parts = (rows ?? []) as {
+    part_no: number;
+    storage_path: string;
+    mime: string;
+    size: number;
+  }[];
+  const transcript = joinTranscript(recording.pieces);
+  const heading = `🎙️ ${recording.title || "Meeting"} · ${recording.ownerName} · ${clock(recording.durationSeconds)}`;
+  const limit = 9_000;
+  const text =
+    transcript.length > limit
+      ? `${heading}\n\n${transcript.slice(0, limit)}…\n\n(Full transcript in MV Connect › Recordings)`
+      : `${heading}\n\n${transcript || "(Transcript not ready yet)"}`;
+
+  for (const target of targets) {
+    if (!(await canPostInChat(actor, target))) return { ok: false, error: "notAllowed" };
+    const sent = await sendMessage(actor, target, text);
+    if (!sent.ok)
+      return { ok: false, error: sent.error === "notAllowed" ? "notAllowed" : "generic" };
+    for (const part of parts) {
+      const { data: row } = await db
+        .from("files")
+        .insert({
+          provider: "supabase",
+          storage_path: part.storage_path,
+          name: `${(recording.title || "meeting").slice(0, 60)}-part-${part.part_no + 1}.${part.storage_path.split(".").pop()}`,
+          mime: part.mime,
+          size: part.size,
+          uploaded_by: actor.id,
+          visibility: "conversation",
+          conversation_id: target,
+        })
+        .select("id")
+        .single<{ id: string }>();
+      if (!row) return { ok: false, error: "generic" };
+      const result = await sendMessage(actor, target, "", { fileId: row.id, silent: true });
+      if (!result.ok) return { ok: false, error: "generic" };
+    }
+  }
+  return { ok: true };
+}
+
+/** Transcript progress for the open recording page (light: no audio links). */
+export async function loadRecordingStatus(id: string): Promise<PartStatus[] | null> {
+  if (!uuid.safeParse(id).success) return null;
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("meeting_recording_parts")
+    .select("status")
+    .eq("recording_id", id);
+  return data ? (data as { status: PartStatus }[]).map((p) => p.status) : null;
 }

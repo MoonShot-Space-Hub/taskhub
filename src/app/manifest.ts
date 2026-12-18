@@ -29,7 +29,7 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         name: "Record a meeting",
         short_name: "Record",
-        url: "/recordings?start=1",
+        url: "/recordings",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
       },
       {

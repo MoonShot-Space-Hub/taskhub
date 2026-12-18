@@ -9,6 +9,7 @@ import {
   prepareRecordingPart,
   renameRecording,
   retryTranscript,
+  shareRecording,
   startRecording,
 } from "@/server/recordings";
 
@@ -52,4 +53,12 @@ export async function retryTranscriptAction(recordingId: string) {
   const result = await retryTranscript(await getCurrentEmployee(), recordingId);
   if (result.ok) revalidatePath("/recordings", "layout");
   return result;
+}
+
+export async function shareRecordingAction(recordingId: string, chatIds: string[]) {
+  return shareRecording(
+    await getCurrentEmployee(),
+    recordingId,
+    Array.isArray(chatIds) ? chatIds : [],
+  );
 }

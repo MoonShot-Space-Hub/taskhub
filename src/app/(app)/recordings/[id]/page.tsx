@@ -66,11 +66,13 @@ export default async function RecordingPage({ params }: PageProps<"/recordings/[
       <RecordingTools
         recordingId={recording.id}
         title={recording.title}
+        fileTitle={recording.title || t("untitled", { when })}
         transcript={transcript}
+        pieces={recording.pieces.map((p) => ({ id: p.id, partNo: p.partNo, mime: p.mime }))}
         canRename={mine}
         canManage={canManage}
         canRetry={canManage && state === "partial"}
-        refreshWhileWorking={state === "working"}
+        transcribing={state === "working"}
       />
 
       <section id="transcript" className="flex flex-col gap-2">
