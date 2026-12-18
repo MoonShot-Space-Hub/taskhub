@@ -3,7 +3,7 @@
 import { Archive, Copy, Download, MessageCircle, Pencil, RotateCcw, Share2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   archiveRecordingAction,
@@ -12,6 +12,7 @@ import {
   shareRecordingAction,
 } from "@/app/(app)/recordings/actions";
 import { ChatPickerSheet } from "@/components/messages/chat-extras";
+import { TranscriptWatcher } from "@/components/recordings/transcript-watcher";
 import { Button } from "@/components/ui/button";
 import { recordingExt } from "@/lib/chat-files";
 import { makeZip } from "@/lib/zip";
@@ -51,23 +52,6 @@ export function RecordingTools({
   const [pending, startTransition] = useTransition();
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState<"zip" | "share" | null>(null);
-
-  // Transcript still coming: check quietly every 20 s (no page reload) and reload the
-  // page once, when it is ready.
-  useEffect(() => {
-    if (!transcribing) return;
-    const id = setInterval(async () => {
-      if (document.visibilityState !== "visible") return;
-      const res = await fetch(`/api/recordings/status?id=${recordingId}`, { cache: "no-store" })
-        .then((r) => (r.ok ? (r.json() as Promise<{ state: string }>) : null))
-        .catch(() => null);
-      if (res && res.state !== "working") {
-        clearInterval(id);
-        router.refresh();
-      }
-    }, 20_000);
-    return () => clearInterval(id);
-  }, [transcribing, recordingId, router]);
 
   const safeName =
     fileTitle
@@ -228,6 +212,7 @@ export function RecordingTools({
           <Archive /> {t("remove")}
         </Button>
       )}
+      <TranscriptWatcher ids={transcribing ? [recordingId] : []} />
       {picking && (
         <ChatPickerSheet
           title={t("shareChat")}

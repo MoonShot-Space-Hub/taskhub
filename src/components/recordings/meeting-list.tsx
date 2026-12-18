@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { IST_TIME_ZONE } from "@/lib/dates";
 import { clock, transcriptState } from "@/lib/recordings";
 import { loadRecordings } from "@/server/recordings";
+import { TranscriptWatcher } from "./transcript-watcher";
 
 /**
  * Recorded meetings by name only (owner, 2026-12-18: "in the notes only the name of
@@ -51,6 +52,9 @@ export async function MeetingList() {
           );
         })}
       </ul>
+      <TranscriptWatcher
+        ids={list.filter((r) => transcriptState(r.parts) === "working").map((r) => r.id)}
+      />
     </section>
   );
 }
