@@ -69,6 +69,28 @@
 - **Live refresh:** `LiveRefresh` reloads at most every 5 s and only screens that show the
   change (`src/lib/live-relevance.ts`).
 
+## CORE RULE: check the latest deployment first (owner, 2026-12-18)
+
+Two GitHub accounts push and deploy this app — **MoonShot-Space-Hub** and **Sidharthavyas**
+(Sidhartha, PRs from his fork) — to the same Cloudflare Worker, and Cloudflare shows the shared
+`ai@mymoonshot.in` login as the author of every deploy. So **before starting new work, before
+every deploy, and whenever the owner asks about updates**:
+
+1. See what is live: `npx wrangler deployments list` (the newest is last).
+2. Find which code and person it came from: its deploy message (`<branch>@<short sha>`, step 4),
+   or by matching its time against `gh pr list --state all` and `git log` (fetch a fork PR with
+   `git fetch origin pull/<n>/head:pr-<n>`).
+3. Tell the owner, in plain words, before going on:
+   > **Last update:** <what it was> by <person / account> (PR #n, branch, commit) — deployed as
+   > Cloudflare version <id> on <date, IST>.
+   > **Next improvement:** <what this work adds>, built on top of that.
+4. Build the next release **on top of the live build's code only** (check with
+   `git merge-base --is-ancestor <live commit> HEAD`); never deploy `main` or any branch that
+   lacks what is live. Deploy with `npx wrangler deploy --message <branch>@<short sha>` (one
+   word — spaces break it on Windows) so the next person can see exactly what is live.
+5. If a deploy already removed someone's work: `npx wrangler rollback <version> -y`, then
+   rebuild on top (Versions 2.143 → 2.144: PR #241 was overwritten and restored).
+
 ## How to work in this repo
 
 - Node 24. Read `node_modules/next/dist/docs/` before writing Next.js code (Next.js 16:
@@ -102,15 +124,15 @@
 
 ### Deploying (after every merge, without being asked)
 
-1. **Check what is live first:** `npx wrangler deployments list`. If the live build came from
-   code that is not on `main` (someone's open PR or branch), build on top of that code — never
-   deploy `main` over a newer unmerged build (Version 2.144 rule).
+1. **Follow the CORE RULE above first:** check what is live, tell the owner the last update
+   and the next one, and build on top of the live code — never deploy `main` over a newer
+   unmerged build.
 2. `git fetch` and build from an up-to-date `main` checkout that has `.env.local` (it is
    git-ignored; a copy without it ships a client bundle with `undefined` Supabase keys —
    Version 2.72 incident). All Cloudflare files (`wrangler.jsonc`, `open-next.config.ts`,
    `scripts/build-cloudflare.mts`) are on `main`; the old `spike-cloudflare-opennext` branch is
    not used any more.
-3. `npm run deploy:cloudflare` (= `build:cloudflare` + `wrangler deploy`).
+3. `npm run build:cloudflare`, then `npx wrangler deploy --message <branch>@<short sha>`.
    **On this Windows PC** Smart App Control blocks `@ast-grep/napi`, so build in WSL Ubuntu
    (fresh clone + `.env.local`, `npm ci`, `npm run build:cloudflare`), copy `.open-next` back,
    and deploy from Windows with `OPEN_NEXT_DEPLOY=true npx wrangler deploy`.
@@ -125,6 +147,7 @@ Full list with reasons: [docs/decisions.md](docs/decisions.md). Key ones:
 | Date       | Decision                                                                                                                                      |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-17 | Before any deploy, check what is live and build on top of it — never deploy `main` over someone's newer unmerged build.                       |
+| 2026-12-18 | CORE RULE: two accounts deploy — check the latest deployment first, report who/what it was, build the next one on top.                        |
 | 2026-12-05 | New files go to Cloudflare R2; older files stay in Supabase for good, never copied.                                                           |
 | 2026-11-28 | Cloudflare is the primary host; Vercel is a backup mirror.                                                                                    |
 | 2026-11-26 | No AI features for now (Assistant, AI reports, Automations hidden; code and data kept).                                                       |
