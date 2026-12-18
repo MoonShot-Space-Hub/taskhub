@@ -1016,26 +1016,32 @@ legend {
   --cs-text-size: 15px;
   background: var(--cs-bg);
 }
-/* "soft" = Apple-style frosted glass (owner, 2026-12-18: "a proper liquid glass… like
+/* Background colours: owner's palette (2026-12-18) — Alabaster #F9EBD8, Half Baked
+   #8CC6C5, Hoki #577F9C, Crayola #7973D3, Lavender #B48AE6, Classic Rose #F2C8F7.
+   "soft" = Apple-style frosted glass (owner, 2026-12-18: "a proper liquid glass… like
    iOS and Mac", no pink): a calm light-grey canvas with two faint cool glows, so photos
    and text never blend into it; header, typing box and my bubbles are frosted panes. */
 .chat-skin[data-skin="soft"] {
   --cs-bg:
-    radial-gradient(60% 45% at 12% 8%, rgb(214 228 245 / 0.7), transparent 70%),
-    radial-gradient(55% 40% at 92% 92%, rgb(222 232 238 / 0.75), transparent 70%),
-    linear-gradient(180deg, #f6f7f9 0%, #eef1f5 100%);
+    radial-gradient(60% 45% at 8% 6%, rgb(249 235 216 / 0.95), transparent 70%),
+    radial-gradient(50% 38% at 94% 10%, rgb(140 198 197 / 0.75), transparent 70%),
+    radial-gradient(45% 35% at 100% 55%, rgb(87 127 156 / 0.4), transparent 70%),
+    radial-gradient(55% 40% at 70% 100%, rgb(121 115 211 / 0.45), transparent 70%),
+    radial-gradient(45% 35% at 18% 88%, rgb(180 138 230 / 0.42), transparent 70%),
+    radial-gradient(45% 35% at 0% 48%, rgb(242 200 247 / 0.85), transparent 70%),
+    linear-gradient(180deg, #f7f2f3 0%, #eeebf7 100%);
   --cs-bar-bg: rgb(255 255 255 / 0.62);
   --cs-bar-line: rgb(255 255 255 / 0.85);
   --cs-input-bg: rgb(118 118 128 / 0.08);
-  --cs-mine-bg: rgb(255 255 255 / 0.78);
+  --cs-mine-bg: rgb(233 231 251 / 0.96);
   --cs-mine-text: #1c1c1e;
-  --cs-other-bg: transparent;
+  --cs-other-bg: rgb(255 255 255 / 0.96);
   --cs-other-text: #1c1c1e;
-  --cs-other-pad-x: 4px;
+  --cs-other-pad-x: 14px;
   --cs-mine-shadow:
     0 1px 1px rgb(15 23 42 / 0.04), 0 6px 20px rgb(15 23 42 / 0.07),
     inset 0 1px 0 rgb(255 255 255 / 0.9);
-  --cs-other-shadow: none;
+  --cs-other-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 14px rgb(15 23 42 / 0.06);
   --cs-send: #0a84ff;
   --cs-pill-bg: rgb(255 255 255 / 0.6);
   --cs-glass-edge: rgb(255 255 255 / 0.75);
@@ -1044,6 +1050,24 @@ legend {
     inset 0 1px 0 rgb(255 255 255 / 0.85);
   --cs-radius: 20px;
   --cs-photo-radius: 18px;
+}
+/* The five "soft" backgrounds (chat header → Theme → Background), light mode only —
+   dark mode keeps the "soft" dark rules below, which win on specificity. */
+.chat-skin[data-skin="soft"][data-bg="mist"] {
+  --cs-bg:
+    radial-gradient(70% 50% at 0% 0%, rgb(249 235 216 / 0.7), transparent 70%),
+    radial-gradient(70% 50% at 100% 100%, rgb(140 198 197 / 0.18), transparent 70%),
+    linear-gradient(170deg, #fbf8f3 0%, #f4f1f9 55%, #f0f5f5 100%);
+}
+.chat-skin[data-skin="soft"][data-bg="lavender"] {
+  --cs-bg: #efedf9;
+}
+.chat-skin[data-skin="soft"][data-bg="teal"] {
+  --cs-bg: #e8f3f2;
+}
+.chat-skin[data-skin="soft"][data-bg="dots"] {
+  --cs-bg:
+    radial-gradient(rgb(87 127 156 / 0.16) 1.2px, transparent 1.6px) 0 0 / 18px 18px, #faf5ec;
 }
 .chat-skin[data-skin="whatsapp"] {
   --cs-bg: #efeae2;
@@ -1108,13 +1132,18 @@ legend {
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .chat-skin[data-skin="soft"] {
     --cs-bg:
-      radial-gradient(60% 45% at 12% 8%, rgb(40 56 82 / 0.55), transparent 70%),
-      radial-gradient(55% 40% at 92% 92%, rgb(34 48 58 / 0.6), transparent 70%),
-      linear-gradient(180deg, #111317 0%, #16191e 100%);
+      radial-gradient(50% 38% at 94% 10%, rgb(140 198 197 / 0.14), transparent 70%),
+      radial-gradient(45% 35% at 100% 55%, rgb(87 127 156 / 0.2), transparent 70%),
+      radial-gradient(55% 40% at 70% 100%, rgb(121 115 211 / 0.2), transparent 70%),
+      radial-gradient(45% 35% at 18% 88%, rgb(180 138 230 / 0.14), transparent 70%),
+      radial-gradient(45% 35% at 0% 40%, rgb(242 200 247 / 0.08), transparent 70%),
+      linear-gradient(180deg, #121219 0%, #17161f 100%);
     --cs-bar-bg: rgb(36 38 44 / 0.62);
     --cs-bar-line: rgb(255 255 255 / 0.08);
     --cs-input-bg: rgb(118 118 128 / 0.24);
     --cs-mine-bg: rgb(58 60 68 / 0.72);
+    --cs-other-bg: rgb(40 42 50 / 0.9);
+    --cs-other-bg: rgb(40 42 50 / 0.9);
     --cs-mine-text: #f2f2f7;
     --cs-other-text: #f2f2f7;
     --cs-pill-bg: rgb(36 38 44 / 0.7);
@@ -1155,9 +1184,12 @@ legend {
 }
 :root[data-theme="dark"] .chat-skin[data-skin="soft"] {
   --cs-bg:
-    radial-gradient(60% 45% at 12% 8%, rgb(40 56 82 / 0.55), transparent 70%),
-    radial-gradient(55% 40% at 92% 92%, rgb(34 48 58 / 0.6), transparent 70%),
-    linear-gradient(180deg, #111317 0%, #16191e 100%);
+    radial-gradient(50% 38% at 94% 10%, rgb(140 198 197 / 0.14), transparent 70%),
+    radial-gradient(45% 35% at 100% 55%, rgb(87 127 156 / 0.2), transparent 70%),
+    radial-gradient(55% 40% at 70% 100%, rgb(121 115 211 / 0.2), transparent 70%),
+    radial-gradient(45% 35% at 18% 88%, rgb(180 138 230 / 0.14), transparent 70%),
+    radial-gradient(45% 35% at 0% 40%, rgb(242 200 247 / 0.08), transparent 70%),
+    linear-gradient(180deg, #121219 0%, #17161f 100%);
   --cs-bar-bg: rgb(36 38 44 / 0.62);
   --cs-bar-line: rgb(255 255 255 / 0.08);
   --cs-input-bg: rgb(118 118 128 / 0.24);
@@ -1308,10 +1340,11 @@ legend {
   border-radius: var(--cs-photo-radius);
   overflow: hidden;
 }
+/* Every photo, alone or in a set of 3-6, sits in a white frame, so it stands apart
+   from the background and from the photo next to it. */
 .chat-skin[data-skin="soft"] .cs-photo {
-  box-shadow: 0 6px 18px rgb(15 23 42 / 0.12);
-  outline: 1px solid rgb(15 23 42 / 0.06);
-  outline-offset: -1px;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 10px rgb(15 23 42 / 0.14);
 }
 .chat-skin[data-skin="whatsapp"] .cs-photo-msg,
 .chat-skin[data-skin="telegram"] .cs-photo-msg {

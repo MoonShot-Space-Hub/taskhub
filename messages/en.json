@@ -267,6 +267,8 @@
     "statsCorrectedTag": "📊 Stats corrected",
     "showMore": "Show more",
     "showLess": "Show less",
+    "readMore": "Read more",
+    "readLess": "Show less",
     "select": "Select",
     "selectedCount": "{count, plural, one {# selected} other {# selected}}",
     "copy": "Copy",
@@ -356,7 +358,15 @@
       "soft": { "name": "Soft", "hint": "Frosted glass, like iPhone and Mac" },
       "whatsapp": { "name": "WhatsApp style", "hint": "Green bubbles on beige" },
       "telegram": { "name": "Telegram style", "hint": "Light green, blue accents" },
-      "instagram": { "name": "Instagram style", "hint": "Gradient bubbles on white" }
+      "instagram": { "name": "Instagram style", "hint": "Gradient bubbles on white" },
+      "background": "Background",
+      "bgs": {
+        "mist": { "name": "1 · Soft mist", "hint": "Very light cream to lavender" },
+        "glow": { "name": "2 · Palette glow", "hint": "All six colours, softly" },
+        "lavender": { "name": "3 · Plain lavender", "hint": "One calm colour" },
+        "teal": { "name": "4 · Plain teal", "hint": "One calm colour" },
+        "dots": { "name": "5 · Cream with dots", "hint": "Light pattern, like WhatsApp" }
+      }
     },
     "captionThis": "Add a note",
     "callShort": "Call",
