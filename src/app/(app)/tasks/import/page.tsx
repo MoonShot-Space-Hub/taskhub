@@ -18,7 +18,11 @@ export default async function TaskImportPage() {
   const tc = await getTranslations("common");
   return (
     <div className="flex w-full flex-col gap-4 lg:max-w-5xl">
-      <Link href="/tasks" className="inline-flex min-h-11 items-center gap-2 self-start text-muted">
+      <Link
+        data-back-link
+        href="/tasks"
+        className="inline-flex min-h-11 items-center gap-2 self-start text-muted"
+      >
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
       <PageHeader page="taskImport" title={t("title")} subtitle={t("intro")} />

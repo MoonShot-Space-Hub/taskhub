@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/layout/back-link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { StatsReview } from "@/components/stats/stats-review";
@@ -52,15 +53,18 @@ export default async function StatsReviewPage({ searchParams }: PageProps<"/stat
   );
 
   return (
-    <StatsReview
-      // Fresh row drafts whenever a different day, template or campaign is picked.
-      key={`${teamId}-${review?.template.id ?? ""}-${date}-${review?.campaign ?? ""}`}
-      teamId={teamId}
-      teamChoices={myTeams.map((x) => ({ id: x.id, name: x.name }))}
-      today={today}
-      date={date}
-      review={review}
-      names={Object.fromEntries(people.map((p) => [p.id, p.name]))}
-    />
+    <>
+      <BackLink href="/" />
+      <StatsReview
+        // Fresh row drafts whenever a different day, template or campaign is picked.
+        key={`${teamId}-${review?.template.id ?? ""}-${date}-${review?.campaign ?? ""}`}
+        teamId={teamId}
+        teamChoices={myTeams.map((x) => ({ id: x.id, name: x.name }))}
+        today={today}
+        date={date}
+        review={review}
+        names={Object.fromEntries(people.map((p) => [p.id, p.name]))}
+      />
+    </>
   );
 }

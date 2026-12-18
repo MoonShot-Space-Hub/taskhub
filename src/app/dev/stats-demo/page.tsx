@@ -107,6 +107,8 @@ function teamData(reviewer: boolean): TeamStatsCardData {
     from: EVENT.startDate,
     to: "2026-12-12",
     daysReported: 3,
+    entries: [],
+    formulas: [],
     meta: {
       name: "ABCT Dec 2026",
       frequency: "daily",

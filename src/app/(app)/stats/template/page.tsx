@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/layout/back-link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { StatsTemplateBuilder } from "@/components/stats/template-builder";
@@ -87,19 +88,22 @@ export default async function StatsTemplatePage({ searchParams }: PageProps<"/st
   const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
 
   return (
-    <StatsTemplateBuilder
-      // A fresh form (and fresh state) for every template picked.
-      key={template?.id ?? "new"}
-      teamId={teamId}
-      teamChoices={teamChoices}
-      templates={templates.map((x) => ({ id: x.id, name: x.name, archived: x.archived }))}
-      template={template}
-      history={history}
-      names={names}
-      roster={roster}
-      allotments={allotments}
-      canReview={canReviewStats(me, teamId)}
-      deleteForever={deleteForever}
-    />
+    <>
+      <BackLink href="/me" />
+      <StatsTemplateBuilder
+        // A fresh form (and fresh state) for every template picked.
+        key={template?.id ?? "new"}
+        teamId={teamId}
+        teamChoices={teamChoices}
+        templates={templates.map((x) => ({ id: x.id, name: x.name, archived: x.archived }))}
+        template={template}
+        history={history}
+        names={names}
+        roster={roster}
+        allotments={allotments}
+        canReview={canReviewStats(me, teamId)}
+        deleteForever={deleteForever}
+      />
+    </>
   );
 }

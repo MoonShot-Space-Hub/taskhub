@@ -203,6 +203,7 @@ export function NoteEditor({ note }: { note: Note }) {
     <div className="glass flex flex-col gap-3 rounded-2xl border border-line p-4 lg:p-6">
       <header className="flex items-center gap-1">
         <Link
+          data-back-link
           href={note.parentId ? `/notes?folder=${note.parentId}` : "/notes"}
           onClick={() => void flush()}
           className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"

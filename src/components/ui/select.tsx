@@ -72,6 +72,8 @@ export function Select({
   required,
   name,
   id,
+  heading,
+  label,
   "aria-label": ariaLabel,
 }: {
   value?: string | number | readonly string[];
@@ -83,6 +85,11 @@ export function Select({
   name?: string;
   id?: string;
   "aria-label"?: string;
+  /** A title at the top of the open list ("Select department"), saying what is picked. */
+  heading?: string;
+  /** Always shown inside the closed box, before the choice ("Department · Sales"),
+   *  so a new person sees at once what each dropdown is for. */
+  label?: string;
 }) {
   const fieldLabel = useContext(FieldLabel);
   const options = readOptions(children);
@@ -118,6 +125,7 @@ export function Select({
         )}
       >
         <span className="min-w-0 truncate">
+          {label && <span className="mr-1.5 text-xs font-semibold text-muted">{label}</span>}
           <RSelect.Value placeholder={placeholder?.label ?? "—"} />
         </span>
         <RSelect.Icon asChild>
@@ -132,30 +140,37 @@ export function Select({
           position="popper"
           sideOffset={6}
           collisionPadding={8}
-          className="z-[60] max-h-[min(var(--radix-select-content-available-height),22rem)] min-w-[max(var(--radix-select-trigger-width),10rem)] overflow-hidden rounded-xl border border-line bg-surface text-text shadow-[0_12px_32px_rgba(15,23,42,0.18)] data-[state=open]:animate-fade-in"
+          className="z-[60] max-h-[min(var(--radix-select-content-available-height),22rem)] max-w-[calc(100vw-1rem)] min-w-[max(var(--radix-select-trigger-width),10rem)] overflow-hidden rounded-xl border border-line bg-surface text-text shadow-[0_12px_32px_rgba(15,23,42,0.18)] data-[state=open]:animate-fade-in"
         >
           <RSelect.ScrollUpButton className="flex h-6 items-center justify-center text-muted">
             <ChevronDown className="size-4 rotate-180" aria-hidden />
           </RSelect.ScrollUpButton>
           <RSelect.Viewport className="p-1">
-            {items.map((o) => (
-              <RSelect.Item
-                key={o.value === "" ? EMPTY : o.value}
-                value={o.value === "" ? EMPTY : o.value}
-                disabled={o.disabled}
-                className={cn(
-                  "relative flex min-h-11 cursor-pointer items-center rounded-lg py-2 pr-9 pl-3 text-base outline-none select-none lg:min-h-10 lg:text-sm",
-                  "data-[highlighted]:bg-[color-mix(in_srgb,var(--ink)_9%,var(--surface))] data-[highlighted]:text-text",
-                  "data-[state=checked]:font-semibold data-[state=checked]:text-ink",
-                  "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
-                )}
-              >
-                <RSelect.ItemText>{o.label}</RSelect.ItemText>
-                <RSelect.ItemIndicator className="absolute right-3 inline-flex items-center">
-                  <Check className="size-4" aria-hidden />
-                </RSelect.ItemIndicator>
-              </RSelect.Item>
-            ))}
+            <RSelect.Group>
+              {heading && (
+                <RSelect.Label className="px-3 pt-1.5 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">
+                  {heading}
+                </RSelect.Label>
+              )}
+              {items.map((o) => (
+                <RSelect.Item
+                  key={o.value === "" ? EMPTY : o.value}
+                  value={o.value === "" ? EMPTY : o.value}
+                  disabled={o.disabled}
+                  className={cn(
+                    "relative flex min-h-11 cursor-pointer items-center rounded-lg py-2 pr-9 pl-3 text-base [overflow-wrap:anywhere] outline-none select-none lg:min-h-10 lg:text-sm",
+                    "data-[highlighted]:bg-[color-mix(in_srgb,var(--ink)_9%,var(--surface))] data-[highlighted]:text-text",
+                    "data-[state=checked]:font-semibold data-[state=checked]:text-ink",
+                    "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
+                  )}
+                >
+                  <RSelect.ItemText>{o.label}</RSelect.ItemText>
+                  <RSelect.ItemIndicator className="absolute right-3 inline-flex items-center">
+                    <Check className="size-4" aria-hidden />
+                  </RSelect.ItemIndicator>
+                </RSelect.Item>
+              ))}
+            </RSelect.Group>
           </RSelect.Viewport>
           <RSelect.ScrollDownButton className="flex h-6 items-center justify-center text-muted">
             <ChevronDown className="size-4" aria-hidden />

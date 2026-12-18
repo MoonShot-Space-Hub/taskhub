@@ -343,29 +343,30 @@ export async function loadMessagesPage(
     ? await loadStatsCards(supabase, statsMessageIds)
     : new Map<string, StatsCardData>();
 
+  const real = page.reverse();
+  const messages = real
+    .filter((m) => !hiddenIds.has(m.id))
+    .map((m) => ({
+      id: m.id,
+      senderId: m.sender_id,
+      body: latestEdit.get(m.id) ?? m.body,
+      edited: latestEdit.has(m.id),
+      starred: starred.has(m.id),
+      forwarded: m.forwarded,
+      deleted: Boolean(m.deleted_at),
+      kind: m.kind,
+      createdAt: m.created_at,
+      replyTo: m.reply_to,
+      file: m.file,
+      mentions: m.mentions ?? [],
+      reactions: reactionsOf(m.id),
+      poll: m.kind === "poll" ? (pollsByMessage.get(m.id) ?? null) : undefined,
+      stats: m.kind === "stats" ? (statsByMessage.get(m.id) ?? null) : undefined,
+    })) satisfies ChatMessage[];
   return {
     hasOlder,
     failed: false,
-    messages: page
-      .reverse()
-      .filter((m) => !hiddenIds.has(m.id))
-      .map((m) => ({
-        id: m.id,
-        senderId: m.sender_id,
-        body: latestEdit.get(m.id) ?? m.body,
-        edited: latestEdit.has(m.id),
-        starred: starred.has(m.id),
-        forwarded: m.forwarded,
-        deleted: Boolean(m.deleted_at),
-        kind: m.kind,
-        createdAt: m.created_at,
-        replyTo: m.reply_to,
-        file: m.file,
-        mentions: m.mentions ?? [],
-        reactions: reactionsOf(m.id),
-        poll: m.kind === "poll" ? (pollsByMessage.get(m.id) ?? null) : undefined,
-        stats: m.kind === "stats" ? (statsByMessage.get(m.id) ?? null) : undefined,
-      })) satisfies ChatMessage[],
+    messages,
   };
 }
 

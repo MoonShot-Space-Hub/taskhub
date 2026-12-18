@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.147 — Chat themes and Ads campaign stats (2026-12-18)
+
+- **Chat themes**: pick Soft (light frosted glass), WhatsApp, Telegram or Instagram style with
+  the palette button in any chat. Photo sets are laid out neatly for each.
+- **Back arrows** on inner screens, and **Esc** goes back. The bell is now **Notifications**.
+- **Team Stats → Download** as Excel or PDF. Dropdowns say what they are ("Department · Ads").
+- **Ads campaign stats**: the Ads team can start from the "Bull Market - DS" template —
+  Amount Spent, Leads and Paid counts, with **CPL, CAC, Revenue, ROAS and PNL worked out**.
+  The formulas can be changed by the team.
+- **Photos with stats**: Submit Stats → **Add photos** (one or many, from the gallery). They
+  show under the stats in the chat, and in **Generate report** next to each entry.
+- Long template names now wrap instead of being cut off.
+
 ## Faster pages (2026-12-17)
 
 - **SOPs and Trainings open about a quarter faster**: the editor (bold, lists, pictures) now

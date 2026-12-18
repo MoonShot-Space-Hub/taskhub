@@ -346,6 +346,7 @@ describe("calculatedFieldValues", () => {
     label: "Connect Rate",
     numerator: "connected",
     denominator: "calls_done",
+    format: "percent",
   };
 
   it("computes numerator ÷ denominator", () => {
@@ -421,6 +422,7 @@ describe("statsCardSnapshotFor", () => {
     const customRate: StatsCalculatedField = {
       key: "paid_rate",
       label: "Paid Rate",
+      format: "percent",
       numerator: "paid",
       denominator: "calls_done",
     };
@@ -467,7 +469,7 @@ describe("validation rule and calculated field schemas", () => {
   it("a calculated field needs a numerator and denominator", () => {
     expect(
       statsCalculatedFieldsSchema.safeParse([
-        { key: "rate", label: "Rate", numerator: "a", denominator: "b" },
+        { key: "rate", label: "Rate", numerator: "a", denominator: "b", format: "percent" },
       ]).success,
     ).toBe(true);
     expect(statsCalculatedFieldsSchema.safeParse([{ key: "rate", label: "Rate" }]).success).toBe(

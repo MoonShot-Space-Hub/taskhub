@@ -5,6 +5,8 @@ import type { CurrentEmployee } from "@/lib/session";
 import type { WorkCalendar } from "@/lib/workdays";
 import {
   aggregateMyStats,
+  calculatedAsColumns,
+  unknownFormulaKeys,
   canManageStatsTemplate,
   effectiveLeadFields,
   canReviewStats,
@@ -18,6 +20,8 @@ import {
   leadSummary,
   STATS_APPROVAL_FROM,
   canSeeTeamStats,
+  type StatsCalculatedField,
+  statsEntryCells,
   canSubmitStats as canSubmitStatsFor,
   cleanStatsValues,
   missingRequiredField,
@@ -375,7 +379,10 @@ export async function loadMyStats(
 
   const results: MyStatsTeam[] = [];
   for (const template of templates) {
-    const homeFields = template.fields.filter((f) => f.showOnHome);
+    const homeFields = [
+      ...template.fields.filter((f) => f.showOnHome),
+      ...calculatedAsColumns(template.calculatedFields),
+    ];
 
     const { data: subs } = await supabase
       .from("stats_submissions")
@@ -424,12 +431,13 @@ export async function loadMyStats(
       fields: homeFields,
       submittedToday: rows.some((r) => r.reporting_date === today),
       campaigns: aggregateMyStats(
-        homeFields,
+        template.fields,
         rows.map((r) => ({
           reportingDate: r.reporting_date,
           campaign: r.campaign,
           values: r.values,
         })),
+        template.calculatedFields,
       ),
     });
   }
@@ -448,6 +456,17 @@ export type TeamStatsEmployee = {
   /** Leads given for this template, calls made / pending and conversion — only when
    * the template has leads set (an event template). */
   lead: StatsLeadSummary | null;
+};
+
+export type StatsEntry = {
+  submissionId: string;
+  employeeId: string;
+  reportingDate: string;
+  campaign: string;
+  /** Every typed-in column with a value, then every formula column, in template order. */
+  cells: { key: string; label: string; value: string; calculated: boolean }[];
+  /** Photos sent with these stats (Submit Stats → Add photos). */
+  photos: { id: string; name: string }[];
 };
 
 export type TeamStats = {
@@ -479,6 +498,13 @@ export type TeamStats = {
   from: string;
   to: string;
   daysReported: number;
+  /** Every entry sent in range, newest first (owner, 2026-12-18, Ads: "a complete
+   *  scenario" on Home) — each with all its numbers, its worked-out columns and the
+   *  photos sent with it. */
+  entries: StatsEntry[];
+  /** The template's formula columns (CPL, ROAS…), so a report can work them out for
+   *  any total it shows. */
+  formulas: StatsCalculatedField[];
   /** The template itself, for a report's heading. */
   meta: {
     name: string;
@@ -530,7 +556,10 @@ export async function loadTeamStats(
     templates.find((t) => !t.archived) ??
     templates[0];
   if (!template) return null;
-  const homeFields = opts.allFields ? template.fields : template.fields.filter((f) => f.showOnHome);
+  const homeFields = [
+    ...(opts.allFields ? template.fields : template.fields.filter((f) => f.showOnHome)),
+    ...calculatedAsColumns(template.calculatedFields),
+  ];
   const reviewer = canReviewStats(actor, teamId);
 
   const today = istDate();
@@ -550,7 +579,7 @@ export async function loadTeamStats(
   ]);
   const hasLeads = Object.keys(allotments).length > 0;
   // An event template's Pending / Conversion count every day so far, not just the range.
-  const subs = await fetchAll<SubmissionValuesRow & { employee_id: string }>((a, b) => {
+  const subs = await fetchAll<SubmissionValuesRow & { id: string; employee_id: string }>((a, b) => {
     let q = supabase
       .from("stats_submissions")
       .select("id, employee_id, reporting_date, campaign, values")
@@ -629,7 +658,7 @@ export async function loadTeamStats(
     templates: templates.map((t) => ({ id: t.id, name: t.name, archived: t.archived })),
     fields: homeFields,
     campaigns: [...new Set(allRows.map((r) => r.campaign))].sort(),
-    consolidated: aggregateMyStats(homeFields, asRange(rows)),
+    consolidated: aggregateMyStats(template.fields, asRange(rows), template.calculatedFields),
     employees: roster.map((id) => {
       const empRows = byEmployee.get(id) ?? [];
       const myLeaves = leaves.filter((l) => l.employee_id === id);
@@ -639,7 +668,7 @@ export async function loadTeamStats(
         onLeaveToday: myLeaves.some((l) => l.leave_date === today),
         leaveDays: myLeaves.length,
         daysSent: new Set(empRows.map((r) => r.reporting_date)).size,
-        campaigns: aggregateMyStats(homeFields, asRange(empRows)),
+        campaigns: aggregateMyStats(template.fields, asRange(empRows), template.calculatedFields),
         lead: leadFor([id]),
       };
     }),
@@ -661,6 +690,8 @@ export async function loadTeamStats(
         : from,
     to,
     daysReported: new Set(rows.map((r) => r.reporting_date)).size,
+    entries: await statsEntriesOf(actor, template, rows),
+    formulas: template.calculatedFields.filter((c) => c.formula),
     meta: {
       name: template.name,
       frequency: template.frequency,
@@ -674,6 +705,128 @@ export async function loadTeamStats(
       archived: template.archived,
     },
   };
+}
+
+/** Ids in groups of 150, so a long list never makes one request too long. */
+function chunks<T>(list: T[], size = 150): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+/**
+ * The entries behind Team Stats, one per submission, with the photos the sender
+ * attached. Photos are ordinary chat photos sent as replies to the stats card (see
+ * SubmitStatsSheet), so they live in the chat like any photo; read here with the
+ * service client because a Manager may not be in that chat — the caller has already
+ * checked `canSeeTeamStats`.
+ */
+async function statsEntriesOf(
+  actor: CurrentEmployee,
+  template: StatsTemplate,
+  rows: (SubmissionValuesRow & { id: string; employee_id: string })[],
+): Promise<StatsEntry[]> {
+  if (rows.length === 0) return [];
+  const db = createServiceClient(actor.id);
+  // Submission → its card messages → photo replies from the same person.
+  const cardRows: { message_id: string; submission_id: string }[] = [];
+  for (const ids of chunks(rows.map((r) => r.id))) {
+    const { data } = await db
+      .from("stats_submission_cards")
+      .select("message_id, submission_id")
+      .in("submission_id", ids);
+    cardRows.push(...((data ?? []) as typeof cardRows));
+  }
+  const submissionOfCard = new Map(cardRows.map((c) => [c.message_id, c.submission_id]));
+  const photoRows: { reply_to: string; sender_id: string; file_id: string }[] = [];
+  for (const ids of chunks([...submissionOfCard.keys()])) {
+    const { data } = await db
+      .from("messages")
+      .select("reply_to, sender_id, file_id")
+      .in("reply_to", ids)
+      .not("file_id", "is", null)
+      .is("deleted_at", null)
+      .order("created_at");
+    photoRows.push(...((data ?? []) as typeof photoRows));
+  }
+  const fileInfo = new Map<string, { name: string; mime: string }>();
+  for (const ids of chunks([...new Set(photoRows.map((p) => p.file_id))])) {
+    const { data } = await db
+      .from("files")
+      .select("id, name, mime")
+      .in("id", ids)
+      .is("archived_at", null);
+    for (const f of (data ?? []) as { id: string; name: string; mime: string }[]) {
+      fileInfo.set(f.id, { name: f.name, mime: f.mime });
+    }
+  }
+  const senderOf = new Map(rows.map((r) => [r.id, r.employee_id]));
+  const photosOf = new Map<string, { id: string; name: string }[]>();
+  for (const p of photoRows) {
+    const submissionId = submissionOfCard.get(p.reply_to);
+    const file = fileInfo.get(p.file_id);
+    if (!submissionId || !file || !file.mime.startsWith("image/")) continue;
+    if (senderOf.get(submissionId) !== p.sender_id) continue;
+    const list = photosOf.get(submissionId) ?? [];
+    if (!list.some((x) => x.id === p.file_id)) list.push({ id: p.file_id, name: file.name });
+    photosOf.set(submissionId, list);
+  }
+
+  return [...rows]
+    .sort(
+      (a, b) =>
+        b.reporting_date.localeCompare(a.reporting_date) || a.campaign.localeCompare(b.campaign),
+    )
+    .map((r) => ({
+      submissionId: r.id,
+      employeeId: r.employee_id,
+      reportingDate: r.reporting_date,
+      campaign: r.campaign,
+      cells: statsEntryCells(template.fields, template.calculatedFields, r.values),
+      photos: photosOf.get(r.id) ?? [],
+    }));
+}
+
+/**
+ * A photo sent with stats, opened from Home → Team Stats: only for someone who may see
+ * that team's stats, and only a photo that really is a reply to a stats card by the
+ * person who sent the stats. Returns the file's storage path and name, or null.
+ */
+export async function statsPhotoFile(
+  actor: CurrentEmployee,
+  fileId: string,
+): Promise<{ path: string; name: string } | null> {
+  if (!uuid.safeParse(fileId).success) return null;
+  const db = createServiceClient(actor.id);
+  const { data: messages } = await db
+    .from("messages")
+    .select("reply_to, sender_id")
+    .eq("file_id", fileId)
+    .not("reply_to", "is", null)
+    .is("deleted_at", null);
+  for (const m of (messages ?? []) as { reply_to: string; sender_id: string }[]) {
+    const { data: card } = await db
+      .from("stats_submission_cards")
+      .select("team_id, created_by")
+      .eq("message_id", m.reply_to)
+      .maybeSingle<{ team_id: string; created_by: string }>();
+    if (!card || card.created_by !== m.sender_id || !canSeeTeamStats(actor, card.team_id)) {
+      continue;
+    }
+    const { data: file } = await db
+      .from("files")
+      .select("storage_path, name, provider, archived_at")
+      .eq("id", fileId)
+      .maybeSingle<{
+        storage_path: string | null;
+        name: string;
+        provider: string;
+        archived_at: string | null;
+      }>();
+    if (!file?.storage_path || file.provider !== "supabase" || file.archived_at) return null;
+    return { path: file.storage_path, name: file.name };
+  }
+  return null;
 }
 
 /**
@@ -711,7 +864,16 @@ export async function saveStatsTemplate(
       : r.fields.every(knownKey) && knownKey(r.total),
   );
   if (!rulesOk) return { ok: false, error: "setupInvalid" };
-  if (!input.calculatedFields.every((c) => knownKey(c.numerator) && knownKey(c.denominator))) {
+  // Each formula may use the template's columns and the calculated columns above it.
+  const calcKeys = input.calculatedFields.map((c) => c.key);
+  if (new Set([...keys, ...calcKeys]).size !== keys.length + calcKeys.length) {
+    return { ok: false, error: "setupInvalid" };
+  }
+  if (
+    !input.calculatedFields.every(
+      (c, i) => unknownFormulaKeys(c, keys, calcKeys.slice(0, i))?.length === 0,
+    )
+  ) {
     return { ok: false, error: "setupInvalid" };
   }
   const { callsField, convertedField } = input.leadFields;

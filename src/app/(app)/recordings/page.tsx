@@ -19,6 +19,7 @@ export default async function RecordingsPage() {
   return (
     <div className="flex flex-col gap-5">
       <Link
+        data-back-link
         href="/notes"
         className="flex items-center gap-2 font-semibold text-muted hover:text-text"
       >

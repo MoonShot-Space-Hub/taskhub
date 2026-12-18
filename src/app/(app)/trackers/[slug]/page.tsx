@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/layout/back-link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { TrackerView } from "@/components/trackers/tracker-view";
@@ -43,11 +43,7 @@ export default async function TrackerPage({ params, searchParams }: PageProps<"/
 
   return (
     <>
-      <p className="mb-1 text-sm">
-        <Link href="/trackers" className="text-ink underline">
-          {t("allTrackers")}
-        </Link>
-      </p>
+      <BackLink href="/trackers" label={t("allTrackers")} />
       <TrackerView
         tracker={tracker}
         items={items}

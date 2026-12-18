@@ -32,12 +32,15 @@ import {
   DEFAULT_STATS_VALIDATION_RULES,
   MAX_PRIMARY_FIELDS,
   STATS_AGGREGATIONS,
+  STATS_CALC_FORMATS,
   STATS_FIELD_TYPES,
   STATS_FREQUENCIES,
   STATS_VALIDATION_KINDS,
   statsCardSnapshotFor,
   statsKeyFromLabel,
+  unknownFormulaKeys,
   type StatsAggregation,
+  type StatsCalcFormat,
   type StatsCalculatedField,
   type StatsFieldType,
   type StatsFrequency,
@@ -46,6 +49,7 @@ import {
   type StatsValidationKind,
   type StatsValidationRule,
 } from "@/lib/stats";
+import { ADS_CAMPAIGN_PRESET } from "@/lib/stats-presets";
 import type { StatsCardData } from "@/server/message-queries";
 
 type FieldDraft = {
@@ -126,8 +130,11 @@ export function StatsTemplateBuilder({
   const [rules, setRules] = useState<RuleDraft[]>(
     (template?.validationRules ?? DEFAULT_STATS_VALIDATION_RULES).map(toRuleDraft),
   );
-  const [calculatedFields, setCalculatedFields] = useState<StatsCalculatedField[]>(
-    template?.calculatedFields ?? [],
+  // Old "A ÷ B" columns open as the same formula ("connected / calls_done", as a %).
+  const [calculatedFields, setCalculatedFields] = useState<StatsCalculatedField[]>(() =>
+    (template?.calculatedFields ?? []).map((c) =>
+      c.formula ? c : { ...c, formula: `${c.numerator} / ${c.denominator}` },
+    ),
   );
   const hasKey = (k: string) => fields.some((f) => f.key === k);
   const [leadCalls, setLeadCalls] = useState(
@@ -162,6 +169,19 @@ export function StatsTemplateBuilder({
   const [pending, startTransition] = useTransition();
 
   const primaryCount = fields.filter((f) => f.showOnChatSummary).length;
+
+  // The Ads team's campaign sheet as a starting point (only fills the form; Save saves).
+  const isAdsTeam = /^ads$/i.test((teamChoices.find((x) => x.id === teamId)?.name ?? "").trim());
+  function useAdsPreset() {
+    setName(ADS_CAMPAIGN_PRESET.name);
+    setFields(ADS_CAMPAIGN_PRESET.fields.map(toDraft));
+    setCampaigns(ADS_CAMPAIGN_PRESET.campaigns.join("\n"));
+    setCalculatedFields(ADS_CAMPAIGN_PRESET.calculatedFields);
+    setRules([]);
+    setLeadCalls("");
+    setLeadConverted("");
+    setError(null);
+  }
 
   // A representative, made-up-but-labelled preview of the chat card this template would
   // produce — never real data, just illustrating the shape so the HOD can see collapsed
@@ -213,6 +233,17 @@ export function StatsTemplateBuilder({
     setError(null);
     if (primaryCount > MAX_PRIMARY_FIELDS) return setError(t("tooManyPrimary"));
     if (!name.trim()) return setError(t("nameRequired"));
+    const fieldKeys = fields.map((f) => f.key);
+    const badCalc = calculatedFields.find(
+      (c, i) =>
+        !(c.formula ?? "").trim() ||
+        unknownFormulaKeys(
+          c,
+          fieldKeys,
+          calculatedFields.slice(0, i).map((x) => x.key),
+        )?.length !== 0,
+    );
+    if (badCalc) return setError(t("calcFix", { name: badCalc.label }));
     if (startDate && endDate && endDate < startDate) return setError(t("eventDatesInvalid"));
     if (startDate && endDate === startDate && startTime && endTime && endTime <= startTime) {
       return setError(t("eventTimesInvalid"));
@@ -257,7 +288,12 @@ export function StatsTemplateBuilder({
                 total: r.total,
               },
         ),
-        calculatedFields,
+        calculatedFields: calculatedFields.map((c) => ({
+          key: c.key,
+          label: c.label.trim() || c.key,
+          format: c.format,
+          formula: (c.formula ?? "").trim(),
+        })),
         startDate: startDate || null,
         endDate: endDate || null,
         startTime: (startDate && startTime) || null,
@@ -383,6 +419,14 @@ export function StatsTemplateBuilder({
       )}
 
       <Card className="flex flex-col gap-4">
+        {!template && isAdsTeam && (
+          <div className="border-focus/30 bg-focus/5 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
+            <p className="min-w-48 flex-1 text-sm">{t("adsPresetHint")}</p>
+            <Button type="button" size="sm" variant="secondary" onClick={useAdsPreset}>
+              {t("adsPreset")}
+            </Button>
+          </div>
+        )}
         <Field label={t("name")} hint={t("nameHint")} className="max-w-sm">
           <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </Field>
@@ -808,81 +852,123 @@ export function StatsTemplateBuilder({
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-semibold">{t("calculatedFields")}</legend>
           <p className="-mt-1 text-sm text-muted">{t("calculatedFieldsHint")}</p>
-          {calculatedFields.map((c, i) => (
-            <div
-              key={i}
-              className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3"
-            >
-              <Input
-                value={c.label}
-                aria-label={t("calcLabel")}
-                className="min-w-32 flex-1"
-                onChange={(e) =>
-                  setCalculatedFields((list) =>
-                    list.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
-                  )
-                }
-              />
-              <Select
-                value={c.numerator}
-                aria-label={t("calcNumerator")}
-                className="w-auto"
-                onChange={(e) =>
-                  setCalculatedFields((list) =>
-                    list.map((x, j) => (j === i ? { ...x, numerator: e.target.value } : x)),
-                  )
-                }
-              >
-                {fields.map((f) => (
-                  <option key={f.key} value={f.key}>
-                    {f.label}
-                  </option>
-                ))}
-              </Select>
-              <span aria-hidden>÷</span>
-              <Select
-                value={c.denominator}
-                aria-label={t("calcDenominator")}
-                className="w-auto"
-                onChange={(e) =>
-                  setCalculatedFields((list) =>
-                    list.map((x, j) => (j === i ? { ...x, denominator: e.target.value } : x)),
-                  )
-                }
-              >
-                {fields.map((f) => (
-                  <option key={f.key} value={f.key}>
-                    {f.label}
-                  </option>
-                ))}
-              </Select>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="text-red"
-                onClick={() => setCalculatedFields((list) => list.filter((_, j) => j !== i))}
-                aria-label={t("removeCalculated")}
-              >
-                <X />
-              </Button>
-            </div>
-          ))}
+          {calculatedFields.map((c, i) => {
+            const unknown = unknownFormulaKeys(
+              c,
+              fields.map((f) => f.key),
+              calculatedFields.slice(0, i).map((x) => x.key),
+            );
+            const usable = [
+              ...fields.map((f) => ({ key: f.key, label: f.label })),
+              ...calculatedFields.slice(0, i).map((x) => ({ key: x.key, label: x.label })),
+            ];
+            const update = (patch: Partial<StatsCalculatedField>) =>
+              setCalculatedFields((list) => list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+            return (
+              <div key={i} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+                <div className="flex flex-wrap items-end gap-2">
+                  <Field label={t("calcLabel")} className="min-w-40 flex-1">
+                    <Input
+                      value={c.label}
+                      maxLength={60}
+                      onChange={(e) => update({ label: e.target.value })}
+                    />
+                  </Field>
+                  <Field label={t("calcFormat")} className="w-auto min-w-44">
+                    <Select
+                      value={c.format}
+                      onChange={(e) => update({ format: e.target.value as StatsCalcFormat })}
+                    >
+                      {STATS_CALC_FORMATS.map((f) => (
+                        <option key={f} value={f}>
+                          {t(`calcFormats.${f}`)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="text-red"
+                    onClick={() => setCalculatedFields((list) => list.filter((_, j) => j !== i))}
+                    aria-label={t("removeCalculated")}
+                  >
+                    <X />
+                  </Button>
+                </div>
+                <Field label={t("calcFormula")}>
+                  <Input
+                    value={c.formula ?? ""}
+                    maxLength={300}
+                    spellCheck={false}
+                    placeholder="amount_spent / leads"
+                    className={cn("font-mono", unknown?.length !== 0 && "border-red")}
+                    onChange={(e) => update({ formula: e.target.value })}
+                  />
+                </Field>
+                <p
+                  className={cn(
+                    "text-xs",
+                    unknown === null || unknown.length > 0 ? "text-red" : "text-muted",
+                  )}
+                >
+                  {unknown === null
+                    ? t("calcFormulaBroken")
+                    : unknown.length > 0
+                      ? t("calcFormulaUnknown", { names: unknown.join(", ") })
+                      : `${c.key} = ${c.formula}`}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-muted">{t("calcInsert")}</span>
+                  {usable.map((u) => (
+                    <button
+                      key={u.key}
+                      type="button"
+                      title={u.label}
+                      onClick={() =>
+                        update({ formula: `${(c.formula ?? "").trimEnd()} ${u.key}`.trimStart() })
+                      }
+                      className="min-h-8 rounded-full border border-line bg-sunken px-2.5 font-mono text-xs hover:bg-surface"
+                    >
+                      {u.key}
+                    </button>
+                  ))}
+                  {["+", "−", "×", "÷", "(", ")"].map((op) => (
+                    <button
+                      key={op}
+                      type="button"
+                      onClick={() =>
+                        update({
+                          formula: `${(c.formula ?? "").trimEnd()} ${
+                            { "−": "-", "×": "*", "÷": "/" }[op] ?? op
+                          }`.trimStart(),
+                        })
+                      }
+                      className="min-h-8 min-w-8 rounded-full border border-line bg-surface px-2 text-sm font-semibold hover:bg-sunken"
+                    >
+                      {op}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
           <div>
             <Button
               size="sm"
               variant="secondary"
-              disabled={calculatedFields.length >= 10}
+              disabled={calculatedFields.length >= 20}
               onClick={() =>
                 setCalculatedFields((list) => [
                   ...list,
                   {
-                    key: statsKeyFromLabel("rate", [
+                    key: statsKeyFromLabel("calc", [
                       ...list.map((x) => x.key),
                       ...fields.map((f) => f.key),
                     ]),
                     label: t("calcLabel"),
-                    numerator: fields[0]?.key ?? "",
-                    denominator: fields[0]?.key ?? "",
+                    format: "number",
+                    formula: "",
                   },
                 ])
               }

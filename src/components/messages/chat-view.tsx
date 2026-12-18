@@ -104,6 +104,8 @@ import { MAX_RECORDING_SECONDS } from "@/lib/notes";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { uploadPrepared } from "@/lib/upload";
+import { photoGridOf, useChatSkin, type ChatSkin } from "@/lib/chat-skin";
+import { ChatSkinPicker } from "./chat-skin-picker";
 import { cn } from "@/lib/utils";
 import type { ChatFile, ChatMessage, QuotedMessage, Reaction } from "@/server/message-queries";
 import { useOnline } from "./presence-provider";
@@ -430,6 +432,8 @@ function PhotoGroup({
   onOpen,
   pinned = false,
   onPin,
+  renderCaption,
+  skin,
 }: {
   messages: ChatMessage[];
   mine: boolean;
@@ -448,14 +452,33 @@ function PhotoGroup({
   pinned?: boolean;
   /** Pin the whole bundle (its first photo) at the top of the chat, or unpin it. */
   onPin?: () => void;
+  /** Draws the caption with clickable links, formatting and @mentions. */
+  renderCaption?: (m: ChatMessage) => ReactNode;
+  /** The chosen chat theme: decides how the album is laid out. */
+  skin: ChatSkin;
 }) {
   const t = useTranslations("messages");
   const lead = messages[0]!;
   const last = messages[messages.length - 1]!;
   const caption = lead.body.trim();
-  const shown = messages.slice(0, 4);
+  const grid = photoGridOf(skin);
+  // 2 or 4 photos look tidier 2-across, even in a 3-across theme.
+  const cols: 2 | 3 = grid.cols === 2 || messages.length === 2 || messages.length === 4 ? 2 : 3;
+  const shown = messages.slice(0, grid.shown);
   const extra = messages.length - shown.length;
   const tick = mine ? tickState(last) : "none";
+  const metaInner = (
+    <>
+      {time(last.createdAt)}
+      {tick === "read" ? (
+        <CheckCheck className="size-4 text-tick-read opacity-100" aria-label={t("read")} />
+      ) : tick === "delivered" ? (
+        <CheckCheck className="size-4" aria-label={t("delivered")} />
+      ) : tick === "sent" ? (
+        <Check className="size-4" aria-label={t("sent")} />
+      ) : null}
+    </>
+  );
   return (
     <li
       id={`msg-${lead.id}`}
@@ -463,7 +486,7 @@ function PhotoGroup({
       className={cn("group/photos flex scroll-mt-4 flex-col", firstOfRun ? "mt-3" : "mt-1")}
     >
       {dayLabel && (
-        <p className="my-2 self-center rounded-lg border border-line bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
+        <p className="cs-pill my-2 self-center rounded-full border border-line/60 px-3 py-1 text-xs font-medium text-muted shadow-xs">
           {dayLabel}
         </p>
       )}
@@ -484,35 +507,36 @@ function PhotoGroup({
               <Pin className="size-3" aria-hidden /> {t("pinnedMessage")}
             </span>
           )}
-          <div
-            className={cn(
-              // Width comes from the photo grid (like WhatsApp), so a long caption wraps
-              // under the photos instead of stretching the bubble into empty space.
-              "w-min overflow-hidden rounded-xl border border-black/10 p-1 shadow-xs backdrop-blur-sm dark:border-white/10",
-              mine ? "bg-bubble-mine/90" : "bg-bubble-other/90",
-              firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
-            )}
-          >
-            {showName && (
-              <span
-                className="block px-2 pt-1 pb-1.5 text-xs font-semibold"
-                style={{ color: senderColorVar(lead.senderId ?? "") }}
-              >
-                {nameOf(lead.senderId)}
-              </span>
-            )}
-            <div className="grid w-60 grid-cols-2 gap-0.5 lg:w-72">
+          {showName && (
+            <span
+              className="mb-1 block px-1 text-xs font-semibold"
+              style={{ color: senderColorVar(lead.senderId ?? "") }}
+            >
+              {nameOf(lead.senderId)}
+            </span>
+          )}
+          {/* Photos sent together, laid out like the chosen theme: a 3-across grid of
+              frameless tiles ("soft", Instagram), or WhatsApp / Telegram's 2 × 2 album in
+              the bubble. Whatever is past the grid shows as "+N" on the last tile. */}
+          <div data-side={mine ? "mine" : "other"} className="cs-photo-msg flex flex-col gap-1">
+            <div
+              className={cn(
+                cols === 3
+                  ? "relative grid grid-cols-[repeat(3,var(--tile))] gap-1.5 [--tile:6.5rem] sm:[--tile:8rem] lg:[--tile:9rem]"
+                  : "relative grid grid-cols-[repeat(2,var(--tile))] gap-0.5 [--tile:7.5rem] sm:[--tile:8.5rem] lg:[--tile:9.5rem]",
+              )}
+            >
               {shown.map((m, idx) => {
                 const isLastTile = idx === shown.length - 1 && extra > 0;
-                // 3 photos: the third one fills the whole last row, no empty square.
-                const wide = shown.length % 2 === 1 && idx === shown.length - 1;
+                // An odd last photo in a 2-across album fills its whole row.
+                const wide = cols === 2 && shown.length % 2 === 1 && idx === shown.length - 1;
                 return (
                   <button
                     key={m.id}
                     type="button"
                     onClick={() => m.file && onOpen(m.file)}
                     className={cn(
-                      "relative block w-full overflow-hidden rounded-md border border-black/10 dark:border-white/10",
+                      "cs-photo relative block w-full",
                       wide ? "col-span-2 aspect-[2/1]" : "aspect-square",
                     )}
                   >
@@ -524,30 +548,38 @@ function PhotoGroup({
                       />
                     )}
                     {isLastTile && (
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-lg font-semibold text-white">
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-xl font-semibold text-white">
                         +{extra}
                       </span>
                     )}
                   </button>
                 );
               })}
+              {!caption && (
+                <span className="absolute right-2 bottom-2 flex items-center gap-0.5 rounded-full bg-black/45 px-2 py-0.5 text-[11px] whitespace-nowrap text-white">
+                  {metaInner}
+                </span>
+              )}
             </div>
-            <div className="flex items-center justify-between gap-2 px-2 pt-1.5 pb-0.5 text-sm text-bubble-text">
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{caption}</span>
-              <span className="flex shrink-0 items-center gap-0.5 text-[11px] opacity-70">
-                {time(last.createdAt)}
-                {tick === "read" ? (
-                  <CheckCheck
-                    className="size-4 text-tick-read opacity-100"
-                    aria-label={t("read")}
-                  />
-                ) : tick === "delivered" ? (
-                  <CheckCheck className="size-4" aria-label={t("delivered")} />
-                ) : tick === "sent" ? (
-                  <Check className="size-4" aria-label={t("sent")} />
-                ) : null}
-              </span>
-            </div>
+            {caption && (
+              <div
+                data-side={mine ? "mine" : "other"}
+                className="cs-bubble cs-caption relative w-full"
+              >
+                <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                  {renderCaption ? renderCaption(lead) : caption}
+                  <span
+                    className="invisible ml-2 inline-flex items-center gap-0.5 align-middle text-[11px] whitespace-nowrap"
+                    aria-hidden
+                  >
+                    {metaInner}
+                  </span>
+                </span>
+                <span className="cs-meta absolute flex items-center gap-0.5 text-[11px] whitespace-nowrap opacity-70">
+                  {metaInner}
+                </span>
+              </div>
+            )}
           </div>
         </div>
         {onPin && (
@@ -718,7 +750,9 @@ export function ChatView({
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   // Photos / PDFs waiting to be sent (picked, pasted or dropped), shown above the box.
-  const [outbox, setOutbox] = useState<{ id: number; file: File; preview: string | null }[]>([]);
+  const [outbox, setOutbox] = useState<
+    { id: number; file: File; preview: string | null; caption: string }[]
+  >([]);
   const outboxSeq = useRef(0);
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
@@ -1245,16 +1279,12 @@ export function ChatView({
   // dedicated colour (Ocean Blue / teal) regardless, since those are a singular brand
   // identity, not "one of many groups" (owner: "improve the chat theme also and
   // overall look").
+  const skin = useChatSkin();
   const chatColorIndex =
     kind === "group" || kind === "team" ? seedColorIndex(conversationId) : null;
-  const headerWash = chatColorIndex
-    ? `color-mix(in srgb, var(--surface) 86%, var(--chat-sender-${chatColorIndex}) 14%)`
-    : undefined;
   const themeOverride: CSSProperties | undefined = chatColorIndex
     ? ({
-        "--bubble-mine": `color-mix(in srgb, var(--surface) 78%, var(--chat-sender-${chatColorIndex}) 22%)`,
         "--wa-green": `var(--chat-sender-${chatColorIndex})`,
-        "--chat-wallpaper": `var(--chat-sender-${chatColorIndex})`,
       } as CSSProperties)
     : undefined;
 
@@ -1479,6 +1509,7 @@ export function ChatView({
       id: ++outboxSeq.current,
       file,
       preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
+      caption: "",
     }));
     setError(problem);
     if (added.length === 0) return;
@@ -1494,31 +1525,36 @@ export function ChatView({
     });
   }
 
-  /** Sends every waiting file, one after another; the typed text goes with the first. */
+  function setOutboxCaption(id: number, caption: string) {
+    setOutbox((list) => list.map((x) => (x.id === id ? { ...x, caption } : x)));
+  }
+
+  /** Sends every waiting file, one after another, each with its own note (typed
+   *  under it). The message in the main box goes after them, as its own message —
+   *  photos first, then the words (owner, 2026-12-18). */
   async function sendOutbox() {
     const items = outbox;
-    let caption = text.trim();
-    let reply = replyTo;
-    let mentions = resolveMentions(caption);
+    const boxText = text.trim();
+    // A reply goes with the typed message; with no message, with the first file.
+    let reply = boxText ? null : replyTo;
+    const textReply = boxText ? replyTo : null;
     // The box is emptied once, now: anything typed while the files go out is kept.
     setOutbox([]);
     setText("");
     setReplyTo(null);
     setPicked([]);
+    setShowUnreadLine(false);
     for (const item of items) {
       const { blob, name } = await shrinkImage(item.file);
-      // The message (and reply / @mentions) goes with the first file that gets through.
-      const sent = await sendFile(blob, name, caption, reply, false, mentions);
-      if (sent) {
-        caption = "";
-        reply = null;
-        mentions = [];
-      }
+      const caption = item.caption.trim();
+      const sent = await sendFile(blob, name, caption, reply, false, resolveMentions(caption));
+      if (sent) reply = null;
       if (item.preview) URL.revokeObjectURL(item.preview);
     }
-    // Nothing got through: give the typed message back instead of losing it.
-    const left = caption;
-    if (left) setText((now) => (now.trim() ? now : left));
+    if (boxText) {
+      tempSeq.current += 1;
+      deliver(`tmp-${tempSeq.current}`, boxText, textReply, resolveMentions(boxText));
+    }
   }
 
   function copyText(body: string) {
@@ -1747,11 +1783,7 @@ export function ChatView({
     const k = fileKind(f.mime);
     if (k === "image") {
       return (
-        <button
-          type="button"
-          onClick={() => openPhoto(f.id)}
-          className="-mx-1.5 -mt-1 mb-1.5 block max-w-none overflow-hidden rounded-lg border border-black/10 dark:border-white/10"
-        >
+        <button type="button" onClick={() => openPhoto(f.id)} className="cs-photo block max-w-none">
           {/* One steady width for every photo, like WhatsApp, so a chat full of photos
               lines up neatly. The real aspect ratio is kept; only a very tall photo (a
               long report screenshot) is trimmed at the bottom here — tapping it opens
@@ -1782,7 +1814,7 @@ export function ChatView({
           e.preventDefault();
           openFileInNewTab(fileUrl(f));
         }}
-        className="mb-1 flex min-h-12 items-center gap-2 rounded-lg bg-black/5 px-2 py-2 dark:bg-white/10"
+        className="cs-file mb-1 flex min-h-12 items-center gap-2 rounded-lg bg-black/5 px-2 py-2 dark:bg-white/10"
       >
         <FileTypeIcon name={f.name} mime={f.mime} className="size-7" />
         <span className="min-w-0">
@@ -2016,7 +2048,8 @@ export function ChatView({
       // menu, like WhatsApp — the negative margins cancel the page's own padding
       // (px-4 pt-6 pb-28 in the app layout) so it no longer floats like a pop-up
       // card. From lg up it is the rounded panel next to the chat list again.
-      className="glass relative -mx-4 -mt-6 -mb-28 flex h-[calc(100dvh-4.0625rem-env(safe-area-inset-bottom))] flex-col overflow-hidden border-b border-line lg:mx-0 lg:mt-0 lg:mb-0 lg:h-full lg:rounded-2xl lg:border"
+      data-skin={skin}
+      className="chat-skin relative -mx-4 -mt-6 -mb-28 flex h-[calc(100dvh-4.0625rem-env(safe-area-inset-bottom))] flex-col overflow-hidden border-b border-line lg:mx-0 lg:mt-0 lg:mb-0 lg:h-full lg:rounded-2xl lg:border"
       onDragEnter={(e) => {
         if (!canPost || !hasFiles(e)) return;
         e.preventDefault();
@@ -2088,10 +2121,7 @@ export function ChatView({
           </button>
         </header>
       ) : (
-        <header
-          className="chat-header-wash flex min-h-14 items-center gap-2 border-b border-line px-2 py-2 lg:px-4"
-          style={headerWash ? { backgroundColor: headerWash } : undefined}
-        >
+        <header className="cs-header flex min-h-14 items-center gap-2 px-2 py-2 lg:px-4">
           <Link
             href="/messages"
             className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken lg:hidden"
@@ -2112,9 +2142,9 @@ export function ChatView({
           </span>
           <div className="min-w-0 flex-1">
             {kind === "assistant" ? (
-              <h1 className="truncate text-lg leading-tight font-semibold">{title}</h1>
+              <h1 className="truncate text-xl leading-tight font-semibold">{title}</h1>
             ) : (
-              <h1 className="truncate text-lg leading-tight font-semibold">
+              <h1 className="truncate text-xl leading-tight font-semibold">
                 <Link href={`/messages/${conversationId}/info`} className="hover:underline">
                   {title}
                 </Link>
@@ -2135,11 +2165,14 @@ export function ChatView({
           {kind === "dm" && callNumber && (
             <a
               href={`tel:${callNumber}`}
-              className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
+              className="ml-auto flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-text shadow-xs hover:bg-sunken"
               aria-label={t("call", { name: title })}
               title={t("call", { name: title })}
             >
-              <Phone className="size-5" aria-hidden />
+              <Phone className="size-4" aria-hidden />
+              <span className="hidden sm:inline" aria-hidden>
+                {t("callShort")}
+              </span>
             </a>
           )}
           <button
@@ -2150,13 +2183,14 @@ export function ChatView({
             }}
             aria-expanded={searchOpen}
             className={cn(
-              "flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken",
+              "flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-text shadow-xs hover:bg-sunken",
               !(kind === "dm" && callNumber) && "ml-auto",
             )}
             aria-label={t("searchInChat")}
           >
             <Search className="size-5" aria-hidden />
           </button>
+          <ChatSkinPicker />
         </header>
       )}
       {confirmBulkDelete && (
@@ -2273,7 +2307,7 @@ export function ChatView({
             // the message section is also looking like dull") — a faint top-to-bottom
             // wash toward the app's own accent gives it a little life without fighting
             // the watermark pattern layered on top of this same element.
-            background: `linear-gradient(180deg, var(--chat-bg) 0%, color-mix(in srgb, var(--chat-bg) 90%, var(--focus) 10%) 100%)`,
+            background: "transparent",
           }}
         >
           {/* A short thread hugs the bottom, right above the composer, like WhatsApp —
@@ -2370,6 +2404,8 @@ export function ChatView({
                               time={time}
                               tickState={tickState}
                               onOpen={(f) => openPhoto(f.id)}
+                              renderCaption={renderBody}
+                              skin={skin}
                               pinned={!!pinned && photoRun.some((x) => x.id === pinned.id)}
                               onPin={
                                 canPost && !selectMode
@@ -2388,6 +2424,45 @@ export function ChatView({
                         const mentionsMe = m.mentions.includes(meId);
                         const tick = mine ? tickState(m) : "none";
                         const linkUrl = !m.deleted && m.kind === "text" ? firstUrl(m.body) : null;
+                        // A photo stands on its own (no box around it), its note in a
+                        // small bubble under it — the soft chat look (owner, 2026-12-18).
+                        const photoMsg =
+                          !m.deleted && m.file !== null && fileKind(m.file.mime) === "image";
+                        // The time can share the text's last line only when text ends the bubble.
+                        const metaInline =
+                          !!m.body && m.kind !== "stats" && m.kind !== "poll" && !linkUrl;
+                        const meta = (
+                          <>
+                            {m.starred && (
+                              <Star className="size-3 fill-current" aria-label={t("starred")} />
+                            )}
+                            {m.edited && <span className="italic">{t("edited")}</span>}
+                            {time(m.createdAt)}
+                            {mine && failed.has(m.id) ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  deliver(m.id, m.body, quoteFor(m.replyTo).quoted, m.mentions)
+                                }
+                                className="flex items-center gap-0.5 font-semibold text-red underline"
+                              >
+                                <AlertCircle className="size-3.5" aria-hidden />
+                                {t("notSentRetry")}
+                              </button>
+                            ) : mine && m.id.startsWith("tmp-") ? (
+                              <Clock3 className="size-3.5" aria-label={t("sending")} />
+                            ) : tick === "read" ? (
+                              <CheckCheck
+                                className="size-4 text-tick-read opacity-100"
+                                aria-label={t("read")}
+                              />
+                            ) : tick === "delivered" ? (
+                              <CheckCheck className="size-4" aria-label={t("delivered")} />
+                            ) : tick === "sent" ? (
+                              <Check className="size-4" aria-label={t("sent")} />
+                            ) : null}
+                          </>
+                        );
                         return (
                           <li
                             key={m.id}
@@ -2398,7 +2473,7 @@ export function ChatView({
                             )}
                           >
                             {newDay && (
-                              <p className="my-2 self-center rounded-lg border border-line bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-xs">
+                              <p className="cs-pill my-2 self-center rounded-full border border-line/60 px-3 py-1 text-xs font-medium text-muted shadow-xs">
                                 {day(m.createdAt)}
                               </p>
                             )}
@@ -2434,6 +2509,13 @@ export function ChatView({
                           (never a DM — the header already says who that is). A fixed-width
                           spacer on every other message in the run keeps bubbles aligned
                           under it, shown or not. */}
+                              {mine && (
+                                <div className="cs-my-avatar w-8 shrink-0 self-start">
+                                  {firstOfRun && (
+                                    <ConversationAvatar kind="dm" personId={meId} size={32} />
+                                  )}
+                                </div>
+                              )}
                               {!mine && kind !== "dm" && (
                                 <div className="w-7 shrink-0 self-end">
                                   {showName && (
@@ -2473,16 +2555,17 @@ export function ChatView({
                                   </span>
                                 )}
                                 <div
+                                  data-side={mine ? "mine" : "other"}
+                                  data-first={firstOfRun}
                                   className={cn(
-                                    "relative rounded-xl border border-black/10 px-3 py-2.5 text-sm leading-[1.5] text-bubble-text shadow-xs backdrop-blur-sm dark:border-white/10",
-                                    mine ? "bg-bubble-mine/90" : "bg-bubble-other/90",
-                                    // A photo sets the bubble's width (WhatsApp): the caption
-                                    // wraps under it, no empty space beside the photo.
-                                    m.file &&
-                                      !m.deleted &&
-                                      fileKind(m.file.mime) === "image" &&
-                                      "w-min",
-                                    firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
+                                    "relative",
+                                    photoMsg
+                                      ? // The photo sets the width; its note wraps under it.
+                                        cn(
+                                          "cs-photo-msg flex w-min flex-col gap-1",
+                                          mine ? "items-end" : "items-start",
+                                        )
+                                      : "cs-bubble",
                                     mentionsMe && !mine && "ring-2 ring-haldi",
                                   )}
                                   onDoubleClick={(e) => {
@@ -2546,7 +2629,6 @@ export function ChatView({
                                     <span className="inline-flex items-center gap-1.5 italic opacity-70">
                                       <Ban className="size-4" aria-hidden />
                                       {mine ? t("youDeleted") : t("deletedMessage")}
-                                      <span className="inline-block w-12" aria-hidden />
                                     </span>
                                   )}
                                   {m.file && renderFile(m.file)}
@@ -2554,56 +2636,40 @@ export function ChatView({
                               message is about — its own `body` only backs the chat
                               list's preview line, search and notifications, never
                               shown twice here. */}
-                                  {m.body && m.kind !== "stats" && (
+                                  {m.body && m.kind !== "stats" && photoMsg && (
+                                    <div
+                                      data-side={mine ? "mine" : "other"}
+                                      className="cs-bubble cs-caption relative w-full"
+                                    >
+                                      <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                                        {renderBody(m)}
+                                        <span
+                                          className="invisible ml-2 inline-flex items-center gap-0.5 align-middle text-[11px] whitespace-nowrap"
+                                          aria-hidden
+                                        >
+                                          {meta}
+                                        </span>
+                                      </span>
+                                      <span className="cs-meta absolute flex items-center gap-0.5 text-[11px] whitespace-nowrap opacity-70">
+                                        {meta}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {m.body && m.kind !== "stats" && !photoMsg && (
                                     <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
                                       {renderBody(m)}
-                                      {/* space so the time never covers the last word */}
-                                      <span className="inline-block w-16" aria-hidden />
+                                      {/* Same size as the time beside it, so it never covers
+                                          the last word, however long ("edited", ticks). */}
+                                      {metaInline && (
+                                        <span
+                                          className="invisible ml-2 inline-flex items-center gap-0.5 align-middle text-[11px] whitespace-nowrap"
+                                          aria-hidden
+                                        >
+                                          {meta}
+                                        </span>
+                                      )}
                                     </span>
                                   )}
-                                  <span
-                                    className={cn(
-                                      "float-right -mb-0.5 ml-2 flex items-center gap-0.5 text-[11px] opacity-70",
-                                      (!m.body || m.kind === "stats") && "mt-0.5",
-                                    )}
-                                  >
-                                    {m.starred && (
-                                      <Star
-                                        className="size-3 fill-current"
-                                        aria-label={t("starred")}
-                                      />
-                                    )}
-                                    {m.edited && <span className="italic">{t("edited")}</span>}
-                                    {time(m.createdAt)}
-                                    {mine && failed.has(m.id) ? (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          deliver(
-                                            m.id,
-                                            m.body,
-                                            quoteFor(m.replyTo).quoted,
-                                            m.mentions,
-                                          )
-                                        }
-                                        className="flex items-center gap-0.5 font-semibold text-red underline"
-                                      >
-                                        <AlertCircle className="size-3.5" aria-hidden />
-                                        {t("notSentRetry")}
-                                      </button>
-                                    ) : mine && m.id.startsWith("tmp-") ? (
-                                      <Clock3 className="size-3.5" aria-label={t("sending")} />
-                                    ) : tick === "read" ? (
-                                      <CheckCheck
-                                        className="size-4 text-tick-read opacity-100"
-                                        aria-label={t("read")}
-                                      />
-                                    ) : tick === "delivered" ? (
-                                      <CheckCheck className="size-4" aria-label={t("delivered")} />
-                                    ) : tick === "sent" ? (
-                                      <Check className="size-4" aria-label={t("sent")} />
-                                    ) : null}
-                                  </span>
                                   {linkUrl && <LinkPreviewCard url={linkUrl} />}
                                   {m.kind === "poll" && m.poll && (
                                     <PollMessage
@@ -2613,6 +2679,24 @@ export function ChatView({
                                   )}
                                   {m.kind === "stats" && m.stats && (
                                     <StatsMessage stats={m.stats} />
+                                  )}
+                                  {/* Time, "edited" and ticks: always the bubble's bottom-right
+                                      corner. After text that ends the bubble it sits on the
+                                      last line (an invisible copy in the text keeps room for
+                                      it); otherwise on its own line under the content. */}
+                                  {!(photoMsg && m.body) && (
+                                    <span
+                                      className={cn(
+                                        "flex items-center justify-end gap-0.5 text-[11px] whitespace-nowrap",
+                                        photoMsg
+                                          ? "absolute right-2 bottom-2 rounded-full bg-black/45 px-2 py-0.5 text-white"
+                                          : metaInline
+                                            ? "cs-meta absolute opacity-70"
+                                            : "mt-1 opacity-70",
+                                      )}
+                                    >
+                                      {meta}
+                                    </span>
                                   )}
                                 </div>
 
@@ -2883,7 +2967,7 @@ export function ChatView({
       </div>
 
       {canPost ? (
-        <div className="border-t border-line bg-surface shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+        <div className="cs-composer">
           {editing && (
             <div className="flex items-start gap-2 px-3 pt-2">
               <div className="min-w-0 flex-1 rounded-md border-l-4 border-ink bg-sunken px-2 py-1 text-sm">
@@ -2965,16 +3049,16 @@ export function ChatView({
               </p>
               <ul className="flex gap-3 overflow-x-auto pt-3 pr-3 pb-1">
                 {outbox.map((item) => (
-                  <li key={item.id} className="relative shrink-0">
+                  <li key={item.id} className="relative flex w-28 shrink-0 flex-col gap-1.5">
                     {item.preview ? (
                       // eslint-disable-next-line @next/next/no-img-element -- local preview (blob URL)
                       <img
                         src={item.preview}
                         alt={item.file.name}
-                        className="size-16 rounded-lg border border-line object-cover"
+                        className="size-28 rounded-2xl object-cover shadow-sm"
                       />
                     ) : (
-                      <span className="flex size-16 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-sunken px-1 text-center">
+                      <span className="flex size-28 flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-sunken px-1 text-center">
                         <FileTypeIcon
                           name={item.file.name}
                           mime={item.file.type}
@@ -2991,6 +3075,22 @@ export function ChatView({
                     >
                       <X className="size-4" aria-hidden />
                     </button>
+                    {
+                      <input
+                        type="text"
+                        value={item.caption}
+                        onChange={(e) => setOutboxCaption(item.id, e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            inputRef.current?.form?.requestSubmit();
+                          }
+                        }}
+                        placeholder={t("captionThis")}
+                        aria-label={t("captionFor", { name: item.file.name })}
+                        className="min-h-9 w-full rounded-full border border-line bg-surface px-3 text-base sm:text-xs"
+                      />
+                    }
                   </li>
                 ))}
               </ul>
@@ -3059,7 +3159,7 @@ export function ChatView({
                 {attachMenuOpen && (
                   <div
                     role="menu"
-                    className="glass absolute bottom-full left-0 mb-2 flex flex-col gap-0.5 rounded-2xl border border-line p-1.5 shadow-md"
+                    className="absolute bottom-full left-0 z-20 mb-2 flex flex-col gap-0.5 rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
                   >
                     <button
                       type="button"
@@ -3158,7 +3258,7 @@ export function ChatView({
                       : t("typeMessage")
                 }
                 className={cn(
-                  "max-h-[40dvh] min-h-12 chat-scrollbar flex-1 resize-none rounded-3xl border border-line bg-surface px-4 py-3 text-base transition-[border-color] duration-150 placeholder:text-muted motion-reduce:transition-none",
+                  "cs-input max-h-[40dvh] min-h-12 chat-scrollbar flex-1 resize-none rounded-3xl border px-4 py-3 text-base transition-[border-color] duration-150 placeholder:text-muted motion-reduce:transition-none",
                   composerAtMax ? "overflow-y-auto" : "overflow-y-hidden",
                 )}
               />
@@ -3166,7 +3266,7 @@ export function ChatView({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="send-glow flex size-12 shrink-0 items-center justify-center rounded-full bg-wa-green text-white disabled:opacity-50"
+                  className="cs-send flex size-12 shrink-0 items-center justify-center rounded-full shadow-md disabled:opacity-50"
                   aria-label={t("send")}
                 >
                   <Send className="size-5" aria-hidden />
@@ -3176,7 +3276,7 @@ export function ChatView({
                   type="button"
                   disabled={busy}
                   onClick={() => void startRecording()}
-                  className="send-glow flex size-12 shrink-0 items-center justify-center rounded-full bg-wa-green text-white disabled:opacity-50"
+                  className="cs-send flex size-12 shrink-0 items-center justify-center rounded-full shadow-md disabled:opacity-50"
                   aria-label={t("recordVoice")}
                 >
                   {uploading ? (
