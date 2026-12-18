@@ -18,7 +18,7 @@
 
 ## Current status
 
-- **Latest version:** 2.148 (2026-12-18) — chat backgrounds + "Read more"; 2.147: chat themes, back arrows, Team Stats download,
+- **Latest version:** 2.149 (2026-12-18) — one company chat theme (Super Admin only, `app_settings.chat_theme`) + own photo for everyone; Ads campaign template (campaign name/dates/note, tap-to-add formulas) and tidy stats tables; 2.148: chat backgrounds + "Read more"; 2.147: chat themes, back arrows, Team Stats download,
   Ads campaign stats (formula columns, photos with stats, report with photos), on top of
   Sidhartha's meeting recorder (2.146, PR #254). Full history:
   [docs/version-notes.md](docs/version-notes.md).

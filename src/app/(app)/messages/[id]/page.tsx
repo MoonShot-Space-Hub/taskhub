@@ -6,6 +6,7 @@ import { canIPostAnnouncement } from "@/server/announcements";
 import { getCurrentEmployee } from "@/lib/session";
 import { canSubmitStats, submittableTeamIds } from "@/lib/stats";
 import { loadDirectory, loadPhoneOf } from "@/server/directory";
+import { loadChatTheme } from "@/server/chat-theme";
 import { adminsOnlyBlocks } from "@/server/groups";
 import { markRead } from "@/server/messages";
 import { loadConversation, loadQuotedMessages, wasEverMember } from "@/server/message-queries";
@@ -38,17 +39,31 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
   // DMs and "MV announcements" never get it.
   const statsTeamId =
     conversation.kind === "team" && conversation.teamId !== null ? conversation.teamId : null;
+  const teamName = (tid: string) => teams.find((x) => x.id === tid)?.name ?? "";
+  // Someone on two teams (owner, 2026-12-18: Mitali, Ads + Sales) picks, in their team's
+  // chat too, which team they're sending for — this chat's team first.
+  const myOwnTeams =
+    statsTeamId !== null && canSubmitStats(me, statsTeamId)
+      ? [
+          statsTeamId,
+          ...[...new Set([...me.teamIds, ...me.leadTeamIds])].filter(
+            (tid) => tid !== statsTeamId && canSubmitStats(me, tid),
+          ),
+        ]
+      : [];
   const statsTeamChoices =
     statsTeamId === null && conversation.kind === "group"
       ? submittableTeamIds(
           me,
           teams.map((x) => x.id),
-        ).map((tid) => ({ id: tid, name: teams.find((x) => x.id === tid)?.name ?? "" }))
-      : [];
+        ).map((tid) => ({ id: tid, name: teamName(tid) }))
+      : myOwnTeams.length > 1
+        ? myOwnTeams.map((tid) => ({ id: tid, name: teamName(tid) }))
+        : [];
   const iCanSubmitStats =
     (statsTeamId !== null && canSubmitStats(me, statsTeamId)) || statsTeamChoices.length > 0;
   const statsTemplates =
-    statsTeamId !== null && canSubmitStats(me, statsTeamId)
+    statsTeamId !== null && canSubmitStats(me, statsTeamId) && statsTeamChoices.length === 0
       ? await loadSubmittableStatsTemplates(me, statsTeamId)
       : [];
   const statsTeamName =
@@ -79,13 +94,14 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
     conversation.kind === "announcement"
       ? await canIPostAnnouncement(me)
       : !(conversation.adminsOnly && (await adminsOnlyBlocks(me, id)));
-  const [pinnedMessage, otherPhone] = await Promise.all([
+  const [pinnedMessage, otherPhone, chatTheme] = await Promise.all([
     conversation.pinnedMessageId
       ? loadQuotedMessages([conversation.pinnedMessageId]).then(
           (list) => list.find((q) => q.conversationId === id && !q.deleted) ?? null,
         )
       : null,
     conversation.kind === "dm" && other ? loadPhoneOf(me, other) : null,
+    loadChatTheme(),
   ]);
 
   return (
@@ -117,6 +133,8 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
       statsTemplates={statsTemplates}
       statsTeamName={statsTeamName}
       statsTeamChoices={statsTeamChoices}
+      chatTheme={chatTheme}
+      canSetChatTheme={me.accessLevel === "SUPER_ADMIN"}
     />
   );
 }

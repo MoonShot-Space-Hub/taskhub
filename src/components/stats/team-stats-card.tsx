@@ -1,5 +1,6 @@
 "use client";
 
+import { MetricTable, type MetricSection } from "./metric-table";
 import { ClipboardCheck, Download, FileSpreadsheet, FileText } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -114,6 +115,22 @@ function FieldGrid({
       )}
     </div>
   );
+}
+
+/** Rows for MetricTable: what was entered, then the worked-out results. */
+function metricSections(
+  fields: StatsField[],
+  formulas: { key: string }[],
+  t: (key: string) => string,
+  valuesOf: (f: StatsField) => Record<string, string>,
+): MetricSection[] {
+  const isResult = (f: StatsField) => formulas.some((c) => c.key === f.key);
+  const rows = (list: StatsField[]) =>
+    list.map((f) => ({ key: f.key, label: f.label, values: valuesOf(f) }));
+  return [
+    { title: t("enteredGroup"), rows: rows(fields.filter((f) => !isResult(f))) },
+    { title: t("resultsGroup"), rows: rows(fields.filter(isResult)) },
+  ];
 }
 
 const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 1000) / 10}%`);
@@ -433,7 +450,63 @@ export function TeamStatsCard({
 
           {view === "consolidated" && data.lead && <LeadTiles lead={data.lead} />}
 
-          {view === "consolidated" &&
+          {/* A template with worked-out numbers (Ads campaigns): one clean table —
+              rows are the numbers, columns the campaign parts or people (owner,
+              2026-12-18: "structured, not cluttered"). */}
+          {data.formulas.length > 0 &&
+            (data.consolidated.length === 0 ? (
+              <p className="text-sm text-muted">{t("noneInRange")}</p>
+            ) : view === "consolidated" ? (
+              <MetricTable
+                corner=""
+                columns={data.consolidated.map((c) => ({
+                  key: c.campaign || "_",
+                  label: c.campaign || t("total"),
+                  total: !c.campaign,
+                }))}
+                sections={metricSections(data.fields, data.formulas, t, (f) =>
+                  Object.fromEntries(
+                    data.consolidated.map((c) => [
+                      c.campaign || "_",
+                      c.totals[f.key] !== undefined ? shown(f, c.totals[f.key]!) : "—",
+                    ]),
+                  ),
+                )}
+              />
+            ) : (
+              (data.campaigns.length === 0 ? [""] : data.campaigns).map((campaign) => {
+                const totals = data.consolidated.find((c) => c.campaign === campaign)?.totals;
+                const people = data.employees.filter((e) =>
+                  e.campaigns.some((c) => c.campaign === campaign),
+                );
+                return (
+                  <div key={campaign || "_"} className="flex flex-col gap-1">
+                    {campaign && <p className="text-xs font-semibold opacity-70">{campaign}</p>}
+                    <MetricTable
+                      corner=""
+                      columns={[
+                        ...people.map((e) => ({ key: e.employeeId, label: e.name })),
+                        { key: "_total", label: t("total"), total: true },
+                      ]}
+                      sections={metricSections(data.fields, data.formulas, t, (f) => ({
+                        ...Object.fromEntries(
+                          people.map((e) => {
+                            const v = e.campaigns.find((c) => c.campaign === campaign)?.totals[
+                              f.key
+                            ];
+                            return [e.employeeId, v !== undefined ? shown(f, v) : "—"];
+                          }),
+                        ),
+                        _total: totals?.[f.key] !== undefined ? shown(f, totals[f.key]!) : "—",
+                      }))}
+                    />
+                  </div>
+                );
+              })
+            ))}
+
+          {data.formulas.length === 0 &&
+            view === "consolidated" &&
             (data.consolidated.length === 0 ? (
               <p className="text-sm text-muted">{t("noneInRange")}</p>
             ) : (
@@ -452,7 +525,8 @@ export function TeamStatsCard({
               </div>
             ))}
 
-          {view === "individual" &&
+          {data.formulas.length === 0 &&
+            view === "individual" &&
             (data.campaigns.length === 0 ? [""] : data.campaigns).map((campaign, index) => {
               // Leads columns (whole event) sit in the same table as the day's numbers, so
               // each person is one row — shown with the first campaign only.

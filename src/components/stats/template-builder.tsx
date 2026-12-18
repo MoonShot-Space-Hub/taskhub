@@ -50,6 +50,7 @@ import {
   type StatsValidationRule,
 } from "@/lib/stats";
 import { ADS_CAMPAIGN_PRESET } from "@/lib/stats-presets";
+import { FormulaMaker } from "./formula-maker";
 import type { StatsCardData } from "@/server/message-queries";
 
 type FieldDraft = {
@@ -153,6 +154,7 @@ export function StatsTemplateBuilder({
   const [startTime, setStartTime] = useState(template?.startTime ?? "");
   const [endTime, setEndTime] = useState(template?.endTime ?? "");
   const [callerIds, setCallerIds] = useState<string[]>(template?.callerIds ?? []);
+  const [note, setNote] = useState(template?.note ?? "");
   const toggleCaller = (id: string, on: boolean) =>
     setCallerIds((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
   // Leads typed right next to each picked caller (owner, 2026-12-12: "after clicking
@@ -203,10 +205,17 @@ export function StatsTemplateBuilder({
     showOnChatSummary: f.showOnChatSummary,
   }));
   const sampleValues: Record<string, string | number> = {};
-  for (const f of draftFields) {
+  // Believable example numbers (owner, 2026-12-18: "10" everywhere made the worked-out
+  // ones look like nonsense), guessed from each field's name.
+  for (const [i, f] of draftFields.entries()) {
+    const name = f.label.toLowerCase();
     if (f.type === "choice") sampleValues[f.key] = f.options?.[0] ?? "";
-    else if (f.type === "text") sampleValues[f.key] = "Sample note";
-    else sampleValues[f.key] = 10;
+    else if (f.type === "text") sampleValues[f.key] = "Example note";
+    else if (f.type === "money" || /spent|amount|cost|budget/.test(name))
+      sampleValues[f.key] = 25000;
+    else if (/lead|call|reach|click|view/.test(name)) sampleValues[f.key] = 120;
+    else if (/paid|sale|convert|join|interest/.test(name)) sampleValues[f.key] = 3 + (i % 3);
+    else sampleValues[f.key] = 12;
   }
   const previewCard: StatsCardData = {
     reportingDate: new Date().toISOString().slice(0, 10),
@@ -299,6 +308,7 @@ export function StatsTemplateBuilder({
         startTime: (startDate && startTime) || null,
         endTime: (endDate && endTime) || null,
         callerIds,
+        note: note.trim() || null,
         leadFields: {
           callsField: leadCalls && hasKey(leadCalls) ? leadCalls : null,
           convertedField: leadConverted && hasKey(leadConverted) ? leadConverted : null,
@@ -427,13 +437,21 @@ export function StatsTemplateBuilder({
             </Button>
           </div>
         )}
-        <Field label={t("name")} hint={t("nameHint")} className="max-w-sm">
+        <Field
+          label={t(isAdsTeam ? "campaignName" : "name")}
+          hint={t(isAdsTeam ? "campaignNameHint" : "nameHint")}
+          className="max-w-lg"
+        >
           <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </Field>
 
         <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-3">
-          <legend className="px-1 font-semibold">{t("eventTitle")}</legend>
-          <p className="-mt-1 text-sm text-muted">{t("eventHint")}</p>
+          <legend className="px-1 font-semibold">
+            {t(isAdsTeam ? "campaignDates" : "eventTitle")}
+          </legend>
+          <p className="-mt-1 text-sm text-muted">
+            {t(isAdsTeam ? "campaignDatesHint" : "eventHint")}
+          </p>
           <div className="flex flex-wrap gap-4">
             <Field label={t("startDate")} className="w-auto">
               <Input
@@ -469,7 +487,18 @@ export function StatsTemplateBuilder({
             </Field>
           </div>
           <p className="text-sm text-muted">{t("eventTimesHint")}</p>
-          <div className="flex flex-col gap-1">
+          {isAdsTeam && (
+            <Field label={t("campaignNote")} hint={t("campaignNoteHint")}>
+              <Textarea
+                rows={3}
+                maxLength={1000}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </Field>
+          )}
+          {/* Ads campaigns: everyone in the team sends them, no callers or leads. */}
+          <div className={cn("flex flex-col gap-1", isAdsTeam && "hidden")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-medium">
                 {t("callers")}{" "}
@@ -540,7 +569,9 @@ export function StatsTemplateBuilder({
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-semibold">{t("fields")}</legend>
-          <p className="-mt-1 text-sm text-muted">{t("showOnChatSummaryHint")}</p>
+          <p className="-mt-1 text-sm text-muted">
+            {t(isAdsTeam ? "adsFieldsHint" : "showOnChatSummaryHint")}
+          </p>
           {fields.map((f, i) => (
             <div key={f.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -583,7 +614,7 @@ export function StatsTemplateBuilder({
                       ),
                     )
                   }
-                  className="w-auto"
+                  className={cn("w-auto", isAdsTeam && "hidden")}
                 >
                   {STATS_AGGREGATIONS.map((a) => (
                     <option key={a} value={a}>
@@ -701,7 +732,7 @@ export function StatsTemplateBuilder({
           </div>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className={cn("flex flex-col gap-2", isAdsTeam && "hidden")}>
           <legend className="mb-1 font-semibold">{t("validationRules")}</legend>
           <p className="-mt-1 text-sm text-muted">{t("validationRulesHint")}</p>
           {rules.map((r, i) => (
@@ -850,8 +881,12 @@ export function StatsTemplateBuilder({
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 font-semibold">{t("calculatedFields")}</legend>
-          <p className="-mt-1 text-sm text-muted">{t("calculatedFieldsHint")}</p>
+          <legend className="mb-1 font-semibold">
+            {t(isAdsTeam ? "adsFormulas" : "calculatedFields")}
+          </legend>
+          <p className="-mt-1 text-sm text-muted">
+            {t(isAdsTeam ? "adsFormulasHint" : "calculatedFieldsHint")}
+          </p>
           {calculatedFields.map((c, i) => {
             const unknown = unknownFormulaKeys(
               c,
@@ -896,60 +931,79 @@ export function StatsTemplateBuilder({
                     <X />
                   </Button>
                 </div>
-                <Field label={t("calcFormula")}>
-                  <Input
-                    value={c.formula ?? ""}
-                    maxLength={300}
-                    spellCheck={false}
-                    placeholder="amount_spent / leads"
-                    className={cn("font-mono", unknown?.length !== 0 && "border-red")}
-                    onChange={(e) => update({ formula: e.target.value })}
+                {isAdsTeam ? (
+                  <FormulaMaker
+                    formula={c.formula ?? ""}
+                    usable={usable}
+                    problem={
+                      unknown === null
+                        ? t("calcFormulaBroken")
+                        : unknown.length > 0
+                          ? t("calcFormulaUnknown", { names: unknown.join(", ") })
+                          : null
+                    }
+                    onChange={(formula) => update({ formula })}
                   />
-                </Field>
-                <p
-                  className={cn(
-                    "text-xs",
-                    unknown === null || unknown.length > 0 ? "text-red" : "text-muted",
-                  )}
-                >
-                  {unknown === null
-                    ? t("calcFormulaBroken")
-                    : unknown.length > 0
-                      ? t("calcFormulaUnknown", { names: unknown.join(", ") })
-                      : `${c.key} = ${c.formula}`}
-                </p>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs text-muted">{t("calcInsert")}</span>
-                  {usable.map((u) => (
-                    <button
-                      key={u.key}
-                      type="button"
-                      title={u.label}
-                      onClick={() =>
-                        update({ formula: `${(c.formula ?? "").trimEnd()} ${u.key}`.trimStart() })
-                      }
-                      className="min-h-8 rounded-full border border-line bg-sunken px-2.5 font-mono text-xs hover:bg-surface"
+                ) : (
+                  <>
+                    <Field label={t("calcFormula")}>
+                      <Input
+                        value={c.formula ?? ""}
+                        maxLength={300}
+                        spellCheck={false}
+                        placeholder="amount_spent / leads"
+                        className={cn("font-mono", unknown?.length !== 0 && "border-red")}
+                        onChange={(e) => update({ formula: e.target.value })}
+                      />
+                    </Field>
+                    <p
+                      className={cn(
+                        "text-xs",
+                        unknown === null || unknown.length > 0 ? "text-red" : "text-muted",
+                      )}
                     >
-                      {u.key}
-                    </button>
-                  ))}
-                  {["+", "−", "×", "÷", "(", ")"].map((op) => (
-                    <button
-                      key={op}
-                      type="button"
-                      onClick={() =>
-                        update({
-                          formula: `${(c.formula ?? "").trimEnd()} ${
-                            { "−": "-", "×": "*", "÷": "/" }[op] ?? op
-                          }`.trimStart(),
-                        })
-                      }
-                      className="min-h-8 min-w-8 rounded-full border border-line bg-surface px-2 text-sm font-semibold hover:bg-sunken"
-                    >
-                      {op}
-                    </button>
-                  ))}
-                </div>
+                      {unknown === null
+                        ? t("calcFormulaBroken")
+                        : unknown.length > 0
+                          ? t("calcFormulaUnknown", { names: unknown.join(", ") })
+                          : `${c.key} = ${c.formula}`}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs text-muted">{t("calcInsert")}</span>
+                      {usable.map((u) => (
+                        <button
+                          key={u.key}
+                          type="button"
+                          title={u.label}
+                          onClick={() =>
+                            update({
+                              formula: `${(c.formula ?? "").trimEnd()} ${u.key}`.trimStart(),
+                            })
+                          }
+                          className="min-h-8 rounded-full border border-line bg-sunken px-2.5 font-mono text-xs hover:bg-surface"
+                        >
+                          {u.key}
+                        </button>
+                      ))}
+                      {["+", "−", "×", "÷", "(", ")"].map((op) => (
+                        <button
+                          key={op}
+                          type="button"
+                          onClick={() =>
+                            update({
+                              formula: `${(c.formula ?? "").trimEnd()} ${
+                                { "−": "-", "×": "*", "÷": "/" }[op] ?? op
+                              }`.trimStart(),
+                            })
+                          }
+                          className="min-h-8 min-w-8 rounded-full border border-line bg-surface px-2 text-sm font-semibold hover:bg-sunken"
+                        >
+                          {op}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             );
           })}
@@ -973,12 +1027,12 @@ export function StatsTemplateBuilder({
                 ])
               }
             >
-              <Plus /> {t("addCalculated")}
+              <Plus /> {t(isAdsTeam ? "adsAddFormula" : "addCalculated")}
             </Button>
           </div>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className={cn("flex flex-col gap-2", isAdsTeam && "hidden")}>
           <legend className="mb-1 font-semibold">{t("leads")}</legend>
           <p className="-mt-1 text-sm text-muted">{t("leadFieldsHint")}</p>
           <div className="flex flex-wrap gap-4">
@@ -1005,7 +1059,10 @@ export function StatsTemplateBuilder({
           </div>
         </fieldset>
 
-        <Field label={t("campaigns")} hint={t("campaignsHint")}>
+        <Field
+          label={t(isAdsTeam ? "campaignParts" : "campaigns")}
+          hint={t(isAdsTeam ? "campaignPartsHint" : "campaignsHint")}
+        >
           <Textarea rows={3} value={campaigns} onChange={(e) => setCampaigns(e.target.value)} />
         </Field>
 
@@ -1074,7 +1131,21 @@ export function StatsTemplateBuilder({
 
       <Card className="flex flex-col gap-2">
         <CardTitle>{t("cardPreview")}</CardTitle>
-        <StatsMessage stats={previewCard} />
+        <p className="-mt-1 text-sm text-muted">{t("cardPreviewHint")}</p>
+        <div
+          className="flex flex-col items-start gap-1 rounded-2xl border border-line p-3 sm:p-4"
+          style={{
+            background:
+              "radial-gradient(rgb(87 127 156 / 0.16) 1.2px, transparent 1.6px) 0 0 / 18px 18px, #faf5ec",
+          }}
+        >
+          <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-muted shadow-xs">
+            {t("cardPreviewTag")}
+          </span>
+          <div className="w-full max-w-md">
+            <StatsMessage stats={previewCard} defaultExpanded />
+          </div>
+        </div>
       </Card>
 
       <Card className="flex flex-col gap-2">

@@ -49,10 +49,10 @@ export function StatsEntries({
         return (
           <article
             key={e.submissionId}
-            className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-3 shadow-xs"
+            className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface px-3 py-2.5"
           >
             <header className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <p className="font-semibold">{who}</p>
+              <p className="text-sm font-semibold">{who}</p>
               <p className="text-sm text-muted">
                 {statsDayLabel(e.reportingDate)}
                 {e.campaign && ` · ${e.campaign}`}
@@ -64,36 +64,43 @@ export function StatsEntries({
                 </span>
               )}
             </header>
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-              {e.cells.map((c) => (
-                <div
-                  key={c.key}
-                  className={cn(
-                    "rounded-xl border px-3 py-2",
-                    c.calculated ? "border-ink/20 bg-ink/5" : "border-line bg-surface",
-                  )}
-                >
-                  <dt className="truncate text-xs text-muted">{c.label}</dt>
-                  <dd
+            {/* Typed-in numbers, then the worked-out ones, as short "name value" lines. */}
+            {[e.cells.filter((c) => !c.calculated), e.cells.filter((c) => c.calculated)].map(
+              (group, gi) =>
+                group.length > 0 && (
+                  <dl
+                    key={gi}
                     className={cn(
-                      "font-semibold tabular-nums",
-                      c.calculated && c.value.startsWith("-") && "text-red",
+                      "grid grid-cols-1 gap-x-6 text-sm sm:grid-cols-2 lg:grid-cols-3",
+                      gi === 1 && "border-t border-line pt-1.5",
                     )}
                   >
-                    {c.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+                    {group.map((c) => (
+                      <div key={c.key} className="flex items-baseline justify-between gap-3 py-0.5">
+                        <dt className="min-w-0 truncate text-muted">{c.label}</dt>
+                        <dd
+                          className={cn(
+                            "shrink-0 font-semibold tabular-nums",
+                            c.calculated && "text-ink",
+                            c.calculated && c.value.startsWith("-") && "text-red",
+                          )}
+                        >
+                          {c.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ),
+            )}
             {e.photos.length > 0 && (
-              <div className="flex flex-wrap gap-2" data-no-print>
+              <div className="flex flex-wrap gap-1.5 pt-1" data-no-print>
                 {e.photos.map((p, i) => (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => setViewer({ images, index: i })}
                     aria-label={t("openPhoto", { name: p.name })}
-                    className="size-20 overflow-hidden rounded-xl border border-line bg-sunken sm:size-24"
+                    className="size-14 overflow-hidden rounded-lg border border-line bg-sunken"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img

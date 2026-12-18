@@ -112,6 +112,7 @@ function timesOf(leadFields: unknown): {
   frequency: string | null;
   askTime: string | null;
   autoApproveTime: string | null;
+  note: string | null;
 } {
   const o = (leadFields && typeof leadFields === "object" ? leadFields : {}) as Record<
     string,
@@ -125,6 +126,7 @@ function timesOf(leadFields: unknown): {
     frequency: typeof o.frequency === "string" ? o.frequency : null,
     askTime: time(o.askTime),
     autoApproveTime: time(o.autoApproveTime),
+    note: typeof o.note === "string" && o.note.trim() ? o.note.trim().slice(0, 1000) : null,
   };
 }
 
@@ -146,6 +148,7 @@ function toTemplate(template: TemplateRow, v: VersionRow): StatsTemplate | null 
     askTime: extra.askTime,
     autoApproveTime: extra.autoApproveTime,
     callerIds: v.caller_ids ?? [],
+    note: extra.note,
   });
   if (!parsed.success) return null;
   return {
@@ -937,6 +940,7 @@ export async function saveStatsTemplate(
       frequency: input.frequency,
       askTime: input.askTime,
       autoApproveTime: input.autoApproveTime,
+      note: input.note,
     },
     starts_on: input.startDate,
     ends_on: input.endDate,
@@ -1033,9 +1037,16 @@ export async function submitStats(
     return { ok: false, error: "notFound" };
   }
   if (!(await isMember(db, conversationId, actor.id))) return { ok: false, error: "notFound" };
-  // A team's own chat always submits for that team; any other group (a custom group,
-  // "All HODs") isn't tied to one, so the submitter said which team in the form.
-  const teamId = conversation.team_id ?? input.teamId;
+  // A team's own chat submits for that team; any other group (a custom group, "All
+  // HODs") isn't tied to one, so the submitter said which team in the form. Someone on
+  // two teams (owner, 2026-12-18: Mitali, Ads + Sales) may also pick their other team
+  // in a team chat — only a team they're really on.
+  const ownOtherTeam =
+    conversation.team_id !== null &&
+    input.teamId &&
+    input.teamId !== conversation.team_id &&
+    (actor.teamIds.includes(input.teamId) || actor.leadTeamIds.includes(input.teamId));
+  const teamId = ownOtherTeam ? input.teamId : (conversation.team_id ?? input.teamId);
   if (!teamId) return { ok: false, error: "notFound" };
   if (!canSubmitStatsFor(actor, teamId)) return { ok: false, error: "notAllowed" };
 
