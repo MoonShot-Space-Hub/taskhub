@@ -11,6 +11,7 @@ import { hasCompanyView, type Person } from "./permissions.ts";
 import { startOfWeek } from "./dates.ts";
 import { isWorkingDay, nextWorkingDay, type WorkCalendar } from "./workdays.ts";
 import { STATS_APPROVAL_FROM } from "./stats-dates";
+import { evaluateFormula, formulaKeys, parseFormula } from "./stats-formula.ts";
 
 export { STATS_APPROVAL_FROM, statsDayLabel } from "./stats-dates";
 
@@ -65,14 +66,25 @@ export const statsValidationRulesSchema = z.array(statsValidationRuleSchema).max
  * the one built-in Connection Rate to any pair of fields. Never a form input: always
  * computed from the submitted numbers and shown read-only, in the form, the preview and
  * the chat card. */
-export const statsCalculatedFieldSchema = z.object({
-  key,
-  label: z.string().trim().min(1).max(60),
-  numerator: key,
-  denominator: key,
-});
+export const STATS_CALC_FORMATS = ["percent", "money", "number", "ratio"] as const;
+export type StatsCalcFormat = (typeof STATS_CALC_FORMATS)[number];
+export const statsCalculatedFieldSchema = z
+  .object({
+    key,
+    label: z.string().trim().min(1).max(60),
+    /** The old "A ÷ B as a %" columns (saved before formulas existed). */
+    numerator: key.optional(),
+    denominator: key.optional(),
+    /** A free formula over column keys, e.g. "amount_spent / leads" (owner, 2026-12-18,
+     *  the Ads campaign sheet). Used instead of numerator/denominator when set. A
+     *  formula may also use calculated columns listed above it. */
+    formula: z.string().trim().max(300).optional(),
+    /** How the answer is shown: 45% · ₹5,559 · 872 · 0.54. */
+    format: z.enum(STATS_CALC_FORMATS).default("percent"),
+  })
+  .refine((c) => (c.formula ? parseFormula(c.formula) !== null : !!c.numerator && !!c.denominator));
 export type StatsCalculatedField = z.infer<typeof statsCalculatedFieldSchema>;
-export const statsCalculatedFieldsSchema = z.array(statsCalculatedFieldSchema).max(10);
+export const statsCalculatedFieldsSchema = z.array(statsCalculatedFieldSchema).max(20);
 
 const statsDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const statsTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
@@ -522,13 +534,63 @@ export function calculatedFieldValues(
   values: Record<string, string | number>,
 ): Record<string, number | null> {
   const result: Record<string, number | null> = {};
+  // Columns plus the calculated answers so far, so a later formula can use an earlier
+  // one ("Total Revenue / Amount Spent").
+  const known: Record<string, number | null> = {};
+  for (const [k, v] of Object.entries(values)) if (typeof v === "number") known[k] = v;
   for (const f of calculatedFields) {
-    const num = values[f.numerator];
-    const den = values[f.denominator];
-    result[f.key] =
-      typeof num === "number" && typeof den === "number" && den !== 0 ? num / den : null;
+    let value: number | null;
+    if (f.formula) {
+      value = evaluateFormula(f.formula, known);
+    } else {
+      const num = f.numerator ? values[f.numerator] : undefined;
+      const den = f.denominator ? values[f.denominator] : undefined;
+      value = typeof num === "number" && typeof den === "number" && den !== 0 ? num / den : null;
+    }
+    result[f.key] = value;
+    known[f.key] = value;
   }
   return result;
+}
+
+/** A calculated answer as people read it: "45%", "₹5,559", "-1,10,098", "0.54". */
+export function formatCalculated(
+  value: number | null | undefined,
+  format: StatsCalcFormat,
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  // Rupees: whole above ₹100 (₹5,559), with paise below it (₹0.33), like the sheet.
+  const whole = (n: number) =>
+    Math.abs(n) < 100
+      ? n.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+      : Math.round(n).toLocaleString("en-IN");
+  switch (format) {
+    case "percent":
+      return `${Math.round(value * 100)}%`;
+    case "money":
+      return value < 0 ? `-₹${whole(-value)}` : `₹${whole(value)}`;
+    case "ratio":
+      return value.toFixed(2);
+    case "number":
+      return Number.isInteger(value)
+        ? whole(value)
+        : value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  }
+}
+
+/** Every column key a calculated column may use: the template's own columns and
+ *  the calculated columns listed before it. `null` = the formula itself is broken. */
+export function unknownFormulaKeys(
+  calc: StatsCalculatedField,
+  fieldKeys: string[],
+  earlierCalcKeys: string[],
+): string[] | null {
+  if (!calc.formula) {
+    return [calc.numerator ?? "", calc.denominator ?? ""].filter((k) => !fieldKeys.includes(k));
+  }
+  const keys = formulaKeys(calc.formula);
+  if (!keys) return null;
+  return keys.filter((k) => !fieldKeys.includes(k) && !earlierCalcKeys.includes(k));
 }
 
 /**
@@ -555,7 +617,11 @@ export function statsCardSnapshotFor(
   const result: StatsCardField[] = withValue.map((f) => ({
     key: f.key,
     label: f.label,
-    value: values[f.key]!,
+    // Money as ₹31,000 on the card (Ads' Amount Spent), like everywhere else.
+    value:
+      f.type === "money" && typeof values[f.key] === "number"
+        ? formatCalculated(values[f.key] as number, "money")
+        : values[f.key]!,
     primary: primaryKeys.has(f.key),
   }));
 
@@ -570,10 +636,15 @@ export function statsCardSnapshotFor(
       primary: false,
     });
   }
-  for (const [key, rate] of Object.entries(calculatedFieldValues(calculatedFields, values))) {
-    if (rate === null) continue;
+  for (const [key, answer] of Object.entries(calculatedFieldValues(calculatedFields, values))) {
+    if (answer === null) continue;
     const field = calculatedFields.find((f) => f.key === key)!;
-    result.push({ key, label: field.label, value: `${Math.round(rate * 100)}%`, primary: false });
+    result.push({
+      key,
+      label: field.label,
+      value: formatCalculated(answer, field.format),
+      primary: false,
+    });
   }
   return result;
 }
@@ -601,6 +672,9 @@ export type MyStatsCampaignSummary = {
 export function aggregateMyStats(
   fields: StatsField[],
   rows: MyStatsRow[],
+  /** Calculated columns, worked out from the totals (CPL of the week = the week's
+   *  spend ÷ the week's leads, never an average of daily CPLs). */
+  calculatedFields: StatsCalculatedField[] = [],
 ): MyStatsCampaignSummary[] {
   const byCampaign = new Map<string, MyStatsRow[]>();
   for (const row of rows) {
@@ -645,9 +719,37 @@ export function aggregateMyStats(
     }
     const numericTotals: Record<string, number> = {};
     for (const [k, v] of Object.entries(totals)) if (typeof v === "number") numericTotals[k] = v;
+    const formulaColumns = calculatedFields.filter((c) => c.formula);
+    const answers = calculatedFieldValues(formulaColumns, numericTotals);
+    for (const c of formulaColumns) {
+      const answer = answers[c.key];
+      if (answer !== null && answer !== undefined)
+        totals[c.key] = formatCalculated(answer, c.format);
+    }
     summaries.push({ campaign, totals, connectionRate: connectionRate(numericTotals) });
   }
   return summaries.sort((a, b) => a.campaign.localeCompare(b.campaign));
+}
+
+/**
+ * The template's calculated columns as read-only columns, to show after the typed-in
+ * ones on Home, Team Stats, the report and the Excel download. Their values come from
+ * `aggregateMyStats(..., calculatedFields)` as ready-to-read text ("₹5,559").
+ */
+export function calculatedAsColumns(calculatedFields: StatsCalculatedField[]): StatsField[] {
+  // Only formula columns: the old "A ÷ B %" ones never showed here (Sales' templates
+  // stay exactly as they were until someone edits and saves them).
+  return calculatedFields
+    .filter((c) => c.formula)
+    .map((c) => ({
+      key: c.key,
+      label: c.label,
+      type: "text",
+      required: false,
+      aggregation: "last",
+      showOnHome: true,
+      showOnChatSummary: false,
+    }));
 }
 
 /** A short key from a label ("Not Connected" → "not_connected"), unique among `taken`. */
@@ -661,4 +763,39 @@ export function statsKeyFromLabel(label: string, taken: string[]): string {
   let candidate = base;
   for (let i = 2; taken.includes(candidate); i++) candidate = `${base}_${i}`;
   return candidate;
+}
+
+/** One sent entry's boxes for a report: every typed-in value (money as ₹), then every
+ *  formula column worked out from that entry's own numbers. */
+export function statsEntryCells(
+  fields: StatsField[],
+  calculatedFields: StatsCalculatedField[],
+  values: Record<string, string | number>,
+): { key: string; label: string; value: string; calculated: boolean }[] {
+  const formulaColumns = calculatedFields.filter((c) => c.formula);
+  const numeric: Record<string, number> = {};
+  for (const [k, v] of Object.entries(values)) if (typeof v === "number") numeric[k] = v;
+  const answers = calculatedFieldValues(formulaColumns, numeric);
+  return [
+    ...fields
+      .filter((f) => values[f.key] !== undefined)
+      .map((f) => {
+        const v = values[f.key]!;
+        return {
+          key: f.key,
+          label: f.label,
+          value:
+            f.type === "money" && typeof v === "number" ? formatCalculated(v, "money") : String(v),
+          calculated: false,
+        };
+      }),
+    ...formulaColumns
+      .filter((c) => answers[c.key] !== null && answers[c.key] !== undefined)
+      .map((c) => ({
+        key: c.key,
+        label: c.label,
+        value: formatCalculated(answers[c.key]!, c.format),
+        calculated: true,
+      })),
+  ];
 }

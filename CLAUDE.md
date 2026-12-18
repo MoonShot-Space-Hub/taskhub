@@ -18,8 +18,9 @@
 
 ## Current status
 
-- **Latest version:** 2.144 (2026-12-17) — chat WhatsApp extras (2.143) merged on top of the
-  News/Updates + R2 storage + profile photos build (PR #241). Full history:
+- **Latest version:** 2.147 (2026-12-18) — chat themes, back arrows, Team Stats download,
+  Ads campaign stats (formula columns, photos with stats, report with photos), on top of
+  Sidhartha's meeting recorder (2.146, PR #254). Full history:
   [docs/version-notes.md](docs/version-notes.md).
 - **Live sites:** Cloudflare Workers is the **primary** host — https://mvconnect.mymoonshot.in
   and https://connect.mymoonshot.in (Workers Paid plan, `wrangler.jsonc` `limits.cpu_ms`).

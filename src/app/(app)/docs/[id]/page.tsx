@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/layout/back-link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { DocPage } from "@/components/docs/doc-page";
@@ -26,11 +26,7 @@ export default async function DocRoute({ params }: PageProps<"/docs/[id]">) {
       : (teams.find((x) => x.id === data.doc.teamId)?.name ?? "—");
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <p className="text-sm">
-        <Link href="/docs" className="text-ink underline">
-          {t("allPages")}
-        </Link>
-      </p>
+      <BackLink href="/docs" label={t("allPages")} />
       <DocPage
         key={`${data.doc.id}-${data.doc.version}`}
         doc={data.doc}

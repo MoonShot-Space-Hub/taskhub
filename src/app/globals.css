@@ -1000,3 +1000,356 @@ legend {
     height: calc(100dvh - var(--wco-top));
   }
 }
+
+/* Chat themes (owner, 2026-12-18): four looks for the open chat only, picked from the
+   chat header (src/lib/chat-skin.ts) and kept per device. chat-view.tsx uses only the
+   `cs-*` classes below; each theme sets the same --cs-* settings, light and dark.
+   - soft: the owner's reference — pastel wash, floating header and box, my messages in
+     see-through white bubbles with my picture, others' as plain text, photos frameless.
+   - whatsapp / telegram / instagram: those apps' own chat colours and shapes. */
+.chat-skin {
+  --cs-radius: 16px;
+  --cs-pad-x: 14px;
+  --cs-pad-y: 8px;
+  --cs-other-pad-x: 14px;
+  --cs-photo-radius: 14px;
+  --cs-text-size: 15px;
+  background: var(--cs-bg);
+}
+/* "soft" = Apple-style frosted glass (owner, 2026-12-18: "a proper liquid glass… like
+   iOS and Mac", no pink): a calm light-grey canvas with two faint cool glows, so photos
+   and text never blend into it; header, typing box and my bubbles are frosted panes. */
+.chat-skin[data-skin="soft"] {
+  --cs-bg:
+    radial-gradient(60% 45% at 12% 8%, rgb(214 228 245 / 0.7), transparent 70%),
+    radial-gradient(55% 40% at 92% 92%, rgb(222 232 238 / 0.75), transparent 70%),
+    linear-gradient(180deg, #f6f7f9 0%, #eef1f5 100%);
+  --cs-bar-bg: rgb(255 255 255 / 0.62);
+  --cs-bar-line: rgb(255 255 255 / 0.85);
+  --cs-input-bg: rgb(118 118 128 / 0.08);
+  --cs-mine-bg: rgb(255 255 255 / 0.78);
+  --cs-mine-text: #1c1c1e;
+  --cs-other-bg: transparent;
+  --cs-other-text: #1c1c1e;
+  --cs-other-pad-x: 4px;
+  --cs-mine-shadow:
+    0 1px 1px rgb(15 23 42 / 0.04), 0 6px 20px rgb(15 23 42 / 0.07),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --cs-other-shadow: none;
+  --cs-send: #0a84ff;
+  --cs-pill-bg: rgb(255 255 255 / 0.6);
+  --cs-glass-edge: rgb(255 255 255 / 0.75);
+  --cs-glass-shadow:
+    0 1px 1px rgb(15 23 42 / 0.04), 0 10px 30px rgb(15 23 42 / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --cs-radius: 20px;
+  --cs-photo-radius: 18px;
+}
+.chat-skin[data-skin="whatsapp"] {
+  --cs-bg: #efeae2;
+  --cs-bar-bg: #f0f2f5;
+  --cs-bar-line: #e9edef;
+  --cs-input-bg: #ffffff;
+  --cs-mine-bg: #d9fdd3;
+  --cs-mine-text: #111b21;
+  --cs-other-bg: #ffffff;
+  --cs-other-text: #111b21;
+  --cs-mine-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
+  --cs-other-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
+  --cs-send: #00a884;
+  --cs-pill-bg: #ffffff;
+  --cs-radius: 8px;
+  --cs-pad-x: 9px;
+  --cs-other-pad-x: 9px;
+  --cs-pad-y: 6px;
+  --cs-photo-radius: 6px;
+  --cs-text-size: 14.5px;
+  --chat-wallpaper: #8a7a63;
+}
+.chat-skin[data-skin="telegram"] {
+  --cs-bg: linear-gradient(160deg, #dbe7bd 0%, #b9d59c 45%, #94c38b 100%);
+  --cs-bar-bg: #ffffff;
+  --cs-bar-line: #dadce0;
+  --cs-input-bg: #ffffff;
+  --cs-mine-bg: #effdde;
+  --cs-mine-text: #000000;
+  --cs-other-bg: #ffffff;
+  --cs-other-text: #000000;
+  --cs-mine-shadow: 0 1px 2px rgb(16 35 47 / 0.15);
+  --cs-other-shadow: 0 1px 2px rgb(16 35 47 / 0.15);
+  --cs-send: #3390ec;
+  --cs-pill-bg: rgb(0 0 0 / 0.18);
+  --cs-radius: 12px;
+  --cs-pad-x: 10px;
+  --cs-other-pad-x: 10px;
+  --cs-pad-y: 6px;
+  --cs-photo-radius: 10px;
+  --chat-wallpaper: #3f6b2c;
+}
+.chat-skin[data-skin="instagram"] {
+  --cs-bg: #ffffff;
+  --cs-bar-bg: #ffffff;
+  --cs-bar-line: #dbdbdb;
+  --cs-input-bg: #ffffff;
+  --cs-mine-bg: linear-gradient(160deg, #a033ff 0%, #5b5bff 55%, #0099ff 100%);
+  --cs-mine-text: #ffffff;
+  --cs-other-bg: #efefef;
+  --cs-other-text: #000000;
+  --cs-mine-shadow: none;
+  --cs-other-shadow: none;
+  --cs-send: #3797f0;
+  --cs-pill-bg: transparent;
+  --cs-radius: 22px;
+  --cs-pad-x: 14px;
+  --cs-other-pad-x: 14px;
+  --cs-pad-y: 8px;
+  --cs-photo-radius: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .chat-skin[data-skin="soft"] {
+    --cs-bg:
+      radial-gradient(60% 45% at 12% 8%, rgb(40 56 82 / 0.55), transparent 70%),
+      radial-gradient(55% 40% at 92% 92%, rgb(34 48 58 / 0.6), transparent 70%),
+      linear-gradient(180deg, #111317 0%, #16191e 100%);
+    --cs-bar-bg: rgb(36 38 44 / 0.62);
+    --cs-bar-line: rgb(255 255 255 / 0.08);
+    --cs-input-bg: rgb(118 118 128 / 0.24);
+    --cs-mine-bg: rgb(58 60 68 / 0.72);
+    --cs-mine-text: #f2f2f7;
+    --cs-other-text: #f2f2f7;
+    --cs-pill-bg: rgb(36 38 44 / 0.7);
+    --cs-glass-edge: rgb(255 255 255 / 0.1);
+    --cs-glass-shadow: 0 10px 30px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.08);
+    --cs-mine-shadow: 0 6px 20px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  }
+  :root:not([data-theme="light"]) .chat-skin[data-skin="whatsapp"] {
+    --cs-bg: #0b141a;
+    --cs-bar-bg: #202c33;
+    --cs-bar-line: #2a3942;
+    --cs-input-bg: #2a3942;
+    --cs-mine-bg: #005c4b;
+    --cs-mine-text: #e9edef;
+    --cs-other-bg: #202c33;
+    --cs-other-text: #e9edef;
+    --cs-pill-bg: #182229;
+  }
+  :root:not([data-theme="light"]) .chat-skin[data-skin="telegram"] {
+    --cs-bg: #0e1621;
+    --cs-bar-bg: #17212b;
+    --cs-bar-line: #0e1621;
+    --cs-input-bg: #17212b;
+    --cs-mine-bg: #2b5278;
+    --cs-mine-text: #f5f5f5;
+    --cs-other-bg: #182533;
+    --cs-other-text: #f5f5f5;
+    --cs-pill-bg: rgb(0 0 0 / 0.3);
+  }
+  :root:not([data-theme="light"]) .chat-skin[data-skin="instagram"] {
+    --cs-bg: #000000;
+    --cs-bar-bg: #000000;
+    --cs-bar-line: #262626;
+    --cs-input-bg: #000000;
+    --cs-other-bg: #262626;
+    --cs-other-text: #f5f5f5;
+  }
+}
+:root[data-theme="dark"] .chat-skin[data-skin="soft"] {
+  --cs-bg:
+    radial-gradient(60% 45% at 12% 8%, rgb(40 56 82 / 0.55), transparent 70%),
+    radial-gradient(55% 40% at 92% 92%, rgb(34 48 58 / 0.6), transparent 70%),
+    linear-gradient(180deg, #111317 0%, #16191e 100%);
+  --cs-bar-bg: rgb(36 38 44 / 0.62);
+  --cs-bar-line: rgb(255 255 255 / 0.08);
+  --cs-input-bg: rgb(118 118 128 / 0.24);
+  --cs-mine-bg: rgb(58 60 68 / 0.72);
+  --cs-mine-text: #f2f2f7;
+  --cs-other-text: #f2f2f7;
+  --cs-pill-bg: rgb(36 38 44 / 0.7);
+  --cs-glass-edge: rgb(255 255 255 / 0.1);
+  --cs-glass-shadow: 0 10px 30px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --cs-mine-shadow: 0 6px 20px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+:root[data-theme="dark"] .chat-skin[data-skin="whatsapp"] {
+  --cs-bg: #0b141a;
+  --cs-bar-bg: #202c33;
+  --cs-bar-line: #2a3942;
+  --cs-input-bg: #2a3942;
+  --cs-mine-bg: #005c4b;
+  --cs-mine-text: #e9edef;
+  --cs-other-bg: #202c33;
+  --cs-other-text: #e9edef;
+  --cs-pill-bg: #182229;
+}
+:root[data-theme="dark"] .chat-skin[data-skin="telegram"] {
+  --cs-bg: #0e1621;
+  --cs-bar-bg: #17212b;
+  --cs-bar-line: #0e1621;
+  --cs-input-bg: #17212b;
+  --cs-mine-bg: #2b5278;
+  --cs-mine-text: #f5f5f5;
+  --cs-other-bg: #182533;
+  --cs-other-text: #f5f5f5;
+  --cs-pill-bg: rgb(0 0 0 / 0.3);
+}
+:root[data-theme="dark"] .chat-skin[data-skin="instagram"] {
+  --cs-bg: #000000;
+  --cs-bar-bg: #000000;
+  --cs-bar-line: #262626;
+  --cs-input-bg: #000000;
+  --cs-other-bg: #262626;
+  --cs-other-text: #f5f5f5;
+}
+
+/* Header and message box: floating cards in "soft", edge-to-edge bars elsewhere. */
+.chat-skin .cs-header,
+.chat-skin .cs-composer {
+  background: var(--cs-bar-bg);
+  position: relative;
+  z-index: 10;
+}
+.chat-skin .cs-header {
+  border-bottom: 1px solid var(--cs-bar-line);
+}
+.chat-skin .cs-composer {
+  border-top: 1px solid var(--cs-bar-line);
+}
+.chat-skin[data-skin="soft"] .cs-header,
+.chat-skin[data-skin="soft"] .cs-composer {
+  margin: 8px;
+  border: 1px solid var(--cs-glass-edge);
+  border-radius: 22px;
+  box-shadow: var(--cs-glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+.chat-skin[data-skin="soft"] .cs-pill {
+  border-color: var(--cs-glass-edge);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+.chat-skin[data-skin="soft"] .cs-composer {
+  border-radius: 24px;
+}
+.chat-skin .cs-input {
+  background: var(--cs-input-bg);
+  border-color: transparent;
+}
+.chat-skin[data-skin="instagram"] .cs-input {
+  border-color: var(--cs-bar-line);
+}
+.chat-skin .cs-send {
+  background: var(--cs-send);
+  color: #fff;
+}
+/* Only WhatsApp and Telegram keep the faint wallpaper pattern. */
+.chat-skin:not([data-skin="whatsapp"]):not([data-skin="telegram"]) .chat-watermark::before {
+  display: none;
+}
+.chat-skin .cs-pill {
+  background: var(--cs-pill-bg);
+}
+.chat-skin[data-skin="telegram"] .cs-pill {
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Message bubbles. data-side="mine" | "other". */
+.chat-skin .cs-bubble {
+  border-radius: var(--cs-radius);
+  padding: var(--cs-pad-y) var(--cs-pad-x);
+  font-size: var(--cs-text-size);
+  line-height: 1.55;
+}
+.chat-skin .cs-bubble[data-side="mine"] {
+  background: var(--cs-mine-bg);
+  color: var(--cs-mine-text);
+  box-shadow: var(--cs-mine-shadow);
+}
+.chat-skin .cs-bubble[data-side="other"] {
+  background: var(--cs-other-bg);
+  color: var(--cs-other-text);
+  box-shadow: var(--cs-other-shadow);
+  padding-inline: var(--cs-other-pad-x);
+}
+.chat-skin[data-skin="soft"] .cs-bubble[data-side="mine"] {
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--cs-glass-edge);
+}
+/* WhatsApp: the first message of a run has a flat top corner on its side. */
+.chat-skin[data-skin="whatsapp"] .cs-bubble[data-first="true"][data-side="mine"] {
+  border-top-right-radius: 0;
+}
+.chat-skin[data-skin="whatsapp"] .cs-bubble[data-first="true"][data-side="other"] {
+  border-top-left-radius: 0;
+}
+/* Telegram: the message nearest the bottom of a run has a small corner. */
+.chat-skin[data-skin="telegram"] .cs-bubble[data-side="mine"] {
+  border-bottom-right-radius: 4px;
+}
+.chat-skin[data-skin="telegram"] .cs-bubble[data-side="other"] {
+  border-bottom-left-radius: 4px;
+}
+/* Time + ticks in the bubble's bottom-right corner, inside its padding. */
+.chat-skin .cs-meta {
+  right: var(--cs-pad-x);
+  bottom: var(--cs-pad-y);
+}
+.chat-skin .cs-bubble[data-side="other"] > .cs-meta {
+  right: var(--cs-other-pad-x);
+}
+.chat-skin[data-skin="instagram"] .cs-bubble[data-side="mine"] a {
+  color: #fff;
+}
+
+/* Photos: frameless rounded pictures ("soft", Instagram); inside the bubble with a thin
+   edge and the note underneath (WhatsApp, Telegram). */
+.chat-skin .cs-photo {
+  border-radius: var(--cs-photo-radius);
+  overflow: hidden;
+}
+.chat-skin[data-skin="soft"] .cs-photo {
+  box-shadow: 0 6px 18px rgb(15 23 42 / 0.12);
+  outline: 1px solid rgb(15 23 42 / 0.06);
+  outline-offset: -1px;
+}
+.chat-skin[data-skin="whatsapp"] .cs-photo-msg,
+.chat-skin[data-skin="telegram"] .cs-photo-msg {
+  padding: 3px;
+  border-radius: var(--cs-radius);
+}
+.chat-skin[data-skin="whatsapp"] .cs-photo-msg[data-side="mine"],
+.chat-skin[data-skin="telegram"] .cs-photo-msg[data-side="mine"] {
+  background: var(--cs-mine-bg);
+  box-shadow: var(--cs-mine-shadow);
+}
+.chat-skin[data-skin="whatsapp"] .cs-photo-msg[data-side="other"],
+.chat-skin[data-skin="telegram"] .cs-photo-msg[data-side="other"] {
+  background: var(--cs-other-bg);
+  box-shadow: var(--cs-other-shadow);
+}
+.chat-skin[data-skin="whatsapp"] .cs-photo-msg .cs-caption,
+.chat-skin[data-skin="telegram"] .cs-photo-msg .cs-caption {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 3px 6px 2px;
+}
+/* My picture beside my messages: only in the reference ("soft") look. */
+.chat-skin .cs-my-avatar {
+  display: none;
+}
+.chat-skin[data-skin="soft"] .cs-my-avatar {
+  display: block;
+}
+/* A file card on Instagram's colour bubble: a white card, like Instagram's own. */
+.chat-skin[data-skin="instagram"] .cs-bubble[data-side="mine"] .cs-file {
+  background: rgb(255 255 255 / 0.94);
+  color: #111827;
+}
+/* The reference look: a file sent by someone else still gets a white card, so it
+   reads as a file and not as loose text. */
+.chat-skin[data-skin="soft"] .cs-bubble[data-side="other"] .cs-file {
+  background: var(--cs-bar-bg);
+  box-shadow: 0 2px 10px rgb(31 41 55 / 0.06);
+}

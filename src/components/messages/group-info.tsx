@@ -166,6 +166,7 @@ export function GroupInfo({
     <div className="glass flex flex-col gap-4 rounded-2xl border border-line p-4 lg:p-6">
       <header className="flex items-start gap-2">
         <Link
+          data-back-link
           href={`/messages/${conversationId}`}
           className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
           aria-label={t("backToChat")}

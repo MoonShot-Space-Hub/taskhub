@@ -25,7 +25,11 @@ export default async function AdminPeoplePage() {
 
   return (
     <>
-      <Link href="/admin" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
+      <Link
+        data-back-link
+        href="/admin"
+        className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted"
+      >
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
       <PeopleManager

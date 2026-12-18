@@ -101,7 +101,11 @@ export default async function AdminPage() {
 
   return (
     <>
-      <Link href="/me" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
+      <Link
+        data-back-link
+        href="/me"
+        className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted"
+      >
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
       <PageHeader page="admin" title={t("title")} subtitle={t("subtitle")} className="mb-4" />

@@ -383,6 +383,7 @@ export function LibraryDetail({
   return (
     <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4">
       <button
+        data-back-link
         type="button"
         onClick={onBack}
         className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted hover:bg-sunken hover:text-ink"

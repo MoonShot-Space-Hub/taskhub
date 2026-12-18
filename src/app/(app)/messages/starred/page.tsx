@@ -32,6 +32,7 @@ export default async function StarredPage() {
     <div className="glass flex flex-col gap-3 rounded-2xl border border-line p-4">
       <header className="flex items-center gap-2">
         <Link
+          data-back-link
           href="/messages"
           className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
           aria-label={t("backToChats")}

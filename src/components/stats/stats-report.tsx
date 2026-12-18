@@ -6,9 +6,16 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CenterPopup } from "@/components/ui/center-popup";
 import { statsDayLabel } from "@/lib/stats-dates";
-import type { MyStatsCampaignSummary, StatsField, StatsTemplateStatus } from "@/lib/stats";
+import {
+  calculatedFieldValues,
+  formatCalculated,
+  type MyStatsCampaignSummary,
+  type StatsField,
+  type StatsTemplateStatus,
+} from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import type { StatsReport } from "@/server/stats";
+import { StatsEntries } from "./stats-entries";
 
 function round(value: number | string | undefined): string {
   if (value === undefined) return "—";
@@ -148,6 +155,47 @@ export function StatsReportView({ report, teamId }: { report: StatsReport; teamI
     durationFields.length === 1 ? t("timeOnCalls") : f.label.replace(/\s*\(minutes?\)/i, "");
   const callsTotal = calls ? teamValue(calls.key) : undefined;
 
+  // A template with formula columns (the Ads campaign sheet: CPL, CAC, ROAS, PNL…) gets
+  // its own report: every typed-in total, every worked-out column, campaign by campaign
+  // and person by person, then each entry with the photos sent with it (owner,
+  // 2026-12-18). Sales' templates have none and keep the report above as it was.
+  const workedOut = report.formulas.length > 0;
+  const inputFields = report.fields.filter(
+    (f) =>
+      (f.type === "number" || f.type === "money") && !report.formulas.some((c) => c.key === f.key),
+  );
+  const shown = (f: StatsField, v: number | undefined) =>
+    f.type === "money" ? formatCalculated(v ?? 0, "money") : round(v ?? 0);
+  const workedBoxes = (list: MyStatsCampaignSummary[]) => {
+    const totals: Record<string, number> = {};
+    for (const f of inputFields) {
+      const v = sumOf(list, f.key);
+      if (typeof v === "number") totals[f.key] = v;
+    }
+    const answers = calculatedFieldValues(report.formulas, totals);
+    return (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        {inputFields.map((f) => (
+          <NumberBox key={f.key} label={f.label} value={shown(f, totals[f.key])} />
+        ))}
+        {report.formulas.map((c) => {
+          const v = answers[c.key];
+          return (
+            <NumberBox
+              key={c.key}
+              strong
+              label={c.label}
+              value={v === null || v === undefined ? "—" : formatCalculated(v, c.format)}
+            />
+          );
+        })}
+      </div>
+    );
+  };
+  const campaignRows = report.consolidated.filter((c) => c.campaign !== "");
+  const photoCount = report.entries.reduce((n, e) => n + e.photos.length, 0);
+  const names = Object.fromEntries(report.employees.map((e) => [e.employeeId, e.name]));
+
   /** A call result's share: of all leads, or (Connected / Not connected, or no leads) of
    * the calls made. */
   const shareOf = (f: StatsField, value: number | string | undefined): string | undefined => {
@@ -222,7 +270,87 @@ export function StatsReportView({ report, teamId }: { report: StatsReport; teamI
         ))}
       </div>
 
-      {view === "summary" ? (
+      {workedOut ? (
+        view === "summary" ? (
+          <div className="flex flex-col gap-5">
+            <section className="flex flex-col gap-2">
+              <h3 className="font-semibold">{t("wholeTeamTotal")}</h3>
+              {workedBoxes(report.consolidated)}
+            </section>
+            {campaignRows.length > 0 && (
+              <section className="flex flex-col gap-2">
+                <h3 className="font-semibold">{t("eachCampaign")}</h3>
+                {campaignRows.map((c) => (
+                  <div
+                    key={c.campaign}
+                    className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3"
+                  >
+                    <p className="font-semibold">{c.campaign}</p>
+                    {workedBoxes([c])}
+                  </div>
+                ))}
+              </section>
+            )}
+            <section className="flex flex-col gap-2">
+              <h3 className="font-semibold">{t("eachPerson")}</h3>
+              <table className="w-full table-fixed overflow-hidden rounded-xl border border-line bg-surface text-sm">
+                <thead className="bg-sunken text-xs text-muted">
+                  <tr>
+                    <th className="w-[46%] px-2 py-2 text-left font-semibold">{t("colPerson")}</th>
+                    <th className="px-2 py-2 text-right font-semibold">{t("daysReported")}</th>
+                    <th className="px-2 py-2 text-right font-semibold">{t("colEntries")}</th>
+                    <th className="px-2 py-2 text-right font-semibold">{t("colPhotos")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.employees.map((e) => {
+                    const mine = report.entries.filter((x) => x.employeeId === e.employeeId);
+                    return (
+                      <tr key={e.employeeId} className="border-t border-line">
+                        <td className="px-2 py-2 font-medium break-words">{e.name}</td>
+                        <td className="px-2 py-2 text-right tabular-nums">{e.daysSent}</td>
+                        <td className="px-2 py-2 text-right tabular-nums">{mine.length}</td>
+                        <td className="px-2 py-2 text-right tabular-nums">
+                          {mine.reduce((n, x) => n + x.photos.length, 0)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot className="border-t-2 border-line bg-sunken font-semibold">
+                  <tr>
+                    <td className="px-2 py-2">{t("total")}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{report.daysReported}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{report.entries.length}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{photoCount}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </section>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <section className="flex flex-col gap-2 rounded-2xl border border-ink/20 bg-ink/5 p-3">
+              <h3 className="font-semibold">{t("wholeTeamTotal")}</h3>
+              {workedBoxes(report.consolidated)}
+            </section>
+            {report.employees
+              .filter((e) => e.daysSent > 0)
+              .map((e, index) => (
+                <section
+                  key={e.employeeId}
+                  className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3"
+                >
+                  <h3 className="font-semibold">
+                    <span className="mr-2 text-sm font-normal text-muted">{index + 1}.</span>
+                    {e.name}
+                  </h3>
+                  {workedBoxes(e.campaigns)}
+                </section>
+              ))}
+          </div>
+        )
+      ) : view === "summary" ? (
         <div className="flex flex-col gap-5">
           {/* The big numbers. */}
           <section className="flex flex-col gap-3">
@@ -434,6 +562,13 @@ export function StatsReportView({ report, teamId }: { report: StatsReport; teamI
             })}
           </div>
         </div>
+      )}
+
+      {(workedOut || photoCount > 0) && (
+        <section className="flex flex-col gap-2">
+          <h3 className="font-semibold">{t("eachEntry")}</h3>
+          <StatsEntries entries={report.entries} names={names} />
+        </section>
       )}
 
       <div>

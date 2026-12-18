@@ -1,25 +1,37 @@
 "use client";
 
-import { ChevronLeft, ClipboardList, Eye, Loader2, Send, X } from "lucide-react";
+import { ChevronLeft, ClipboardList, Eye, ImagePlus, Loader2, Send, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState, useTransition } from "react";
-import { loadStatsTemplateForTeamAction, submitStatsAction } from "@/app/(app)/messages/actions";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
+import {
+  loadStatsTemplateForTeamAction,
+  prepareUploadAction,
+  sendMessageAction,
+  submitStatsAction,
+} from "@/app/(app)/messages/actions";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { istDate } from "@/lib/dates";
 import {
   calculatedFieldValues,
+  formatCalculated,
   cleanStatsValues,
   missingRequiredField,
   statsCardSnapshotFor,
   validateStatsRules,
   type StatsTemplate,
 } from "@/lib/stats";
+import { shrinkImage } from "@/lib/shrink-image";
+import { uploadPrepared } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 import type { StatsCardData } from "@/server/message-queries";
 import { ConversationAvatar } from "./conversation-avatar";
 import { StatsMessage } from "./stats-message";
+
+/** At most this many photos with one stats entry. */
+const MAX_STATS_PHOTOS = 10;
 
 /*
  * Moved out of chat-extras.tsx so the chat screen does not download the stats
@@ -177,6 +189,56 @@ export function SubmitStatsSheet({
 
   const labelFor = (key: string) => template?.fields.find((f) => f.key === key)?.label ?? key;
 
+  // Photos sent with the stats (owner, 2026-12-18, Ads: screenshots of the ads, one or
+  // many, from the gallery). They go into the chat as photo replies to the stats card,
+  // so the chat shows them under it and Home → Team Stats → Entries finds them there.
+  const [photos, setPhotos] = useState<{ id: string; file: File; url: string }[]>([]);
+  const [photoProgress, setPhotoProgress] = useState<{ done: number; total: number } | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photoUrls = useRef<string[]>([]);
+  useEffect(() => () => photoUrls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  function addPhotos(list: FileList | null) {
+    const picked = [...(list ?? [])].filter((f) => f.type.startsWith("image/"));
+    if (picked.length === 0) return;
+    const room = MAX_STATS_PHOTOS - photos.length;
+    if (picked.length > room) toast.error(t("tooManyPhotos", { max: MAX_STATS_PHOTOS }));
+    const added = picked.slice(0, Math.max(0, room)).map((file) => {
+      const url = URL.createObjectURL(file);
+      photoUrls.current.push(url);
+      return { id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`, file, url };
+    });
+    setPhotos((list) => [...list, ...added]);
+  }
+
+  /** Sends each photo as a reply to the stats card; returns how many failed. */
+  async function sendPhotos(cardMessageId: string): Promise<number> {
+    let failed = 0;
+    for (const [i, p] of photos.entries()) {
+      setPhotoProgress({ done: i, total: photos.length });
+      try {
+        const { blob, name } = await shrinkImage(p.file);
+        const mime = blob.type || p.file.type || "image/jpeg";
+        const prepared = await prepareUploadAction(conversationId, {
+          name,
+          mime,
+          size: blob.size,
+        });
+        if (!prepared.ok) throw new Error(prepared.error);
+        const { error: uploadError } = await uploadPrepared(prepared, blob, mime);
+        if (uploadError) throw uploadError;
+        const sent = await sendMessageAction(conversationId, "", {
+          replyTo: cardMessageId,
+          file: { path: prepared.path, name, mime, size: blob.size },
+        });
+        if (!sent.ok) throw new Error(sent.error);
+      } catch {
+        failed += 1;
+      }
+    }
+    setPhotoProgress(null);
+    return failed;
+  }
+
   function send() {
     if (!template) return;
     setError(null);
@@ -189,6 +251,10 @@ export function SubmitStatsSheet({
         templateId: template.id,
       });
       if (result.ok) {
+        if (photos.length > 0 && result.id) {
+          const failed = await sendPhotos(result.id);
+          if (failed > 0) toast.error(t("photosFailed", { count: failed }));
+        }
         onClose();
         return;
       }
@@ -235,7 +301,10 @@ export function SubmitStatsSheet({
           </Button>
         )}
         <Button className="flex-1" disabled={!canSend || pending} onClick={send}>
-          {pending ? <Loader2 className="animate-spin" /> : <Send />} {t("submitStats")}
+          {pending ? <Loader2 className="animate-spin" /> : <Send />}{" "}
+          {photoProgress
+            ? t("sendingPhotos", { done: photoProgress.done + 1, total: photoProgress.total })
+            : t("submitStats")}
         </Button>
       </div>
     </div>
@@ -371,10 +440,63 @@ export function SubmitStatsSheet({
                   >
                     {calculated[c.key] === null || calculated[c.key] === undefined
                       ? t("unavailable")
-                      : `${Math.round((calculated[c.key] as number) * 100)}%`}
+                      : formatCalculated(calculated[c.key], c.format)}
                   </div>
                 </div>
               ))}
+            </div>
+            <div className="flex flex-col gap-2 rounded-xl border border-dashed border-line p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={photos.length >= MAX_STATS_PHOTOS || pending}
+                  onClick={() => photoInput.current?.click()}
+                >
+                  <ImagePlus /> {t("addPhotos")}
+                </Button>
+                {photos.length > 0 && (
+                  <span className="text-sm text-muted">
+                    {t("photoCount", { count: photos.length })}
+                  </span>
+                )}
+                <input
+                  ref={photoInput}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  hidden
+                  onChange={(e) => {
+                    addPhotos(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted">{t("addPhotosHint")}</p>
+              {photos.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {photos.map((p) => (
+                    <li key={p.id} className="relative size-20 sm:size-24">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={p.url}
+                        alt={p.file.name}
+                        className="size-full rounded-xl border border-line object-cover"
+                      />
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => setPhotos((list) => list.filter((x) => x.id !== p.id))}
+                        aria-label={t("removePhoto", { name: p.file.name })}
+                        className="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-sm hover:text-red"
+                      >
+                        <X className="size-4" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             {broken && (
               <p

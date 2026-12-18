@@ -2324,3 +2324,24 @@ news/batch, news/<external_id>}` — exactly the paths its own `mv_connect_contr
 deployments list`) and whether it was built from code not on `main` (open PRs, other
   people's branches). Always build on top of the live build's code so nobody's work is
   removed** — never deploy `main` over a newer unmerged build.
+- **Version 2.147** (branch `v2.147-chat-themes-ads-stats`, no DB change), owner 2026-12-18,
+  built on top of PR #254 (live Cloudflare 5ff33a0f). **Chat:** four themes with a picker
+  (`src/lib/chat-skin.ts` `useChatSkin`, `chat-skin-picker.tsx`; CSS `.chat-skin[data-skin]`
+  in globals.css — "soft" = light frosted glass, default), photo albums laid out per theme
+  (`photoGridOf`), a note box for every file, links clickable, time bottom-right, photos sent
+  before the typed text. **Navigation:** `BackLink` / `BackNav` (Esc goes back), "Inbox" →
+  "Notifications". **Selects** (`src/components/ui/select.tsx`): `heading` and `label`
+  props; long option names wrap and stay on screen. **Team Stats:** Download as Excel or PDF;
+  money fields as ₹1,00,000 (`formatCalculated`), also on new chat cards
+  (`statsCardSnapshotFor`). **Formula columns** (`src/lib/stats-formula.ts`, a small safe
+  parser — no `eval`): `calculatedFields[].formula` + `format` (money / number / ratio /
+  percent), edited in the template builder with tap-to-add chips; worked out from totals,
+  never averaged. "Use the Ads campaign template" (`ADS_CAMPAIGN_PRESET`,
+  `src/lib/stats-presets.ts`: Bull Market - DS — Amount Spent, Leads, Paid ₹2999/₹9999/₹6999 →
+  CPL, CAC, Revenues, Total Revenue, ROAS, PNL). Sales' templates unchanged (owner: "don't
+  touch sales"). **Photos with stats:** Submit Stats → "Add photos" (up to 10); they are sent
+  as chat photos replying to the stats card. `TeamStats.entries` (`statsEntriesOf`,
+  `statsEntryCells`) + `formulas`; Generate report for a template with formula columns shows
+  whole team / each campaign / each person / each entry with its photos (`StatsEntries`);
+  photos open via `/api/stats/photos/<id>` (`statsPhotoFile`: only for `canSeeTeamStats`, only
+  a photo replying to a stats card by the person who sent the stats).

@@ -77,12 +77,12 @@ export function SearchButton({
       type="button"
       onClick={open}
       className={cn(
-        "flex min-h-11 w-full items-center gap-2 rounded-xl border border-line bg-sunken px-3 text-left text-muted hover:text-text",
+        "flex min-h-11 w-full items-center gap-2.5 rounded-full border border-line bg-surface px-4 text-left text-sm text-muted shadow-xs transition-colors hover:border-ink/30 hover:text-text focus-visible:border-ink/40",
         className,
       )}
     >
-      <Search className="size-4" aria-hidden />
-      <span className="flex-1">{t("placeholderShort")}</span>
+      <Search className="size-4 shrink-0" aria-hidden />
+      <span className="flex-1 truncate">{t("placeholderShort")}</span>
     </button>
   );
 }

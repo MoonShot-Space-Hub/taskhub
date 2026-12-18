@@ -30,7 +30,11 @@ export default async function TrainingTrackerPage() {
 
   return (
     <>
-      <Link href="/trainings" className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted">
+      <Link
+        data-back-link
+        href="/trainings"
+        className="mb-2 inline-flex min-h-11 items-center gap-2 text-muted"
+      >
         <ArrowLeft className="size-5" aria-hidden /> {tc("back")}
       </Link>
       <PageHeader page="adminTrainings" title={t("title")} subtitle={t("intro")} className="mb-4" />

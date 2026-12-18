@@ -49,6 +49,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[id]"
     <div className="flex w-full flex-col gap-5">
       <header className="flex items-start gap-2">
         <Link
+          data-back-link
           href={training ? "/trainings" : "/tasks/calendar"}
           className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
           aria-label={training ? tt("back") : t("backToCalendar")}

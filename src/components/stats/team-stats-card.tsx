@@ -1,18 +1,70 @@
 "use client";
 
-import { ClipboardCheck, Download } from "lucide-react";
+import { ClipboardCheck, Download, FileSpreadsheet, FileText } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, type CSSProperties } from "react";
+import { DropdownMenu } from "radix-ui";
+import { useRef, useState, type CSSProperties } from "react";
 import { istDate } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { statsDayLabel } from "@/lib/stats-dates";
-import type { MyStatsCampaignSummary, StatsField, StatsLeadSummary } from "@/lib/stats";
+import {
+  formatCalculated,
+  type MyStatsCampaignSummary,
+  type StatsField,
+  type StatsLeadSummary,
+} from "@/lib/stats";
 import type { MyStatsRange, TeamStats } from "@/server/stats";
 import { StatsReportButton } from "./stats-report";
 import { StatsRow } from "./stats-row";
+
+/**
+ * "Download → PDF": prints exactly the stats shown on screen (the Consolidated or
+ * Individual table) with a title line, through the browser's own print window, where
+ * "Save as PDF" makes the file. No extra library, nothing sent to a server.
+ */
+function printAsPdf(content: HTMLElement | null, title: string) {
+  if (!content) return;
+  const copy = content.cloneNode(true) as HTMLElement;
+  copy
+    .querySelectorAll("[data-no-print], button, a[href^='/stats/review']")
+    .forEach((n) => n.remove());
+  // Pinned columns and side-scrolling boxes would cut the table off on paper.
+  copy.querySelectorAll<HTMLElement>("*").forEach((n) => {
+    n.style.position = n.style.position === "sticky" ? "static" : n.style.position;
+    n.classList.remove("sticky", "overflow-x-auto", "overflow-auto");
+  });
+  const styles = [...document.querySelectorAll("style, link[rel='stylesheet']")]
+    .map((n) => n.outerHTML)
+    .join("");
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  const win = frame.contentWindow;
+  if (!doc || !win) return frame.remove();
+  const safeTitle = title.replace(/[<>&]/g, "");
+  doc.open();
+  doc.write(
+    `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><title>${safeTitle}</title>${styles}
+    <style>@page{margin:12mm}body{background:#fff!important;color:#111827;font-size:12px;padding:0}
+    body::before,body::after{display:none!important}table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #d1d5db;padding:4px 6px}h1{font-size:16px;margin:0 0 10px}</style></head>
+    <body><h1>${safeTitle}</h1>${copy.innerHTML}</body></html>`,
+  );
+  doc.close();
+  const go = () => {
+    win.focus();
+    win.print();
+    setTimeout(() => frame.remove(), 1000);
+  };
+  // Wait for the app's stylesheets inside the print frame, then print.
+  if (doc.readyState === "complete") setTimeout(go, 300);
+  else win.addEventListener("load", () => setTimeout(go, 100));
+}
 
 export type TeamStatsCardEmployee = {
   employeeId: string;
@@ -35,6 +87,13 @@ function round(value: number | string): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
+/** A field's value as shown: money as ₹1,00,000 (Ads' Amount Spent), the rest as is. */
+function shown(f: StatsField, value: number | string): string {
+  return f.type === "money" && typeof value === "number"
+    ? formatCalculated(value, "money")
+    : round(value);
+}
+
 function FieldGrid({
   fields,
   campaign,
@@ -49,7 +108,7 @@ function FieldGrid({
           campaign.totals[f.key] !== undefined && (
             <div key={f.key} className="rounded-xl border border-line px-3 py-2">
               <p className="truncate text-xs text-muted">{f.label}</p>
-              <p className="font-semibold">{round(campaign.totals[f.key]!)}</p>
+              <p className="font-semibold">{shown(f, campaign.totals[f.key]!)}</p>
             </div>
           ),
       )}
@@ -126,6 +185,8 @@ export function TeamStatsCard({
   const searchParams = useSearchParams();
   // Individual (one row per person) first (owner, 2026-12-12).
   const [view, setView] = useState<"consolidated" | "individual">("individual");
+  /** The numbers shown below the pickers — what "Download → PDF" prints. */
+  const contentRef = useRef<HTMLDivElement>(null);
   const today = istDate();
 
   if (teamChoices.length === 0) return null;
@@ -189,6 +250,8 @@ export function TeamStatsCard({
           {teamChoices.length > 1 && (
             <Select
               aria-label={t("team")}
+              heading={t("pickLabels.department")}
+              label={t("pickLabels.departmentShort")}
               value={teamId}
               onChange={(e) => goTo({ team: e.target.value })}
               className="min-h-9 w-auto text-sm"
@@ -203,6 +266,8 @@ export function TeamStatsCard({
           {data && data.templates.length > 1 && (
             <Select
               aria-label={t("statsFor")}
+              heading={t("pickLabels.template")}
+              label={t("pickLabels.templateShort")}
               value={data.templateId}
               onChange={(e) => goTo({ template: e.target.value })}
               className="min-h-9 w-auto text-sm"
@@ -217,6 +282,8 @@ export function TeamStatsCard({
           )}
           <Select
             aria-label={t("range")}
+            heading={t("pickLabels.duration")}
+            label={t("pickLabels.durationShort")}
             value={range}
             onChange={(e) => goTo({ range: e.target.value as MyStatsRange })}
             className="min-h-9 w-auto text-sm"
@@ -252,6 +319,8 @@ export function TeamStatsCard({
           {roster.length > 1 && (
             <Select
               aria-label={t("person")}
+              heading={t("pickLabels.person")}
+              label={t("pickLabels.personShort")}
               value={personId ?? ""}
               onChange={(e) => goTo({ person: e.target.value || null })}
               className="min-h-9 w-auto text-sm"
@@ -265,15 +334,51 @@ export function TeamStatsCard({
             </Select>
           )}
           {data && (
-            <Button variant="secondary" size="sm" asChild>
-              <a
-                href={`/api/stats/team/export?team=${teamId}&template=${data.templateId}&range=${range}${
-                  range === "custom" ? `&from=${from ?? today}&to=${to ?? today}` : ""
-                }${personId ? `&person=${personId}` : ""}`}
-              >
-                <Download className="size-4" aria-hidden /> {t("downloadExcel")}
-              </a>
-            </Button>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <Button variant="secondary" size="sm">
+                  <Download className="size-4" aria-hidden /> {t("download")}
+                </Button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  sideOffset={6}
+                  className="z-50 min-w-44 rounded-xl border border-line bg-surface p-1 shadow-lg"
+                >
+                  <DropdownMenu.Item asChild>
+                    <a
+                      href={`/api/stats/team/export?team=${teamId}&template=${data.templateId}&range=${range}${
+                        range === "custom" ? `&from=${from ?? today}&to=${to ?? today}` : ""
+                      }${personId ? `&person=${personId}` : ""}`}
+                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold outline-none data-[highlighted]:bg-sunken"
+                    >
+                      <FileSpreadsheet className="size-4 text-green" aria-hidden />
+                      {t("downloadAsExcel")}
+                    </a>
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    onSelect={() =>
+                      printAsPdf(
+                        contentRef.current,
+                        t("pdfFor", {
+                          team: teamName,
+                          template: templateName,
+                          range:
+                            range === "custom"
+                              ? `${statsDayLabel(from ?? today)} – ${statsDayLabel(to ?? today)}`
+                              : t(`ranges.${range}`),
+                        }),
+                      )
+                    }
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold outline-none data-[highlighted]:bg-sunken"
+                  >
+                    <FileText className="size-4 text-red" aria-hidden />
+                    {t("downloadAsPdf")}
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
           )}
         </div>
       }
@@ -281,8 +386,8 @@ export function TeamStatsCard({
       {!data ? (
         <p className="px-4 py-3 text-sm text-muted">{t("noTemplateForTeam")}</p>
       ) : (
-        <div className="flex flex-col gap-3 px-4 py-3">
-          <div className="flex flex-wrap gap-2">
+        <div ref={contentRef} className="flex flex-col gap-3 px-4 py-3">
+          <div data-no-print className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant={view === "consolidated" ? "primary" : "secondary"}
@@ -435,7 +540,7 @@ export function TeamStatsCard({
                               {data.fields.map((f, i) => (
                                 <td key={f.key} className={`${td} ${lead && i === 0 ? edge : ""}`}>
                                   {row?.totals[f.key] !== undefined
-                                    ? round(row.totals[f.key]!)
+                                    ? shown(f, row.totals[f.key]!)
                                     : "—"}
                                 </td>
                               ))}
@@ -459,7 +564,7 @@ export function TeamStatsCard({
                           )}
                           {data.fields.map((f, i) => (
                             <td key={f.key} className={`${td} ${lead && i === 0 ? edge : ""}`}>
-                              {totals?.[f.key] !== undefined ? round(totals[f.key]!) : "—"}
+                              {totals?.[f.key] !== undefined ? shown(f, totals[f.key]!) : "—"}
                             </td>
                           ))}
                           {lead && (

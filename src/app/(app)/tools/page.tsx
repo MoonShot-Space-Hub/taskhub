@@ -134,6 +134,7 @@ export default async function ToolsPage() {
     <div className="flex flex-col gap-5">
       <div className="flex items-start gap-2">
         <Link
+          data-back-link
           href="/me"
           className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken"
           aria-label={t("back")}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/layout/back-link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { DocEditor } from "@/components/docs/doc-editor";
@@ -27,11 +27,7 @@ export default async function NewDocPage() {
   const first = choices.find((c) => c.id === me.mainTeamId) ?? choices[0]!;
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <p className="text-sm">
-        <Link href="/docs" className="text-ink underline">
-          {t("allPages")}
-        </Link>
-      </p>
+      <BackLink href="/docs" label={t("allPages")} />
       <h1 className="text-2xl font-bold lg:text-3xl">{t("newPage")}</h1>
       <DocEditor id={null} title="" body="" version={null} teams={choices} teamId={first.id} />
     </div>

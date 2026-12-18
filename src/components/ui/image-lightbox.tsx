@@ -31,6 +31,8 @@ export type LightboxImage = {
   canMessageSender?: boolean;
 };
 
+const CAPTION_LINK = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/g;
+
 /** First letters of a name, for the round badge in the top bar. */
 function initials(name: string) {
   return name
@@ -211,7 +213,22 @@ export function ImageLightbox({
         <footer className="shrink-0 border-t border-white/15 bg-black">
           {current.caption && (
             <p className="mx-auto max-w-3xl px-4 pt-3 text-center text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">
-              {current.caption}
+              {/* Web links in the caption open in a new tab. */}
+              {current.caption.split(CAPTION_LINK).map((part, i) =>
+                i % 2 === 1 ? (
+                  <a
+                    key={i}
+                    href={part}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="[overflow-wrap:anywhere] text-sky-300 underline"
+                  >
+                    {part}
+                  </a>
+                ) : (
+                  part
+                ),
+              )}
             </p>
           )}
           {(onForward || onPin || canMessage) && (

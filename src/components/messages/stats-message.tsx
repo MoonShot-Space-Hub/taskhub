@@ -49,11 +49,11 @@ export function StatsMessage({ stats }: { stats: StatsCardData }) {
 
   return (
     <div className="clear-both mt-1.5 w-full rounded-xl border border-line bg-sunken/60 p-3 sm:w-[340px]">
-      <p className="truncate text-[11px] font-semibold opacity-70">
+      <p className="text-[11px] leading-snug font-semibold [overflow-wrap:anywhere] opacity-70">
         {stats.isCorrection ? t("statsCorrectedTag") : t("statsSubmittedTag")}
         {stats.templateName ? ` · ${stats.templateName}` : ""}
       </p>
-      <p className="mt-0.5 truncate text-xs opacity-70">
+      <p className="mt-0.5 text-xs leading-snug [overflow-wrap:anywhere] opacity-70">
         {[stats.campaign, stats.teamName, formatStatsDate(stats.reportingDate, format)]
           .filter(Boolean)
           .join(" · ")}
