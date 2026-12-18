@@ -375,7 +375,14 @@ export type RecordingSummary = {
   startedAt: string;
   endedAt: string | null;
   durationSeconds: number;
-  parts: { status: PartStatus }[];
+  /** Pieces in order, with their text — the folders show the content itself. */
+  parts: {
+    id: string;
+    partNo: number;
+    status: PartStatus;
+    transcript: string | null;
+    durationSeconds: number;
+  }[];
 };
 
 type RecordingRow = {
@@ -387,11 +394,17 @@ type RecordingRow = {
   ended_at: string | null;
   duration_seconds: number;
   owner: { name: string } | null;
-  meeting_recording_parts: { status: PartStatus }[];
+  meeting_recording_parts: {
+    id: string;
+    part_no: number;
+    status: PartStatus;
+    transcript: string | null;
+    duration_seconds: number;
+  }[];
 };
 
 const SUMMARY =
-  "id, title, owner_id, team_ids, started_at, ended_at, duration_seconds, owner:employees!meeting_recordings_owner_id_fkey(name), meeting_recording_parts(status)";
+  "id, title, owner_id, team_ids, started_at, ended_at, duration_seconds, owner:employees!meeting_recordings_owner_id_fkey(name), meeting_recording_parts(id, part_no, status, transcript, duration_seconds)";
 
 function toSummary(r: RecordingRow): RecordingSummary {
   return {
@@ -403,7 +416,15 @@ function toSummary(r: RecordingRow): RecordingSummary {
     startedAt: r.started_at,
     endedAt: r.ended_at,
     durationSeconds: r.duration_seconds,
-    parts: r.meeting_recording_parts ?? [],
+    parts: (r.meeting_recording_parts ?? [])
+      .map((p) => ({
+        id: p.id,
+        partNo: p.part_no,
+        status: p.status,
+        transcript: p.transcript,
+        durationSeconds: p.duration_seconds,
+      }))
+      .sort((a, b) => a.partNo - b.partNo),
   };
 }
 
@@ -414,8 +435,13 @@ export async function loadRecordings(): Promise<RecordingSummary[]> {
     .select(SUMMARY)
     .is("archived_at", null)
     .order("started_at", { ascending: false })
-    .limit(200);
-  return ((data ?? []) as unknown as RecordingRow[]).map(toSummary);
+    .limit(100);
+  // A recording with no audio after 15 minutes was started by mistake (or the phone
+  // never sent anything): keep it out of the folders.
+  const cutoff = Date.now() - 15 * 60 * 1000;
+  return ((data ?? []) as unknown as RecordingRow[])
+    .map(toSummary)
+    .filter((r) => r.parts.length > 0 || new Date(r.startedAt).getTime() > cutoff);
 }
 
 export type RecordingDetail = RecordingSummary & {

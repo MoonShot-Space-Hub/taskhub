@@ -20,14 +20,28 @@ export async function GET(request: NextRequest) {
     .eq("id", id)
     .maybeSingle<{ storage_path: string; mime: string }>();
   const bucket = fileBucket();
-  const object = data && bucket ? await bucket.get(data.storage_path) : null;
+  // Range requests too, so the player can skip forward and back.
+  const object =
+    data && bucket ? await bucket.get(data.storage_path, { range: request.headers }) : null;
   if (!data || !object) return new NextResponse(null, { status: 404 });
-  return new NextResponse(object.body, {
-    headers: {
-      "Content-Type": data.mime,
-      "Content-Length": String(object.size),
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
+  const headers = new Headers({
+    "Content-Type": data.mime,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, max-age=300",
+    "X-Content-Type-Options": "nosniff",
   });
+  const range = object.range;
+  if (range && request.headers.has("range")) {
+    const offset =
+      range.suffix !== undefined ? Math.max(0, object.size - range.suffix) : (range.offset ?? 0);
+    const length =
+      range.suffix !== undefined
+        ? Math.min(range.suffix, object.size)
+        : (range.length ?? object.size - offset);
+    headers.set("Content-Range", `bytes ${offset}-${offset + length - 1}/${object.size}`);
+    headers.set("Content-Length", String(length));
+    return new NextResponse(object.body, { status: 206, headers });
+  }
+  headers.set("Content-Length", String(object.size));
+  return new NextResponse(object.body, { headers });
 }

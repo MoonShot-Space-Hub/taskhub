@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { TeamTag } from "@/components/ui/team-tag";
 import { IST_TIME_ZONE } from "@/lib/dates";
-import { clock, transcriptState } from "@/lib/recordings";
+import { clock, joinTranscript, transcriptState } from "@/lib/recordings";
 import { cn } from "@/lib/utils";
 import { loadDirectory } from "@/server/directory";
 import { loadRecordings } from "@/server/recordings";
@@ -70,10 +70,13 @@ export default async function RecordingsPage({ searchParams }: PageProps<"/recor
           {list.map((r) => {
             const state = transcriptState(r.parts);
             return (
-              <li key={r.id}>
+              <li
+                key={r.id}
+                className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-xs"
+              >
                 <Link
                   href={`/recordings/${r.id}${showTranscripts ? "#transcript" : ""}`}
-                  className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 shadow-xs hover:bg-sunken"
+                  className="-m-2 flex flex-col gap-2 rounded-xl p-2 hover:bg-sunken"
                 >
                   <span className="flex items-start gap-3">
                     {showTranscripts ? (
@@ -126,6 +129,35 @@ export default async function RecordingsPage({ searchParams }: PageProps<"/recor
                     </span>
                   </span>
                 </Link>
+                {/* The content itself, right in the folder (owner, 2026-12-18: "I can
+                    only see the file name… no content"). */}
+                {showTranscripts ? (
+                  <div className="max-h-80 overflow-y-auto rounded-xl bg-sunken p-3 text-sm leading-relaxed whitespace-pre-wrap">
+                    {joinTranscript(r.parts) ||
+                      (state === "working" ? t("transcriptWorking") : t("transcriptNone"))}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {r.parts.map((part, i) => (
+                      <div key={part.id} className="flex items-center gap-3">
+                        {r.parts.length > 1 && (
+                          <span className="w-12 shrink-0 text-xs font-semibold text-muted tabular-nums">
+                            {clock(
+                              r.parts.slice(0, i).reduce((sum, x) => sum + x.durationSeconds, 0),
+                            )}
+                          </span>
+                        )}
+                        {/* preload="none": nothing is fetched until Play is pressed. */}
+                        <audio
+                          controls
+                          preload="none"
+                          src={`/api/recordings/audio?part=${part.id}`}
+                          className="h-10 w-full"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </li>
             );
           })}
