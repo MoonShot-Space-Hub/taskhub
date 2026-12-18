@@ -93,17 +93,36 @@ self.addEventListener("push", (event) => {
     data = { title: "MV Connect", body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "MV Connect";
-  const shown = self.registration.showNotification(title, {
-    body: data.body || "",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/badge-96.png",
-    tag: data.tag || undefined,
-    renotify: Boolean(data.tag),
-    // Always with the phone's own notification sound and a short double buzz (Android),
-    // like a WhatsApp message. A website cannot pick the sound file itself.
-    silent: false,
-    vibrate: [120, 60, 120],
-    data: { url: data.url || "/" },
+  // A chat message for the chat already open and on screen: no alert (WhatsApp does the
+  // same) — the person is reading it right now (owner, 2026-12-18).
+  const chatOpen =
+    typeof data.tag === "string" && data.tag.startsWith("chat-") && typeof data.url === "string"
+      ? self.clients
+          .matchAll({ type: "window", includeUncontrolled: true })
+          .then((windows) =>
+            windows.some(
+              (w) =>
+                w.visibilityState === "visible" &&
+                w.focused &&
+                new URL(w.url).pathname === data.url,
+            ),
+          )
+          .catch(() => false)
+      : Promise.resolve(false);
+  const shown = chatOpen.then((open) => {
+    if (open) return undefined;
+    return self.registration.showNotification(title, {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
+      tag: data.tag || undefined,
+      renotify: Boolean(data.tag),
+      // Always with the phone's own notification sound and a short double buzz (Android),
+      // like a WhatsApp message. A website cannot pick the sound file itself.
+      silent: false,
+      vibrate: [120, 60, 120],
+      data: { url: data.url || "/" },
+    });
   });
   // A push means something new arrived, so never clear the badge here (a chat message
   // is not a bell item, so its count can be 0): show the count, or a dot when it is 0.

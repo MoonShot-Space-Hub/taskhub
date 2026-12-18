@@ -12,6 +12,7 @@ import {
   loadMyNotes,
   loadSubfolders,
 } from "@/server/notes";
+import { loadRecordings } from "@/server/recordings";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("notes"))("title") };
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
   const { record, folder } = await searchParams;
   const folderId = typeof folder === "string" ? folder : null;
-  const [subfolders, notes, path, allFolders, all, links, me] = await Promise.all([
+  const [subfolders, notes, path, allFolders, all, links, me, meetings] = await Promise.all([
     loadSubfolders(folderId),
     loadFolderNotes(folderId),
     loadFolderPath(folderId),
@@ -32,6 +33,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
     loadMyNotes(),
     loadMyLinks(),
     getCurrentEmployee(),
+    folderId === null ? loadRecordings() : Promise.resolve([]),
   ]);
   const t = await getTranslations("docs");
   // Routine (Reminders) is dropped from Notes for the Employee, HOD and HR Admin
@@ -59,6 +61,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
         autoRecord={record === "1"}
         canPurge={me.accessLevel === "SUPER_ADMIN"}
         showReminders={showReminders}
+        meetingsCount={folderId === null ? meetings.length : null}
       />
     </>
   );

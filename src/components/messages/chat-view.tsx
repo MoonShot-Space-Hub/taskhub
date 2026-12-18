@@ -317,11 +317,33 @@ function noteMyChange(changes: Map<string, number>, id: string) {
   changes.set(id, Date.now());
 }
 
+/** Web links in a message (http/https), captured so split() keeps them. */
+const LINK_PATTERN = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/g;
+
+/**
+ * Removes this chat's alerts from the phone / computer notification list as soon as
+ * the chat is read here (owner, 2026-12-18: "when viewed should go instantly").
+ */
+function clearChatAlerts(conversationId: string) {
+  if (typeof navigator === "undefined" || !navigator.serviceWorker) return;
+  void navigator.serviceWorker
+    .getRegistration()
+    .then((reg) => reg?.getNotifications())
+    .then((list) => {
+      for (const n of list ?? []) {
+        if (n.tag === `chat-${conversationId}` || n.tag.startsWith(`chat-${conversationId}-`))
+          n.close();
+      }
+    })
+    .catch(() => undefined);
+}
+
 /**
  * Marks the open chat read. Redrawing the chat list and unread badge is heavy, so it is
  * asked for at most every LIST_REFRESH_MS (busy groups used to redraw on every message).
  */
 function markReadNow(conversationId: string, lastListRefresh: { current: number }) {
+  clearChatAlerts(conversationId);
   const now = Date.now();
   const refreshList = now - lastListRefresh.current >= LIST_REFRESH_MS;
   if (refreshList) lastListRefresh.current = now;
@@ -464,8 +486,10 @@ function PhotoGroup({
           )}
           <div
             className={cn(
-              "overflow-hidden rounded-xl border border-black/15 p-1 shadow-xs dark:border-white/15",
-              mine ? "bg-bubble-mine" : "bg-bubble-other",
+              // Width comes from the photo grid (like WhatsApp), so a long caption wraps
+              // under the photos instead of stretching the bubble into empty space.
+              "w-min overflow-hidden rounded-xl border border-black/10 p-1 shadow-xs backdrop-blur-sm dark:border-white/10",
+              mine ? "bg-bubble-mine/90" : "bg-bubble-other/90",
               firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
             )}
           >
@@ -477,15 +501,20 @@ function PhotoGroup({
                 {nameOf(lead.senderId)}
               </span>
             )}
-            <div className="grid grid-cols-2 gap-1">
+            <div className="grid w-60 grid-cols-2 gap-0.5 lg:w-72">
               {shown.map((m, idx) => {
                 const isLastTile = idx === shown.length - 1 && extra > 0;
+                // 3 photos: the third one fills the whole last row, no empty square.
+                const wide = shown.length % 2 === 1 && idx === shown.length - 1;
                 return (
                   <button
                     key={m.id}
                     type="button"
                     onClick={() => m.file && onOpen(m.file)}
-                    className="relative block aspect-square w-28 overflow-hidden rounded-lg border border-black/15 lg:w-36 dark:border-white/15"
+                    className={cn(
+                      "relative block w-full overflow-hidden rounded-md border border-black/10 dark:border-white/10",
+                      wide ? "col-span-2 aspect-[2/1]" : "aspect-square",
+                    )}
                   >
                     {m.file && (
                       <ChatPhoto
@@ -1693,7 +1722,25 @@ export function ChatView({
               <Fragment key={`${key}-${i}`}>{part}</Fragment>
             ),
           );
-    return renderSegments(formatSegments(m.body), leaf);
+    // Web links stay whole and open in a new tab (blue, like WhatsApp); the text in
+    // between keeps its *bold* / _italic_ formatting and @mentions.
+    return m.body.split(LINK_PATTERN).map((part, i) =>
+      i % 2 === 1 ? (
+        <a
+          key={`link-${i}`}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="[overflow-wrap:anywhere] text-tick-read underline hover:opacity-80"
+        >
+          {part}
+        </a>
+      ) : (
+        <Fragment key={`text-${i}`}>
+          {renderSegments(formatSegments(part), (text, key) => leaf(text, `${i}-${key}`))}
+        </Fragment>
+      ),
+    );
   }
 
   function renderFile(f: ChatFile) {
@@ -1703,7 +1750,7 @@ export function ChatView({
         <button
           type="button"
           onClick={() => openPhoto(f.id)}
-          className="-mx-1.5 -mt-1 mb-1.5 block max-w-full overflow-hidden rounded-lg border border-black/15 dark:border-white/15"
+          className="-mx-1.5 -mt-1 mb-1.5 block max-w-none overflow-hidden rounded-lg border border-black/10 dark:border-white/10"
         >
           {/* One steady width for every photo, like WhatsApp, so a chat full of photos
               lines up neatly. The real aspect ratio is kept; only a very tall photo (a
@@ -1712,7 +1759,7 @@ export function ChatView({
           <ChatPhoto
             src={fileUrl(f)}
             alt={f.name}
-            className="block max-h-80 w-[240px] max-w-full object-cover object-top lg:w-[320px]"
+            className="block max-h-80 w-[240px] max-w-[70vw] object-cover object-top lg:w-[320px]"
           />
         </button>
       );
@@ -2427,8 +2474,14 @@ export function ChatView({
                                 )}
                                 <div
                                   className={cn(
-                                    "relative rounded-xl border border-black/15 px-3 py-2.5 text-sm leading-[1.5] text-bubble-text shadow-xs dark:border-white/15",
-                                    mine ? "bg-bubble-mine" : "bg-bubble-other",
+                                    "relative rounded-xl border border-black/10 px-3 py-2.5 text-sm leading-[1.5] text-bubble-text shadow-xs backdrop-blur-sm dark:border-white/10",
+                                    mine ? "bg-bubble-mine/90" : "bg-bubble-other/90",
+                                    // A photo sets the bubble's width (WhatsApp): the caption
+                                    // wraps under it, no empty space beside the photo.
+                                    m.file &&
+                                      !m.deleted &&
+                                      fileKind(m.file.mime) === "image" &&
+                                      "w-min",
                                     firstOfRun && (mine ? "rounded-tr-none" : "rounded-tl-none"),
                                     mentionsMe && !mine && "ring-2 ring-haldi",
                                   )}

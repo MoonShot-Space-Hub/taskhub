@@ -24,8 +24,13 @@ const IDLE_POLL_MS = 5 * 60_000;
  */
 export function PollRefresh() {
   const router = useRouter();
-  const onMessages = usePathname().startsWith("/messages");
+  const pathname = usePathname();
+  const onMessages = pathname.startsWith("/messages");
+  // Recordings: no timed reloads — each one re-made the audio links, so players
+  // restarted and the page looked like it kept refreshing (owner, 2026-12-18).
+  const paused = pathname.startsWith("/recordings");
   useEffect(() => {
+    if (paused) return;
     const every = onMessages ? MESSAGES_POLL_MS : POLL_MS;
     let last = Date.now();
     let wasIdle = false;
@@ -46,6 +51,6 @@ export function PollRefresh() {
       }
     }, 5_000);
     return () => clearInterval(id);
-  }, [router, onMessages]);
+  }, [router, onMessages, paused]);
   return null;
 }

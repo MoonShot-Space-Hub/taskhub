@@ -14,6 +14,7 @@ import {
   Inbox,
   KanbanSquare,
   MessageCircle,
+  Mic,
   Newspaper,
   NotebookPen,
   PanelLeftClose,
@@ -24,7 +25,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, Fragment, useState } from "react";
 import { AnnouncementsLink } from "@/components/announcements/announcements-link";
 import { InstallAppButton } from "@/components/layout/install-app-button";
 import { BellLink, useBellCount } from "@/components/notifications/alerts-provider";
@@ -41,11 +42,13 @@ function tabColor(key: string): CSSProperties {
 
 // Golden rule 1 (changed by the owner 2026-10-17): five main places —
 // Home · Tasks · Messages · Notes · Me. Phones: big bottom buttons. Computers: a side menu.
+// Phones since 2026-12-18 (owner): Home · Tasks · [Record] · Messages · Me — Notes left
+// the bar ("no one will write anything in notes"); the red Record button sits exactly
+// in the middle. Computers keep Notes in the side menu.
 const TABS = [
   { href: "/", key: "home", Icon: House },
   { href: "/tasks", key: "tasks", Icon: CheckSquare },
   { href: "/messages", key: "messages", Icon: MessageCircle },
-  { href: "/notes", key: "notes", Icon: NotebookPen },
   { href: "/me", key: "me", Icon: UserRound },
 ] as const;
 
@@ -56,7 +59,8 @@ function useActiveTab() {
       ? pathname === "/" || pathname.startsWith("/notifications")
       : pathname === href ||
         pathname.startsWith(`${href}/`) ||
-        (key === "notes" && pathname.startsWith("/routine")) ||
+        (key === "notes" &&
+          (pathname.startsWith("/routine") || pathname.startsWith("/recordings"))) ||
         (key === "me" &&
           (pathname.startsWith("/admin") ||
             pathname.startsWith("/tools") ||
@@ -86,6 +90,9 @@ export function BottomNav({
   const isActive = useActiveTab();
   const bell = useBellCount();
   const tabs = TABS.filter((tab) => !hideTabs.includes(tab.key));
+  // Exactly in the middle needs an even number of tabs (the Manager's short bar has 3).
+  const withRecord = tabs.length % 2 === 0;
+  const recordActive = usePathname().startsWith("/recordings");
 
   return (
     <nav
@@ -93,53 +100,81 @@ export function BottomNav({
       className="glass fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul
-        className={cn("mx-auto grid max-w-[560px] grid-cols-5", tabs.length === 3 && "grid-cols-3")}
+        className={cn(
+          "mx-auto grid max-w-[560px] grid-cols-4",
+          withRecord && "grid-cols-5",
+          tabs.length === 3 && "grid-cols-3",
+        )}
       >
-        {tabs.map(({ href, key, Icon }) => {
+        {tabs.map(({ href, key, Icon }, index) => {
           const active = isActive(href, key);
           return (
-            <li key={href}>
-              <Link
-                href={href}
-                // No prefetch: every refresh (live update, 15/45 s check, save) clears
-                // Next's prefetch cache, which re-prefetched every visible menu page —
-                // one full Worker render per link, each time (2026-12-01).
-                prefetch={false}
-                aria-current={active ? "page" : undefined}
-                style={tabColor(key)}
-                className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold sm:text-sm",
-                  active
-                    ? "text-[color-mix(in_srgb,var(--tab)_var(--tint-text),var(--text))]"
-                    : "text-muted hover:text-text",
-                )}
-              >
-                <span className="relative">
-                  <Icon
-                    className="size-6 text-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
-                    strokeWidth={active ? 2.5 : 2}
+            <Fragment key={href}>
+              {/* Record a meeting: red button exactly in the middle (owner, 2026-12-18).
+                  Opens the recorder; recording starts only on its own big button. */}
+              {withRecord && index === tabs.length / 2 && (
+                <li>
+                  <Link
+                    href="/recordings"
+                    prefetch={false}
+                    aria-label={t("recordMeeting")}
+                    aria-current={recordActive ? "page" : undefined}
+                    className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold text-red sm:text-sm"
+                  >
+                    <span className="flex size-9 items-center justify-center rounded-full bg-red text-white shadow-sm active:scale-95">
+                      <Mic className="size-5" strokeWidth={2.5} aria-hidden />
+                    </span>
+                    {t("record")}
+                  </Link>
+                </li>
+              )}
+              <li>
+                <Link
+                  href={href}
+                  // No prefetch: every refresh (live update, 15/45 s check, save) clears
+                  // Next's prefetch cache, which re-prefetched every visible menu page —
+                  // one full Worker render per link, each time (2026-12-01).
+                  prefetch={false}
+                  aria-current={active ? "page" : undefined}
+                  style={tabColor(key)}
+                  className={cn(
+                    "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold sm:text-sm",
+                    active
+                      ? "text-[color-mix(in_srgb,var(--tab)_var(--tint-text),var(--text))]"
+                      : "text-muted hover:text-text",
+                  )}
+                >
+                  <span className="relative">
+                    <Icon
+                      className="size-6 text-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
+                      strokeWidth={active ? 2.5 : 2}
+                      aria-hidden
+                    />
+                    {key === "messages" && (
+                      <UnreadBadge count={unread} className="absolute -top-2 -right-3" />
+                    )}
+                    {key === "home" && (
+                      <UnreadBadge
+                        count={bell}
+                        kind="alerts"
+                        className="absolute -top-2 -right-3"
+                      />
+                    )}
+                  </span>
+                  {t(key)}
+                  {/* Underline so the current tab is not shown by colour alone. */}
+                  <span
+                    className={cn(
+                      "h-1 w-8 rounded-full",
+                      active
+                        ? "bg-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
+                        : "bg-transparent",
+                    )}
                     aria-hidden
                   />
-                  {key === "messages" && (
-                    <UnreadBadge count={unread} className="absolute -top-2 -right-3" />
-                  )}
-                  {key === "home" && (
-                    <UnreadBadge count={bell} kind="alerts" className="absolute -top-2 -right-3" />
-                  )}
-                </span>
-                {t(key)}
-                {/* Underline so the current tab is not shown by colour alone. */}
-                <span
-                  className={cn(
-                    "h-1 w-8 rounded-full",
-                    active
-                      ? "bg-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
-                      : "bg-transparent",
-                  )}
-                  aria-hidden
-                />
-              </Link>
-            </li>
+                </Link>
+              </li>
+            </Fragment>
           );
         })}
       </ul>
@@ -183,6 +218,7 @@ function sideGroups(
     // SOPs stays (owner, 2026-11-26: "let sop and traning session be there for
     // manager level people" — a correction to an earlier follow-up that had
     // dropped it). Trainings and Guide are gone again since (owner, 2026-11-27).
+    // Updates too (owner, 2026-12-17: "the management can't see Updates").
     return [
       {
         key: "",
@@ -191,6 +227,7 @@ function sideGroups(
           { href: "/messages", key: "messages", Icon: MessageCircle },
           { href: "/sops", key: "sops", Icon: BookOpen },
           { href: "/trainings", key: "trainings", Icon: GraduationCap },
+          { href: "/news", key: "news", Icon: Newspaper },
           { href: "/me", key: "me", Icon: UserRound },
         ],
       },

@@ -29,6 +29,12 @@
       "bucket_name": "mv-connect-files",
     },
   ],
+  // Workers AI (owner, 2026-12-17): meeting transcripts — Whisper Large v3 Turbo first,
+  // Deepgram Nova-3 as fallback (src/server/transcribe.ts). 10,000 free neurons a day
+  // ≈ 3.5 hours of Whisper audio.
+  "ai": {
+    "binding": "AI",
+  },
   // Request logs in the Cloudflare dashboard (Workers → taskhub → Logs), so CPU errors
   // and slow pages can be seen without running `wrangler tail`. 10% of requests is
   // plenty for 45 people and keeps well inside the included log allowance.
