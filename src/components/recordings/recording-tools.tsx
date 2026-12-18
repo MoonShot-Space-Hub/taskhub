@@ -146,6 +146,14 @@ export function RecordingTools({
 
   return (
     <div className="flex flex-wrap gap-2">
+      <Button
+        variant="primary"
+        size="sm"
+        disabled={busy !== null}
+        onClick={() => void downloadAll()}
+      >
+        <Download /> {busy === "zip" ? t("preparing") : t("downloadAll")}
+      </Button>
       <Button variant="secondary" size="sm" onClick={() => setPicking(true)}>
         <MessageCircle /> {t("shareChat")}
       </Button>
@@ -156,14 +164,6 @@ export function RecordingTools({
         onClick={() => void shareOutside()}
       >
         <Share2 /> {busy === "share" ? t("preparing") : t("share")}
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={busy !== null}
-        onClick={() => void downloadAll()}
-      >
-        <Download /> {busy === "zip" ? t("preparing") : t("downloadAll")}
       </Button>
       <Button
         variant="secondary"
@@ -220,7 +220,7 @@ export function RecordingTools({
             if (!window.confirm(t("removeConfirm"))) return;
             startTransition(async () => {
               const result = await archiveRecordingAction(recordingId);
-              if (result.ok) router.push("/recordings");
+              if (result.ok) router.push("/notes");
               else toast.error(te("generic"));
             });
           }}

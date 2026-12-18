@@ -1,8 +1,9 @@
-import { AudioLines, ChevronRight, FileText } from "lucide-react";
+import { ChevronRight, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { NotesList } from "@/components/notes/notes-list";
+import { MeetingList } from "@/components/recordings/meeting-list";
 import { getCurrentEmployee } from "@/lib/session";
 import {
   loadFolderNotes,
@@ -34,23 +35,14 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
     getCurrentEmployee(),
   ]);
   const t = await getTranslations("docs");
-  const tr = await getTranslations("recordings");
   // Routine (Reminders) is dropped from Notes for the Employee, HOD and HR Admin
   // too, same as Home (owner, 2026-11-26: "remove routine... from home and notes
   // also... for all employes and hod"; "for hr admin team same as employe").
   const showReminders = !["MEMBER", "MANAGER", "ADMIN"].includes(me.accessLevel);
   return (
     <>
-      {/* Meeting recordings and transcripts: a small link (owner, 2026-12-18 — recording
-          itself is on the phone's bottom bar only). */}
-      <Link
-        href="/recordings"
-        className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-text"
-      >
-        <AudioLines className="size-4" aria-hidden />
-        {tr("recordings")} · {tr("transcripts")}
-        <ChevronRight className="size-4" aria-hidden />
-      </Link>
+      {/* Recorded meetings live here, in Notes, by name (owner, 2026-12-18). */}
+      {folderId === null && <MeetingList />}
       <Link
         href="/docs"
         className="mb-4 flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-4 font-semibold shadow-xs hover:bg-sunken lg:hidden"

@@ -43,7 +43,7 @@ export default async function RecordingPage({ params }: PageProps<"/recordings/[
   return (
     <div className="flex flex-col gap-5">
       <Link
-        href="/recordings"
+        href="/notes"
         className="flex items-center gap-2 font-semibold text-muted hover:text-text"
       >
         <ArrowLeft className="size-5" aria-hidden /> {t("back")}

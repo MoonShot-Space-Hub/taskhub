@@ -375,14 +375,8 @@ export type RecordingSummary = {
   startedAt: string;
   endedAt: string | null;
   durationSeconds: number;
-  /** Pieces in order, with their text — the folders show the content itself. */
-  parts: {
-    id: string;
-    partNo: number;
-    status: PartStatus;
-    transcript: string | null;
-    durationSeconds: number;
-  }[];
+  /** Pieces in order (status only; the text is on the meeting's own page). */
+  parts: { id: string; partNo: number; status: PartStatus; durationSeconds: number }[];
 };
 
 type RecordingRow = {
@@ -398,13 +392,12 @@ type RecordingRow = {
     id: string;
     part_no: number;
     status: PartStatus;
-    transcript: string | null;
     duration_seconds: number;
   }[];
 };
 
 const SUMMARY =
-  "id, title, owner_id, team_ids, started_at, ended_at, duration_seconds, owner:employees!meeting_recordings_owner_id_fkey(name), meeting_recording_parts(id, part_no, status, transcript, duration_seconds)";
+  "id, title, owner_id, team_ids, started_at, ended_at, duration_seconds, owner:employees!meeting_recordings_owner_id_fkey(name), meeting_recording_parts(id, part_no, status, duration_seconds)";
 
 function toSummary(r: RecordingRow): RecordingSummary {
   return {
@@ -421,7 +414,6 @@ function toSummary(r: RecordingRow): RecordingSummary {
         id: p.id,
         partNo: p.part_no,
         status: p.status,
-        transcript: p.transcript,
         durationSeconds: p.duration_seconds,
       }))
       .sort((a, b) => a.partNo - b.partNo),

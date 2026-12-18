@@ -3521,7 +3521,7 @@
     "empty": "No recordings yet",
     "emptyHint": "Record your next meeting with the red Record button on your phone.",
     "untitled": "Meeting · {when}",
-    "back": "All recordings",
+    "back": "Notes",
     "state": {
       "empty": "No audio yet",
       "working": "Transcribing…",
@@ -3546,7 +3546,8 @@
     "shareChat": "Send to chat",
     "sharedChat": "Sent to the chat",
     "share": "Share",
-    "downloadAll": "Download all",
-    "preparing": "Preparing…"
+    "downloadAll": "Download zip",
+    "preparing": "Preparing…",
+    "meetings": "Meetings"
   }
 }
