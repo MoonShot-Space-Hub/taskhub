@@ -250,8 +250,8 @@ const asDeleted = (m: ChatMessage): ChatMessage => ({
   deleted: true,
 });
 
-/** At most this many photos / PDFs wait to be sent at once. */
-const MAX_OUTBOX = 10;
+/** At most this many photos / PDFs wait to be sent at once (owner, 2026-12-19: 25–30). */
+const MAX_OUTBOX = 30;
 /** An open chat fetches its newest messages this often while its live link is down. */
 const CHAT_POLL_MS = 1_000;
 /** …this often while the live link is up (live updates already show new messages). */
