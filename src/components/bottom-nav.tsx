@@ -358,7 +358,16 @@ export function SideNav({
   const tApp = useTranslations("app");
   const isActive = useSideActive();
   const bell = useBellCount();
-  const [collapsed, setCollapsed] = useState(initiallyCollapsed);
+  // Folded to round icons by default. Pointing at it (or tabbing into it) opens it,
+  // and it then stays open until "Hide menu" is clicked (owner, 2026-12-21). Right
+  // after hiding, the pointer is still on it, so it waits for the pointer to leave
+  // before hovering can open it again.
+  const [open, setOpen] = useState(!initiallyCollapsed);
+  const [justHid, setJustHid] = useState(false);
+  const collapsed = !open;
+  const openNow = () => {
+    if (!justHid) setOpen(true);
+  };
   const groups = sideGroups(
     {
       trackers: showTrackers,
@@ -376,129 +385,174 @@ export function SideNav({
   );
 
   const toggle = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    document.cookie = `${SIDENAV_COOKIE}=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`;
+    const next = !open;
+    setOpen(next);
+    setJustHid(!next);
+    document.cookie = `${SIDENAV_COOKIE}=${next ? "pinned" : "collapsed"}; path=/; max-age=31536000; samesite=lax`;
   };
-  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const ToggleIcon = open ? PanelLeftClose : PanelLeftOpen;
+
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
 
   return (
     <aside
-      data-nav-theme="royal"
       className={cn(
-        "app-side-nav glass sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line transition-[width] duration-200 lg:flex",
-        collapsed ? "w-[4.5rem]" : "w-64",
+        "app-side-nav sticky top-0 z-40 hidden h-dvh shrink-0 transition-[width] duration-200 lg:block",
+        // The page moves over as the menu opens, so nothing is ever covered
+        // (owner, 2026-12-21: "the screen must adjust… it is getting overlap").
+        collapsed ? "w-[5.25rem]" : "w-[17rem]",
       )}
     >
       <div
-        className={cn("flex items-center gap-2 pt-6 pb-3", collapsed ? "flex-col px-2" : "px-5")}
-      >
-        <Link
-          href="/"
-          className="flex min-w-0 flex-1 items-center gap-3"
-          aria-label={collapsed ? tApp("name") : undefined}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" width={36} height={36} className="rounded-lg" />
-          {!collapsed && <span className="truncate text-lg font-bold">{tApp("name")}</span>}
-        </Link>
-        <BellLink className="size-11 shrink-0" />
-      </div>
-      <div className={cn("pb-2", collapsed ? "flex justify-center px-2" : "px-3")}>
-        {/* Collapsed: just the search icon. Open: a full-width round search box. */}
-        {collapsed ? (
-          <SearchButton compact className="size-11 border-0 bg-transparent" />
-        ) : (
-          <SearchButton />
-        )}
-      </div>
-      <nav
-        aria-label={t("main")}
-        className={cn("flex-1 overflow-y-auto pb-3", collapsed ? "px-2" : "px-3")}
-      >
-        {groups.map((group) => (
-          <div key={group.key || "flat"} className="mt-2 first:mt-1">
-            {group.key && (
-              <p
-                className={cn(
-                  "mb-1 px-4 text-xs font-bold tracking-wide text-muted uppercase",
-                  collapsed && "sr-only",
-                )}
-              >
-                {t(`groups.${group.key}`)}
-              </p>
-            )}
-            <ul className="flex flex-col gap-1">
-              {group.items.map(({ href, key, Icon }) => {
-                const active = isActive(key);
-                const count = key === "messages" ? unread : key === "inbox" ? bell : 0;
-                return (
-                  <li key={href}>
-                    <Link
-                      href={href}
-                      prefetch={false}
-                      aria-current={active ? "page" : undefined}
-                      title={collapsed ? t(key) : undefined}
-                      style={tabColor(key)}
-                      className={cn(
-                        "relative flex min-h-11 items-center gap-3 rounded-xl text-base font-semibold transition-all duration-200",
-                        collapsed ? "justify-center" : "border-l-4 px-4",
-                        active
-                          ? // Each tab in its own colour (owner, 2026-12-12), matching its
-                            // page banner and 3D icon. A tinted pill with a solid edge and
-                            // dark text in that colour stays readable for light colours
-                            // (amber, lime, cyan) too; the soft shadow + bright top edge
-                            // keep the gently raised look (owner, 2026-12-10).
-                            "border-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))] bg-[color-mix(in_srgb,var(--tab)_16%,var(--surface))] text-[color-mix(in_srgb,var(--tab)_var(--tint-text),var(--text))] shadow-[0_3px_10px_color-mix(in_srgb,var(--tab)_25%,transparent),inset_0_1px_0_rgba(255,255,255,0.6)]"
-                          : "border-transparent text-muted hover:bg-[color-mix(in_srgb,var(--tab)_8%,var(--surface))] hover:text-text",
-                      )}
-                    >
-                      <Icon
-                        className="size-5 shrink-0 text-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]"
-                        strokeWidth={active ? 2.5 : 2}
-                        aria-hidden
-                      />
-                      <span className={cn(collapsed && "sr-only")}>{t(key)}</span>
-                      {(key === "messages" || key === "inbox") && (
-                        <UnreadBadge
-                          count={count}
-                          kind={key === "inbox" ? "alerts" : "messages"}
-                          className={collapsed ? "absolute top-0.5 right-0.5" : "ml-auto"}
-                        />
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
-      <div className={cn("pb-3", collapsed ? "flex justify-center px-2" : "px-3")}>
-        <InstallAppButton compact={collapsed} />
-      </div>
-      <div
+        data-nav-theme="royal"
+        onMouseEnter={openNow}
+        onMouseLeave={() => setJustHid(false)}
+        onFocus={(e) => {
+          // Not when the focus is the Hide button itself, just clicked.
+          if (!e.currentTarget.querySelector("[data-nav-toggle]")?.contains(e.target)) openNow();
+        }}
         className={cn(
-          "flex items-center gap-2 border-t border-line",
-          collapsed ? "justify-center px-2 py-3" : "px-3 py-3",
+          "absolute top-3 bottom-3 left-3 flex flex-col overflow-hidden rounded-[28px] transition-[width] duration-200 ease-out",
+          collapsed ? "w-[4.5rem]" : "w-[16.25rem]",
         )}
       >
-        {!collapsed && (
-          <div className="min-w-0 flex-1 px-2">
-            <p className="truncate font-semibold">{name}</p>
-            <p className="truncate text-sm text-muted">{email}</p>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? t("expandMenu") : t("hideMenu")}
-          title={collapsed ? t("expandMenu") : t("hideMenu")}
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-sunken hover:text-text"
+        {/* Logo, name and the fold button (a round "<" like the reference). */}
+        <div
+          className={cn(
+            "flex items-center gap-2.5 pt-4 pb-3",
+            collapsed ? "flex-col px-2" : "pr-3 pl-4",
+          )}
         >
-          <ToggleIcon className="size-5" aria-hidden />
-        </button>
+          <Link
+            href="/"
+            className={cn("flex min-w-0 items-center gap-2.5", !collapsed && "flex-1")}
+            aria-label={collapsed ? tApp("name") : undefined}
+          >
+            <span className="nav-pill flex size-11 shrink-0 items-center justify-center rounded-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icon.svg" alt="" width={26} height={26} className="rounded-md" />
+            </span>
+            {!collapsed && (
+              <span className="truncate text-[17px] leading-tight font-bold">{tApp("name")}</span>
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={toggle}
+            data-nav-toggle
+            aria-expanded={open}
+            aria-label={open ? t("hideMenu") : t("expandMenu")}
+            title={open ? t("hideMenu") : t("expandMenu")}
+            className="nav-pill flex size-8 shrink-0 items-center justify-center rounded-full text-white/85 hover:text-white"
+          >
+            <ToggleIcon className="size-4" aria-hidden />
+          </button>
+        </div>
+        <div className={cn("flex gap-2 pb-2", collapsed ? "flex-col items-center px-2" : "px-3")}>
+          {collapsed ? (
+            <SearchButton compact className="nav-pill size-11 border-0" />
+          ) : (
+            <SearchButton className="border-0 shadow-none" />
+          )}
+          <BellLink className="nav-pill size-11 shrink-0 border-0" />
+        </div>
+        <nav
+          aria-label={t("main")}
+          className={cn(
+            "no-scrollbar flex-1 overflow-y-auto pt-1 pb-3",
+            collapsed ? "px-2" : "pl-3",
+          )}
+        >
+          {groups.map((group) => (
+            <div key={group.key || "flat"} className="mt-3 first:mt-1">
+              {group.key && (
+                <p
+                  className={cn(
+                    "mb-1.5 px-3 text-[11px] font-bold tracking-wider text-white/55 uppercase",
+                    collapsed && "sr-only",
+                  )}
+                >
+                  {t(`groups.${group.key}`)}
+                </p>
+              )}
+              <ul className={cn("flex flex-col", collapsed ? "items-center gap-2" : "gap-1.5")}>
+                {group.items.map(({ href, key, Icon }) => {
+                  const active = isActive(key);
+                  const count = key === "messages" ? unread : key === "inbox" ? bell : 0;
+                  return (
+                    <li key={href} className={cn(active && !collapsed && "nav-tab")}>
+                      <Link
+                        href={href}
+                        prefetch={false}
+                        aria-current={active ? "page" : undefined}
+                        title={collapsed ? t(key) : undefined}
+                        style={tabColor(key)}
+                        className={cn(
+                          "relative flex items-center gap-3 text-[15px] font-semibold transition-all duration-200",
+                          collapsed
+                            ? "size-11 justify-center rounded-full"
+                            : active
+                              ? "min-h-11 rounded-l-full pr-6 pl-4"
+                              : "mr-3 min-h-11 rounded-full px-4",
+                          active ? "nav-pill-active" : "nav-pill text-white/90 hover:text-white",
+                        )}
+                      >
+                        <Icon
+                          className={cn(
+                            "size-[18px] shrink-0",
+                            active &&
+                              "text-[color-mix(in_srgb,var(--tab),var(--tint-mix)_var(--tint-lift))]",
+                          )}
+                          strokeWidth={active ? 2.5 : 2}
+                          aria-hidden
+                        />
+                        <span className={cn(collapsed && "sr-only")}>{t(key)}</span>
+                        {(key === "messages" || key === "inbox") && (
+                          <UnreadBadge
+                            count={count}
+                            kind={key === "inbox" ? "alerts" : "messages"}
+                            className={collapsed ? "absolute -top-1 -right-1" : "ml-auto"}
+                          />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className={cn("pb-2", collapsed ? "flex justify-center px-2" : "px-3")}>
+          <InstallAppButton compact={collapsed} />
+        </div>
+        <div
+          className={cn(
+            "flex items-center gap-2.5 border-t border-line",
+            collapsed ? "justify-center px-2 py-3" : "px-3 py-3",
+          )}
+        >
+          <Link
+            href="/me"
+            prefetch={false}
+            title={collapsed ? name : undefined}
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#f9c98f] to-[#f08a5d] text-sm font-bold text-[#3b1d0f] shadow-[inset_0_1px_0_rgb(255_255_255/0.5)]">
+              {initials || "?"}
+            </span>
+            {!collapsed && (
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{name}</span>
+                <span className="block truncate text-xs text-white/65">{email}</span>
+              </span>
+            )}
+          </Link>
+        </div>
       </div>
     </aside>
   );

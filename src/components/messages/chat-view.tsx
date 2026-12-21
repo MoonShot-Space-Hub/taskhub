@@ -9,7 +9,6 @@ import {
   CheckCheck,
   ChevronDown,
   Clock3,
-  Copy,
   Forward,
   Mic,
   Paperclip,
@@ -20,7 +19,6 @@ import {
   Reply,
   Search,
   Send,
-  SmilePlus,
   Square,
   Star,
   Trash2,
@@ -419,6 +417,38 @@ function SystemActivityGroup({
 }
 
 /**
+ * Someone's name over their message in a group (owner, 2026-12-21): underlined on
+ * hover, and a tap opens a personal chat with them, like WhatsApp.
+ */
+function SenderName({
+  id,
+  name,
+  className,
+}: {
+  id: string | null;
+  name: string;
+  className?: string;
+}) {
+  const style = { color: senderColorVar(id ?? "") };
+  if (!id)
+    return (
+      <span className={className} style={style}>
+        {name}
+      </span>
+    );
+  return (
+    <Link
+      href={`/messages/dm/${id}`}
+      prefetch={false}
+      className={cn(className, "hover:underline focus-visible:underline")}
+      style={style}
+    >
+      {name}
+    </Link>
+  );
+}
+
+/**
  * 2+ photos sent in the same batch, tiled into one grid instead of stacking as
  * separate bubbles — a photo sent together is still its own message underneath (no
  * schema change), so tapping one opens just that photo; reactions, replies and the
@@ -513,12 +543,11 @@ function PhotoGroup({
             </span>
           )}
           {showName && (
-            <span
-              className="mb-1 block px-1 text-xs font-semibold"
-              style={{ color: senderColorVar(lead.senderId ?? "") }}
-            >
-              {nameOf(lead.senderId)}
-            </span>
+            <SenderName
+              id={lead.senderId}
+              name={nameOf(lead.senderId)}
+              className="mb-1 block w-fit px-1 text-xs font-semibold"
+            />
           )}
           {/* Photos sent together, laid out like the chosen theme: a 3-across grid of
               frameless tiles ("soft", Instagram), or WhatsApp / Telegram's 2 × 2 album in
@@ -2628,12 +2657,11 @@ export function ChatView({
                                   }}
                                 >
                                   {showName && (
-                                    <span
-                                      className="block text-xs font-semibold"
-                                      style={{ color: senderColorVar(m.senderId ?? "") }}
-                                    >
-                                      {nameOf(m.senderId)}
-                                    </span>
+                                    <SenderName
+                                      id={m.senderId}
+                                      name={nameOf(m.senderId)}
+                                      className="block w-fit pr-6 text-xs font-semibold"
+                                    />
                                   )}
                                   {m.forwarded && (
                                     <span className="mb-0.5 flex items-center gap-1 text-xs italic opacity-70">
@@ -2785,82 +2813,29 @@ export function ChatView({
                             or More menu is open — otherwise it would fade out the moment the
                             pointer leaves the bubble for a portaled dropdown that isn't a DOM
                             descendant of this :hover/focus-within group. */}
+                                {/* WhatsApp's small down arrow in the message's top-right
+                            corner: shown on hover (mouse), keyboard focus, a long press
+                            (touch) or while its menu is open. Reply, react, forward, copy
+                            and the rest are all in that one menu (owner, 2026-12-21). */}
                                 {!selectMode && (
                                   <div
-                                    role="group"
-                                    aria-label={t("more")}
                                     className={cn(
-                                      "glass pointer-events-none absolute -top-4 z-10 flex items-center gap-0.5 rounded-full border border-line p-0.5 opacity-0 shadow-md transition-opacity duration-150 motion-reduce:transition-none",
-                                      mine ? "right-1" : "left-1",
+                                      "pointer-events-none absolute top-1 right-1 z-10 opacity-0 transition-opacity duration-150 motion-reduce:transition-none",
                                       "group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100",
-                                      (longPressId === m.id ||
-                                        reactFor === m.id ||
-                                        moreFor === m.id) &&
+                                      (longPressId === m.id || moreFor === m.id) &&
                                         "pointer-events-auto opacity-100",
                                     )}
                                   >
-                                    {!m.deleted && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setMoreFor(null);
-                                          setReactFor(reactFor === m.id ? null : m.id);
-                                        }}
-                                        aria-expanded={reactFor === m.id}
-                                        aria-label={t("react")}
-                                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                                      >
-                                        <SmilePlus className="size-4" aria-hidden />
-                                      </button>
-                                    )}
-                                    {canPost && !m.deleted && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setLongPressId(null);
-                                          setReplyTo(m);
-                                          inputRef.current?.focus();
-                                        }}
-                                        aria-label={t("reply")}
-                                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                                      >
-                                        <Reply className="size-4" aria-hidden />
-                                      </button>
-                                    )}
-                                    {!m.id.startsWith("tmp-") && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setLongPressId(null);
-                                          setForwarding([m.id]);
-                                        }}
-                                        aria-label={t("forward")}
-                                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                                      >
-                                        <Forward className="size-4" aria-hidden />
-                                      </button>
-                                    )}
-                                    {!m.deleted && m.body.trim() !== "" && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setLongPressId(null);
-                                          copyText(m.body);
-                                        }}
-                                        aria-label={t("copy")}
-                                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
-                                      >
-                                        <Copy className="size-4" aria-hidden />
-                                      </button>
-                                    )}
                                     {!m.id.startsWith("tmp-") && (
                                       <MessageMoreMenu
+                                        trigger="arrow"
                                         message={m}
                                         mine={mine}
                                         open={moreFor === m.id}
                                         onOpenChange={(o) => {
                                           setLongPressId(null);
-                                          setReactFor(null);
+                                          // Closing after "React" must keep the emoji row open.
+                                          if (o) setReactFor(null);
                                           setMoreFor(o ? m.id : null);
                                         }}
                                         canEdit={
@@ -2887,6 +2862,16 @@ export function ChatView({
                                             : undefined
                                         }
                                         onSelect={() => startSelecting(m.id)}
+                                        onReact={m.deleted ? undefined : () => setReactFor(m.id)}
+                                        onReply={
+                                          canPost && !m.deleted
+                                            ? () => {
+                                                setLongPressId(null);
+                                                setReplyTo(m);
+                                                inputRef.current?.focus();
+                                              }
+                                            : undefined
+                                        }
                                         pinned={pinned?.id === m.id}
                                         onPin={
                                           canPost && !m.deleted && m.kind !== "system"

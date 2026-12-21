@@ -2,6 +2,7 @@
 
 import {
   CheckSquare,
+  ChevronDown,
   Copy,
   EyeOff,
   Forward,
@@ -13,8 +14,10 @@ import {
   Pin,
   PinOff,
   Plus,
+  Reply,
   Search,
   Send,
+  SmilePlus,
   Star,
   Trash2,
   X,
@@ -75,6 +78,9 @@ export function MessageMoreMenu({
   onReplyPrivately,
   pinned = false,
   onPin,
+  onReact,
+  onReply,
+  trigger = "dots",
 }: {
   message: ChatMessage;
   mine: boolean;
@@ -99,6 +105,12 @@ export function MessageMoreMenu({
   pinned?: boolean;
   /** Pin it at the top of the chat for everyone (or unpin) — when I may send here. */
   onPin?: () => void;
+  /** Open the emoji row for this message. */
+  onReact?: () => void;
+  /** Reply to it here (when I may send). */
+  onReply?: () => void;
+  /** "arrow": WhatsApp's small down arrow in the message's corner. */
+  trigger?: "dots" | "arrow";
 }) {
   const t = useTranslations("messages");
   const [askDelete, setAskDelete] = useState(false);
@@ -116,13 +128,23 @@ export function MessageMoreMenu({
   return (
     <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>
-        <button
-          type="button"
-          aria-label={t("more")}
-          className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
-        >
-          <MoreHorizontal className="size-4" aria-hidden />
-        </button>
+        {trigger === "arrow" ? (
+          <button
+            type="button"
+            aria-label={t("more")}
+            className="flex size-6 items-center justify-center text-muted outline-none hover:text-text focus-visible:text-text pointer-coarse:size-8"
+          >
+            <ChevronDown className="size-5" strokeWidth={2.25} aria-hidden />
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label={t("more")}
+            className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken"
+          >
+            <MoreHorizontal className="size-4" aria-hidden />
+          </button>
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -158,6 +180,16 @@ export function MessageMoreMenu({
             </>
           ) : (
             <>
+              {onReply && (
+                <DropdownMenu.Item onSelect={onReply} className={itemClass}>
+                  <Reply className="size-4 shrink-0" aria-hidden /> {t("reply")}
+                </DropdownMenu.Item>
+              )}
+              {onReact && (
+                <DropdownMenu.Item onSelect={onReact} className={itemClass}>
+                  <SmilePlus className="size-4 shrink-0" aria-hidden /> {t("react")}
+                </DropdownMenu.Item>
+              )}
               <DropdownMenu.Item onSelect={onSelect} className={itemClass}>
                 <CheckSquare className="size-4 shrink-0" aria-hidden /> {t("select")}
               </DropdownMenu.Item>

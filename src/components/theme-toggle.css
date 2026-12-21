@@ -1,0 +1,139 @@
+/* Home's light / dark switch (owner, 2026-12-21): a small sky. Day = blue sky, a
+   glowing sun and drifting clouds; night = deep sky, a moon with craters and
+   twinkling stars. Switching sets the sun down to the bottom-left and raises the moon
+   from the bottom-right (and back), while the sky fades between the two. */
+.sky-toggle {
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.25),
+    0 1px 0 rgb(255 255 255 / 0.6);
+  isolation: isolate;
+}
+.sky-day {
+  background: linear-gradient(180deg, #4fb0f5 0%, #8fd0ff 100%);
+  transition: opacity 0.6s ease;
+}
+.sky-night {
+  background: linear-gradient(180deg, #0b1236 0%, #26306b 100%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.sky-toggle[data-mode="dark"] .sky-day {
+  opacity: 0;
+}
+.sky-toggle[data-mode="dark"] .sky-night {
+  opacity: 1;
+}
+.sky-sun {
+  background: radial-gradient(circle at 35% 35%, #fff6b0 0%, #ffd23f 45%, #ffad1f 100%);
+  animation: sky-sun-glow 2.4s ease-in-out infinite;
+  transition:
+    transform 0.6s cubic-bezier(0.5, -0.2, 0.3, 1.3),
+    opacity 0.45s ease;
+}
+.sky-toggle[data-mode="dark"] .sky-sun {
+  transform: translate(-14px, 34px) scale(0.6);
+  opacity: 0;
+  animation-play-state: paused;
+}
+@keyframes sky-sun-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 6px 2px rgb(255 214 80 / 0.7),
+      0 0 0 4px rgb(255 236 150 / 0.35),
+      0 0 0 8px rgb(255 236 150 / 0.15);
+  }
+  50% {
+    box-shadow:
+      0 0 12px 4px rgb(255 214 80 / 0.9),
+      0 0 0 6px rgb(255 236 150 / 0.45),
+      0 0 0 11px rgb(255 236 150 / 0.2);
+  }
+}
+.sky-moon {
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e8ecf5 55%, #c5cde0 100%);
+  box-shadow:
+    0 0 10px 2px rgb(210 220 255 / 0.55),
+    inset -3px -3px 0 rgb(150 160 190 / 0.35);
+  transform: translate(14px, 34px) scale(0.6);
+  opacity: 0;
+  transition:
+    transform 0.6s cubic-bezier(0.5, -0.2, 0.3, 1.3) 0.1s,
+    opacity 0.45s ease 0.1s;
+}
+.sky-moon i {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgb(160 170 196 / 0.55);
+}
+.sky-toggle[data-mode="dark"] .sky-moon {
+  transform: none;
+  opacity: 1;
+}
+.sky-stars i {
+  position: absolute;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 3px #fff;
+  animation: sky-twinkle 1.8s ease-in-out infinite;
+}
+.sky-stars {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.5s ease 0.15s,
+    transform 0.6s ease 0.15s;
+}
+.sky-toggle[data-mode="dark"] .sky-stars {
+  opacity: 1;
+  transform: none;
+}
+@keyframes sky-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+}
+.sky-clouds i {
+  position: absolute;
+  width: 18px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow:
+    5px -3px 0 1px #fff,
+    11px 0 0 #fff;
+  animation: sky-drift 4s ease-in-out infinite alternate;
+}
+.sky-clouds {
+  transition:
+    opacity 0.4s ease,
+    transform 0.6s ease;
+}
+.sky-toggle[data-mode="dark"] .sky-clouds {
+  opacity: 0;
+  transform: translateY(8px);
+}
+@keyframes sky-drift {
+  from {
+    translate: -3px 0;
+  }
+  to {
+    translate: 3px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-toggle *,
+  .sky-toggle *::before,
+  .sky-toggle *::after {
+    animation: none !important;
+    transition-duration: 0.01s !important;
+  }
+}

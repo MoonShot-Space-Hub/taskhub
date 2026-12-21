@@ -63,8 +63,8 @@
     "automations": "Automations",
     "guide": "Guide",
     "reports": "AI reports",
-    "hideMenu": "Hide menu (icons only)",
-    "expandMenu": "Show full menu",
+    "hideMenu": "Hide menu",
+    "expandMenu": "Open menu",
     "trainings": "Trainings",
     "news": "Updates",
     "recordings": "Recordings",
@@ -504,7 +504,9 @@
     "teamsCount": "Teams",
     "hodsCount": "HODs",
     "yourTeams": "Your team(s)",
-    "teamPeopleCount": "{count, plural, one {# person} other {# people}}"
+    "teamPeopleCount": "{count, plural, one {# person} other {# people}}",
+    "themeToDark": "Switch to dark mode",
+    "themeToLight": "Switch to light mode"
   },
   "admin": {
     "title": "Admin",
