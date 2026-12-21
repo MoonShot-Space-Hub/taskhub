@@ -37,7 +37,10 @@
     "aiLabelTitle": "Written by AI",
     "cantPlayDownload": "Can't play here — tap to download",
     "playbackSpeed": "Play speed {speed}× — tap to change",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetZoom": "Back to normal size"
   },
   "nav": {
     "home": "Home",
@@ -504,7 +507,9 @@
     "teamsCount": "Teams",
     "hodsCount": "HODs",
     "yourTeams": "Your team(s)",
-    "teamPeopleCount": "{count, plural, one {# person} other {# people}}"
+    "teamPeopleCount": "{count, plural, one {# person} other {# people}}",
+    "themeToDark": "Switch to dark mode",
+    "themeToLight": "Switch to light mode"
   },
   "admin": {
     "title": "Admin",

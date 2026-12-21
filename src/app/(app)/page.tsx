@@ -1,5 +1,8 @@
 import { BookOpen, ChevronRight, KeyRound, MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
+import { cookies } from "next/headers";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { THEME_COOKIE } from "@/lib/theme";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApprovalsList } from "@/components/dashboard/approvals-list";
@@ -283,6 +286,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         subtitle={t("today", { date: dateText })}
         actions={
           <>
+            <ThemeToggle
+              initial={(await cookies()).get(THEME_COOKIE)?.value === "dark" ? "dark" : "light"}
+            />
             <span className="flex shrink-0 gap-2 lg:hidden">
               <SearchButton compact />
               <AnnouncementsLink />

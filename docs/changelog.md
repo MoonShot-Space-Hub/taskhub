@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.150 — Sun and moon switch, photo zoom, chat names (2026-12-21)
+
+- **Light / dark switch on Home**: a little sky — the sun glows by day, and tapping it sets
+  the sun and brings up the moon and stars.
+- **Zoom photos**: in the photo viewer use − and + (or the mouse wheel, a double-click, or two
+  fingers on a phone), and drag to move around. Tap the % to go back to normal size.
+- **Chats**: tap a sender's name to open a chat with them. Each message has a small down
+  arrow in its corner (like WhatsApp) with Reply, React and the other options.
+
 ## Version 2.149 — One chat theme, Ads campaign template, tidy stats (2026-12-18)
 
 - **Chat theme is the same for everyone.** Only the Super Admin changes it (palette button

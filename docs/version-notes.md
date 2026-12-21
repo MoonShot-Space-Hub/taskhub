@@ -2370,3 +2370,14 @@ deployments list`) and whether it was built from code not on `main` (open PRs, o
   and mine on light lavender (they used to be plain text on the background); every photo,
   alone or in a set, has a 3px white frame. Long messages (over ~600 letters or 12 lines,
   `shortenBody` in `src/lib/long-message.ts`) start folded with "Read more" / "Show less".
+- **Version 2.150** (branch `v2.150-side-menu-sun-moon`, no DB change): owner, 2026-12-21. Home:
+  `ThemeToggle` (`src/components/theme-toggle.tsx` + its own `theme-toggle.css`) — a sky
+  switch, glowing sun + clouds by day, moon + twinkling stars by night; sets `data-theme` at
+  once and saves via `setTheme`; reduced motion respected. Photo viewer (`ImageLightbox`):
+  zoom 1–5× with − / % / + buttons, mouse wheel, double-click, two-finger pinch and + / − / 0
+  keys; drag moves a zoomed photo; each photo opens at 100%; swipe-to-next only at 100%.
+  Chat: sender names are `SenderName` links to `/messages/dm/<id>` (underline on hover); the
+  hover toolbar is replaced by a WhatsApp-style down arrow (`MessageMoreMenu trigger="arrow"`)
+  whose menu starts with Reply and React. A new side-menu design was tried and dropped
+  (owner: the existing one matches the UI); the side menu is unchanged — open by default,
+  folded only by each person's own Hide click (cookie per browser).
