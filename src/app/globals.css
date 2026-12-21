@@ -1143,7 +1143,6 @@ legend {
     --cs-input-bg: rgb(118 118 128 / 0.24);
     --cs-mine-bg: rgb(58 60 68 / 0.72);
     --cs-other-bg: rgb(40 42 50 / 0.9);
-    --cs-other-bg: rgb(40 42 50 / 0.9);
     --cs-mine-text: #f2f2f7;
     --cs-other-text: #f2f2f7;
     --cs-pill-bg: rgb(36 38 44 / 0.7);
@@ -1194,6 +1193,9 @@ legend {
   --cs-bar-line: rgb(255 255 255 / 0.08);
   --cs-input-bg: rgb(118 118 128 / 0.24);
   --cs-mine-bg: rgb(58 60 68 / 0.72);
+  /* Others' messages: dark too, or their light text sits on the daytime white bubble
+     (owner, 2026-12-21: "in night mode the message… only appears white"). */
+  --cs-other-bg: rgb(40 42 50 / 0.9);
   --cs-mine-text: #f2f2f7;
   --cs-other-text: #f2f2f7;
   --cs-pill-bg: rgb(36 38 44 / 0.7);
