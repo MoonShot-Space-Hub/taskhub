@@ -2,14 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
-## Version 2.150 — New side menu, sun and moon switch, chat names (2026-12-21)
+## Version 2.150 — Sun and moon switch, photo zoom, chat names (2026-12-21)
 
-- **New side menu** (computers): a rounded navy card with a pill for each page; the open
-  page is a light pill joined to the page. It starts folded to round icons, opens when you
-  point at it, and stays open until you click **Hide menu**. The page moves over, so the
-  menu never covers anything.
 - **Light / dark switch on Home**: a little sky — the sun glows by day, and tapping it sets
   the sun and brings up the moon and stars.
+- **Zoom photos**: in the photo viewer use − and + (or the mouse wheel, a double-click, or two
+  fingers on a phone), and drag to move around. Tap the % to go back to normal size.
 - **Chats**: tap a sender's name to open a chat with them. Each message has a small down
   arrow in its corner (like WhatsApp) with Reply, React and the other options.
 

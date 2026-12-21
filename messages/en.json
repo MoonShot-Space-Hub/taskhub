@@ -37,7 +37,10 @@
     "aiLabelTitle": "Written by AI",
     "cantPlayDownload": "Can't play here — tap to download",
     "playbackSpeed": "Play speed {speed}× — tap to change",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetZoom": "Back to normal size"
   },
   "nav": {
     "home": "Home",
@@ -63,8 +66,8 @@
     "automations": "Automations",
     "guide": "Guide",
     "reports": "AI reports",
-    "hideMenu": "Hide menu",
-    "expandMenu": "Open menu",
+    "hideMenu": "Hide menu (icons only)",
+    "expandMenu": "Show full menu",
     "trainings": "Trainings",
     "news": "Updates",
     "recordings": "Recordings",

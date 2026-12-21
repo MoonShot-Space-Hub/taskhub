@@ -2370,17 +2370,14 @@ deployments list`) and whether it was built from code not on `main` (open PRs, o
   and mine on light lavender (they used to be plain text on the background); every photo,
   alone or in a set, has a 3px white frame. Long messages (over ~600 letters or 12 lines,
   `shortenBody` in `src/lib/long-message.ts`) start folded with "Read more" / "Show less".
-- **Version 2.150** (branch `v2.150-side-menu-sun-moon`, no DB change): owner, 2026-12-21, from a
-  reference video. `SideNav` (`src/components/bottom-nav.tsx`) is a floating rounded card in an
-  MV navy → blue gradient (`[data-nav-theme="royal"]` in `globals.css`, same in light and dark),
-  every link a glass pill (`.nav-pill`), the open page a light pill joined to the page
-  (`.nav-pill-active` + `.nav-tab` corner curves), user card (initials, name, email → `/me`) at
-  the bottom. Folded to round icons by default (`isSideNavCollapsed` = cookie not `"pinned"`);
-  hover/focus opens it, it stays open until "Hide menu" (`justHid` waits for the pointer to
-  leave before hover opens it again); the aside's own width follows, so the page moves over and
-  nothing is covered. Home: `ThemeToggle` (`src/components/theme-toggle.tsx` + its own
-  `theme-toggle.css`) — sky switch, glowing sun + clouds by day, moon + twinkling stars by night,
-  sets `data-theme` at once and saves via `setTheme`; reduced motion respected. Chat: sender
-  names are `SenderName` links to `/messages/dm/<id>` (underline on hover); the hover toolbar is
-  replaced by a WhatsApp-style down arrow (`MessageMoreMenu trigger="arrow"`) whose menu starts
-  with Reply and React.
+- **Version 2.150** (branch `v2.150-side-menu-sun-moon`, no DB change): owner, 2026-12-21. Home:
+  `ThemeToggle` (`src/components/theme-toggle.tsx` + its own `theme-toggle.css`) — a sky
+  switch, glowing sun + clouds by day, moon + twinkling stars by night; sets `data-theme` at
+  once and saves via `setTheme`; reduced motion respected. Photo viewer (`ImageLightbox`):
+  zoom 1–5× with − / % / + buttons, mouse wheel, double-click, two-finger pinch and + / − / 0
+  keys; drag moves a zoomed photo; each photo opens at 100%; swipe-to-next only at 100%.
+  Chat: sender names are `SenderName` links to `/messages/dm/<id>` (underline on hover); the
+  hover toolbar is replaced by a WhatsApp-style down arrow (`MessageMoreMenu trigger="arrow"`)
+  whose menu starts with Reply and React. A new side-menu design was tried and dropped
+  (owner: the existing one matches the UI); the side menu is unchanged — open by default,
+  folded only by each person's own Hide click (cookie per browser).

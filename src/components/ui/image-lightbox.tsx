@@ -9,9 +9,11 @@ import {
   Pin,
   PinOff,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChatPhoto } from "@/components/ui/chat-photo";
 import { openFileInNewTab } from "@/lib/open-file";
@@ -31,6 +33,11 @@ export type LightboxImage = {
   canMessageSender?: boolean;
 };
 
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 5;
+const ZOOM_STEP = 1.5;
+const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+
 const CAPTION_LINK = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/g;
 
 /** First letters of a name, for the round badge in the top bar. */
@@ -48,7 +55,8 @@ function initials(name: string) {
  * photo and when (plus download / close), the photo fitted in the middle, its
  * caption under it, and a strip of every photo in the chat at the bottom to jump
  * between them. Arrow keys / arrows step left and right, Escape or tapping the dark
- * area closes it.
+ * area closes it. Zoom with + / − (buttons or keys, 0 = normal size), the mouse wheel,
+ * a double-click or two fingers; drag to move around a zoomed photo.
  *
  * Portaled to <body> on purpose: the chat panel is a `glass` card (backdrop-filter),
  * which makes a `position: fixed` child stick to that card instead of the screen —
@@ -87,11 +95,48 @@ export function ImageLightbox({
   const hasNext = index < images.length - 1;
   const stripRef = useRef<HTMLDivElement>(null);
 
+  // Zoom (owner, 2026-12-21): + / − buttons, mouse wheel, double-click, pinch with two
+  // fingers, and drag to move around a zoomed photo. Each photo opens at normal size —
+  // the zoom belongs to the photo it was set on, so stepping to another resets it.
+  const [view, setView] = useState({ at: index, z: 1, x: 0, y: 0 });
+  const v = view.at === index ? view : { at: index, z: 1, x: 0, y: 0 };
+  const zoomTo = (z: number) => {
+    const next = clampZoom(z);
+    setView({
+      at: index,
+      z: next,
+      // Keep the same spot in the middle while zooming; back to centre at 1×.
+      x: next === 1 ? 0 : (v.x * next) / v.z,
+      y: next === 1 ? 0 : (v.y * next) / v.z,
+    });
+  };
+  const zoomed = v.z > 1;
+  /** Fingers / mouse on the photo: to drag a zoomed photo, or pinch with two. */
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; z: number } | null>(null);
+  /** While a finger or the mouse moves the photo, it follows exactly (no easing). */
+  const [dragging, setDragging] = useState(false);
+  /** A drag is not a tap: it must not close the viewer. */
+  const moved = useRef(false);
+  const distance = () => {
+    const [a, b] = [...pointers.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+
+  // Keys use the latest zoom without re-adding the listener on every zoom change.
+  const zoomRef = useRef<(factor: number) => void>(() => {});
+  useEffect(() => {
+    zoomRef.current = (factor) => zoomTo(factor === 0 ? 1 : v.z * factor);
+  });
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft" && hasPrev) onIndexChange(index - 1);
       else if (e.key === "ArrowRight" && hasNext) onIndexChange(index + 1);
+      else if (e.key === "+" || e.key === "=") zoomRef.current(ZOOM_STEP);
+      else if (e.key === "-") zoomRef.current(1 / ZOOM_STEP);
+      else if (e.key === "0") zoomRef.current(0);
     };
     document.addEventListener("keydown", onKey);
     // The page behind must not scroll while the viewer is open.
@@ -126,10 +171,14 @@ export function ImageLightbox({
       // Solid black, edge to edge, respecting the phone's notch and home bar — a
       // full screen like WhatsApp's, not a box floating over the chat.
       className="fixed inset-0 z-[100] flex h-dvh flex-col bg-black pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white"
-      onTouchStart={(e) => (touchX.current = e.touches[0]?.clientX ?? null)}
+      onTouchStart={(e) => {
+        // A sideways swipe changes photo only with one finger on a photo at normal size.
+        touchX.current = e.touches.length === 1 && !zoomed ? (e.touches[0]?.clientX ?? null) : null;
+      }}
       onTouchEnd={(e) => {
         const start = touchX.current;
         touchX.current = null;
+        if (zoomed) return;
         const end = e.changedTouches[0]?.clientX;
         if (start === null || end === undefined) return;
         const dx = end - start;
@@ -156,6 +205,37 @@ export function ImageLightbox({
             {index + 1} / {images.length}
           </span>
         )}
+        <div className="flex shrink-0 items-center rounded-full border border-white/20">
+          <button
+            type="button"
+            onClick={() => zoomTo(v.z / ZOOM_STEP)}
+            disabled={v.z <= MIN_ZOOM}
+            aria-label={t("zoomOut")}
+            title={t("zoomOut")}
+            className={cn(iconButton, "disabled:opacity-35 disabled:hover:bg-transparent")}
+          >
+            <ZoomOut className="size-5" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomTo(1)}
+            aria-label={t("resetZoom")}
+            title={t("resetZoom")}
+            className="min-h-11 min-w-12 rounded-full px-1 text-xs font-semibold tabular-nums hover:bg-white/15"
+          >
+            {Math.round(v.z * 100)}%
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomTo(v.z * ZOOM_STEP)}
+            disabled={v.z >= MAX_ZOOM}
+            aria-label={t("zoomIn")}
+            title={t("zoomIn")}
+            className={cn(iconButton, "disabled:opacity-35 disabled:hover:bg-transparent")}
+          >
+            <ZoomIn className="size-5" aria-hidden />
+          </button>
+        </div>
         <button
           type="button"
           onClick={() => openFileInNewTab(current.downloadHref)}
@@ -172,8 +252,9 @@ export function ImageLightbox({
       {/* The photo, always fully on screen (never cropped or spilling off an edge). */}
       <div
         // Only a tap on the dark area closes it — tapping the photo itself does not.
-        onClick={(e) => e.target === e.currentTarget && onClose()}
-        className="relative flex min-h-0 flex-1 items-center justify-center sm:p-6"
+        onClick={(e) => e.target === e.currentTarget && !zoomed && onClose()}
+        onWheel={(e) => zoomTo(v.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2))}
+        className="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden sm:p-6"
       >
         {hasPrev && (
           <button
@@ -188,12 +269,58 @@ export function ImageLightbox({
             <ChevronLeft className="size-6" aria-hidden />
           </button>
         )}
-        <ChatPhoto
-          key={current.src}
-          src={current.src}
-          alt={current.alt}
-          className="max-h-full max-w-full object-contain sm:rounded-md sm:border sm:border-white/15 sm:shadow-2xl"
-        />
+        <div
+          onDoubleClick={() => zoomTo(zoomed ? 1 : 2.5)}
+          // The browser's own image dragging would fight moving the photo.
+          onDragStart={(e) => e.preventDefault()}
+          onClick={(e) => {
+            // Tapping the dark space around the photo closes it, as before.
+            if (e.target === e.currentTarget && !zoomed && !moved.current) onClose();
+          }}
+          onPointerDown={(e) => {
+            moved.current = false;
+            setDragging(true);
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pointers.current.size === 2) pinch.current = { dist: distance(), z: v.z };
+          }}
+          onPointerMove={(e) => {
+            const last = pointers.current.get(e.pointerId);
+            if (!last) return;
+            const dx = e.clientX - last.x;
+            const dy = e.clientY - last.y;
+            pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (Math.abs(dx) + Math.abs(dy) > 3) moved.current = true;
+            if (pointers.current.size === 2 && pinch.current && pinch.current.dist > 0) {
+              zoomTo((pinch.current.z * distance()) / pinch.current.dist);
+            } else if (pointers.current.size === 1 && zoomed) {
+              setView({ ...v, x: v.x + dx, y: v.y + dy });
+            }
+          }}
+          onPointerUp={(e) => {
+            pointers.current.delete(e.pointerId);
+            if (pointers.current.size === 0) setDragging(false);
+            if (pointers.current.size < 2) pinch.current = null;
+          }}
+          onPointerCancel={(e) => {
+            pointers.current.delete(e.pointerId);
+            if (pointers.current.size === 0) setDragging(false);
+            if (pointers.current.size < 2) pinch.current = null;
+          }}
+          style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.z})` }}
+          className={cn(
+            "flex size-full items-center justify-center select-none",
+            !dragging && "transition-transform duration-150 ease-out",
+            zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in",
+          )}
+        >
+          <ChatPhoto
+            key={current.src}
+            src={current.src}
+            alt={current.alt}
+            className="max-h-full max-w-full object-contain sm:rounded-md sm:border sm:border-white/15 sm:shadow-2xl"
+          />
+        </div>
         {hasNext && (
           <button
             type="button"
