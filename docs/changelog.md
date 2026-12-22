@@ -2,6 +2,16 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.151 — Video link pictures, 30 files at a time (2026-12-22)
+
+- **YouTube and Instagram links** in chat now show a big picture with a play sign, like
+  WhatsApp. Tap it to open the video, post or reel.
+- **Link previews look tidier**: the picture is on top, the message and link are below it,
+  and the empty space beside it is gone.
+- **Send up to 30 files at a time** in a chat (it was 10).
+- **Night mode fixed**: in the Soft chat theme, messages from other people are easy to read
+  again (they looked like plain white boxes).
+
 ## Version 2.150 — Sun and moon switch, photo zoom, chat names (2026-12-21)
 
 - **Light / dark switch on Home**: a little sky — the sun glows by day, and tapping it sets

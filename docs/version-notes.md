@@ -2381,3 +2381,18 @@ deployments list`) and whether it was built from code not on `main` (open PRs, o
   whose menu starts with Reply and React. A new side-menu design was tried and dropped
   (owner: the existing one matches the UI); the side menu is unchanged — open by default,
   folded only by each person's own Hide click (cookie per browser).
+- **Version 2.151** (branch `v2.151-video-link-thumbnails`, PR #261 by Sidhartha, no DB change):
+  owner, 2026-12-19 to 2026-12-22. **Video links** (`src/lib/video-links.ts` + tests:
+  `youtubeId`, `isInstagramPost`, `videoLinkKind`): in `src/server/link-preview.ts`, YouTube
+  (watch, youtu.be, shorts, live, embed) takes its thumbnail from `i.ytimg.com` and its title /
+  channel from YouTube's oEmbed, because YouTube's own page gives our fetch no preview.
+  Instagram posts and reels get a second fetch under the `facebookexternalhit` name when the
+  first gives no image. Cache: 7 days, Instagram 1 day (its image links expire), a failed link
+  is retried after 1 hour (was 7 days). **Card** (`LinkPreviewCard`): video links get a big
+  picture with a play sign, other links keep the small one; an image that won't load is left
+  out. The preview now sits above the message text (below the note on a photo message) and sets
+  the bubble's width (`.cs-preview` in `globals.css`: 20rem, or all the room on a small phone);
+  `onShown` keeps someone at the newest message there when a preview appears. **Files:**
+  `MAX_OUTBOX` in `chat-view.tsx` is 30 (was 10), still sent one after another; this is the
+  change from PR #259, included here. **Night mode:** the "soft" theme's dark colours had no
+  `--cs-other-bg`, so others' light text sat on the daytime white bubble; it is now dark grey.
