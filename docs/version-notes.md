@@ -2401,3 +2401,17 @@ deployments list`) and whether it was built from code not on `main` (open PRs, o
   Save. `StatsTemplateBuilder`'s "Add field" always ticked `showOnChatSummary`, so a 4th
   field put the template over `MAX_PRIMARY_FIELDS` (3) and Save refused. A new field is now
   ticked only while fewer than 3 are; `stats.tooManyPrimary` says what to untick.
+- **Version 2.153** (branch `v2.153-ads-summary`, no DB change): owner, 2026-12-22, from the Ads
+  team's campaign sheet (Amount Spent, Leads, CPL, Paid, CAC, Revenue, Total Revenue, ROAS,
+  PNL). Only templates with formula columns change (`isFormulaTemplate` in `src/lib/stats.ts`
+  — today only Ads); Sales' templates have none and keep everything as before. **Chat card**
+  (`StatsMessage`): a bordered two-column table like the sheet, formula rows shaded green, a
+  negative answer red; no `MAX_PRIMARY_FIELDS` limit (also skipped in `saveStatsTemplate`) and
+  no built-in Connection Rate. **Formulas** gain `rollup` ("totals" default = work out from the
+  added-up numbers; "average" = average of each entry's own answer, kept as
+  `MyStatsCampaignSummary.entryAnswers`, used by `rolledUpFormulaValues` in Home, Team Stats and
+  the report), `showOnChatSummary` (false = after "Show more") and `hiddenInChat` (a helper:
+  used by later formulas, never on the chat card; still in reports). The builder folds each Ads
+  formula to one line, and `FormulaMaker` shows earlier formulas as their own "Your formulas"
+  buttons. "Use the Ads campaign template" also works on an existing template, keeping keys
+  whose labels match. Ads-only words are plain B1 English (`stats.ads*`, `formula*`).

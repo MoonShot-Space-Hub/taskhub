@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { CenterPopup } from "@/components/ui/center-popup";
 import { statsDayLabel } from "@/lib/stats-dates";
 import {
-  calculatedFieldValues,
+  mergeEntryAnswers,
+  rolledUpFormulaValues,
   formatCalculated,
   type MyStatsCampaignSummary,
   type StatsField,
@@ -174,7 +175,11 @@ export function StatsReportView({ report, teamId }: { report: StatsReport; teamI
       const v = sumOf(list, f.key);
       if (typeof v === "number") totals[f.key] = v;
     }
-    const answers = calculatedFieldValues(report.formulas, totals);
+    const answers = rolledUpFormulaValues(
+      report.formulas,
+      totals,
+      mergeEntryAnswers(list.map((x) => x.entryAnswers)),
+    );
     const out: Record<string, string> = {};
     for (const f of inputFields) out[f.key] = shown(f, totals[f.key]);
     for (const c of report.formulas) {

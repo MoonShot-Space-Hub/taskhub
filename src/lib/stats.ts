@@ -68,6 +68,8 @@ export const statsValidationRulesSchema = z.array(statsValidationRuleSchema).max
  * the chat card. */
 export const STATS_CALC_FORMATS = ["percent", "money", "number", "ratio"] as const;
 export type StatsCalcFormat = (typeof STATS_CALC_FORMATS)[number];
+export const STATS_CALC_ROLLUPS = ["totals", "average"] as const;
+export type StatsCalcRollup = (typeof STATS_CALC_ROLLUPS)[number];
 export const statsCalculatedFieldSchema = z
   .object({
     key,
@@ -81,6 +83,18 @@ export const statsCalculatedFieldSchema = z
     formula: z.string().trim().max(300).optional(),
     /** How the answer is shown: 45% · ₹5,559 · 872 · 0.54. */
     format: z.enum(STATS_CALC_FORMATS).default("percent"),
+    /** Over several entries (a week, the whole team): "totals" = work the formula out
+     *  once from the added-up numbers (the week's CPL = the week's spend ÷ the week's
+     *  leads); "average" = work it out for each entry, then take the average of those
+     *  answers (owner, 2026-12-22: "total from the columns, avg from that avg"). A later
+     *  formula that uses this one gets whichever of the two this one gives. */
+    rollup: z.enum(STATS_CALC_ROLLUPS).optional(),
+    /** On the chat card without tapping "Show more" (formula templates only — the
+     *  Ads team picks what its summary shows, 2026-12-22). Absent = shown. */
+    showOnChatSummary: z.boolean().optional(),
+    /** A helper formula: used inside other formulas, never on the chat card, not even
+     *  after "Show more" (owner, 2026-12-22). Reports still show it. */
+    hiddenInChat: z.boolean().optional(),
   })
   .refine((c) => (c.formula ? parseFormula(c.formula) !== null : !!c.numerator && !!c.denominator));
 export type StatsCalculatedField = z.infer<typeof statsCalculatedFieldSchema>;
@@ -558,6 +572,67 @@ export function calculatedFieldValues(
   return result;
 }
 
+/** A template with formula columns (only the Ads campaign sheet so far). Its chat card
+ *  shows whatever the team ticked — no 3-field limit — and never Sales' built-in
+ *  "Connection Rate"; every other template behaves exactly as before. */
+export function isFormulaTemplate(calculatedFields: StatsCalculatedField[]): boolean {
+  return calculatedFields.some((c) => !!c.formula);
+}
+
+/** Each entry's own answer for every formula, kept so an "average" formula can be
+ *  rolled up as the average of those answers. */
+export function entryFormulaAnswers(
+  formulas: StatsCalculatedField[],
+  entries: Record<string, string | number>[],
+): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const values of entries) {
+    const numeric: Record<string, number> = {};
+    for (const [k, v] of Object.entries(values)) if (typeof v === "number") numeric[k] = v;
+    for (const [key, v] of Object.entries(calculatedFieldValues(formulas, numeric))) {
+      if (v === null || !Number.isFinite(v)) continue;
+      (out[key] ??= []).push(v);
+    }
+  }
+  return out;
+}
+
+/** Joins several summaries' per-entry answers (people, campaigns) into one. */
+export function mergeEntryAnswers(
+  lists: (Record<string, number[]> | undefined)[],
+): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const list of lists)
+    for (const [k, v] of Object.entries(list ?? {})) (out[k] ??= []).push(...v);
+  return out;
+}
+
+/** Every formula over several entries: "totals" ones from the added-up numbers,
+ *  "average" ones as the average of each entry's own answer. In order, so a formula
+ *  can use any formula above it. */
+export function rolledUpFormulaValues(
+  formulas: StatsCalculatedField[],
+  totals: Record<string, number>,
+  perEntry: Record<string, number[]>,
+): Record<string, number | null> {
+  const known: Record<string, number | null> = { ...totals };
+  const result: Record<string, number | null> = {};
+  for (const c of formulas) {
+    let value: number | null;
+    if (c.rollup === "average") {
+      const list = perEntry[c.key] ?? [];
+      value = list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+    } else if (c.formula) {
+      value = evaluateFormula(c.formula, known);
+    } else {
+      value = calculatedFieldValues([c], totals)[c.key] ?? null;
+    }
+    result[c.key] = value;
+    known[c.key] = value;
+  }
+  return result;
+}
+
 /** A calculated answer as people read it: "45%", "₹5,559", "-1,10,098", "0.54". */
 export function formatCalculated(
   value: number | null | undefined,
@@ -613,10 +688,11 @@ export function statsCardSnapshotFor(
   values: Record<string, string | number>,
 ): StatsCardField[] {
   const withValue = fields.filter((f) => values[f.key] !== undefined);
+  const formulaTemplate = isFormulaTemplate(calculatedFields);
   const primaryKeys = new Set(
     withValue
       .filter((f) => f.showOnChatSummary)
-      .slice(0, MAX_PRIMARY_FIELDS)
+      .slice(0, formulaTemplate ? undefined : MAX_PRIMARY_FIELDS)
       .map((f) => f.key),
   );
   const result: StatsCardField[] = withValue.map((f) => ({
@@ -632,7 +708,9 @@ export function statsCardSnapshotFor(
 
   const numericValues: Record<string, number> = {};
   for (const [k, v] of Object.entries(values)) if (typeof v === "number") numericValues[k] = v;
-  const builtInRate = connectionRate(numericValues);
+  // Sales' own "Connected ÷ Calls Done" — never on a formula template, even when its
+  // columns happen to be named calls_done / connected (the Ads template was).
+  const builtInRate = formulaTemplate ? null : connectionRate(numericValues);
   if (builtInRate !== null) {
     result.push({
       key: "connection_rate",
@@ -644,11 +722,12 @@ export function statsCardSnapshotFor(
   for (const [key, answer] of Object.entries(calculatedFieldValues(calculatedFields, values))) {
     if (answer === null) continue;
     const field = calculatedFields.find((f) => f.key === key)!;
+    if (formulaTemplate && field.hiddenInChat) continue;
     result.push({
       key,
       label: field.label,
       value: formatCalculated(answer, field.format),
-      primary: false,
+      primary: formulaTemplate ? field.showOnChatSummary !== false : false,
       // Only formula columns (Ads) — Sales' older "A ÷ B" ones keep their card as it was.
       ...(field.formula ? { calc: true } : {}),
     });
@@ -666,6 +745,8 @@ export type MyStatsCampaignSummary = {
   campaign: string;
   totals: Record<string, number | string>;
   connectionRate: number | null;
+  /** Each entry's own formula answers, for "average" formulas (see `rollup`). */
+  entryAnswers?: Record<string, number[]>;
 };
 
 /**
@@ -727,13 +808,22 @@ export function aggregateMyStats(
     const numericTotals: Record<string, number> = {};
     for (const [k, v] of Object.entries(totals)) if (typeof v === "number") numericTotals[k] = v;
     const formulaColumns = calculatedFields.filter((c) => c.formula);
-    const answers = calculatedFieldValues(formulaColumns, numericTotals);
+    const entryAnswers = entryFormulaAnswers(
+      formulaColumns,
+      sorted.map((r) => r.values),
+    );
+    const answers = rolledUpFormulaValues(formulaColumns, numericTotals, entryAnswers);
     for (const c of formulaColumns) {
       const answer = answers[c.key];
       if (answer !== null && answer !== undefined)
         totals[c.key] = formatCalculated(answer, c.format);
     }
-    summaries.push({ campaign, totals, connectionRate: connectionRate(numericTotals) });
+    summaries.push({
+      campaign,
+      totals,
+      connectionRate: formulaColumns.length ? null : connectionRate(numericTotals),
+      ...(formulaColumns.length ? { entryAnswers } : {}),
+    });
   }
   return summaries.sort((a, b) => a.campaign.localeCompare(b.campaign));
 }

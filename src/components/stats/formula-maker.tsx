@@ -22,12 +22,16 @@ const SIGN_SHOWN: Record<string, string> = { "*": "×", "/": "÷", "-": "−", "
 export function FormulaMaker({
   formula,
   usable,
+  formulaKeys = [],
   problem,
   onChange,
 }: {
   formula: string;
   /** Columns this formula may use, in order: what people type, then worked-out ones above. */
   usable: { key: string; label: string }[];
+  /** Which of `usable` are formulas made above (shown as their own group of buttons,
+   *  so a hidden helper formula can be picked up again). */
+  formulaKeys?: string[];
   /** null = fine; otherwise what's wrong, in plain words. */
   problem: string | null;
   onChange: (formula: string) => void;
@@ -88,19 +92,37 @@ export function FormulaMaker({
         {problem ?? (tokens.length > 0 ? t("formulaOk") : "")}
       </p>
 
-      <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t("formulaUses")}</p>
-      <div className="flex flex-wrap gap-1.5">
-        {usable.map((u) => (
-          <button
-            key={u.key}
-            type="button"
-            onClick={() => add(u.key)}
-            className="min-h-10 rounded-full border border-ink/30 bg-ink/5 px-3 text-sm font-semibold text-ink hover:bg-ink/10"
-          >
-            {u.label}
-          </button>
-        ))}
-      </div>
+      {(
+        [
+          ["formulaUses", usable.filter((u) => !formulaKeys.includes(u.key)), false],
+          ["formulaYours", usable.filter((u) => formulaKeys.includes(u.key)), true],
+        ] as const
+      ).map(
+        ([title, list, mine]) =>
+          list.length > 0 && (
+            <div key={title} className="flex flex-col gap-1.5">
+              <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t(title)}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {list.map((u) => (
+                  <button
+                    key={u.key}
+                    type="button"
+                    onClick={() => add(u.key)}
+                    className={cn(
+                      "min-h-10 rounded-full border px-3 text-sm font-semibold hover:bg-ink/10",
+                      mine
+                        ? "border-dashed border-green/50 bg-green/5 text-green"
+                        : "border-ink/30 bg-ink/5 text-ink",
+                    )}
+                  >
+                    {mine && "ƒ "}
+                    {u.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ),
+      )}
 
       <p className="text-xs font-semibold tracking-wide text-muted uppercase">
         {t("formulaSigns")}

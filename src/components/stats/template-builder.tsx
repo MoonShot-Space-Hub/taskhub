@@ -5,6 +5,7 @@ import {
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
+  ChevronDown,
   ClipboardCheck,
   History,
   Plus,
@@ -48,9 +49,12 @@ import {
   type StatsTemplateVersionSummary,
   type StatsValidationKind,
   type StatsValidationRule,
+  STATS_CALC_ROLLUPS,
+  isFormulaTemplate,
+  type StatsCalcRollup,
 } from "@/lib/stats";
 import { ADS_CAMPAIGN_PRESET } from "@/lib/stats-presets";
-import { FormulaMaker } from "./formula-maker";
+import { FormulaMaker, formulaTokens } from "./formula-maker";
 import type { StatsCardData } from "@/server/message-queries";
 
 type FieldDraft = {
@@ -171,14 +175,38 @@ export function StatsTemplateBuilder({
   const [pending, startTransition] = useTransition();
 
   const primaryCount = fields.filter((f) => f.showOnChatSummary).length;
+  // A template with formulas (Ads) picks freely what its chat summary shows; the
+  // 3-field limit is only for the short calling card (owner, 2026-12-22).
+  const freeSummary = isFormulaTemplate(
+    calculatedFields.map((c) => ({ ...c, formula: (c.formula ?? "").trim() || undefined })),
+  );
 
   // The Ads team's campaign sheet as a starting point (only fills the form; Save saves).
   const isAdsTeam = /^ads$/i.test((teamChoices.find((x) => x.id === teamId)?.name ?? "").trim());
   function useAdsPreset() {
-    setName(ADS_CAMPAIGN_PRESET.name);
-    setFields(ADS_CAMPAIGN_PRESET.fields.map(toDraft));
-    setCampaigns(ADS_CAMPAIGN_PRESET.campaigns.join("\n"));
-    setCalculatedFields(ADS_CAMPAIGN_PRESET.calculatedFields);
+    // On a template that already has entries, a column with the same name keeps its
+    // own key, so numbers already sent still line up (the live Ads template's "Amount
+    // Spent" is stored as calls_done).
+    const rename: Record<string, string> = {};
+    for (const p of ADS_CAMPAIGN_PRESET.fields) {
+      const same = fields.find((f) => f.label.trim().toLowerCase() === p.label.toLowerCase());
+      if (same) rename[p.key] = same.key;
+    }
+    const keyOf = (k: string) => rename[k] ?? k;
+    const reword = (formula: string) =>
+      formulaTokens(formula)
+        .map((tok) => keyOf(tok))
+        .join(" ");
+    if (template) setName((n) => n.trim() || ADS_CAMPAIGN_PRESET.name);
+    else setName(ADS_CAMPAIGN_PRESET.name);
+    setFields(ADS_CAMPAIGN_PRESET.fields.map((f) => toDraft({ ...f, key: keyOf(f.key) })));
+    setCampaigns((c) => (template && c.trim() ? c : ADS_CAMPAIGN_PRESET.campaigns.join("\n")));
+    setCalculatedFields(
+      ADS_CAMPAIGN_PRESET.calculatedFields.map((c) => ({
+        ...c,
+        formula: reword(c.formula ?? ""),
+      })),
+    );
     setRules([]);
     setLeadCalls("");
     setLeadConverted("");
@@ -240,7 +268,7 @@ export function StatsTemplateBuilder({
 
   function save() {
     setError(null);
-    if (primaryCount > MAX_PRIMARY_FIELDS) return setError(t("tooManyPrimary"));
+    if (!freeSummary && primaryCount > MAX_PRIMARY_FIELDS) return setError(t("tooManyPrimary"));
     if (!name.trim()) return setError(t("nameRequired"));
     const fieldKeys = fields.map((f) => f.key);
     const badCalc = calculatedFields.find(
@@ -302,6 +330,9 @@ export function StatsTemplateBuilder({
           label: c.label.trim() || c.key,
           format: c.format,
           formula: (c.formula ?? "").trim(),
+          ...(c.rollup === "average" ? { rollup: "average" as const } : {}),
+          ...(c.showOnChatSummary === false ? { showOnChatSummary: false } : {}),
+          ...(c.hiddenInChat ? { hiddenInChat: true } : {}),
         })),
         startDate: startDate || null,
         endDate: endDate || null,
@@ -429,9 +460,11 @@ export function StatsTemplateBuilder({
       )}
 
       <Card className="flex flex-col gap-4">
-        {!template && isAdsTeam && (
+        {isAdsTeam && (
           <div className="border-focus/30 bg-focus/5 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
-            <p className="min-w-48 flex-1 text-sm">{t("adsPresetHint")}</p>
+            <p className="min-w-48 flex-1 text-sm">
+              {t(template ? "adsPresetHintExisting" : "adsPresetHint")}
+            </p>
             <Button type="button" size="sm" variant="secondary" onClick={useAdsPreset}>
               {t("adsPreset")}
             </Button>
@@ -568,9 +601,17 @@ export function StatsTemplateBuilder({
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 font-semibold">{t("fields")}</legend>
+          <legend className="mb-1 font-semibold">
+            {t(isAdsTeam ? "adsFieldsTitle" : "fields")}
+          </legend>
           <p className="-mt-1 text-sm text-muted">
-            {t(isAdsTeam ? "adsFieldsHint" : "showOnChatSummaryHint")}
+            {t(
+              isAdsTeam
+                ? freeSummary
+                  ? "adsFieldsHintFree"
+                  : "adsFieldsHint"
+                : "showOnChatSummaryHint",
+            )}
           </p>
           {fields.map((f, i) => (
             <div key={f.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
@@ -689,7 +730,7 @@ export function StatsTemplateBuilder({
                   label={t("showOnChatSummary")}
                   checked={f.showOnChatSummary}
                   onChange={(e) => {
-                    if (e.target.checked && primaryCount >= MAX_PRIMARY_FIELDS) {
+                    if (!freeSummary && e.target.checked && primaryCount >= MAX_PRIMARY_FIELDS) {
                       toast.error(t("tooManyPrimary"));
                       return;
                     }
@@ -725,6 +766,7 @@ export function StatsTemplateBuilder({
                     // Ticked only while there's room: a 4th ticked field used to make
                     // Save fail with "Pick at most 3" (Ads team, 2026-12-22).
                     showOnChatSummary:
+                      freeSummary ||
                       list.filter((x) => x.showOnChatSummary).length < MAX_PRIMARY_FIELDS,
                   },
                 ])
@@ -902,17 +944,31 @@ export function StatsTemplateBuilder({
             ];
             const update = (patch: Partial<StatsCalculatedField>) =>
               setCalculatedFields((list) => list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-            return (
-              <div key={i} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+            const readable = formulaTokens(c.formula ?? "")
+              .map(
+                (tok) =>
+                  usable.find((u) => u.key === tok)?.label ??
+                  ({ "*": "×", "/": "÷", "-": "−" } as Record<string, string>)[tok] ??
+                  tok,
+              )
+              .join(" ");
+            const body = (
+              <>
                 <div className="flex flex-wrap items-end gap-2">
-                  <Field label={t("calcLabel")} className="min-w-40 flex-1">
+                  <Field
+                    label={t(isAdsTeam ? "adsFormulaName" : "calcLabel")}
+                    className="min-w-40 flex-1"
+                  >
                     <Input
                       value={c.label}
                       maxLength={60}
                       onChange={(e) => update({ label: e.target.value })}
                     />
                   </Field>
-                  <Field label={t("calcFormat")} className="w-auto min-w-44">
+                  <Field
+                    label={t(isAdsTeam ? "adsFormulaShowAs" : "calcFormat")}
+                    className="w-auto min-w-44"
+                  >
                     <Select
                       value={c.format}
                       onChange={(e) => update({ format: e.target.value as StatsCalcFormat })}
@@ -938,6 +994,7 @@ export function StatsTemplateBuilder({
                   <FormulaMaker
                     formula={c.formula ?? ""}
                     usable={usable}
+                    formulaKeys={calculatedFields.slice(0, i).map((x) => x.key)}
                     problem={
                       unknown === null
                         ? t("calcFormulaBroken")
@@ -1007,6 +1064,86 @@ export function StatsTemplateBuilder({
                     </div>
                   </>
                 )}
+                {isAdsTeam && (
+                  <div className="flex flex-wrap items-end gap-4">
+                    <Field label={t("calcRollup")} className="w-auto min-w-56">
+                      <Select
+                        value={c.rollup ?? "totals"}
+                        onChange={(e) =>
+                          update({
+                            rollup:
+                              e.target.value === "average"
+                                ? "average"
+                                : (undefined as StatsCalcRollup | undefined),
+                          })
+                        }
+                      >
+                        {STATS_CALC_ROLLUPS.map((r) => (
+                          <option key={r} value={r}>
+                            {t(`calcRollups.${r}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field label={t("calcInChat")} className="w-auto min-w-56">
+                      <Select
+                        value={
+                          c.hiddenInChat ? "hide" : c.showOnChatSummary === false ? "more" : "show"
+                        }
+                        onChange={(e) =>
+                          update(
+                            e.target.value === "hide"
+                              ? { hiddenInChat: true, showOnChatSummary: false }
+                              : e.target.value === "more"
+                                ? { hiddenInChat: undefined, showOnChatSummary: false }
+                                : { hiddenInChat: undefined, showOnChatSummary: undefined },
+                          )
+                        }
+                      >
+                        {(["show", "more", "hide"] as const).map((v) => (
+                          <option key={v} value={v}>
+                            {t(`calcInChatChoices.${v}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                )}
+              </>
+            );
+            // Ads: each formula folds to one line ("CPL = Amount Spent ÷ Leads"), so the
+            // page isn't one long scroll (owner, 2026-12-22). A new, empty one opens.
+            return isAdsTeam ? (
+              <details
+                key={i}
+                open={!(c.formula ?? "").trim() || undefined}
+                className="group rounded-xl border border-line"
+              >
+                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+                  <ChevronDown
+                    className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180"
+                    aria-hidden
+                  />
+                  <span className="font-semibold">{c.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-muted">
+                    {readable ? `= ${readable}` : t("formulaEmpty")}
+                  </span>
+                  {c.rollup === "average" && (
+                    <span className="shrink-0 rounded-full bg-sunken px-2 text-xs text-muted">
+                      {t("calcRollupAverageTag")}
+                    </span>
+                  )}
+                  {(c.hiddenInChat || c.showOnChatSummary === false) && (
+                    <span className="shrink-0 rounded-full bg-sunken px-2 text-xs text-muted">
+                      {t(c.hiddenInChat ? "calcHiddenTag" : "calcMoreTag")}
+                    </span>
+                  )}
+                </summary>
+                <div className="flex flex-col gap-2 border-t border-line p-3">{body}</div>
+              </details>
+            ) : (
+              <div key={i} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+                {body}
               </div>
             );
           })}
@@ -1023,7 +1160,7 @@ export function StatsTemplateBuilder({
                       ...list.map((x) => x.key),
                       ...fields.map((f) => f.key),
                     ]),
-                    label: t("calcLabel"),
+                    label: t(isAdsTeam ? "adsNewFormula" : "calcLabel"),
                     format: "number",
                     formula: "",
                   },
@@ -1100,7 +1237,9 @@ export function StatsTemplateBuilder({
             />
           </Field>
         </div>
-        <p className="-mt-2 text-sm text-muted">{t("askAutoHint")}</p>
+        <p className="-mt-2 text-sm text-muted">
+          {t(isAdsTeam ? "adsAskAutoHint" : "askAutoHint")}
+        </p>
 
         {error && <ErrorText>{error}</ErrorText>}
         <Button size="lg" block disabled={pending} onClick={save}>
@@ -1134,7 +1273,9 @@ export function StatsTemplateBuilder({
 
       <Card className="flex flex-col gap-2">
         <CardTitle>{t("cardPreview")}</CardTitle>
-        <p className="-mt-1 text-sm text-muted">{t("cardPreviewHint")}</p>
+        <p className="-mt-1 text-sm text-muted">
+          {t(isAdsTeam ? "adsCardPreviewHint" : "cardPreviewHint")}
+        </p>
         <div
           className="flex flex-col items-start gap-1 rounded-2xl border border-line p-3 sm:p-4"
           style={{
