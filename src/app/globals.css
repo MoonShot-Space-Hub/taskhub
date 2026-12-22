@@ -1143,7 +1143,6 @@ legend {
     --cs-input-bg: rgb(118 118 128 / 0.24);
     --cs-mine-bg: rgb(58 60 68 / 0.72);
     --cs-other-bg: rgb(40 42 50 / 0.9);
-    --cs-other-bg: rgb(40 42 50 / 0.9);
     --cs-mine-text: #f2f2f7;
     --cs-other-text: #f2f2f7;
     --cs-pill-bg: rgb(36 38 44 / 0.7);
@@ -1194,6 +1193,9 @@ legend {
   --cs-bar-line: rgb(255 255 255 / 0.08);
   --cs-input-bg: rgb(118 118 128 / 0.24);
   --cs-mine-bg: rgb(58 60 68 / 0.72);
+  /* Others' messages: dark too, or their light text sits on the daytime white bubble
+     (owner, 2026-12-21: "in night mode the message… only appears white"). */
+  --cs-other-bg: rgb(40 42 50 / 0.9);
   --cs-mine-text: #f2f2f7;
   --cs-other-text: #f2f2f7;
   --cs-pill-bg: rgb(36 38 44 / 0.7);
@@ -1321,6 +1323,29 @@ legend {
 }
 .chat-skin[data-skin="telegram"] .cs-bubble[data-side="other"] {
   border-bottom-left-radius: 4px;
+}
+/* A link's preview sets its bubble's width: 20rem, or all the room a small phone has.
+   The picture runs almost to the bubble's edge; the message and link wrap below it. */
+.chat-skin .cs-bubble:has(> .cs-preview) {
+  width: 20rem;
+  max-width: 100%;
+}
+.chat-skin .cs-bubble > .cs-preview {
+  margin-inline: calc(4px - var(--cs-pad-x));
+  margin-block: 4px 6px;
+  border-radius: max(4px, calc(var(--cs-radius) - 4px));
+}
+.chat-skin .cs-bubble[data-side="other"] > .cs-preview {
+  margin-inline: calc(4px - var(--cs-other-pad-x));
+}
+.chat-skin .cs-bubble > .cs-preview:first-child {
+  margin-top: calc(4px - var(--cs-pad-y));
+}
+/* Under a photo's note: exactly as wide as the photo. */
+.chat-skin .cs-photo-msg > .cs-preview {
+  width: 0;
+  min-width: 100%;
+  border-radius: var(--cs-photo-radius);
 }
 /* Time + ticks in the bubble's bottom-right corner, inside its padding. */
 .chat-skin .cs-meta {

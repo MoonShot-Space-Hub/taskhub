@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/admin";
+import { isInstagramPost, youtubeId, youtubeThumbnail } from "@/lib/video-links";
 
 export type LinkPreview = {
   url: string;
@@ -11,6 +12,12 @@ export type LinkPreview = {
 
 /** How long a fetched preview is trusted before fetching the page again. */
 const CACHE_DAYS = 7;
+/** Instagram's image links expire after a few days, so its previews are refreshed daily. */
+const INSTAGRAM_CACHE_DAYS = 1;
+/** A link that gave no preview is tried again after this long (a site may have been busy). */
+const FAILED_RETRY_HOURS = 1;
+/** The name link-preview robots use; Instagram answers it with the post's preview. */
+const PREVIEW_BOT_UA = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)";
 const FETCH_TIMEOUT_MS = 5_000;
 /** Enough for the <head> of almost any page; we never need the rest. */
 const MAX_BYTES = 300_000;
@@ -74,14 +81,17 @@ function parseMeta(html: string, url: URL) {
   };
 }
 
-async function fetchMeta(url: URL) {
+async function fetchMeta(
+  url: URL,
+  userAgent = "Mozilla/5.0 (compatible; MVConnectLinkPreview/1.0)",
+) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
       redirect: "follow",
-      headers: { "user-agent": "Mozilla/5.0 (compatible; MVConnectLinkPreview/1.0)" },
+      headers: { "user-agent": userAgent },
     });
     if (!res.ok || !(res.headers.get("content-type") ?? "").includes("text/html")) return null;
     const buffer = await res.arrayBuffer();
@@ -92,6 +102,47 @@ async function fetchMeta(url: URL) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * A YouTube video: the thumbnail straight from YouTube's image server, the title from
+ * YouTube's official oEmbed (YouTube's own page gives no preview to a fetch like ours).
+ */
+async function youtubeMeta(id: string) {
+  let title: string | null = null;
+  let channel: string | null = null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`,
+      { signal: controller.signal },
+    );
+    if (res.ok) {
+      const data = (await res.json()) as { title?: unknown; author_name?: unknown };
+      if (typeof data.title === "string") title = data.title.slice(0, 200);
+      if (typeof data.author_name === "string") channel = data.author_name.slice(0, 200);
+    }
+  } catch {
+    // The thumbnail alone is still a good preview.
+  } finally {
+    clearTimeout(timer);
+  }
+  return {
+    title,
+    description: channel,
+    imageUrl: youtubeThumbnail(id),
+    siteName: "YouTube",
+  };
+}
+
+/** The page's preview; Instagram gets a second try under the link-preview robot's name. */
+async function findMeta(url: URL) {
+  const id = youtubeId(url.toString());
+  if (id) return youtubeMeta(id);
+  const first = await fetchMeta(url);
+  if (first?.imageUrl || !isInstagramPost(url.toString())) return first;
+  return (await fetchMeta(url, PREVIEW_BOT_UA)) ?? first;
 }
 
 type CacheRow = {
@@ -120,8 +171,11 @@ export async function loadLinkPreview(rawUrl: string): Promise<LinkPreview> {
     .eq("url", key)
     .maybeSingle<CacheRow>();
 
-  const fresh =
-    cached && Date.now() - new Date(cached.fetched_at).getTime() < CACHE_DAYS * 86_400_000;
+  const age = cached ? Date.now() - new Date(cached.fetched_at).getTime() : Infinity;
+  const keepFor = cached?.failed
+    ? FAILED_RETRY_HOURS * 3_600_000
+    : (isInstagramPost(key) ? INSTAGRAM_CACHE_DAYS : CACHE_DAYS) * 86_400_000;
+  const fresh = cached && age < keepFor;
   if (fresh) {
     if (cached.failed) return null;
     return {
@@ -133,7 +187,7 @@ export async function loadLinkPreview(rawUrl: string): Promise<LinkPreview> {
     };
   }
 
-  const found = await fetchMeta(url);
+  const found = await findMeta(url);
   await db.from("link_previews").upsert({
     url: key,
     title: found?.title ?? null,

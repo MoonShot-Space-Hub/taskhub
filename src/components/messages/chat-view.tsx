@@ -32,6 +32,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import {
   Fragment,
   type ReactNode,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -250,8 +251,8 @@ const asDeleted = (m: ChatMessage): ChatMessage => ({
   deleted: true,
 });
 
-/** At most this many photos / PDFs wait to be sent at once. */
-const MAX_OUTBOX = 10;
+/** At most this many photos / PDFs wait to be sent at once (owner, 2026-12-19: 25–30). */
+const MAX_OUTBOX = 30;
 /** An open chat fetches its newest messages this often while its live link is down. */
 const CHAT_POLL_MS = 1_000;
 /** …this often while the live link is up (live updates already show new messages). */
@@ -296,7 +297,7 @@ function senderColorVar(senderId: string): string {
 const fileUrl = (f: ChatFile, download = false) =>
   `/api/files/${f.id}${download ? "?download=1" : ""}`;
 
-/** The first web link in a message's text, for a small preview card underneath it. */
+/** The first web link in a message's text, for the preview card above it. */
 function firstUrl(body: string): string | null {
   return body.match(/https?:\/\/[^\s<>"]+/)?.[0] ?? null;
 }
@@ -1205,6 +1206,11 @@ export function ChatView({
     }
     if (near) setNewBelow(0);
   }
+
+  /** A link preview appeared: someone reading the newest message still sees all of it. */
+  const keepAtBottom = useCallback(() => {
+    if (atBottomRef.current) bottomRef.current?.scrollIntoView({ block: "end" });
+  }, []);
 
   function goToNewest() {
     bottomRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
@@ -2506,8 +2512,7 @@ export function ChatView({
                         const photoMsg =
                           !m.deleted && m.file !== null && fileKind(m.file.mime) === "image";
                         // The time can share the text's last line only when text ends the bubble.
-                        const metaInline =
-                          !!m.body && m.kind !== "stats" && m.kind !== "poll" && !linkUrl;
+                        const metaInline = !!m.body && m.kind !== "stats" && m.kind !== "poll";
                         const meta = (
                           <>
                             {m.starred && (
@@ -2731,6 +2736,11 @@ export function ChatView({
                                       </span>
                                     </div>
                                   )}
+                                  {/* Picture on top, the message and its link below it, like
+                                      WhatsApp (owner, 2026-12-22). */}
+                                  {linkUrl && !photoMsg && (
+                                    <LinkPreviewCard url={linkUrl} onShown={keepAtBottom} />
+                                  )}
                                   {m.body && m.kind !== "stats" && !photoMsg && (
                                     <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
                                       {renderLongBody(m)}
@@ -2746,7 +2756,10 @@ export function ChatView({
                                       )}
                                     </span>
                                   )}
-                                  {linkUrl && <LinkPreviewCard url={linkUrl} />}
+                                  {/* Under a photo's own note: the photo stays the picture on top. */}
+                                  {linkUrl && photoMsg && (
+                                    <LinkPreviewCard url={linkUrl} onShown={keepAtBottom} />
+                                  )}
                                   {m.kind === "poll" && m.poll && (
                                     <PollMessage
                                       poll={m.poll}
