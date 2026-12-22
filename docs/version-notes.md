@@ -2396,3 +2396,8 @@ deployments list`) and whether it was built from code not on `main` (open PRs, o
   `MAX_OUTBOX` in `chat-view.tsx` is 30 (was 10), still sent one after another; this is the
   change from PR #259, included here. **Night mode:** the "soft" theme's dark colours had no
   `--cs-other-bg`, so others' light text sat on the daytime white bubble; it is now dark grey.
+- **Version 2.152** (branch `v2.152-stats-summary-default`, no DB change): owner, 2026-12-22,
+  from an Ads team screenshot of "Pick at most 3 fields to show in the chat summary." on
+  Save. `StatsTemplateBuilder`'s "Add field" always ticked `showOnChatSummary`, so a 4th
+  field put the template over `MAX_PRIMARY_FIELDS` (3) and Save refused. A new field is now
+  ticked only while fewer than 3 are; `stats.tooManyPrimary` says what to untick.
