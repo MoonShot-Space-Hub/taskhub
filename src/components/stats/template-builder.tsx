@@ -722,7 +722,10 @@ export function StatsTemplateBuilder({
                     options: "",
                     aggregation: "sum",
                     showOnHome: true,
-                    showOnChatSummary: true,
+                    // Ticked only while there's room: a 4th ticked field used to make
+                    // Save fail with "Pick at most 3" (Ads team, 2026-12-22).
+                    showOnChatSummary:
+                      list.filter((x) => x.showOnChatSummary).length < MAX_PRIMARY_FIELDS,
                   },
                 ])
               }

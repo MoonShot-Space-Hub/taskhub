@@ -2493,7 +2493,7 @@
     "showOnHome": "Show on Home",
     "showOnChatSummary": "Show in chat summary",
     "showOnChatSummaryHint": "Up to 3 — the ones shown collapsed on the chat card. Everything else still shows after \"Show more\".",
-    "tooManyPrimary": "Pick at most 3 fields to show in the chat summary.",
+    "tooManyPrimary": "Only 3 fields can have \"Show in chat summary\" ticked. Untick it on the others, then Save.",
     "choices": "Choices",
     "choicesHint": "One choice per line",
     "removeField": "Remove field: {name}",

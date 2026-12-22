@@ -2,6 +2,12 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.152 — Stats templates save again when adding fields (2026-12-22)
+
+- **Adding fields to a stats template** no longer stops Save with "Pick at most 3". Only 3
+  fields can show on the chat card's summary, so new fields after that come unticked. If
+  too many are ticked, the message now says to untick "Show in chat summary" on the others.
+
 ## Version 2.151 — Video link pictures, 30 files at a time (2026-12-22)
 
 - **YouTube and Instagram links** in chat now show a big picture with a play sign, like
