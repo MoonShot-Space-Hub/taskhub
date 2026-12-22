@@ -634,3 +634,162 @@ describe("which fields count calls made and paid", () => {
     ).toEqual({ callsField: "d", convertedField: null });
   });
 });
+
+describe("Ads formulas: formula on formula, totals vs average, free summary", () => {
+  const adsFields = [
+    {
+      key: "amount_spent",
+      label: "Amount Spent",
+      type: "money" as const,
+      required: true,
+      aggregation: "sum" as const,
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "leads",
+      label: "Leads",
+      type: "number" as const,
+      required: true,
+      aggregation: "sum" as const,
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "paid",
+      label: "Paid",
+      type: "number" as const,
+      required: false,
+      aggregation: "sum" as const,
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "calls_done",
+      label: "Calls",
+      type: "number" as const,
+      required: false,
+      aggregation: "sum" as const,
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+    {
+      key: "connected",
+      label: "Connected",
+      type: "number" as const,
+      required: false,
+      aggregation: "sum" as const,
+      showOnHome: true,
+      showOnChatSummary: true,
+    },
+  ];
+  const calc = [
+    { key: "cpl", label: "CPL", format: "money" as const, formula: "amount_spent / leads" },
+    { key: "revenue", label: "Revenue", format: "money" as const, formula: "paid * 2999" },
+    { key: "roas", label: "ROAS", format: "ratio" as const, formula: "revenue / amount_spent" },
+    {
+      key: "avg_cpl",
+      label: "Avg CPL",
+      format: "money" as const,
+      formula: "amount_spent / leads",
+      rollup: "average" as const,
+      showOnChatSummary: false,
+    },
+  ];
+
+  it("works out the sheet's numbers, a formula using one above it", () => {
+    const [s] = aggregateMyStats(
+      adsFields,
+      [
+        {
+          reportingDate: "2026-12-20",
+          campaign: "",
+          values: { amount_spent: 239055, leads: 872, paid: 43 },
+        },
+      ],
+      calc,
+    );
+    expect(s!.totals.cpl).toBe("₹274");
+    expect(s!.totals.revenue).toBe("₹1,28,957");
+    expect(s!.totals.roas).toBe("0.54");
+  });
+
+  it("'totals' uses the added-up numbers, 'average' averages each entry's answer", () => {
+    const [s] = aggregateMyStats(
+      adsFields,
+      [
+        { reportingDate: "2026-12-20", campaign: "", values: { amount_spent: 1000, leads: 10 } },
+        { reportingDate: "2026-12-21", campaign: "", values: { amount_spent: 3000, leads: 10 } },
+      ],
+      calc,
+    );
+    expect(s!.totals.cpl).toBe("₹200"); // 4000 / 20
+    expect(s!.totals.avg_cpl).toBe("₹200"); // (100 + 300) / 2
+    const [t] = aggregateMyStats(
+      adsFields,
+      [
+        { reportingDate: "2026-12-20", campaign: "", values: { amount_spent: 1000, leads: 10 } },
+        { reportingDate: "2026-12-21", campaign: "", values: { amount_spent: 3000, leads: 30 } },
+      ],
+      calc,
+    );
+    expect(t!.totals.cpl).toBe("₹100"); // 4000 / 40
+    expect(t!.totals.avg_cpl).toBe("₹100"); // (100 + 100) / 2
+    const [u] = aggregateMyStats(
+      adsFields,
+      [
+        { reportingDate: "2026-12-20", campaign: "", values: { amount_spent: 1000, leads: 10 } },
+        { reportingDate: "2026-12-21", campaign: "", values: { amount_spent: 3000, leads: 60 } },
+      ],
+      calc,
+    );
+    expect(u!.totals.cpl).toBe("₹57.14"); // 4000 / 70
+    expect(u!.totals.avg_cpl).toBe("₹75"); // (100 + 50) / 2
+  });
+
+  it("a formula template's card has no 3-field limit and no Connection Rate; formulas follow their tick", () => {
+    const card = statsCardSnapshotFor(adsFields, calc, {
+      amount_spent: 1000,
+      leads: 10,
+      paid: 1,
+      calls_done: 10,
+      connected: 5,
+    });
+    expect(card.filter((f) => !f.calc && f.primary)).toHaveLength(5);
+    expect(card.some((f) => f.key === "connection_rate")).toBe(false);
+    expect(card.find((f) => f.key === "cpl")!.primary).toBe(true);
+    expect(card.find((f) => f.key === "avg_cpl")!.primary).toBe(false);
+  });
+
+  it("a helper formula is used by later formulas but never put on the chat card", () => {
+    const helper = [
+      {
+        key: "revenue",
+        label: "Revenue",
+        format: "money" as const,
+        formula: "paid * 2999",
+        hiddenInChat: true,
+      },
+      { key: "roas", label: "ROAS", format: "ratio" as const, formula: "revenue / amount_spent" },
+    ];
+    const card = statsCardSnapshotFor(adsFields, helper, {
+      amount_spent: 2999,
+      leads: 10,
+      paid: 2,
+    });
+    expect(card.some((f) => f.key === "revenue")).toBe(false);
+    expect(card.find((f) => f.key === "roas")!.value).toBe("2.00");
+  });
+
+  it("a template without formulas keeps the 3-field card and Connection Rate", () => {
+    const card = statsCardSnapshotFor(adsFields, [], {
+      amount_spent: 1000,
+      leads: 10,
+      paid: 1,
+      calls_done: 10,
+      connected: 5,
+    });
+    expect(card.filter((f) => f.primary)).toHaveLength(3);
+    expect(card.some((f) => f.key === "connection_rate")).toBe(true);
+  });
+});

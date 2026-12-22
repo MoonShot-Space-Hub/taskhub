@@ -2,6 +2,18 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.153 — Ads stats look like the campaign sheet (2026-12-22)
+
+- **Ads stats in chat** now look like the Ads team's campaign sheet: a table with the numbers
+  typed in, then the formula answers in green, and a loss in red.
+- **Ads chooses what the chat shows**: no limit of 3. Each formula can be shown, shown only
+  after "Show more", or hidden and used only inside other formulas.
+- **Formulas can use other formulas**, shown as their own buttons ("Your formulas").
+- **For many days or people**, each formula can add up the numbers first, or take the average
+  of each day's answer.
+- **Easier words** on the Ads template page ("Create formula"), and each formula folds to one
+  line so there is less scrolling. Sales is not changed.
+
 ## Version 2.152 — Stats templates save again when adding fields (2026-12-22)
 
 - **Adding fields to a stats template** no longer stops Save with "Pick at most 3". Only 3

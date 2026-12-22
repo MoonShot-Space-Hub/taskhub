@@ -39,6 +39,7 @@ import {
   type StatsLeadSummary,
   type StatsTemplate,
   type StatsTemplateVersionSummary,
+  isFormulaTemplate,
 } from "@/lib/stats";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -857,7 +858,12 @@ export async function saveStatsTemplate(
   if (input.fields.some((f) => f.type === "choice" && !(f.options ?? []).length)) {
     return { ok: false, error: "setupInvalid" };
   }
-  if (input.fields.filter((f) => f.showOnChatSummary).length > 3) {
+  // The 3-field limit is for the short calling card; a formula template (Ads) picks
+  // freely what its summary shows (owner, 2026-12-22).
+  if (
+    !isFormulaTemplate(input.calculatedFields) &&
+    input.fields.filter((f) => f.showOnChatSummary).length > 3
+  ) {
     return { ok: false, error: "setupInvalid" };
   }
   const knownKey = (k: string) => keys.includes(k);

@@ -57,38 +57,71 @@ export function StatsMessage({
   // entered, then the results, all shown, two columns wide (owner, 2026-12-18: "too big").
   const hasResults = stats.values.some((f) => f.calc);
   if (hasResults) {
-    const entered = stats.values.filter((f) => !f.calc);
-    const results = stats.values.filter((f) => f.calc);
+    // Laid out like the Ads team's own campaign sheet (owner, 2026-12-22): a bordered
+    // two-column table, name and campaign on top, typed-in numbers first, then the
+    // worked-out ones shaded, a loss in red. Rows the team didn't tick for the summary
+    // wait under "Show more".
+    const rows = expanded ? stats.values : primary;
+    const hidden = stats.values.length - primary.length;
     return (
-      <div className="clear-both mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2.5 shadow-xs sm:w-[400px]">
-        <CardHead stats={stats} />
-        {[entered, results].map(
-          (group, gi) =>
-            group.length > 0 && (
-              <div key={gi} className="mt-2">
-                {gi === 1 && (
-                  <p className="text-[10px] font-semibold tracking-wide text-muted uppercase">
-                    {t("statsResults")}
-                  </p>
+      <div className="clear-both mt-1.5 w-full overflow-hidden rounded-xl border border-line bg-surface shadow-xs sm:w-[380px]">
+        <div className="grid grid-cols-2 border-b border-line bg-[color-mix(in_srgb,var(--haldi)_14%,var(--surface))] text-center text-[13px] font-bold">
+          <p className="border-r border-line px-2 py-1.5 [overflow-wrap:anywhere]">
+            {stats.templateName || t("statsTitle")}
+          </p>
+          <p className="px-2 py-1.5 [overflow-wrap:anywhere]">{stats.campaign || stats.teamName}</p>
+        </div>
+        <SheetDate stats={stats} />
+        <dl>
+          {rows.map((f) => {
+            const negative = String(f.value).startsWith("-");
+            return (
+              <div
+                key={f.key}
+                className={cn(
+                  "grid grid-cols-2 border-b border-line text-[13px] last:border-b-0",
+                  negative
+                    ? "bg-[color-mix(in_srgb,var(--red)_12%,var(--surface))]"
+                    : f.calc && "bg-[color-mix(in_srgb,var(--green)_10%,var(--surface))]",
                 )}
-                <dl className="grid grid-cols-1 gap-x-5 border-t border-line pt-1 sm:grid-cols-2">
-                  {group.map((f) => (
-                    <div key={f.key} className="flex items-baseline justify-between gap-2 py-0.5">
-                      <dt className="min-w-0 truncate text-[13px] text-muted">{f.label}</dt>
-                      <dd
-                        className={cn(
-                          "shrink-0 text-[13px] font-semibold tabular-nums",
-                          gi === 1 && "text-ink",
-                          String(f.value).startsWith("-") && "text-red",
-                        )}
-                      >
-                        {f.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+              >
+                <dt
+                  className={cn(
+                    "border-r border-line px-2 py-1 text-center [overflow-wrap:anywhere]",
+                    f.calc && "font-semibold",
+                  )}
+                >
+                  {f.label}
+                </dt>
+                <dd
+                  className={cn(
+                    "px-2 py-1 text-center tabular-nums",
+                    f.calc && "font-bold",
+                    negative && "text-red",
+                  )}
+                >
+                  {f.value}
+                </dd>
               </div>
-            ),
+            );
+          })}
+        </dl>
+        {hidden > 0 && (
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            className="flex w-full items-center justify-center gap-1 border-t border-line py-1.5 text-xs font-semibold text-wa-green"
+          >
+            {expanded ? (
+              <>
+                {t("showLess")} <ChevronUp className="size-3.5" aria-hidden />
+              </>
+            ) : (
+              <>
+                {t("showMore")} <ChevronDown className="size-3.5" aria-hidden />
+              </>
+            )}
+          </button>
         )}
       </div>
     );
@@ -167,5 +200,22 @@ function CardHead({ stats }: { stats: StatsCardData }) {
           .join(" · ")}
       </p>
     </>
+  );
+}
+
+/** The sheet card's second line: sent / corrected, team and the day. */
+function SheetDate({ stats }: { stats: StatsCardData }) {
+  const t = useTranslations("messages");
+  const format = useFormatter();
+  return (
+    <p className="border-b border-line px-2 py-1 text-center text-[11px] text-muted">
+      {[
+        stats.isCorrection ? t("statsCorrectedTag") : t("statsSubmittedTag"),
+        stats.campaign ? stats.teamName : null,
+        formatStatsDate(stats.reportingDate, format),
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    </p>
   );
 }
