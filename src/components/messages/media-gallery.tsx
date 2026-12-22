@@ -14,7 +14,7 @@ import type { ChatMedia } from "@/server/chat-extras";
 
 const TABS = ["media", "docs", "voice", "links"] as const;
 
-/** Group / contact info: everything shared in the chat — photos, documents, voice notes, links. */
+/** Everything shared in a chat, sorted into tabs: photos (by month), files, voice, links. */
 export function MediaGallery({ media }: { media: ChatMedia }) {
   const t = useTranslations("groups");
   const format = useFormatter();
@@ -41,11 +41,19 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
     voice: voice.length,
     links: media.links.length,
   };
+  // Photos under their month, like WhatsApp; `index` keeps each one's place in the viewer.
+  const months: { label: string; photos: { file: (typeof photos)[number]; index: number }[] }[] =
+    [];
+  photos.forEach((file, index) => {
+    const label = format.dateTime(new Date(file.createdAt), { month: "long", year: "numeric" });
+    const last = months[months.length - 1];
+    if (last?.label === label) last.photos.push({ file, index });
+    else months.push({ label, photos: [{ file, index }] });
+  });
   const date = (iso: string) => format.dateTime(new Date(iso), { day: "numeric", month: "short" });
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-semibold">{t("mediaTitle")}</h2>
       <div role="tablist" className="grid grid-cols-4 gap-1 rounded-xl bg-sunken p-1">
         {TABS.map((k) => (
           <button
@@ -55,7 +63,7 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
             aria-selected={tab === k}
             onClick={() => setTab(k)}
             className={cn(
-              "min-h-10 rounded-lg text-sm font-semibold",
+              "min-h-11 rounded-lg px-1 text-xs font-semibold sm:text-sm",
               tab === k ? "bg-surface text-ink shadow-xs" : "text-muted",
             )}
           >
@@ -66,23 +74,28 @@ export function MediaGallery({ media }: { media: ChatMedia }) {
 
       {tab === "media" &&
         (photos.length ? (
-          <ul className="grid grid-cols-3 gap-1 sm:grid-cols-4">
-            {photos.map((f, i) => (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex(i)}
-                  className="block aspect-square overflow-hidden rounded-lg bg-sunken"
-                >
-                  <ChatPhoto
-                    src={`/api/files/${f.id}`}
-                    alt={f.name}
-                    className="size-full object-cover"
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
+          months.map((month) => (
+            <div key={month.label}>
+              <h2 className="py-1.5 text-sm font-semibold text-muted">{month.label}</h2>
+              <ul className="grid grid-cols-3 gap-1 sm:grid-cols-4 xl:grid-cols-6">
+                {month.photos.map(({ file: f, index }) => (
+                  <li key={f.id}>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIndex(index)}
+                      className="block aspect-square w-full overflow-hidden rounded-lg bg-sunken"
+                    >
+                      <ChatPhoto
+                        src={`/api/files/${f.id}`}
+                        alt={f.name}
+                        className="size-full min-h-0 min-w-0 object-cover"
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
         ) : (
           <p className="py-4 text-center text-sm text-muted">{t("nothingShared")}</p>
         ))}

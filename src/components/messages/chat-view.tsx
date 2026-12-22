@@ -105,7 +105,6 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { uploadPrepared } from "@/lib/upload";
 import { shortenBody } from "@/lib/long-message";
 import { photoGridOf, useMyChatPhoto, type ChatSkin, type ChatTheme } from "@/lib/chat-skin";
-import { ChatSkinPicker } from "./chat-skin-picker";
 import { cn } from "@/lib/utils";
 import type { ChatFile, ChatMessage, QuotedMessage, Reaction } from "@/server/message-queries";
 import { useOnline } from "./presence-provider";
@@ -203,8 +202,8 @@ type Props = {
   statsTeamChoices?: { id: string; name: string }[];
   /** The company's chat theme (set by the Super Admin, app_settings "chat_theme"). */
   chatTheme: ChatTheme;
-  /** The Super Admin: the theme button also changes the theme for everyone. */
-  canSetChatTheme?: boolean;
+  /** Open with "Search in this chat" ready (from the profile's Search button). */
+  openSearch?: boolean;
   /** "Only admins can send messages" is on in this group. */
   adminsOnly?: boolean;
   /** The message pinned at the top of this chat, if any. */
@@ -664,7 +663,7 @@ export function ChatView({
   statsTeamName = "",
   statsTeamChoices = [],
   chatTheme,
-  canSetChatTheme = false,
+  openSearch = false,
   adminsOnly = false,
   pinnedMessage = null,
   callNumber = null,
@@ -766,7 +765,7 @@ export function ChatView({
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [creatingPoll, setCreatingPoll] = useState(false);
   const [creatingStats, setCreatingStats] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(openSearch);
   const [searchText, setSearchText] = useState("");
   /** The floating per-message toolbar, shown by a mobile long-press (desktop uses :hover). */
   const [longPressId, setLongPressId] = useState<string | null>(null);
@@ -2212,38 +2211,45 @@ export function ChatView({
           >
             <ArrowLeft className="size-5" aria-hidden />
           </Link>
-          <span className="relative inline-flex shrink-0" aria-hidden>
-            <ConversationAvatar
-              kind={kind}
-              photoUrl={photoFileId ? `/api/files/${photoFileId}` : null}
-              personId={kind === "dm" ? otherId : null}
-              colorSeed={conversationId}
-            />
-            {kind === "dm" && otherId && online.has(otherId) && (
-              <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-wa-green" />
-            )}
-          </span>
-          <div className="min-w-0 flex-1">
-            {kind === "assistant" ? (
-              <h1 className="truncate text-xl leading-tight font-semibold">{title}</h1>
-            ) : (
-              <h1 className="truncate text-xl leading-tight font-semibold">
-                <Link href={`/messages/${conversationId}/info`} className="hover:underline">
-                  {title}
-                </Link>
-              </h1>
-            )}
-            {status && (
-              <p
-                className={cn(
-                  "truncate text-sm",
-                  typingNow.length > 0 || status === t("online") ? "text-wa-green" : "text-muted",
-                )}
-                aria-live="polite"
-              >
-                {status}
-              </p>
-            )}
+          {/* Tapping the picture, the name or the line under it opens the profile, like
+              WhatsApp: the name's link covers all three. */}
+          <div className="relative flex min-w-0 flex-1 items-center gap-2">
+            <span className="relative inline-flex shrink-0" aria-hidden>
+              <ConversationAvatar
+                kind={kind}
+                photoUrl={photoFileId ? `/api/files/${photoFileId}` : null}
+                personId={kind === "dm" ? otherId : null}
+                colorSeed={conversationId}
+              />
+              {kind === "dm" && otherId && online.has(otherId) && (
+                <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-wa-green" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              {kind === "assistant" ? (
+                <h1 className="truncate text-xl leading-tight font-semibold">{title}</h1>
+              ) : (
+                <h1 className="truncate text-xl leading-tight font-semibold">
+                  <Link
+                    href={`/messages/${conversationId}/info`}
+                    className="after:absolute after:inset-0 hover:underline"
+                  >
+                    {title}
+                  </Link>
+                </h1>
+              )}
+              {status && (
+                <p
+                  className={cn(
+                    "truncate text-sm",
+                    typingNow.length > 0 || status === t("online") ? "text-wa-green" : "text-muted",
+                  )}
+                  aria-live="polite"
+                >
+                  {status}
+                </p>
+              )}
+            </div>
           </div>
           {kind === "dm" && callNumber && (
             <a
@@ -2273,7 +2279,6 @@ export function ChatView({
           >
             <Search className="size-5" aria-hidden />
           </button>
-          <ChatSkinPicker theme={chatTheme} canSetForEveryone={canSetChatTheme} />
         </header>
       )}
       {confirmBulkDelete && (

@@ -357,7 +357,7 @@
     "loadFailed": "Couldn't load this chat. Check your internet and pull down to try again.",
     "dropToSend": "Drop to add to the chat",
     "skins": {
-      "pick": "Chat background",
+      "pick": "Chat theme",
       "soft": {
         "name": "Soft",
         "hint": "Frosted glass, like iPhone and Mac"
@@ -405,7 +405,8 @@
       "pickPhoto": "Choose a photo",
       "changePhoto": "Change my photo",
       "removePhoto": "Remove my photo",
-      "photoFailed": "That photo couldn't be used. Try a smaller one."
+      "photoFailed": "That photo couldn't be used. Try a smaller one.",
+      "pickHint": "Background and look of your chats"
     },
     "captionThis": "Add a note",
     "callShort": "Call",
@@ -429,7 +430,11 @@
       "unread": "Mark a chat as unread from its ⋮ menu to come back to it later."
     },
     "statsResults": "Results",
-    "statsTitle": "Stats"
+    "statsTitle": "Stats",
+    "profile": {
+      "search": "Search",
+      "mute": "Mute"
+    }
   },
   "askTeam": {
     "title": "Ask another team",
@@ -1923,17 +1928,24 @@
     "adminsOnlyHint": "Everyone can still read and react. Admins can turn this off at any time.",
     "adminsOnlyOnDone": "Only admins can send messages now",
     "adminsOnlyOffDone": "Everyone can send messages now",
-    "mediaTitle": "Media, docs and links",
+    "mediaTitle": "Photos, files and links",
     "tabs": {
       "media": "Photos",
-      "docs": "Docs",
+      "docs": "Files",
       "voice": "Voice",
       "links": "Links"
     },
     "nothingShared": "Nothing shared yet",
     "downloadFile": "Download {name}",
     "photoChanged": "Photo changed",
-    "changePhoto": "Change group photo"
+    "changePhoto": "Change group photo",
+    "viewAll": "View all",
+    "viewAllPhotos": "View all photos",
+    "backToInfo": "Back to profile",
+    "searchMembers": "Search members",
+    "viewAllMembers": "View all ({count})",
+    "showFewer": "Show fewer",
+    "inCommon": "{count, plural, one {# group} other {# groups}} in common"
   },
   "notes": {
     "title": "My Notes",

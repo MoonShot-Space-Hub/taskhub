@@ -37,10 +37,11 @@ import type { GroupPowers } from "@/lib/permissions";
 import { shrinkImage } from "@/lib/shrink-image";
 import { uploadPrepared } from "@/lib/upload";
 import { cn } from "@/lib/utils";
-import type { ChatMedia } from "@/server/chat-extras";
+import type { ChatTheme } from "@/lib/chat-theme";
+import type { MediaPreview as Preview } from "@/server/chat-extras";
 import { ConversationAvatar } from "./conversation-avatar";
-import { MediaGallery } from "./media-gallery";
 import { useOnline } from "./presence-provider";
+import { MediaPreview, ProfileActions, ProfileSettings } from "./profile-sections";
 
 export type GroupMember = {
   id: string;
@@ -50,6 +51,9 @@ export type GroupMember = {
   guest: boolean;
   lastSeenAt: string | null;
 };
+
+/** How many people a group's profile shows before "View all". */
+const MEMBERS_FIRST = 10;
 
 export function GroupInfo({
   conversationId,
@@ -65,6 +69,9 @@ export function GroupInfo({
   photoFileId,
   canSetPhoto,
   media,
+  muted,
+  chatTheme,
+  canSetTheme,
   adminsOnly = false,
   canSetAdminsOnly = false,
 }: {
@@ -80,7 +87,11 @@ export function GroupInfo({
   archived: boolean;
   photoFileId: string | null;
   canSetPhoto: boolean;
-  media: ChatMedia;
+  media: Preview;
+  muted: boolean;
+  chatTheme: ChatTheme;
+  /** Super Admin: may pick the theme everyone's chats use. */
+  canSetTheme: boolean;
   /** "Only admins can send messages" is on. */
   adminsOnly?: boolean;
   /** I may turn "Only admins can send messages" on / off. */
@@ -103,6 +114,8 @@ export function GroupInfo({
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [allMembers, setAllMembers] = useState(false);
 
   async function changePhoto(input: File | undefined) {
     if (!input || !input.type.startsWith("image/")) return;
@@ -152,6 +165,15 @@ export function GroupInfo({
     .filter((c) => !inGroup.has(c.id))
     .filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()))
     .slice(0, 30);
+
+  // A big group shows its first ten people, then "View all", like WhatsApp — so the
+  // photos under the list are never a long scroll away.
+  const memberQuery = memberSearch.trim().toLowerCase();
+  const foundMembers = memberQuery
+    ? members.filter((m) => `${m.name} ${m.team}`.toLowerCase().includes(memberQuery))
+    : members;
+  const shownMembers =
+    allMembers || memberQuery ? foundMembers : foundMembers.slice(0, MEMBERS_FIRST);
 
   const kindNote =
     kind === "team"
@@ -275,6 +297,8 @@ export function GroupInfo({
         </div>
       </header>
 
+      <ProfileActions conversationId={conversationId} name={title} muted={muted} />
+
       {kindNote && <p className="rounded-xl bg-sunken px-3 py-2 text-sm text-muted">{kindNote}</p>}
 
       {archived && (
@@ -282,8 +306,6 @@ export function GroupInfo({
           {t("archivedBanner")}
         </p>
       )}
-
-      <MediaGallery media={media} />
 
       {powers.manageMembers && (
         <section className="flex flex-col gap-2">
@@ -350,19 +372,26 @@ export function GroupInfo({
 
       <section>
         <h2 className="mb-1 font-semibold">{t("membersCount", { count: members.length })}</h2>
+        {members.length > MEMBERS_FIRST && (
+          <Input
+            type="search"
+            value={memberSearch}
+            onChange={(e) => setMemberSearch(e.target.value)}
+            placeholder={t("searchMembers")}
+            aria-label={t("searchMembers")}
+            className="mb-1"
+          />
+        )}
         <ul className="divide-y divide-line">
-          {members.map((m) => {
+          {shownMembers.map((m) => {
             const canRemove =
               powers.manageMembers && m.id !== meId && (!powers.guestsOnly || m.guest);
             const canAdmin = powers.makeAdmin && m.id !== meId;
             return (
               <li key={m.id} className="flex flex-col py-2">
                 <div className="flex items-center gap-3">
-                  <span
-                    className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-sunken font-bold"
-                    aria-hidden
-                  >
-                    {m.name.slice(0, 1)}
+                  <span className="relative inline-flex shrink-0" aria-hidden>
+                    <ConversationAvatar kind="dm" personId={m.id} size={40} />
                     {online.has(m.id) && (
                       <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-wa-green" />
                     )}
@@ -452,8 +481,29 @@ export function GroupInfo({
               </li>
             );
           })}
+          {shownMembers.length === 0 && (
+            <li className="py-3 text-sm text-muted">{t("nobodyFound")}</li>
+          )}
         </ul>
+        {!memberQuery && members.length > MEMBERS_FIRST && (
+          <button
+            type="button"
+            onClick={() => setAllMembers((v) => !v)}
+            aria-expanded={allMembers}
+            className="min-h-11 rounded-lg px-1 text-sm font-semibold text-wa-green hover:underline"
+          >
+            {allMembers ? t("showFewer") : t("viewAllMembers", { count: members.length })}
+          </button>
+        )}
       </section>
+
+      <MediaPreview conversationId={conversationId} preview={media} />
+
+      <ProfileSettings
+        conversationId={conversationId}
+        theme={chatTheme}
+        canSetTheme={canSetTheme}
+      />
 
       {(canSetAdminsOnly || adminsOnly) && (
         <section className="glass flex items-start gap-3 rounded-2xl border border-line p-4">
