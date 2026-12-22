@@ -18,7 +18,7 @@
 
 ## Current status
 
-- **Latest version:** 2.150 (2026-12-21) — Home sun/moon light-dark switch (`ThemeToggle`); photo viewer zoom (`ImageLightbox`); chat sender names link to a DM, message arrow menu with Reply/React; 2.149: one company chat theme (Super Admin only, `app_settings.chat_theme`) + own photo for everyone; Ads campaign template (campaign name/dates/note, tap-to-add formulas) and tidy stats tables; 2.148: chat backgrounds + "Read more"; 2.147: chat themes, back arrows, Team Stats download,
+- **Latest version:** 2.151 (2026-12-22) — big YouTube / Instagram link thumbnails in chat (`src/lib/video-links.ts`), 30 files at a time, soft-theme night mode fix (Sidhartha, PR #261); 2.150: Home sun/moon light-dark switch (`ThemeToggle`); photo viewer zoom (`ImageLightbox`); chat sender names link to a DM, message arrow menu with Reply/React; 2.149: one company chat theme (Super Admin only, `app_settings.chat_theme`) + own photo for everyone; Ads campaign template (campaign name/dates/note, tap-to-add formulas) and tidy stats tables; 2.148: chat backgrounds + "Read more"; 2.147: chat themes, back arrows, Team Stats download,
   Ads campaign stats (formula columns, photos with stats, report with photos), on top of
   Sidhartha's meeting recorder (2.146, PR #254). Full history:
   [docs/version-notes.md](docs/version-notes.md).
