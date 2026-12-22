@@ -11,11 +11,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Starred messages from all my chats, newest first. Tap one to jump to it. */
-export default async function StarredPage() {
+export default async function StarredPage({ searchParams }: PageProps<"/messages/starred">) {
+  const { chat } = await searchParams;
+  // From a chat's profile: only that chat's stars, and back goes to the profile.
+  const chatId = typeof chat === "string" && /^[0-9a-f-]{36}$/i.test(chat) ? chat : undefined;
   const t = await getTranslations("messages");
   const format = await getFormatter();
   const [starred, chats, { people, teams }] = await Promise.all([
-    loadStarred(),
+    loadStarred(chatId),
     loadMyConversations(),
     loadDirectory(),
   ]);
@@ -33,7 +36,7 @@ export default async function StarredPage() {
       <header className="flex items-center gap-2">
         <Link
           data-back-link
-          href="/messages"
+          href={chatId ? `/messages/${chatId}/info` : "/messages"}
           className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
           aria-label={t("backToChats")}
         >

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ImagePlus, Palette, X } from "lucide-react";
+import { Check, ChevronRight, ImagePlus, Palette, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { DropdownMenu } from "radix-ui";
@@ -45,7 +45,8 @@ const BG_SWATCH: Record<ChatBg, string> = {
 };
 
 /**
- * The chat header's background button (owner, 2026-12-18). Everyone: put their own
+ * The chat theme row on a chat's profile (owner, 2026-12-22: out of the chat header,
+ * "on the group profile like whatsapp"). Everyone: put their own
  * photo behind their chats (this device only), or take it away. The Super Admin also
  * picks the one theme and background everyone's chats use.
  */
@@ -101,12 +102,15 @@ export function ChatSkinPicker({
         <DropdownMenu.Trigger asChild>
           <button
             type="button"
-            aria-label={t("pick")}
-            title={t("pick")}
             disabled={saving}
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-text shadow-xs hover:bg-sunken"
+            className="flex min-h-14 w-full items-center gap-3 px-4 text-left hover:bg-sunken disabled:opacity-60"
           >
-            <Palette className="size-5" aria-hidden />
+            <Palette className="size-5 shrink-0 text-muted" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{t("pick")}</span>
+              <span className="block text-sm text-muted">{t("pickHint")}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
           </button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>

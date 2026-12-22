@@ -6,8 +6,9 @@ import { GroupInfo, type GroupMember } from "@/components/messages/group-info";
 import { canSetAdminsOnly, groupPowers } from "@/lib/permissions";
 import { getCurrentEmployee } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
-import { loadChatMedia } from "@/server/chat-extras";
-import { loadDirectory } from "@/server/directory";
+import { amIMuted, loadGroupsInCommon, loadMediaPreview } from "@/server/chat-extras";
+import { loadChatTheme } from "@/server/chat-theme";
+import { loadDirectory, loadPhoneOf } from "@/server/directory";
 import { wasEverMember } from "@/server/message-queries";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -72,11 +73,19 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
     if (await wasEverMember(id)) redirect("/messages");
     notFound(); // RLS: only members get here
   }
-  const media = await loadChatMedia(conversation.id);
+  const [media, muted, chatTheme] = await Promise.all([
+    loadMediaPreview(conversation.id),
+    amIMuted(conversation.id, me.id),
+    loadChatTheme(),
+  ]);
+  const canSetTheme = me.accessLevel === "SUPER_ADMIN";
 
   if (conversation.kind === "dm") {
     const otherId = (rows ?? []).map((r) => r.employee_id as string).find((x) => x !== me.id);
     const other = people.find((p) => p.id === otherId);
+    const [callNumber, common] = other
+      ? await Promise.all([loadPhoneOf(me, other.id), loadGroupsInCommon(other.id)])
+      : [null, []];
     return (
       <ContactInfo
         conversationId={conversation.id}
@@ -84,6 +93,17 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
         name={other?.name ?? "—"}
         team={teams.find((t) => t.id === other?.mainTeamId)?.name ?? ""}
         media={media}
+        muted={muted}
+        callNumber={callNumber}
+        groups={common
+          .map((g) => ({
+            id: g.id,
+            kind: g.kind,
+            title: teams.find((t) => t.id === g.teamId)?.name ?? g.title,
+          }))
+          .sort((a, b) => a.title.localeCompare(b.title))}
+        chatTheme={chatTheme}
+        canSetTheme={canSetTheme}
       />
     );
   }
@@ -143,6 +163,9 @@ export default async function GroupInfoPage({ params }: PageProps<"/messages/[id
           ((conversation.kind === "team" || !!conversation.system_key) && powers.manageMembers))
       }
       media={media}
+      muted={muted}
+      chatTheme={chatTheme}
+      canSetTheme={canSetTheme}
       adminsOnly={conversation.admins_only ?? false}
       canSetAdminsOnly={canSetAdminsOnly(me, facts, aiTeamId)}
     />

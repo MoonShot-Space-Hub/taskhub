@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ChatPage({ params, searchParams }: PageProps<"/messages/[id]">) {
   const { id } = await params;
-  const { replyTo } = await searchParams;
+  const { replyTo, search } = await searchParams;
   const me = await getCurrentEmployee();
   const t = await getTranslations("messages");
   const conversation = await loadConversation(id); // null unless I am a member (RLS)
@@ -134,7 +134,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
       statsTeamName={statsTeamName}
       statsTeamChoices={statsTeamChoices}
       chatTheme={chatTheme}
-      canSetChatTheme={me.accessLevel === "SUPER_ADMIN"}
+      openSearch={search === "1"}
     />
   );
 }
