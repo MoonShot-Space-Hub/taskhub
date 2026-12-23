@@ -1,11 +1,11 @@
 "use client";
 
-import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { BellIcon } from "@/components/layout/nav-icons";
 import { markDeliveredAction } from "@/app/(app)/messages/actions";
 import { playAlertSound, unlockAlertSound } from "@/lib/alert-sound";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -235,7 +235,7 @@ export function BellLink({ className }: { className?: string }) {
       )}
       aria-label={count > 0 ? t("bellWithCount", { count }) : t("title")}
     >
-      <Bell className="size-5" aria-hidden />
+      <BellIcon className="size-5" aria-hidden />
       {count > 0 && (
         <span
           className="absolute -top-1 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-red px-1.5 text-xs leading-5 font-bold text-white"
