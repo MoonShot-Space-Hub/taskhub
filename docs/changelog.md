@@ -2,6 +2,19 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.155 — Side menu icons move (2026-12-23)
+
+- **Side menu on computers**: point at an icon and it plays its own small movement once — the
+  tick draws itself, a page turns, the bell rings, dots type in Messages. The icons look the
+  same as before when still. People who turned off animations on their computer see none.
+
+## Version 2.154 — Chat profile like WhatsApp (2026-12-22)
+
+- **Group and person profile**: four newest photos under the people; **View all** opens every
+  photo, file, voice message and link in its own tab.
+- **Chat theme** moved from the top of the chat to the profile, with Search, Mute and this
+  chat's starred messages.
+
 ## Version 2.153 — Ads stats look like the campaign sheet (2026-12-22)
 
 - **Ads stats in chat** now look like the Ads team's campaign sheet: a table with the numbers

@@ -1,9 +1,9 @@
 "use client";
 
-import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
+import { InstallIcon } from "@/components/layout/nav-icons";
 import { Button } from "@/components/ui/button";
 import { CenterPopup } from "@/components/ui/center-popup";
 import { promptInstall, useInstallApp } from "@/lib/use-install-app";
@@ -52,7 +52,7 @@ export function InstallAppButton({ compact = false }: { compact?: boolean }) {
         aria-label={compact ? t("button") : undefined}
         title={compact ? t("button") : t("hint")}
       >
-        <Download aria-hidden />
+        <InstallIcon aria-hidden />
         {!compact && t("button")}
       </Button>
       <CenterPopup
