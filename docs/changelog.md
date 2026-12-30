@@ -2,6 +2,15 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.156 — Updates for Sales and Trading, your own chat theme (2026-12-30)
+
+- **Updates** opens on a live **economic calendar**, then sales videos, government data,
+  marketing stats and online trends. HODs and the Super Admin add videos and stats and pick
+  which teams see them.
+- Sales and Trading no longer get news headlines. Other teams find theirs under **Headlines**.
+- **Chat theme**: tap the three dots on any chat and pick one of five themes. It changes only
+  your own chats, on that device.
+
 ## Version 2.155 — Side menu icons move (2026-12-23)
 
 - **Side menu on computers**: point at an icon and it plays its own small movement once — the

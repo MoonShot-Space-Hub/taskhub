@@ -4,7 +4,6 @@ import { ExternalLink } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Input } from "@/components/ui/field";
-import { PageHeader } from "@/components/ui/page-header";
 import { newsDepartments, topNews } from "@/lib/research-news-view";
 import type { NewsItem } from "@/lib/research-news";
 import { cn } from "@/lib/utils";
@@ -12,7 +11,7 @@ import { cn } from "@/lib/utils";
 const ALL = "all";
 
 /**
- * News: the last 24 hours of headlines for my departments (Super Admin: all) — only
+ * Updates → Headlines: the last 24 hours of headlines for my departments (Super Admin: all) — only
  * the 10 most relevant (`topNews`). Each card is one link to the story. Every card has the same height (title and
  * subtitle space is reserved), so the grid never jumps. Text is plain text only.
  */
@@ -39,7 +38,6 @@ export function NewsView({ news }: { news: NewsItem[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader page="news" title={t("title")} subtitle={t("intro")} />
       <Input
         value={query}
         onChange={(e) => {

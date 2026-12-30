@@ -20,7 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 
 /** A tiny preview of each theme: its background with one bubble from each side. */
-const SWATCH: Record<ChatSkin, { bg: string; mine: string; other: string }> = {
+export const SWATCH: Record<ChatSkin, { bg: string; mine: string; other: string }> = {
   soft: {
     bg: "linear-gradient(180deg,#f6f7f9,#e3eaf2)",
     mine: "rgb(255 255 255 / 0.85)",
@@ -33,6 +33,7 @@ const SWATCH: Record<ChatSkin, { bg: string; mine: string; other: string }> = {
     mine: "linear-gradient(160deg,#a033ff,#0099ff)",
     other: "#efefef",
   },
+  imessage: { bg: "#ffffff", mine: "#0070e0", other: "#e9e9eb" },
 };
 
 /** A tiny preview of each background (light mode), matching globals.css. */

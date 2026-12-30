@@ -406,7 +406,15 @@
       "changePhoto": "Change my photo",
       "removePhoto": "Remove my photo",
       "photoFailed": "That photo couldn't be used. Try a smaller one.",
-      "pickHint": "Background and look of your chats"
+      "pickHint": "Background and look of your chats",
+      "imessage": {
+        "name": "iMessage style",
+        "hint": "Blue bubbles on white"
+      },
+      "mineHint": "For all your chats on this device. Only you see it.",
+      "savedForMe": "Chat theme changed",
+      "notSaved": "That didn't save. Try again.",
+      "useCompany": "Use the company theme ({name})"
     },
     "captionThis": "Add a note",
     "callShort": "Call",
@@ -497,7 +505,7 @@
     "workCalendar": "Work calendar",
     "workCalendarHint": "Working Saturdays and holidays",
     "news": "Updates",
-    "newsHint": "Today's headlines for your department",
+    "newsHint": "Economic calendar, videos, data and trends",
     "automations": "Automations",
     "automationsHint": "When something happens, tell the right person",
     "guide": "How to use MV Connect",
@@ -2801,12 +2809,88 @@
   },
   "news": {
     "title": "Updates",
-    "intro": "Today's headlines for your department, from MV Research Lab.",
+    "intro": "Economic calendar, videos, data and trends for your work.",
     "search": "Search updates",
     "all": "All departments",
     "none": "No headlines for your department in the last 24 hours.",
     "noMatch": "No updates match this search.",
-    "read": "Read full story"
+    "read": "Read full story",
+    "tabs": {
+      "calendar": "Economic calendar",
+      "videos": "Sales videos",
+      "data": "Govt data",
+      "marketing": "Marketing stats",
+      "trends": "Online trends",
+      "news": "Headlines"
+    },
+    "calendar": {
+      "title": "Economic calendar",
+      "all": "India and world",
+      "india": "India only",
+      "hint": "Medium and high importance events, in your local time.",
+      "credit": "Calendar by TradingView"
+    },
+    "noVideos": "No videos yet. Your HOD can add them here.",
+    "noVideosAdd": "No videos yet. Tap Add video to share the first one.",
+    "noMarketing": "No marketing stats yet. Your HOD can add them here.",
+    "noMarketingAdd": "No marketing stats yet. Tap Add stat to share the first one.",
+    "unavailable": "This couldn't be loaded right now. It will come back by itself.",
+    "india": "India at a glance",
+    "indiaSource": "Yearly figures, latest year available. Source:",
+    "before": "{year}: {value}",
+    "crore": "{value} crore",
+    "official": "Official data sites",
+    "trending": "Rising searches in India",
+    "searches": "{count} searches",
+    "trendsSource": "From Google Trends, updated {time}. Tap one to see its graph.",
+    "indicators": {
+      "gdpGrowth": "Economic growth (GDP)",
+      "inflation": "Price rise (inflation)",
+      "spendingGrowth": "Growth in household spending",
+      "savings": "Savings, share of income (GDP)",
+      "incomePerPerson": "GDP per person",
+      "internet": "People using the internet",
+      "cities": "People living in cities",
+      "population": "Population"
+    },
+    "addedBy": "Added by {name}, {date}",
+    "remove": "Remove {title}",
+    "removeConfirm": "Remove \"{title}\" from Updates?",
+    "removed": "Removed",
+    "add": {
+      "button": {
+        "video": "Add video",
+        "data": "Add stat",
+        "marketing": "Add stat"
+      },
+      "title": {
+        "video": "Add a video",
+        "data": "Add a government stat",
+        "marketing": "Add a marketing stat"
+      },
+      "videoLink": "Video link",
+      "videoTitle": "Title",
+      "statTitle": "What is it?",
+      "titleExample": {
+        "data": "Retail inflation, November 2026",
+        "marketing": "Cost per lead, December 2026"
+      },
+      "value": "Number",
+      "valueExample": "For example 4.2% or ₹85",
+      "source": "Where is it from?",
+      "sourceHint": "So people can trust the number.",
+      "sourceLink": "Link to the source (optional)",
+      "note": "Note (optional)",
+      "who": "Who sees it?",
+      "everyone": "Everyone",
+      "save": "Add",
+      "saved": "Added to Updates",
+      "errors": {
+        "notAllowed": "Only HODs and the Super Admin can do this.",
+        "check": "Check the link and the boxes, then try again.",
+        "generic": "That didn't save. Try again."
+      }
+    }
   },
   "docs": {
     "title": "Docs",

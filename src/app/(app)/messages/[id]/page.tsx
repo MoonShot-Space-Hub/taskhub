@@ -6,7 +6,7 @@ import { canIPostAnnouncement } from "@/server/announcements";
 import { getCurrentEmployee } from "@/lib/session";
 import { canSubmitStats, submittableTeamIds } from "@/lib/stats";
 import { loadDirectory, loadPhoneOf } from "@/server/directory";
-import { loadChatTheme } from "@/server/chat-theme";
+import { loadMyChatTheme } from "@/server/chat-theme";
 import { adminsOnlyBlocks } from "@/server/groups";
 import { markRead } from "@/server/messages";
 import { loadConversation, loadQuotedMessages, wasEverMember } from "@/server/message-queries";
@@ -101,7 +101,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
         )
       : null,
     conversation.kind === "dm" && other ? loadPhoneOf(me, other) : null,
-    loadChatTheme(),
+    loadMyChatTheme(),
   ]);
 
   return (

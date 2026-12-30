@@ -212,7 +212,7 @@ export async function sendNewsDigest(db: Db): Promise<number> {
     digests.map((d) => ({
       to: d.to,
       kind: "news_digest" as const,
-      link: "/news",
+      link: "/news?tab=news",
       params: { count: String(d.count), top: d.top.slice(0, 160) },
       tag: "news-digest",
     })),

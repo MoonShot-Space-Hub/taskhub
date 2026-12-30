@@ -1129,6 +1129,25 @@ legend {
   --cs-pad-y: 8px;
   --cs-photo-radius: 18px;
 }
+.chat-skin[data-skin="imessage"] {
+  --cs-bg: #ffffff;
+  --cs-bar-bg: #f6f6f6;
+  --cs-bar-line: #dcdcde;
+  --cs-input-bg: #ffffff;
+  --cs-mine-bg: #0070e0;
+  --cs-mine-text: #ffffff;
+  --cs-other-bg: #e9e9eb;
+  --cs-other-text: #000000;
+  --cs-mine-shadow: none;
+  --cs-other-shadow: none;
+  --cs-send: #0070e0;
+  --cs-pill-bg: transparent;
+  --cs-radius: 18px;
+  --cs-pad-x: 13px;
+  --cs-other-pad-x: 13px;
+  --cs-pad-y: 7px;
+  --cs-photo-radius: 16px;
+}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .chat-skin[data-skin="soft"] {
     --cs-bg:
@@ -1178,6 +1197,14 @@ legend {
     --cs-bar-line: #262626;
     --cs-input-bg: #000000;
     --cs-other-bg: #262626;
+    --cs-other-text: #f5f5f5;
+  }
+  :root:not([data-theme="light"]) .chat-skin[data-skin="imessage"] {
+    --cs-bg: #000000;
+    --cs-bar-bg: #1c1c1e;
+    --cs-bar-line: #2c2c2e;
+    --cs-input-bg: #000000;
+    --cs-other-bg: #26252a;
     --cs-other-text: #f5f5f5;
   }
 }
@@ -1233,6 +1260,14 @@ legend {
   --cs-other-bg: #262626;
   --cs-other-text: #f5f5f5;
 }
+:root[data-theme="dark"] .chat-skin[data-skin="imessage"] {
+  --cs-bg: #000000;
+  --cs-bar-bg: #1c1c1e;
+  --cs-bar-line: #2c2c2e;
+  --cs-input-bg: #000000;
+  --cs-other-bg: #26252a;
+  --cs-other-text: #f5f5f5;
+}
 
 /* Header and message box: floating cards in "soft", edge-to-edge bars elsewhere. */
 .chat-skin .cs-header,
@@ -1268,7 +1303,8 @@ legend {
   background: var(--cs-input-bg);
   border-color: transparent;
 }
-.chat-skin[data-skin="instagram"] .cs-input {
+.chat-skin[data-skin="instagram"] .cs-input,
+.chat-skin[data-skin="imessage"] .cs-input {
   border-color: var(--cs-bar-line);
 }
 .chat-skin .cs-send {
@@ -1355,7 +1391,8 @@ legend {
 .chat-skin .cs-bubble[data-side="other"] > .cs-meta {
   right: var(--cs-other-pad-x);
 }
-.chat-skin[data-skin="instagram"] .cs-bubble[data-side="mine"] a {
+.chat-skin[data-skin="instagram"] .cs-bubble[data-side="mine"] a,
+.chat-skin[data-skin="imessage"] .cs-bubble[data-side="mine"] a {
   color: #fff;
 }
 
@@ -1401,7 +1438,8 @@ legend {
   display: block;
 }
 /* A file card on Instagram's colour bubble: a white card, like Instagram's own. */
-.chat-skin[data-skin="instagram"] .cs-bubble[data-side="mine"] .cs-file {
+.chat-skin[data-skin="instagram"] .cs-bubble[data-side="mine"] .cs-file,
+.chat-skin[data-skin="imessage"] .cs-bubble[data-side="mine"] .cs-file {
   background: rgb(255 255 255 / 0.94);
   color: #111827;
 }
