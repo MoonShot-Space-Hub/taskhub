@@ -6,7 +6,7 @@ import { canIPostAnnouncement } from "@/server/announcements";
 import { getCurrentEmployee } from "@/lib/session";
 import { canSubmitStats, submittableTeamIds } from "@/lib/stats";
 import { loadDirectory, loadPhoneOf } from "@/server/directory";
-import { loadChatTheme } from "@/server/chat-theme";
+import { loadMyChatTheme } from "@/server/chat-theme";
 import { adminsOnlyBlocks } from "@/server/groups";
 import { markRead } from "@/server/messages";
 import { loadConversation, loadQuotedMessages, wasEverMember } from "@/server/message-queries";
@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ChatPage({ params, searchParams }: PageProps<"/messages/[id]">) {
   const { id } = await params;
-  const { replyTo } = await searchParams;
+  const { replyTo, search } = await searchParams;
   const me = await getCurrentEmployee();
   const t = await getTranslations("messages");
   const conversation = await loadConversation(id); // null unless I am a member (RLS)
@@ -101,7 +101,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
         )
       : null,
     conversation.kind === "dm" && other ? loadPhoneOf(me, other) : null,
-    loadChatTheme(),
+    loadMyChatTheme(),
   ]);
 
   return (
@@ -134,7 +134,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
       statsTeamName={statsTeamName}
       statsTeamChoices={statsTeamChoices}
       chatTheme={chatTheme}
-      canSetChatTheme={me.accessLevel === "SUPER_ADMIN"}
+      openSearch={search === "1"}
     />
   );
 }

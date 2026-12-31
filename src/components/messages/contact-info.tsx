@@ -1,9 +1,10 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import type { ChatMedia } from "@/server/chat-extras";
+import type { ChatTheme } from "@/lib/chat-theme";
+import type { MediaPreview as Preview } from "@/server/chat-extras";
 import { ConversationAvatar } from "./conversation-avatar";
-import { MediaGallery } from "./media-gallery";
+import { MediaPreview, ProfileActions, ProfileSettings } from "./profile-sections";
 
 /** Contact info for a one-to-one chat: who it is, and everything shared between us. */
 export async function ContactInfo({
@@ -12,12 +13,23 @@ export async function ContactInfo({
   name,
   team,
   media,
+  muted,
+  callNumber,
+  groups,
+  chatTheme,
+  canSetTheme,
 }: {
   conversationId: string;
   personId: string | null;
   name: string;
   team: string;
-  media: ChatMedia;
+  media: Preview;
+  muted: boolean;
+  callNumber: string | null;
+  /** Groups we are both in. */
+  groups: { id: string; kind: "group" | "team"; title: string }[];
+  chatTheme: ChatTheme;
+  canSetTheme: boolean;
 }) {
   const t = await getTranslations("groups");
   return (
@@ -37,7 +49,37 @@ export async function ContactInfo({
           {team && <p className="text-sm text-muted">{team}</p>}
         </div>
       </header>
-      <MediaGallery media={media} />
+      <ProfileActions
+        conversationId={conversationId}
+        name={name}
+        muted={muted}
+        callNumber={callNumber}
+      />
+      <MediaPreview conversationId={conversationId} preview={media} />
+      <ProfileSettings
+        conversationId={conversationId}
+        theme={chatTheme}
+        canSetTheme={canSetTheme}
+      />
+      {groups.length > 0 && (
+        <section>
+          <h2 className="mb-1 font-semibold">{t("inCommon", { count: groups.length })}</h2>
+          <ul className="divide-y divide-line">
+            {groups.map((g) => (
+              <li key={g.id}>
+                <Link
+                  href={`/messages/${g.id}`}
+                  className="flex min-h-14 items-center gap-3 rounded-lg px-1 hover:bg-sunken"
+                >
+                  <ConversationAvatar kind={g.kind} colorSeed={g.id} size={40} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{g.title}</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

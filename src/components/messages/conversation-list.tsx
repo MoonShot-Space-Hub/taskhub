@@ -9,6 +9,7 @@ import {
   CheckCheck,
   CircleDot,
   MoreVertical,
+  Palette,
   Star,
   MessageCirclePlus,
   Pin,
@@ -40,10 +41,12 @@ import { useTaskSheet } from "@/components/tasks/task-sheet-provider";
 import { fileKind } from "@/lib/chat-files";
 import { readDraftsSnapshot, subscribeDrafts } from "@/lib/chat-draft";
 import { stripFormatting } from "@/lib/chat-format";
+import type { ChatSkin } from "@/lib/chat-theme";
 import { relativeDay } from "@/lib/dates";
 import { parseSystemEvent, systemEventText } from "@/lib/system-event";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/server/message-queries";
+import { ChatThemeSheet } from "./chat-theme-sheet";
 import { ConversationAvatar, seedColorIndex } from "./conversation-avatar";
 import { NewChatSheet } from "./new-chat-sheet";
 import { useOnline } from "./presence-provider";
@@ -71,7 +74,17 @@ export function conversationTitle(
 }
 
 /** Chats, WhatsApp style: search, pinned on top, newest first, unread bubbles, ✓✓. */
-export function ConversationList({ conversations }: { conversations: ConversationSummary[] }) {
+export function ConversationList({
+  conversations,
+  mySkin,
+  companySkin,
+}: {
+  conversations: ConversationSummary[];
+  /** The chat theme I picked on this device; null = the company's. */
+  mySkin: ChatSkin | null;
+  companySkin: ChatSkin;
+}) {
+  const [themeOpen, setThemeOpen] = useState(false);
   const t = useTranslations("messages");
   const tg = useTranslations("groups");
   const format = useFormatter();
@@ -462,6 +475,17 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                       </button>
                     ))
                   )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={menuItem}
+                    onClick={() => {
+                      setMenuFor(null);
+                      setThemeOpen(true);
+                    }}
+                  >
+                    <Palette className="size-4" aria-hidden /> {t("skins.pick")}
+                  </button>
                   {/* Announcements always stay in the list: no archive / delete. */}
                   {(c.kind !== "announcement" || c.archived) && (
                     <button
@@ -498,6 +522,13 @@ export function ConversationList({ conversations }: { conversations: Conversatio
           );
         })}
       </ul>
+
+      <ChatThemeSheet
+        open={themeOpen}
+        onOpenChange={setThemeOpen}
+        mine={mySkin}
+        company={companySkin}
+      />
 
       {messageHits.length > 0 && (
         <section className="glass overflow-hidden rounded-2xl border border-line">

@@ -37,7 +37,7 @@ describe("researchNewsRow", () => {
       external_id: payload.external_id,
       title: payload.title,
       department: "Sales & Lead Generation",
-      team_ids: ["t-sales"],
+      team_ids: [],
       source: "HubSpot Marketing Blog",
       source_url: payload.source_url,
       published_at: "2026-12-15T06:00:00.000Z",
@@ -115,6 +115,11 @@ describe("newsDepartments", () => {
 });
 
 describe("NEWS_DEPARTMENT_TEAMS", () => {
+  it("sends no headlines to Sales or Trading (owner, 2026-12-30)", () => {
+    const all = Object.values(NEWS_DEPARTMENT_TEAMS).flat();
+    expect(all).not.toContain("sales");
+    expect(all).not.toContain("trading-sales");
+  });
   it("gives Management the trading and AI news", () => {
     expect(NEWS_DEPARTMENT_TEAMS["Stock Market Research & Trading Education"]).toContain(
       "management",

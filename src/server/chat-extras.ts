@@ -351,14 +351,15 @@ export async function searchMessages(query: string): Promise<SearchHit[]> {
   }));
 }
 
-export async function loadStarred(): Promise<SearchHit[]> {
+/** My starred messages, newest first — from every chat, or only one. */
+export async function loadStarred(conversationId?: string): Promise<SearchHit[]> {
   const supabase = await createSessionClient();
-  const { data } = await supabase
+  let query = supabase
     .from("message_stars")
     .select("created_at, message:messages!inner(id, conversation_id, body, sender_id, created_at)")
-    .is("removed_at", null)
-    .order("created_at", { ascending: false })
-    .limit(200);
+    .is("removed_at", null);
+  if (conversationId) query = query.eq("message.conversation_id", conversationId);
+  const { data } = await query.order("created_at", { ascending: false }).limit(200);
   return (data ?? []).map((r) => {
     const m = r.message as unknown as {
       id: string;
@@ -382,17 +383,106 @@ export type ChatMedia = {
   links: { url: string; messageId: string; createdAt: string }[];
 };
 
-/** Photos, documents, voice notes and links shared in a chat (for Group / contact info). */
-export async function loadChatMedia(conversationId: string): Promise<ChatMedia> {
+export type MediaPreview = {
+  /** The newest four photos. */
+  photos: { id: string; name: string }[];
+  photoCount: number;
+  /** Photos, files, voice notes and messages with links, together. */
+  total: number;
+};
+
+/** The chat profile's small media strip: four photos and how much there is in all. */
+export async function loadMediaPreview(conversationId: string): Promise<MediaPreview> {
   const supabase = await createSessionClient();
-  const [{ data: files }, { data: messages }] = await Promise.all([
+  const [photos, files, links] = await Promise.all([
     supabase
+      .from("files")
+      .select("id, name", { count: "exact" })
+      .eq("conversation_id", conversationId)
+      .is("archived_at", null)
+      .ilike("mime", "image/%")
+      .order("created_at", { ascending: false })
+      .limit(4),
+    supabase
+      .from("files")
+      .select("id", { count: "exact", head: true })
+      .eq("conversation_id", conversationId)
+      .is("archived_at", null),
+    supabase
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("conversation_id", conversationId)
+      .ilike("body", "%http%"),
+  ]);
+  return {
+    photos: (photos.data ?? []).map((f) => ({ id: f.id as string, name: f.name as string })),
+    photoCount: photos.count ?? 0,
+    total: (files.count ?? 0) + (links.count ?? 0),
+  };
+}
+
+/** Have I muted this chat (right now)? */
+export async function amIMuted(conversationId: string, myId: string): Promise<boolean> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("conversation_members")
+    .select("muted_until")
+    .eq("conversation_id", conversationId)
+    .eq("employee_id", myId)
+    .maybeSingle<{ muted_until: string | null }>();
+  return !!data?.muted_until && new Date(data.muted_until).getTime() > Date.now();
+}
+
+/** The groups this person and I are both in (RLS shows only groups I am in). */
+export async function loadGroupsInCommon(
+  personId: string,
+): Promise<{ id: string; kind: "group" | "team"; title: string; teamId: string | null }[]> {
+  const supabase = await createSessionClient();
+  const { data } = await supabase
+    .from("conversation_members")
+    .select("conversation:conversations!inner(id, kind, title, team_id)")
+    .eq("employee_id", personId)
+    .is("left_at", null)
+    .is("conversation.archived_at", null)
+    .in("conversation.kind", ["group", "team"]);
+  return (data ?? []).map((r) => {
+    const c = r.conversation as unknown as {
+      id: string;
+      kind: "group" | "team";
+      title: string;
+      team_id: string | null;
+    };
+    return { id: c.id, kind: c.kind, title: c.title, teamId: c.team_id };
+  });
+}
+
+const MEDIA_PAGE = 1000;
+const MEDIA_PAGES = 5;
+
+/** Every file of a chat, newest first (the database hands out 1,000 rows at a time). */
+async function allChatFiles(conversationId: string) {
+  const supabase = await createSessionClient();
+  const rows: { id: string; name: string; mime: string; size: number; created_at: string }[] = [];
+  for (let page = 0; page < MEDIA_PAGES; page++) {
+    const { data } = await supabase
       .from("files")
       .select("id, name, mime, size, created_at")
       .eq("conversation_id", conversationId)
       .is("archived_at", null)
       .order("created_at", { ascending: false })
-      .limit(300),
+      .order("id")
+      .range(page * MEDIA_PAGE, (page + 1) * MEDIA_PAGE - 1);
+    rows.push(...((data ?? []) as typeof rows));
+    if ((data?.length ?? 0) < MEDIA_PAGE) break;
+  }
+  return rows;
+}
+
+/** Photos, documents, voice notes and links shared in a chat (the "View all" page). */
+export async function loadChatMedia(conversationId: string): Promise<ChatMedia> {
+  const supabase = await createSessionClient();
+  const [files, { data: messages }] = await Promise.all([
+    allChatFiles(conversationId),
     supabase
       .from("messages")
       .select("id, body, created_at")
@@ -408,12 +498,12 @@ export async function loadChatMedia(conversationId: string): Promise<ChatMedia> 
     }
   }
   return {
-    files: (files ?? []).map((f) => ({
-      id: f.id as string,
-      name: f.name as string,
-      mime: f.mime as string,
+    files: files.map((f) => ({
+      id: f.id,
+      name: f.name,
+      mime: f.mime,
       size: Number(f.size),
-      createdAt: f.created_at as string,
+      createdAt: f.created_at,
     })),
     links: links.slice(0, 200),
   };
