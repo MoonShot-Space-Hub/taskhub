@@ -1,32 +1,33 @@
 "use client";
 
-import {
-  BarChart3,
-  BookOpen,
-  Bot,
-  CalendarDays,
-  ChartNoAxesColumn,
-  CheckSquare,
-  FileText,
-  GraduationCap,
-  HelpCircle,
-  House,
-  Inbox,
-  KanbanSquare,
-  MessageCircle,
-  Mic,
-  Newspaper,
-  NotebookPen,
-  PanelLeftClose,
-  PanelLeftOpen,
-  UserRound,
-  Zap,
-} from "lucide-react";
+import { CheckSquare, House, MessageCircle, Mic, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, Fragment, useState } from "react";
 import { InstallAppButton } from "@/components/layout/install-app-button";
+import {
+  AnalyticsIcon,
+  AssistantIcon,
+  AutomationsIcon,
+  CalendarIcon,
+  DocsIcon,
+  GuideIcon,
+  HideMenuIcon,
+  HomeIcon,
+  InboxIcon,
+  MeIcon,
+  MessagesIcon,
+  NewsIcon,
+  NotesIcon,
+  ReportsIcon,
+  ShowMenuIcon,
+  SopsIcon,
+  TasksIcon,
+  TrackersIcon,
+  TrainingsIcon,
+  playNavIcon,
+} from "@/components/layout/nav-icons";
 import { BellLink, useBellCount } from "@/components/notifications/alerts-provider";
 import { SearchButton } from "@/components/search/search-dialog";
 import { NAV_PAGE, PAGE_COLORS } from "@/lib/page-theme";
@@ -222,12 +223,12 @@ function sideGroups(
       {
         key: "",
         items: [
-          { href: "/", key: "home", Icon: House },
-          { href: "/messages", key: "messages", Icon: MessageCircle },
-          { href: "/sops", key: "sops", Icon: BookOpen },
-          { href: "/trainings", key: "trainings", Icon: GraduationCap },
-          { href: "/news", key: "news", Icon: Newspaper },
-          { href: "/me", key: "me", Icon: UserRound },
+          { href: "/", key: "home", Icon: HomeIcon },
+          { href: "/messages", key: "messages", Icon: MessagesIcon },
+          { href: "/sops", key: "sops", Icon: SopsIcon },
+          { href: "/trainings", key: "trainings", Icon: TrainingsIcon },
+          { href: "/news", key: "news", Icon: NewsIcon },
+          { href: "/me", key: "me", Icon: MeIcon },
         ],
       },
     ];
@@ -236,35 +237,37 @@ function sideGroups(
     {
       key: "myWork",
       items: [
-        { href: "/", key: "home", Icon: House },
-        ...(show.tasks ? [{ href: "/tasks", key: "tasks", Icon: CheckSquare }] : []),
-        ...(show.inbox ? [{ href: "/notifications", key: "inbox", Icon: Inbox }] : []),
+        { href: "/", key: "home", Icon: HomeIcon },
+        ...(show.tasks ? [{ href: "/tasks", key: "tasks", Icon: TasksIcon }] : []),
+        ...(show.inbox ? [{ href: "/notifications", key: "inbox", Icon: InboxIcon }] : []),
         ...(show.calendar
-          ? [{ href: "/tasks/calendar", key: "calendar", Icon: CalendarDays }]
+          ? [{ href: "/tasks/calendar", key: "calendar", Icon: CalendarIcon }]
           : []),
-        ...(show.trackers ? [{ href: "/trackers", key: "trackers", Icon: KanbanSquare }] : []),
-        ...(show.analytics ? [{ href: "/analytics", key: "analytics", Icon: BarChart3 }] : []),
-        ...(show.assistant ? [{ href: "/assistant", key: "assistant", Icon: Bot }] : []),
-        ...(show.aiReports ? [{ href: "/reports", key: "reports", Icon: ChartNoAxesColumn }] : []),
-        { href: "/trainings", key: "trainings", Icon: GraduationCap },
+        ...(show.trackers ? [{ href: "/trackers", key: "trackers", Icon: TrackersIcon }] : []),
+        ...(show.analytics ? [{ href: "/analytics", key: "analytics", Icon: AnalyticsIcon }] : []),
+        ...(show.assistant ? [{ href: "/assistant", key: "assistant", Icon: AssistantIcon }] : []),
+        ...(show.aiReports ? [{ href: "/reports", key: "reports", Icon: ReportsIcon }] : []),
+        { href: "/trainings", key: "trainings", Icon: TrainingsIcon },
       ],
     },
-    { key: "talk", items: [{ href: "/messages", key: "messages", Icon: MessageCircle }] },
+    { key: "talk", items: [{ href: "/messages", key: "messages", Icon: MessagesIcon }] },
     {
       key: "knowledge",
       items: [
-        ...(show.notes ? [{ href: "/notes", key: "notes", Icon: NotebookPen }] : []),
-        ...(show.docs ? [{ href: "/docs", key: "docs", Icon: FileText }] : []),
-        { href: "/sops", key: "sops", Icon: BookOpen },
-        { href: "/news", key: "news", Icon: Newspaper },
+        ...(show.notes ? [{ href: "/notes", key: "notes", Icon: NotesIcon }] : []),
+        ...(show.docs ? [{ href: "/docs", key: "docs", Icon: DocsIcon }] : []),
+        { href: "/sops", key: "sops", Icon: SopsIcon },
+        { href: "/news", key: "news", Icon: NewsIcon },
       ],
     },
     {
       key: "you",
       items: [
-        { href: "/me", key: "me", Icon: UserRound },
-        ...(show.automations ? [{ href: "/automations", key: "automations", Icon: Zap }] : []),
-        { href: "/guide", key: "guide", Icon: HelpCircle },
+        { href: "/me", key: "me", Icon: MeIcon },
+        ...(show.automations
+          ? [{ href: "/automations", key: "automations", Icon: AutomationsIcon }]
+          : []),
+        { href: "/guide", key: "guide", Icon: GuideIcon },
       ],
     },
   ];
@@ -380,11 +383,13 @@ export function SideNav({
     setCollapsed(next);
     document.cookie = `${SIDENAV_COOKIE}=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`;
   };
-  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const ToggleIcon = collapsed ? ShowMenuIcon : HideMenuIcon;
 
   return (
     <aside
       data-nav-theme="royal"
+      onPointerOver={playNavIcon}
+      onFocus={playNavIcon}
       className={cn(
         "app-side-nav glass sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line transition-[width] duration-200 lg:flex",
         collapsed ? "w-[4.5rem]" : "w-64",

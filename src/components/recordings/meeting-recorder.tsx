@@ -399,7 +399,7 @@ async function remind(body: string, finished = false) {
       // renotify: buzz again for each reminder, not just replace silently.
       ...({ renotify: true } as object),
       requireInteraction: !finished,
-      icon: "/icons/icon-192.png",
+      icon: "/icons/icon-192.png?v=2",
       data: { url: "/recordings" },
     });
   } catch {

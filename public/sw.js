@@ -113,7 +113,7 @@ self.addEventListener("push", (event) => {
     if (open) return undefined;
     return self.registration.showNotification(title, {
       body: data.body || "",
-      icon: "/icons/icon-192.png",
+      icon: "/icons/icon-192.png?v=2",
       badge: "/icons/badge-96.png",
       tag: data.tag || undefined,
       renotify: Boolean(data.tag),

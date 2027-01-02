@@ -18,7 +18,8 @@ export type { NewsItem } from "./research-news-view";
 /**
  * Research department (the connector's `department`) → the MV Connect teams (slugs)
  * that see it. Super Admin sees every story; a story whose department is not listed
- * here is seen by the Super Admin only.
+ * here is seen by the Super Admin only. Sales and Trading asked for no headlines (owner,
+ * 2026-12-30; see `NO_NEWS_TEAMS` in updates.ts), so neither is listed.
  */
 export const NEWS_DEPARTMENT_TEAMS: Record<string, string[]> = {
   // Management also gets AI news, for the business side (owner, 2026-12-16).
@@ -28,8 +29,7 @@ export const NEWS_DEPARTMENT_TEAMS: Record<string, string[]> = {
   "Video Editing & Creative": ["av-team", "studio", "content"],
   // Management sees trading news too (owner, 2026-12-16: "Vishal sir can't see the
   // updates, enable trading updates to him" → the whole Management team).
-  "Stock Market Research & Trading Education": ["trading-sales", "management"],
-  "Sales & Lead Generation": ["sales"],
+  "Stock Market Research & Trading Education": ["management"],
   "Student Support": ["support"],
   "Business Growth & Competitor Research": ["management"],
 };

@@ -15,6 +15,7 @@ import {
   Search,
   UserRound,
 } from "lucide-react";
+import { SearchIcon } from "@/components/layout/nav-icons";
 import { Dialog } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -68,7 +69,7 @@ export function SearchButton({
           className,
         )}
       >
-        <Search className="size-5" aria-hidden />
+        <SearchIcon className="size-5" aria-hidden />
       </button>
     );
   }
@@ -81,7 +82,7 @@ export function SearchButton({
         className,
       )}
     >
-      <Search className="size-4 shrink-0" aria-hidden />
+      <SearchIcon className="size-4 shrink-0" aria-hidden />
       <span className="flex-1 truncate">{t("placeholderShort")}</span>
     </button>
   );
