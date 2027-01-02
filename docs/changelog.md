@@ -2,6 +2,11 @@
 
 Plain-words list of what changed in each version. Newest first.
 
+## Version 2.157 — New app icon (2027-01-02)
+
+- **The app icon** on phone home screens, computer shortcuts, browser tabs and alerts is the
+  new dark blue one. The logo inside the app is unchanged.
+
 ## Version 2.156 — Updates for Sales and Trading, your own chat theme (2026-12-30)
 
 - **Updates** opens on a live **economic calendar**, then sales videos, government data,

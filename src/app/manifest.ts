@@ -17,9 +17,14 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#F7F8FA",
     theme_color: "#213880",
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/icon-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "any" },
+      {
+        src: "/icons/maskable-512.png?v=2",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
     ],
     // Long-press the app icon → "Record a meeting" opens the recorder; on Android
     // it can be dragged onto the home screen as its own icon. Every installed copy of
@@ -30,7 +35,7 @@ export default function manifest(): MetadataRoute.Manifest {
         name: "Record a meeting",
         short_name: "Record",
         url: "/recordings",
-        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png" }],
       },
     ],
   };
