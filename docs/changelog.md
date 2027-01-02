@@ -6,6 +6,7 @@ Plain-words list of what changed in each version. Newest first.
 
 - **The app icon** on phone home screens, computer shortcuts, browser tabs and alerts is the
   new dark blue one. The logo inside the app is unchanged.
+- Fixed: the logo at the top of the side menu was missing for a short while after this.
 
 ## Version 2.156 — Updates for Sales and Trading, your own chat theme (2026-12-30)
 
